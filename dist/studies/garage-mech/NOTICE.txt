@@ -1,4 +1,4 @@
-Dream Garage · Lift Bay study
+Dream Garage · Mechanical garage study
 
 Fonts (bundled locally)
 
@@ -23,6 +23,6 @@ som_natalino's Iconic Open Wheelers (CC0). The rally hatch and muscle coupe
 use the game's existing lineup models and textures in ../../assets/lineup/.
 Separate redistribution terms for those two vehicles have not been verified.
 
-The live scene also uses the game's existing vehicle models and Venice
-Sunset environment. The workshop plate is loaded from the existing study.
-See ../coastal-motion/NOTICE.txt for the workshop and source asset credits.
+The live scene also uses the game's existing vehicle models and the Venice
+Sunset environment by Poly Haven (CC0). See ../coastal-motion/NOTICE.txt for
+the shared source asset credits. The turntable is modeled in the study code.

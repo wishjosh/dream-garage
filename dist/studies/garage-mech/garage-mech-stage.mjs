@@ -1,7 +1,6 @@
 import * as T from '../../vendor/three.module.js';
 import {GLTFLoader} from '../../vendor/GLTFLoader.js';
 import {loadVehicles, dressCar, disposeDress} from '../../main-vehicles.mjs';
-import {LIFT_HEIGHT} from '../../tuning-room.mjs';
 import {parkCar} from '../coastal-motion/pit.mjs';
 
 const localAsset = path => new URL('../../assets/' + path, import.meta.url).href;
@@ -26,29 +25,40 @@ const stockModels = async () => {
   return {...fleet, tavaculo: fleet, f2002: {exterior, rig: rigs.f2002}};
 };
 
-function makeLift() {
-  const lift = new T.Group();
-  const metal = new T.MeshStandardMaterial({color: '#483c34', roughness: .63, metalness: .3});
-  const oxide = new T.MeshStandardMaterial({color: '#a74828', roughness: .58, metalness: .24});
-  const yellow = new T.MeshStandardMaterial({color: '#e7ad56', roughness: .76});
-  const box = (material, w, h, d, x, y, z) => {
-    const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), material);
-    mesh.position.set(x, y, z);
-    lift.add(mesh);
-    return mesh;
-  };
-  for (const x of [-.91, .91]) {
-    box(metal, 1.04, .17, 5.7, x, LIFT_HEIGHT - .085, 0);
-    box(oxide, .96, .22, 4.3, x, .13, 0);
-    for (const z of [-2.7, 2.7]) box(yellow, 1.04, .028, .18, x, LIFT_HEIGHT + .001, z);
+export function createTurntable() {
+  const turntable = new T.Group();
+  const deck = new T.MeshStandardMaterial({color: '#555f69', metalness: .48, roughness: .6});
+  const trim = new T.MeshStandardMaterial({color: '#bec9d1', metalness: .52, roughness: .32});
+  const groove = new T.MeshStandardMaterial({color: '#242c34', metalness: .45, roughness: .64});
+  const radius = 3.05;
+  const body = new T.Mesh(new T.CylinderGeometry(radius, radius - .07, .16, 96), deck);
+  body.position.y = -.08;
+  turntable.add(body);
+
+  for (const [width, y, thickness, material] of [
+    [radius - .02, -.049, .024, trim],
+    [radius - .15, .001, .012, groove],
+    [radius - .31, .002, .008, trim],
+  ]) {
+    const ring = new T.Mesh(new T.TorusGeometry(width, thickness, 8, 96), material);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = y;
+    turntable.add(ring);
   }
-  for (const z of [-2.31, 2.31]) {
-    box(oxide, 3.35, .17, .24, 0, LIFT_HEIGHT - .16, z);
-    for (let x = -1.5; x <= 1.5; x += .24) {
-      box(yellow, .1, .12, .015, x, LIFT_HEIGHT - .15, z + Math.sign(z) * .126).rotation.z = -.4;
-    }
+  // Moving index marks make the rotation of the circular deck visible.
+  const inlay = new T.BoxGeometry(.05, .009, .43);
+  for (const x of [-.33, -.22, -.11, 0, .11, .22, .33]) {
+    const mark = new T.Mesh(inlay, trim);
+    mark.position.set(x, .004, 2.52);
+    turntable.add(mark);
   }
-  return lift;
+  const notch = new T.Mesh(new T.BoxGeometry(.42, .009, .09), trim);
+  notch.position.set(0, .004, -2.53);
+  turntable.add(notch);
+
+  const vehicleMount = new T.Group();
+  turntable.add(vehicleMount);
+  return {turntable, vehicleMount};
 }
 
 export async function createGarageStage(canvas) {
@@ -58,18 +68,18 @@ export async function createGarageStage(canvas) {
   renderer.toneMappingExposure = .94;
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(38, 1, .1, 30);
-  const lift = makeLift();
-  scene.add(lift, new T.HemisphereLight('#ffedda', '#767675', 1.25));
-  const door = new T.DirectionalLight('#ffdbb4', 2.15);
-  door.position.set(-4, 5, 3);
+  const {turntable, vehicleMount} = createTurntable();
+  scene.add(turntable, new T.HemisphereLight('#edf3fa', '#6d747d', 1.4));
+  const keyLight = new T.DirectionalLight('#f4f8ff', 2.15);
+  keyLight.position.set(-4, 5, 3);
   const fill = new T.DirectionalLight('#d5e5ff', 1.22);
   fill.position.set(5, 3, -2);
-  scene.add(door, fill);
+  scene.add(keyLight, fill);
 
   const fleet = await stockModels();
   scene.environment = fleet.assets.environment;
   scene.environmentIntensity = 1.05;
-  let current, model, angle = 0;
+  let current, model;
 
   function draw() {
     const {clientWidth: width, clientHeight: height} = canvas;
@@ -78,15 +88,14 @@ export async function createGarageStage(canvas) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     const distance = Math.max(7.4, 8.5 * camera.aspect / 1.55);
-    const eye = new T.Vector3(-.76, raised ? .34 : .31, .65).normalize().multiplyScalar(distance);
-    const target = raised ? .94 : .88;
+    const eye = new T.Vector3(-.76, .43, .65).normalize().multiplyScalar(distance);
+    const target = raised ? .53 : .35;
     camera.position.set(eye.x, eye.y + target, eye.z);
     camera.lookAt(0, target, 0);
-    const span = current.car === 'f2002' ? 6.1 : raised ? 5.95 : 5.55;
-    const vertical = Math.max(2.9, span / camera.aspect);
+    const vertical = Math.max(4.15, 6.85 / camera.aspect);
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(vertical / (2 * distance)));
-    const framing = raised ? -.015 : camera.aspect > 1.8 ? .035 : -.09;
-    camera.setViewOffset(width, height, 0, height * framing, width, height);
+    camera.updateProjectionMatrix();
+    canvas.dataset.angle = String(turntable.rotation.y);
     renderer.render(scene, camera);
   }
 
@@ -103,21 +112,16 @@ export async function createGarageStage(canvas) {
         const {exterior, rig} = fleet[car];
         model = dressCar(exterior.clone(true), car, loadout, rig);
         parkCar(model, fleet.assets.shadow);
-        scene.add(model);
+        vehicleMount.add(model);
       }
-      if (current?.car !== car || current.raised !== raised) angle = 0;
-      model.rotation.y = angle;
-      model.position.y = raised ? LIFT_HEIGHT : 0;
-      lift.visible = raised;
+      if (current?.car !== car || current.raised !== raised) turntable.rotation.y = 0;
+      turntable.position.y = raised ? .3 : 0;
       current = {car, finish, raised};
-      canvas.dataset.angle = String(angle);
       draw();
     },
     rotate(delta) {
       if (!model) return;
-      angle += delta;
-      model.rotation.y = angle;
-      canvas.dataset.angle = String(angle);
+      turntable.rotation.y += delta;
       draw();
     },
   };

@@ -34,16 +34,15 @@ function dial(value, candidate) {
   </span>`;
 }
 
-function wallet(save) {
+export function nextGoal(save) {
   const target = ['engine-sprint', 'engine-gt'].find(id => !save.owned.includes(id));
   const item = itemById(target);
   const ratio = item ? Math.min(save.coins / item.price, 1) : 1;
   const remaining = item ? Math.max(0, item.price - save.coins) : 0;
-  return `<section class="wallet paper riveted" aria-label="보유 상금과 다음 목표">
-    <div><span class="caption">보유 상금</span><strong class="number">${cash(save.coins)}</strong></div>
+  return `<section class="goal panel riveted" aria-label="다음 목표">
     ${dial(-78 + 156 * ratio)}
-    <div><span class="caption">${item ? item.name : '엔진 목표'}</span>
-      <strong>${remaining ? cash(remaining) + ' 더 필요' : item ? '구매 가능' : '목표 달성'}</strong></div>
+    <div><span class="caption">다음 목표</span><strong>${item?.name ?? '엔진 목표 달성'}</strong></div>
+    ${item ? `<strong class="goal-status">${remaining ? `<span class="number">${cash(remaining)}</span> 더 필요` : '구매 가능'}</strong>` : ''}
   </section>`;
 }
 
@@ -65,8 +64,8 @@ function home(state) {
       </section>
     </div>
     <div class="home-controls">
-      ${wallet(save)}
-      <button type="button" class="setup-link paper riveted" data-action="screen" data-value="setup">
+      ${nextGoal(save)}
+      <button type="button" class="setup-link panel riveted" data-action="screen" data-value="setup">
         <span class="mini-dial" aria-hidden="true"></span>
         <span><span class="caption">경주 설정</span><strong>${currentCourse.shortName} · 난이도 ${LEVELS[difficulty].name}</strong></span>
         <span class="change">변경</span>
@@ -86,7 +85,7 @@ export function vehiclePicker(save) {
   return `<section class="car-grid" aria-label="차량 5대">${CARS.map(car => {
     const [kind, description] = vehicleCopy[car];
     const selected = car === save.car;
-    return `<button type="button" class="vehicle-card paper riveted" data-action="car" data-value="${car}" ${pressed(selected)}>
+    return `<button type="button" class="vehicle-card panel riveted" data-action="car" data-value="${car}" ${pressed(selected)}>
       <span class="vehicle-art">${carImage(car)}</span>
       <span class="vehicle-copy"><strong class="car-name">${CAR_NAMES[car]}</strong><span class="vehicle-kind">${kind}</span><span>${description}</span>
       <span class="part-status">${selected ? '✓ 현재 선택' : '선택 가능'}</span></span>
@@ -119,13 +118,14 @@ export function workOrder(save, item, notice = '') {
   const owned = save.owned.includes(item.id);
   const equipped = save.garage[save.car][item.category] === item.id;
   const missing = owned ? 0 : Math.max(0, item.price - save.coins);
-  return `<section class="work-order paper clipped" aria-label="구매와 장착">
+  const buyLabel = owned ? '보유 중' : missing ? '잔액 부족 · 구매 불가' : '구매 · ' + cash(item.price);
+  return `<section class="work-order panel clipped" aria-label="구매와 장착">
     <div class="order-heading"><h2>${item.name}</h2><strong>${partState(save, item)}</strong></div>
     <p>${item.description}</p>
     ${missing ? `<div class="shortage"><strong>${cash(missing)} 부족</strong><span>경주에서 상금을 모아 보세요.</span>
       <ul aria-label="순위별 상금">${PRIZES.map((prize, index) => `<li>${index + 1}위 <b>${cash(prize)}</b></li>`).join('')}</ul></div>` : ''}
     <div class="part-actions">
-      <button type="button" class="metal" data-action="buy"${owned || missing ? ' disabled' : ''}>${owned ? '보유 중' : '구매 · ' + cash(item.price)}</button>
+      <button type="button" class="metal" data-action="buy"${owned || missing ? ' disabled' : ''}>${buyLabel}</button>
       <button type="button" class="primary" data-action="equip"${!owned || equipped ? ' disabled' : ''}>${equipped ? '✓ 장착 중' : owned ? '장착' : '장착 · 구매 후'}</button>
     </div>
     ${notice ? `<p class="notice">${notice}</p>` : ''}
@@ -135,7 +135,7 @@ export function workOrder(save, item, notice = '') {
 function tuningRoom(save, group, item, preview, notice) {
   return `<div class="tuning-grid">
     <div class="tuning-vehicle"><div data-stage-slot></div>
-      <section class="compare paper riveted">${comparison(save, preview, item)}</section>
+      <section class="compare panel riveted">${comparison(save, preview, item)}</section>
     </div>
     <div class="parts">
       <nav class="category-strip" aria-label="튜닝 분류">${Object.entries(CATEGORIES).map(([key, label]) => `
@@ -143,8 +143,8 @@ function tuningRoom(save, group, item, preview, notice) {
       <section class="parts-inventory" aria-label="${CATEGORIES[group]} 상품">
         <div class="part-grid">${CATALOG.filter(part => part.category === group).map(source => {
           const option = presentItem(source, save.car);
-          const design = group === 'paint' ? option.color || stockColor(save.car) : option.color || '#756457';
-          return `<button type="button" class="part paper" data-action="part" data-value="${option.id}" ${pressed(item.id === option.id)}>
+          const design = group === 'paint' ? option.color || stockColor(save.car) : option.color || '#727c86';
+          return `<button type="button" class="part panel" data-action="part" data-value="${option.id}" ${pressed(item.id === option.id)}>
             <i class="sample" data-part="${group}" style="--sample:${design}" aria-hidden="true"></i>
             <span class="part-summary"><strong>${option.name}</strong><span class="part-status">${partState(save, option)}</span></span>
             <span class="number">${cash(option.price)}</span>
@@ -165,14 +165,14 @@ function setupPage(draft) {
   return `<div class="setup-grid">
     <section class="courses" aria-label="경주 코스">${courseOptions.map(course => {
       const selected = draft.course === course.key;
-      return `<button type="button" class="course paper riveted" data-action="course" data-value="${course.key}" ${pressed(selected)}>
+      return `<button type="button" class="course panel riveted" data-action="course" data-value="${course.key}" ${pressed(selected)}>
         <span class="course-map">${course.diagram}</span><span class="course-copy">
         <strong>${course.shortName}<span class="track-length"> · ${course.km} km</span></strong><span>${course.description}</span></span>
         <span class="course-mark" aria-hidden="true">${selected ? '✓' : ''}</span>
       </button>`;
     }).join('')}</section>
     <div class="setup-controls">
-      <fieldset class="paper clipped"><legend>상대차 난이도</legend><div class="level-strip">${Object.entries(LEVELS).map(([key, level]) => `
+      <fieldset class="panel clipped"><legend>상대차 난이도</legend><div class="level-strip">${Object.entries(LEVELS).map(([key, level]) => `
         <button type="button" class="metal" data-action="difficulty" data-value="${key}" ${pressed(draft.difficulty === key)}>${draft.difficulty === key ? '✓ ' : ''}${level.name}</button>`).join('')}</div></fieldset>
       <button class="primary apply" type="button" data-action="apply">경주 설정 적용 <span aria-hidden="true">→</span></button>
     </div>
@@ -182,8 +182,7 @@ function setupPage(draft) {
 function createStage() {
   const section = document.createElement('section');
   section.className = 'stage';
-  section.innerHTML = `<div class="lift-post left" aria-hidden="true"></div><div class="lift-post right" aria-hidden="true"></div>
-    <img class="stage-fallback" alt="">
+  section.innerHTML = `<img class="stage-fallback" alt="">
     <canvas aria-hidden="true"></canvas>
     <div class="stage-tag"></div><span class="drag-label"><b aria-hidden="true">↔</b> 끌어서 차 돌리기</span>
     <p class="stage-error" hidden>이 브라우저에서 3D 차량을 불러오지 못했어요.</p>`;
@@ -199,7 +198,7 @@ export function mountGarageStudy(root, storage) {
   let screen = 'home', group = 'paint', itemId, draft, view, notice = '';
   root.innerHTML = `<header class="topbar"></header><main id="study-body"></main>
     <p class="announcement visually-hidden" role="status"></p>
-    <dialog class="start-dialog paper clipped" aria-labelledby="start-title">
+    <dialog class="start-dialog panel clipped" aria-labelledby="start-title">
       <h2 id="start-title">출전 준비 완료</h2><p>시안에서는 출전하지 않아요.</p>
       <form method="dialog"><button type="submit" class="primary">차고로 돌아가기</button></form>
     </dialog>`;
@@ -224,9 +223,9 @@ export function mountGarageStudy(root, storage) {
     stage.dataset.raised = String(raised);
     stage.setAttribute('aria-label', CAR_NAMES[save.car] + ' · 좌우로 끌거나 화살표 키로 회전');
     stage.querySelector('.stage-fallback').src = './assets/' + save.car + '.webp';
-    stage.querySelector('.stage-tag').textContent = raised
-      ? (visualDraft ? '미리보기 · ' + presentItem(itemById(itemId), save.car).name : CAR_NAMES[save.car] + ' · 리프트')
-      : '해안 정비소';
+    const stageTag = stage.querySelector('.stage-tag');
+    stageTag.hidden = !visualDraft;
+    stageTag.textContent = visualDraft ? '미리보기 · ' + presentItem(itemById(itemId), save.car).name : '';
     slot.append(stage);
     view?.show(save.car, loadout, raised);
   }
