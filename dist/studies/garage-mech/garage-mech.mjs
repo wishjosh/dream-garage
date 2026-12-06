@@ -1,0 +1,359 @@
+import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs';
+import {LEVELS} from '../../opponent-difficulty.mjs';
+import {RACE_COURSES} from '../../race-courses.mjs';
+import {courseDiagram} from '../../race-course-ui.mjs';
+import {PRIZES} from '../../race-core.mjs';
+import {CAR_NAMES, presentItem, stockColor} from '../../vehicle-presentation.mjs';
+import {createPreviewSession} from '../../garage-preview-core.mjs';
+import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
+import {createGarageStudy, REVIEW_BALANCES} from './garage-mech-state.mjs';
+
+const vehicleCopy = {
+  tavaculo: ['미드십 스포츠카', '낮게 깔린 차체와 뒤쪽 엔진'],
+  f2002: ['오픈휠 경주차', '노출된 바퀴와 큼직한 날개'],
+  porsche: ['리어 엔진 스포츠카', '둥근 헤드램프와 완만한 루프'],
+  'rally-hatch': ['랠리 스타일 해치백', '짧은 차체와 높은 루프'],
+  'muscle-coupe': ['클래식 머슬카', '긴 보닛과 넓은 차체'],
+};
+const statNames = {force: '엔진 힘', maxSpeed: '속도 한계', grip: '접지력', brake: '제동력'};
+const screens = {home: '차고', cars: '차량 선택', tuning: '튜닝실', setup: '경주 설정'};
+const cash = value => value.toLocaleString('ko-KR') + ' C';
+const pressed = active => 'aria-pressed="' + active + '"';
+const carImage = car => `<img src="./assets/${car}.webp" alt="" width="360" height="200">`;
+const partState = (save, item) => {
+  if (save.garage[save.car][item.category] === item.id) return '✓ 보유 · 장착 중';
+  return save.owned.includes(item.id) ? '✓ 보유' : '미보유';
+};
+
+function dial(value, candidate) {
+  return `<span class="dial" aria-hidden="true">
+    <i class="dial-ticks"></i>
+    <i class="needle current" style="--angle:${value}deg"></i>
+    ${candidate === undefined ? '' : `<i class="needle candidate" style="--angle:${candidate}deg"></i>`}
+    <i class="dial-pin"></i>
+  </span>`;
+}
+
+function wallet(save) {
+  const target = ['engine-sprint', 'engine-gt'].find(id => !save.owned.includes(id));
+  const item = itemById(target);
+  const ratio = item ? Math.min(save.coins / item.price, 1) : 1;
+  const remaining = item ? Math.max(0, item.price - save.coins) : 0;
+  return `<section class="wallet paper riveted" aria-label="보유 상금과 다음 목표">
+    <div><span class="caption">보유 상금</span><strong class="number">${cash(save.coins)}</strong></div>
+    ${dial(-78 + 156 * ratio)}
+    <div><span class="caption">${item ? item.name : '엔진 목표'}</span>
+      <strong>${remaining ? cash(remaining) + ' 더 필요' : item ? '구매 가능' : '목표 달성'}</strong></div>
+  </section>`;
+}
+
+function home(state) {
+  const {save, course, difficulty} = state;
+  const currentCourse = RACE_COURSES.find(option => option.key === course);
+  return `<div class="home-grid">
+    <div class="home-vehicle">
+      <div data-stage-slot></div>
+      <section class="nameplate metal riveted" aria-label="현재 차량">
+        <div class="name-row">
+          <div><span class="caption">현재 차량</span><h2 class="car-name">${CAR_NAMES[save.car]}</h2></div>
+          <button type="button" class="metal" data-action="screen" data-value="cars">차량 바꾸기 <span aria-hidden="true">›</span></button>
+        </div>
+        <div class="thumb-strip" aria-label="차량 바로 선택">${CARS.map(car => `
+          <button type="button" class="thumbnail" data-action="car" data-value="${car}" aria-label="${CAR_NAMES[car]}" ${pressed(car === save.car)}>
+            ${carImage(car)}${car === save.car ? '<span class="check" aria-hidden="true">✓</span>' : ''}
+          </button>`).join('')}</div>
+      </section>
+    </div>
+    <div class="home-controls">
+      ${wallet(save)}
+      <button type="button" class="setup-link paper riveted" data-action="screen" data-value="setup">
+        <span class="mini-dial" aria-hidden="true"></span>
+        <span><span class="caption">경주 설정</span><strong>${currentCourse.shortName} · 난이도 ${LEVELS[difficulty].name}</strong></span>
+        <span class="change">변경</span>
+      </button>
+      <button type="button" class="tune-link metal" data-action="screen" data-value="tuning"><span class="spanner" aria-hidden="true"></span>튜닝실<span class="end" aria-hidden="true">↗</span></button>
+      <button type="button" class="start primary" data-action="start"><span class="checkered" aria-hidden="true"></span>출전<span class="end" aria-hidden="true">→</span></button>
+      <aside class="review" aria-label="시안 검토 도구">
+        <span>시안 검토</span>
+        ${REVIEW_BALANCES.map(balance => `<button type="button" data-action="balance" data-value="${balance}" aria-label="검토 잔액 ${cash(balance)}">${cash(balance)}</button>`).join('')}
+        <button type="button" data-action="reset">시안 초기화</button>
+      </aside>
+    </div>
+  </div>`;
+}
+
+export function vehiclePicker(save) {
+  return `<section class="car-grid" aria-label="차량 5대">${CARS.map(car => {
+    const [kind, description] = vehicleCopy[car];
+    const selected = car === save.car;
+    return `<button type="button" class="vehicle-card paper riveted" data-action="car" data-value="${car}" ${pressed(selected)}>
+      <span class="vehicle-art">${carImage(car)}</span>
+      <span class="vehicle-copy"><strong class="car-name">${CAR_NAMES[car]}</strong><span class="vehicle-kind">${kind}</span><span>${description}</span>
+      <span class="part-status">${selected ? '✓ 현재 선택' : '선택 가능'}</span></span>
+    </button>`;
+  }).join('')}</section>`;
+}
+
+function comparison(save, preview, item) {
+  const {car} = save;
+  if (item.category === 'paint' || item.category === 'wheels') {
+    const fitted = presentItem(itemById(save.garage[car][item.category]), car);
+    return `<div class="appearance" aria-label="외관 비교">
+      <div><span class="caption">현재 장착</span><strong>${fitted.name}</strong></div>
+      <span aria-hidden="true">→</span>
+      <div><span class="caption">선택한 상품</span><strong>${item.name}</strong></div>
+    </div>`;
+  }
+  const current = tuning(save, car);
+  const candidate = tuning({...save, garage: {...save.garage, [car]: preview.loadout(save, car)}}, car);
+  return `<div class="instruments" aria-label="현재 장착 부품과 성능 비교">${Object.entries(statNames)
+    .filter(([key]) => key in item)
+    .map(([key, title]) => {
+      const fitted = Math.round(current[key] * 100), selected = Math.round(candidate[key] * 100);
+      return `<div class="instrument"><strong>${title}</strong>${dial(-57 + (fitted - 100) * 5, -57 + (selected - 100) * 5)}
+        <div class="readings"><span>현재 <b>${fitted}</b></span><span>선택 <b>${selected}</b></span></div></div>`;
+    }).join('')}</div>`;
+}
+
+export function workOrder(save, item, notice = '') {
+  const owned = save.owned.includes(item.id);
+  const equipped = save.garage[save.car][item.category] === item.id;
+  const missing = owned ? 0 : Math.max(0, item.price - save.coins);
+  return `<section class="work-order paper clipped" aria-label="구매와 장착">
+    <div class="order-heading"><h2>${item.name}</h2><strong>${partState(save, item)}</strong></div>
+    <p>${item.description}</p>
+    ${missing ? `<div class="shortage"><strong>${cash(missing)} 부족</strong><span>경주에서 상금을 모아 보세요.</span>
+      <ul aria-label="순위별 상금">${PRIZES.map((prize, index) => `<li>${index + 1}위 <b>${cash(prize)}</b></li>`).join('')}</ul></div>` : ''}
+    <div class="part-actions">
+      <button type="button" class="metal" data-action="buy"${owned || missing ? ' disabled' : ''}>${owned ? '보유 중' : '구매 · ' + cash(item.price)}</button>
+      <button type="button" class="primary" data-action="equip"${!owned || equipped ? ' disabled' : ''}>${equipped ? '✓ 장착 중' : owned ? '장착' : '장착 · 구매 후'}</button>
+    </div>
+    ${notice ? `<p class="notice">${notice}</p>` : ''}
+  </section>`;
+}
+
+function tuningRoom(save, group, item, preview, notice) {
+  return `<div class="tuning-grid">
+    <div class="tuning-vehicle"><div data-stage-slot></div>
+      <section class="compare paper riveted">${comparison(save, preview, item)}</section>
+    </div>
+    <div class="parts">
+      <nav class="category-strip" aria-label="튜닝 분류">${Object.entries(CATEGORIES).map(([key, label]) => `
+        <button type="button" class="metal" data-action="category" data-value="${key}" ${pressed(key === group)}><i aria-hidden="true"></i>${label}</button>`).join('')}</nav>
+      <section class="parts-inventory" aria-label="${CATEGORIES[group]} 상품">
+        <div class="part-grid">${CATALOG.filter(part => part.category === group).map(source => {
+          const option = presentItem(source, save.car);
+          const design = group === 'paint' ? option.color || stockColor(save.car) : option.color || '#756457';
+          return `<button type="button" class="part paper" data-action="part" data-value="${option.id}" ${pressed(item.id === option.id)}>
+            <i class="sample" data-part="${group}" style="--sample:${design}" aria-hidden="true"></i>
+            <span class="part-summary"><strong>${option.name}</strong><span class="part-status">${partState(save, option)}</span></span>
+            <span class="number">${cash(option.price)}</span>
+          </button>`;
+        }).join('')}</div>
+      </section>
+      ${workOrder(save, item, notice)}
+    </div>
+  </div>`;
+}
+
+let courseOptions;
+function setupPage(draft) {
+  courseOptions ??= RACE_COURSES.map(course => {
+    const track = course.create();
+    return {...course, diagram: courseDiagram(track), km: (track.length / 1000).toFixed(2)};
+  });
+  return `<div class="setup-grid">
+    <section class="courses" aria-label="경주 코스">${courseOptions.map(course => {
+      const selected = draft.course === course.key;
+      return `<button type="button" class="course paper riveted" data-action="course" data-value="${course.key}" ${pressed(selected)}>
+        <span class="course-map">${course.diagram}</span><span class="course-copy">
+        <strong>${course.shortName}<span class="track-length"> · ${course.km} km</span></strong><span>${course.description}</span></span>
+        <span class="course-mark" aria-hidden="true">${selected ? '✓' : ''}</span>
+      </button>`;
+    }).join('')}</section>
+    <div class="setup-controls">
+      <fieldset class="paper clipped"><legend>상대차 난이도</legend><div class="level-strip">${Object.entries(LEVELS).map(([key, level]) => `
+        <button type="button" class="metal" data-action="difficulty" data-value="${key}" ${pressed(draft.difficulty === key)}>${draft.difficulty === key ? '✓ ' : ''}${level.name}</button>`).join('')}</div></fieldset>
+      <button class="primary apply" type="button" data-action="apply">경주 설정 적용 <span aria-hidden="true">→</span></button>
+    </div>
+  </div>`;
+}
+
+function createStage() {
+  const section = document.createElement('section');
+  section.className = 'stage';
+  section.innerHTML = `<div class="lift-post left" aria-hidden="true"></div><div class="lift-post right" aria-hidden="true"></div>
+    <img class="stage-fallback" alt="">
+    <canvas aria-hidden="true"></canvas>
+    <div class="stage-tag"></div><span class="drag-label"><b aria-hidden="true">↔</b> 끌어서 차 돌리기</span>
+    <p class="stage-error" hidden>이 브라우저에서 3D 차량을 불러오지 못했어요.</p>`;
+  section.tabIndex = 0;
+  return section;
+}
+
+export function mountGarageStudy(root, storage) {
+  const study = createGarageStudy(storage);
+  const preview = createPreviewSession({categories: Object.keys(CATEGORIES)});
+  const stage = createStage();
+  const canvas = stage.querySelector('canvas');
+  let screen = 'home', group = 'paint', itemId, draft, view, notice = '';
+  root.innerHTML = `<header class="topbar"></header><main id="study-body"></main>
+    <p class="announcement visually-hidden" role="status"></p>
+    <dialog class="start-dialog paper clipped" aria-labelledby="start-title">
+      <h2 id="start-title">출전 준비 완료</h2><p>시안에서는 출전하지 않아요.</p>
+      <form method="dialog"><button type="submit" class="primary">차고로 돌아가기</button></form>
+    </dialog>`;
+  const header = root.querySelector('header');
+  const main = root.querySelector('main');
+  const launchDialog = root.querySelector('dialog');
+  const announce = message => { root.querySelector('.announcement').textContent = message; };
+  const drag = bindDragRotation(stage, delta => view.rotate(delta), {enabled: () => Boolean(view)});
+  stage.addEventListener('keydown', event => {
+    if (!view || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    view.rotate(event.key === 'ArrowLeft' ? .22 : -.22);
+  });
+
+  function refreshStage() {
+    const {save} = study.state;
+    const slot = main.querySelector('[data-stage-slot]');
+    if (!slot) return;
+    const loadout = preview.loadout(save, save.car);
+    const raised = screen === 'tuning';
+    const visualDraft = raised && ['paint', 'wheels'].includes(group) && preview.pending;
+    stage.dataset.raised = String(raised);
+    stage.setAttribute('aria-label', CAR_NAMES[save.car] + ' · 좌우로 끌거나 화살표 키로 회전');
+    stage.querySelector('.stage-fallback').src = './assets/' + save.car + '.webp';
+    stage.querySelector('.stage-tag').textContent = raised
+      ? (visualDraft ? '미리보기 · ' + presentItem(itemById(itemId), save.car).name : CAR_NAMES[save.car] + ' · 리프트')
+      : '해안 정비소';
+    slot.append(stage);
+    view?.show(save.car, loadout, raised);
+  }
+
+  function render() {
+    const active = document.activeElement;
+    const focus = active?.dataset.action && root.contains(active) ? {...active.dataset} : null;
+    const {save} = study.state;
+    root.dataset.screen = screen;
+    header.innerHTML = `${screen === 'home' ? '<span class="brand-stripes" aria-hidden="true"></span>' :
+      '<button type="button" class="back" data-action="screen" data-value="home" aria-label="차고로 돌아가기">‹ 차고</button>'}
+      <div class="title"><span lang="en">DREAM GARAGE</span><h1 tabindex="-1">${screens[screen]}</h1></div>
+      <div class="head-balance riveted"><span>잔액</span><strong class="number">${cash(save.coins)}</strong></div>`;
+    if (screen === 'home') main.innerHTML = home(study.state);
+    if (screen === 'cars') main.innerHTML = vehiclePicker(save);
+    if (screen === 'setup') main.innerHTML = setupPage(draft);
+    if (screen === 'tuning') main.innerHTML = tuningRoom(save, group, presentItem(itemById(itemId), save.car), preview, notice);
+    refreshStage();
+    if (focus) {
+      Array.from(root.querySelectorAll('button')).find(button => !button.disabled &&
+        button.dataset.action === focus.action && button.dataset.value === focus.value)?.focus({preventScroll: true});
+    }
+  }
+
+  function open(next) {
+    screen = next;
+    notice = '';
+    preview.cancel();
+    drag.cancel();
+    if (next === 'tuning') {
+      group = 'paint';
+      itemId = study.state.save.garage[study.state.save.car].paint;
+    }
+    if (next === 'setup') draft = {course: study.state.course, difficulty: study.state.difficulty};
+    render();
+    window.scrollTo(0, 0);
+    header.querySelector('h1').focus({preventScroll: true});
+  }
+
+  function choosePart(id) {
+    itemId = id;
+    notice = '';
+    const {save} = study.state;
+    preview.begin(save, save.car, itemId);
+    render();
+  }
+
+  function fitPart(action) {
+    const keyboardFocus = document.activeElement?.matches('[data-action="' + action + '"]:focus-visible');
+    const result = study[action](itemId);
+    if (result.ok) {
+      notice = action === 'buy' ? '구매했어요. 장착 버튼을 눌러 바꿀 수 있어요.' : '장착했어요.';
+      if (action === 'equip') preview.cancel();
+    } else if (result.reason === 'funds') {
+      notice = cash(result.missing) + ' 부족해요.';
+    }
+    render();
+    if (result.ok && keyboardFocus) {
+      const selector = action === 'buy' ? '[data-action=equip]' : '[data-action=part][aria-pressed=true]';
+      main.querySelector(selector)?.focus({preventScroll: true});
+    }
+    announce(notice);
+  }
+
+  root.addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const {action, value} = button.dataset;
+    switch (action) {
+      case 'screen': open(value); break;
+      case 'start': launchDialog.showModal(); break;
+      case 'car':
+        study.selectCar(value);
+        if (screen === 'cars') open('home');
+        else render();
+        announce(CAR_NAMES[value] + ' 선택');
+        break;
+      case 'category':
+        group = value;
+        choosePart(study.state.save.garage[study.state.save.car][group]);
+        break;
+      case 'part': choosePart(value); break;
+      case 'buy':
+      case 'equip': fitPart(action); break;
+      case 'course':
+      case 'difficulty':
+        draft[action] = value;
+        render();
+        break;
+      case 'apply':
+        study.applySetup(draft.course, draft.difficulty);
+        open('home');
+        announce('경주 설정을 적용했어요.');
+        break;
+      case 'balance':
+        study.setReviewBalance(Number(value));
+        render();
+        announce('검토 잔액 ' + cash(study.state.save.coins));
+        break;
+      case 'reset':
+        study.reset();
+        open('home');
+        announce('시안을 초기화했어요.');
+        break;
+    }
+  });
+  render();
+  import('./garage-mech-stage.mjs')
+    .then(module => module.createGarageStage(canvas))
+    .then(scene => {
+      view = scene;
+      stage.dataset.ready = 'true';
+      refreshStage();
+    })
+    .catch(() => {
+      stage.querySelector('.stage-error').hidden = false;
+      stage.querySelector('.drag-label').hidden = true;
+    });
+}
+
+const root = globalThis.document?.getElementById('garage-study');
+if (root) {
+  let storage;
+  try {
+    storage = window.sessionStorage;
+  } catch {
+    // Private or restricted browsing may deny access.
+  }
+  mountGarageStudy(root, storage);
+}

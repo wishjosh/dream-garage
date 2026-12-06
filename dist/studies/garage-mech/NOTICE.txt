@@ -1,0 +1,28 @@
+Dream Garage · Lift Bay study
+
+Fonts (bundled locally)
+
+Noto Sans KR Variable, Adobe and contributors.
+Family source: https://github.com/notofonts/noto-cjk
+This WOFF2 is subset for the study and the game catalog and course text.
+SIL Open Font License 1.1. See assets/OFL-NotoSansKR.txt.
+
+Barlow Condensed Bold, The Barlow Project Authors.
+Family source: https://github.com/jpt/barlow
+This local WOFF2 was reused from the approved static mockup.
+SIL Open Font License 1.1. See assets/OFL-BarlowCondensed.txt.
+
+Vehicle renders (bundled locally)
+
+Five stock renders reused from the 2026-12-06 static mockup. They were rendered
+with the game's models, materials, and lighting. Ferrari 458 by vicent091036
+and Porsche 911 by n.brizitskaya (CC BY 4.0), with adaptations identified in
+../../assets/vehicle-compare/ferrari/NOTICE.txt and
+../../assets/vehicle-compare/porsche-911/NOTICE.txt. F2002 is adapted from
+som_natalino's Iconic Open Wheelers (CC0). The rally hatch and muscle coupe
+use the game's existing lineup models and textures in ../../assets/lineup/.
+Separate redistribution terms for those two vehicles have not been verified.
+
+The live scene also uses the game's existing vehicle models and Venice
+Sunset environment. The workshop plate is loaded from the existing study.
+See ../coastal-motion/NOTICE.txt for the workshop and source asset credits.
