@@ -77,6 +77,6 @@ test('main entry uses the verified adapter and preserves the existing save modul
   try{assert.ok(physics instanceof VerifiedBase,course.key+' retains the verified base');assert.equal(physics.entries[0].r,player);assert.ok(Number.isFinite(player.y));}finally{physics.dispose();}
  }
  assert.match(fs.readFileSync(new URL('../dist/studies/mixed-city/physics.mjs',import.meta.url),'utf8'),/RacePhysics extends BaseRacePhysics/);
- assert.match(game,/const SAVE=SAVE_KEY/);assert.match(game,/installSaveTransfer/);
+ assert.match(game,/localStorage\.setItem\(SAVE_KEY,/);assert.match(game,/readSnapshot\(localStorage\)/);assert.match(game,/installSaveTransfer/);
  assert.equal(fs.readFileSync(new URL('../dist/save-transfer.mjs',import.meta.url),'utf8').includes('hojin-city-gp:save:v1'),true);
 });

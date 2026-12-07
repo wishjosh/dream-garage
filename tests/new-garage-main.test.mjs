@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {DEFAULT_LOADOUT, normalizeSave, tuning} from '../dist/garage-core.mjs';
-import {createMainGarage, newGarageCourseURL, newGarageSavedView, usesNewGarage} from '../dist/new-garage-main-state.mjs';
+import {createMainGarage, newGarageCourseURL, newGarageSavedView, garageStudyPreviewURL} from '../dist/new-garage-main-state.mjs';
 import {createRaceSettlement} from '../dist/race-settlement.mjs';
 import {SAVE_KEY, BACKUP_KEY, readSnapshot, createTransfer, parseTransfer, prepareImport, applyImport, prepareRestore, applyRestore} from '../dist/save-transfer.mjs';
 
@@ -40,11 +40,6 @@ function connect(storage) {
 }
 
 test('the main game defaults to the new garage and keeps existing links valid', () => {
-  const variant = query => usesNewGarage(new URLSearchParams(query));
-  for (const query of ['', 'garage=1', 'garage=old', 'layout=new', 'garage=new']) {
-    assert.equal(variant(query), true, query);
-  }
-  assert.equal(variant('garage=new&study=garage-flow'), false);
   for (const marker of ['', '&garage=new']) {
     const next = new URL(newGarageCourseURL('https://example.com/game/?qa=1&review=1' + marker, 'circuit'));
     assert.equal(next.pathname, '/game/');
@@ -52,8 +47,19 @@ test('the main game defaults to the new garage and keeps existing links valid', 
     assert.equal(next.searchParams.get('screen'), 'garage');
     assert.equal(next.searchParams.get('review'), '1');
     assert.equal(next.searchParams.get('garage'), marker ? 'new' : null);
-    assert.equal(usesNewGarage(next.searchParams), true);
+    assert.equal(garageStudyPreviewURL(next.href), null);
   }
+});
+
+test('previous garage study URLs stay isolated in the preview entry', () => {
+  const base = 'https://example.com/game/';
+  for (const study of ['garage-flow', 'garage-art', 'coastal-motion']) {
+    const query = '?study=' + study + '&garage=1&course=braking&look=before';
+    const preview = new URL(garageStudyPreviewURL(base + query));
+    assert.equal(preview.pathname, '/game/previews/hood-view/');
+    assert.equal(preview.search, query);
+  }
+  assert.equal(garageStudyPreviewURL(base + '?study=controls-hud'), null);
 });
 
 test('a purchase survives reload as owned, then equipment is saved separately without another charge', () => {

@@ -11,6 +11,8 @@
   --brushed: repeating-linear-gradient(0deg, #ffffff06 0 1px, transparent 1px 3px);
   --display: "Workshop Display", "Workshop KR", sans-serif;
   --shadow: 0 2px 4px #0a0d11a0;
+  --garage-left: var(--ui-left, max(12px, env(safe-area-inset-left)));
+  --garage-right: var(--ui-right, max(12px, env(safe-area-inset-right)));
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -52,7 +54,7 @@ h2 { font-size: 17px; line-height: 1.2; }
   align-items: center;
   gap: 12px;
   min-height: 60px;
-  padding: max(5px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 5px max(12px, env(safe-area-inset-left));
+  padding: max(5px, env(safe-area-inset-top)) var(--garage-right) 5px var(--garage-left);
   background: var(--brushed), linear-gradient(#343d45, #222930);
   border-bottom: 3px solid #717c87;
 }
@@ -90,7 +92,7 @@ h2 { font-size: 17px; line-height: 1.2; }
 }
 
 #study-body {
-  padding: 0 max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  padding: 0 var(--garage-right) max(10px, env(safe-area-inset-bottom)) var(--garage-left);
 }
 .caption { display: block; color: var(--muted); font-size: 12px; font-weight: 680; }
 .panel {

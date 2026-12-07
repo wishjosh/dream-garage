@@ -1,7 +1,9 @@
 <!doctype html><meta charset="utf-8"><title>그래파이트 본게임 조작 검증</title><style>body{margin:16px;background:#10202c;color:#dbeee7;font:14px system-ui}button{padding:12px;margin:5px}iframe{border:0;display:block}#stage{overflow:auto}pre{white-space:pre-wrap}body.capture{margin:0;overflow:hidden}body.capture header,body.capture pre{display:none}body.capture iframe{position:fixed;inset:0}</style>
 <header><h1>실제 게임 · 그래파이트 조작부 검증</h1><p>기록은 메모리에 격리합니다. 합성 터치·화면 크기 검증이며 실제 스마트폰 하드웨어 검사는 아닙니다.</p><button id="run">전체 조작·화면 검사</button><button id="show">운전석 보기</button><button id="capture">게임 화면만 보기</button><strong id="status">대기</strong></header><div id="stage"><iframe id="game" width="844" height="390" title="검사 중인 실제 게임"></iframe></div><pre id="report"></pre>
 <script type="module">
+import {garageControls} from '/__qa__/garage-review-controls.mjs';
 const $=s=>document.querySelector(s),frame=$('#game'),w=()=>frame.contentWindow,d=()=>frame.contentDocument,q=s=>d().querySelector(s),qa=()=>w().__raceQA,snap=()=>qa().snapshot(),sleep=ms=>new Promise(r=>setTimeout(r,ms));let ready=false,report={checks:[]};
+const garageUI=garageControls(frame);
 const assert=(v,m)=>{if(!v)throw Error(m)},click=s=>q(s).click();function change(s,v){q(s).value=v;q(s).dispatchEvent(new (w().Event)('change',{bubbles:true}));}
 function box(el){const r=el.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom};}
 const overlaps=(a,b)=>a.x<b.right-.5&&b.x<a.right-.5&&a.y<b.bottom-.5&&b.y<a.bottom-.5;
@@ -10,7 +12,7 @@ async function init(){if(ready)return;frame.src='/?qa=1&review=1&handling-save=1
 function stub(){for(const el of d().querySelectorAll('[data-control],#drive-lever,#thumb-steering')){el.setPointerCapture=()=>{};el.releasePointerCapture=()=>{};el.hasPointerCapture=()=>false;}}
 async function size(width,height){frame.width=width;frame.height=height;frame.style.width=width+'px';frame.style.height=height+'px';await sleep(70);w().dispatchEvent(new (w().Event)('resize'));}
 function garage(){if(!q('#course-map').hidden)click('#map-resume');if(['race','countdown'].includes(snap().mode))click('#pause');if(snap().mode==='paused')click('#back-menu');if(snap().mode==='result')click('#result-menu');if(snap().screen==='welcome')click('#enter-garage');}
-function start(car='tavaculo',view='cockpit'){garage();click('[data-car='+car+']');change('#view-select',view);change('#steering-mode','slide');q('#auto-throttle').checked=false;q('#auto-throttle').dispatchEvent(new (w().Event)('change',{bubbles:true}));click('#start');qa().advance(3.5,null);qa().advance(0,null);stub();}
+function start(car='tavaculo',view='cockpit'){garage();garageUI.action('car',car);change('#view-select',view);change('#steering-mode','slide');q('#auto-throttle').checked=false;q('#auto-throttle').dispatchEvent(new (w().Event)('change',{bubbles:true}));garageUI.action('start');qa().advance(3.5,null);qa().advance(0,null);stub();}
 function emit(el,type,id,x,y){const r=box(el);el.dispatchEvent(new (w().PointerEvent)(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:id===1,button:0,buttons:type==='pointerup'||type==='pointercancel'?0:1,clientX:x??r.x+r.width/2,clientY:y??r.y+r.height/2}));}
 const gas=()=>q('[data-control=throttle]'),brake=()=>q('[data-control=brake]'),lever=()=>q('#drive-lever'),steer=()=>q('#thumb-steering');
 function leverDown(id=2){emit(lever(),'pointerdown',id);return box(lever());}function leverMove(id,delta){const r=box(lever());emit(lever(),'pointermove',id,r.x+r.width/2,r.y+r.height/2+delta);}function tick(seconds){qa().advance(seconds,null);}

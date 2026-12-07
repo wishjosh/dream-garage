@@ -52,7 +52,7 @@ http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://localhost'),pathname=decodeURIComponent(url.pathname);
   let file,body,type;
-  if(pathname==='/__qa__/new-garage-main-review.html'||pathname==='/__qa__/new-garage-main-review.mjs'){
+  if(pathname==='/__qa__/new-garage-main-review.html'||pathname==='/__qa__/new-garage-main-review.mjs'||pathname==='/__qa__/garage-review-controls.mjs'){
    file=fileURLToPath(new URL('.'+pathname.slice('/__qa__'.length),import.meta.url));type=types[path.extname(file)];body=await readFile(file);
   }else if(pathname==='/__qa__/gt-main-review.html'){
    file=fileURLToPath(new URL('./gt-main-review.html',import.meta.url));type=types['.html'];body=await readFile(file);
@@ -60,8 +60,6 @@ http.createServer(async(req,res)=>{
    file=fileURLToPath(new URL('./controls-hud-review.html',import.meta.url));type=types['.html'];body=await readFile(file);
   }else if(pathname==='/__qa__/garage-art-review.html'){
    file=fileURLToPath(new URL('./garage-art-review.html',import.meta.url));type=types['.html'];body=await readFile(file);
-  }else if(pathname==='/__qa__/garage-main-review.html'){
-   file=fileURLToPath(new URL('./garage-main-review.html',import.meta.url));type=types['.html'];body=await readFile(file);
   }else if(pathname==='/__qa__/courses-main-review.html'){
    file=fileURLToPath(new URL('./courses-main-review.html',import.meta.url));type=types['.html'];body=await readFile(file);
   }else if(pathname==='/__qa__/porsche-main-review.html'){

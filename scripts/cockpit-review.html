@@ -27,7 +27,8 @@ body.capture-only{padding:0;margin:0;overflow:hidden;background:#020810}body.cap
 <section class="results"><h2 style="font-size:18px;margin:4px 0">자동 검사 결과</h2><p id="method" style="font-size:13px">기능 검사 통과 뒤에도 기둥·대시보드·계기·미러의 실제 화면 판독이 필요합니다.</p><ol id="checks"></ol><p id="errors" class="fail"></p></section>
 </div>
 <details open><summary>결과 JSON · 복사 가능한 웹 텍스트</summary><pre id="report-json">아직 실행하지 않았습니다.</pre></details>
-<script>
+<script type="module">
+import {garageControls} from '/__qa__/garage-review-controls.mjs';
 'use strict';
 const $=id=>document.getElementById(id),frame=$('game-frame');
 const sizes=[[844,390],[740,360],[390,844],[360,740],[320,568],[568,320]];
@@ -36,6 +37,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const assert=(condition,message)=>{if(!condition)throw Error(message);};
 const win=()=>frame.contentWindow,doc=()=>frame.contentDocument,qa=()=>win().__raceQA,snap=()=>qa().snapshot();
 const q=selector=>doc().querySelector(selector);
+const garageUI=garageControls(frame);
 const click=selector=>{const element=q(selector);assert(element,'요소 없음: '+selector);element.click();};
 function updateReport(){if(report)$('report-json').textContent=JSON.stringify(report,null,2);}
 function setStatus(text,state='running'){$('summary').textContent=text;$('summary').dataset.state=state;}
@@ -69,7 +71,7 @@ async function load(car,width,height){
   if(snap().screen==='welcome')click('#enter-garage');
   assert(snap().screen==='garage','검사 사이 차고 복귀 실패');
   await tick(70);win().dispatchEvent(new (win().Event)('resize'));
-  click(`[data-car="${car}"]`);selected('#view-select','cockpit');selected('#steering-mode','buttons');checked('#assist',false);checked('#auto-throttle',false);checked('#gaze-follow',true);click('#start');
+  garageUI.action('car',car);selected('#view-select','cockpit');selected('#steering-mode','buttons');checked('#assist',false);checked('#auto-throttle',false);checked('#gaze-follow',true);garageUI.action('start');
   qa().advance(3.5,null);qa().advance(4,{brake:true});await tick(130);
   assert(snap().mode==='race','경주 시작 실패');
   $('screen-label').textContent=`${car} · ${width} × ${height} · 실제 게임 iframe / 합성 입력 검사`;
@@ -342,7 +344,7 @@ async function startupRotationFlow(){
     // Do not call load() or dispatch resize here: either would repair the exact
     // startup regression under test before the measurements are taken.
     for(const button of doc().querySelectorAll('[data-control],#drive-lever')){button.setPointerCapture=()=>{};button.releasePointerCapture=()=>{};}
-    click('#enter-garage');click('[data-car=tavaculo]');selected('#view-select','cockpit');checked('#assist',false);checked('#auto-throttle',false);checked('#gaze-follow',true);click('#start');
+    click('#enter-garage');garageUI.action('car','tavaculo');selected('#view-select','cockpit');checked('#assist',false);checked('#auto-throttle',false);checked('#gaze-follow',true);garageUI.action('start');
     qa().advance(3.5,null);qa().advance(1,{brake:true});
     assert(snap().mode==='race','로딩 중 회전 후 실제 경주 출발 실패');
     evidence.raceCanvas=startupCanvasCheck(390,844);evidence.camera=cameraCheck('tavaculo');evidence.controls=controlLayout();

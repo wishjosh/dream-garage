@@ -1,7 +1,7 @@
 import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs';
 import {LEVELS} from '../../opponent-difficulty.mjs';
 import {RACE_COURSES} from '../../race-courses.mjs';
-import {courseDiagram} from '../../race-course-ui.mjs';
+import {courseDiagram} from '../../race-hud.mjs?v=new-garage-default-2';
 import {PRIZES} from '../../race-core.mjs';
 import {CAR_NAMES, presentItem, stockColor} from '../../vehicle-presentation.mjs';
 import {createPreviewSession} from '../../garage-preview-core.mjs';

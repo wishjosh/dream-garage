@@ -17,12 +17,9 @@
   <link rel="stylesheet" href="./race-hud.css?v=cup-cabin-1">
   <link rel="stylesheet" href="./drive-console.css?v=graphite-1">
   <link rel="stylesheet" href="./race-safety.css?v=race-safety-1">
-  <link rel="stylesheet" href="./race-palette.css?v=brake-kerb-b1">
-  <script type="module" src="./game.mjs?v=new-garage-default-1"></script>
+  <script type="module" src="./game.mjs?v=new-garage-default-2"></script>
   <link rel="stylesheet" href="./ferrari-main.css?v=porsche-main-1">
-  <link rel="stylesheet" href="./garage-preview.css?v=porsche-main-1">
   <link rel="stylesheet" href="./game-controls.css?v=game-controls-3">
-<link rel="stylesheet" href="./race-courses.css?v=circuit-main-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
 </head>
 <body>
@@ -65,40 +62,20 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg>
     </button>
   </main>
-  <main id="menu" class="overlay garage-overlay" hidden>
-    <div class="garage-stage" aria-label="좌우로 끌어 돌리는 차량 미리보기">
-      <div class="garage-heading"><div class="eyebrow">DREAM GARAGE</div><h2>나만의 드림 개러지</h2><p>좌우로 끌어 차를 돌려보세요</p></div>
-      <div class="preview-label"><small id="garage-preview-badge">장착된 모습</small><strong id="preview-name">Ferrari 458</strong><span id="preview-style"></span><div class="rotate-buttons"><button id="rotate-left" aria-label="차량 왼쪽 모습 보기">↶</button><button id="rotate-right" aria-label="차량 오른쪽 모습 보기">↷</button></div></div>
+  <dialog id="new-garage-settings" aria-labelledby="new-garage-settings-title">
+    <h2 id="new-garage-settings-title">주행 설정·기록</h2>
+    <p id="garage-story" class="garage-story"></p><small id="tuning-label">장착한 성능</small><div id="tuning-stats" class="tuning-stats" aria-label="차량 성능"></div>
+    <div class="race-setup"><label class="steering-choice">조향 방식<select id="steering-mode"><option value="buttons">좌우 버튼</option><option value="slide">엄지 슬라이드</option></select></label><label>시점<select id="view-select"><option value="chase">차 뒤에서 보기</option><option value="cockpit">운전석에서 보기</option></select></label><div class="options"><label><input type="checkbox" id="assist" checked> 운전 보조</label><label><input type="checkbox" id="auto-throttle"> 자동 가속</label><label><input type="checkbox" id="gaze-follow" checked> 조향 따라 시선 이동</label><label><input type="checkbox" id="body-motion" checked> 차체 움직임</label><label><input type="checkbox" id="impact-audio" checked> 주행·충돌 소리</label></div></div><p class="steering-hint">슬라이드는 놓으면 중앙으로 · 운전 보조는 감도와 접지 회복을 도와요. 코너에서는 직접 브레이크를 사용해요.</p>
+    <p id="race-course-info" class="steering-hint"></p>
+    <div id="best"></div>
+    <button class="save-transfer-entry" data-save-transfer-open>저장 기록 옮기기</button>
+    <div class="menu-footer"><button id="help-open">조작 방법</button><button id="credits-open">만든 자료</button><button id="fullscreen">전체화면</button></div>
+    <p id="fullscreen-status" role="status" hidden>이 브라우저에서는 가로로 돌려서 플레이해 주세요.</p>
+    <div class="new-garage-settings-actions">
+      <button type="button" id="new-garage-title-back">시작 화면</button>
+      <form method="dialog"><button class="primary" autofocus>닫기</button></form>
     </div>
-    <section class="panel garage-panel" aria-label="차고와 꾸미기 상점">
-      <div class="garage-top"><button id="title-back" class="text-button">‹ 시작 화면</button><div class="wallet"><small>모은 상금</small><strong id="wallet">0 C</strong></div></div>
-      <div class="car-picker" role="group" aria-label="차량 선택">
-        <button data-car="tavaculo" class="selected" aria-pressed="true"><span class="car-mark">01</span><strong>Ferrari 458</strong><small>슈퍼카 · 나만의 스타일</small></button>
-        <button data-car="porsche" aria-pressed="false"><span class="car-mark">02</span><strong>Porsche 911<br>Turbo S</strong><small>양산 슈퍼카 · 원본 실내</small></button>
-        <button data-car="f2002" aria-pressed="false"><span class="car-mark formula">03</span><strong>클래식 F2002</strong><small>포뮬러 · 빠른 가속</small></button>
-        <button data-car="rally-hatch" aria-pressed="false"><span class="car-mark">04</span><strong>랠리 핫해치</strong><small>3도어 · 소형 랠리카</small></button>
-        <button data-car="muscle-coupe" aria-pressed="false"><span class="car-mark">05</span><strong>클래식 머슬 쿠페</strong><small>패스트백 · 2도어 쿠페</small></button>
-      </div>
-      <div id="shop-tabs" class="shop-tabs" role="group" aria-label="꾸미기 종류"></div>
-      <div class="garage-scroll">
-        <div id="shop-items" class="shop-items"></div>
-        <div id="shop-status" role="status" aria-live="polite">상품을 골라 먼저 확인해 보세요.</div>
-        <details class="garage-settings"><summary>주행 설정·성능·기록</summary>
-          <p id="garage-story" class="garage-story"></p><small id="tuning-label">장착한 성능</small><div id="tuning-stats" class="tuning-stats" aria-label="차량 성능"></div>
-      <div class="race-setup"><label class="steering-choice">조향 방식<select id="steering-mode"><option value="buttons">좌우 버튼</option><option value="slide">엄지 슬라이드</option></select></label><label>시점<select id="view-select"><option value="chase">차 뒤에서 보기</option><option value="cockpit">운전석에서 보기</option></select></label><div class="options"><label><input type="checkbox" id="assist" checked> 운전 보조</label><label><input type="checkbox" id="auto-throttle"> 자동 가속</label><label><input type="checkbox" id="gaze-follow" checked> 조향 따라 시선 이동</label><label><input type="checkbox" id="body-motion" checked> 차체 움직임</label><label><input type="checkbox" id="impact-audio" checked> 주행·충돌 소리</label></div></div><p class="steering-hint">슬라이드는 놓으면 중앙으로 · 운전 보조는 감도와 접지 회복을 도와요. 코너에서는 직접 브레이크를 사용해요.</p>
-      <p id="race-course-info" class="steering-hint"></p><div id="load-status" role="status">도시와 차량 불러오는 중</div>
-      <div id="best"></div>
-      <button class="save-transfer-entry" data-save-transfer-open>저장 기록 옮기기</button>
-      <div class="menu-footer"><button id="help-open">조작 방법</button><button id="credits-open">만든 자료</button><button id="fullscreen">전체화면</button></div>
-        </details>
-      </div>
-      <div class="launch-bar">
-        <div id="shop-offer" aria-live="polite" hidden><div class="offer-line"><strong id="shop-offer-name"></strong><span id="shop-offer-cost"></span></div><p id="shop-offer-description"></p><div id="shop-offer-balance"></div><div class="shop-actions"><button id="shop-cancel">취소</button><button id="shop-confirm" class="primary">구매하고 장착</button></div></div>
-        <p id="race-brief"></p><div id="launch-actions" class="launch-actions"><button id="course-open" type="button" aria-haspopup="dialog"><small>코스 변경</small><strong id="selected-course-name">클럽 서킷</strong><span id="selected-course-details">한 바퀴</span></button><button id="start" class="primary" disabled>차량을 준비하고 있어요…</button></div>
-      </div>
-    </section>
-    <script id="garage-preview-state" type="application/json">{}</script>
-  </main>
+  </dialog>
   <div id="pause-menu" class="overlay" hidden>
     <section class="panel compact"><div class="eyebrow">PIT STOP</div><h2>잠깐 쉬어요</h2><p id="pause-course-name"></p><p>달리던 자리에서 이어갈 수 있어요.</p><label class="gaze-option"><input type="checkbox" id="pause-gaze-follow" checked> 조향 따라 시선 이동</label><label class="gaze-option"><input type="checkbox" id="pause-body-motion" checked> 차체 움직임</label><label class="gaze-option"><input type="checkbox" id="pause-impact-audio" checked> 주행·충돌 소리</label><label class="steering-choice">조향 방식<select id="pause-steering-mode"><option value="buttons">좌우 버튼</option><option value="slide">엄지 슬라이드</option></select></label><p class="steering-hint">방식을 바꾸고 처음부터 다시 달리면 같은 출발 조건으로 비교해요.</p><button id="resume" class="primary">계속 달리기</button><button id="restart" class="secondary">처음부터 다시</button><button id="back-menu" class="text-button">차고로 돌아가기</button></section>
   </div>
@@ -134,6 +111,5 @@
   <button class="primary" data-close="help">알겠어요</button></dialog>
   <dialog id="credits" aria-labelledby="credits-title"><h2 id="credits-title" tabindex="-1">함께 만든 게임</h2><p>Ferrari 458 Italia의 원본 외관과 실내에 바퀴·조향·계기판·후방 거울을 연결했어요. 길이는 4.527m에 맞췄고 원본 형상은 유지했어요. Porsche는 원본 실내와 실시간 거울을 사용하며 길이는 4.535m예요. 원본 계기는 정지 텍스처이고 실제 속도·기어는 공통 정보창에 표시해요. F2002는 게임용 중앙 운전석이에요. 랠리 핫해치(3.95m)와 클래식 머슬 쿠페(4.80m)는 게임용으로 제작한 차체예요. 두 차는 공용 레이싱 휠과 디지털 계기를 쓰며, 차종에 따라 운전석 높이와 창틀, 보닛이 달라요.</p><ul><li>Ferrari 458 Italia · vicent091036 / Three.js 공식 예제 — CC BY 4.0. <a href="./assets/vehicle-compare/ferrari/NOTICE.txt" target="_blank" rel="noopener">제작자·이용 조건·변경 내용</a></li><li>Porsche 911 with interior · n.brizitskaya — CC BY 4.0. <a href="./assets/vehicle-compare/porsche-911/NOTICE.txt" target="_blank" rel="noopener">출처·이용 조건·변경 내용</a></li><li>Venice Sunset · Greg Zaal / Poly Haven — CC0 환경광</li><li><a href="https://som-natalino.itch.io/iconic-open-wheelers-low-poly-car-pack" target="_blank" rel="noopener">F2002 · som_natalino</a> — CC0 무료 차량</li><li><a href="https://kenney.nl/assets/city-kit-commercial" target="_blank" rel="noopener">City Kit Commercial · Kenney</a> — CC0</li><li><a href="https://kenney.nl/assets/nature-kit" target="_blank" rel="noopener">Nature Kit · Kenney</a> — CC0</li><li><a href="https://github.com/pmndrs/cannon-es" target="_blank" rel="noopener">cannon-es · 차량·벽 충돌</a> — MIT</li><li><a href="https://ambientcg.com/view?id=Asphalt012" target="_blank" rel="noopener">Asphalt012 · ambientCG</a> — CC0 도로 재질</li><li><a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a> — MIT</li></ul><p>싱가포르의 수변 야간 경주에서 영감을 얻은 가상의 코스예요. 제조사의 공식 게임은 아니며 주행 수치·기어·회전수는 게임용 표현이에요.</p><p>서킷 환경: <a href="./studies/circuit-elevation/assets/NOTICE.txt" target="_blank" rel="noopener">외부 모델·재질과 제작자</a> · 마리나 시티: <a href="./assets/marina-city/NOTICE.txt" target="_blank" rel="noopener">도시 외벽·수목·도로 자료</a> · 주행음: <a href="./assets/audio/NOTICE.txt" target="_blank" rel="noopener">domasx2 · CC0</a></p><button class="primary" data-close="credits">닫기</button></dialog>
   <div id="fatal" class="overlay" hidden><section class="panel compact"><h2>게임을 열지 못했어요</h2><p id="fatal-message"></p><button class="save-transfer-entry" data-save-transfer-open>저장 기록 옮기기</button><button class="primary" onclick="location.reload()">다시 열기</button></section></div>
-<dialog id="race-course-dialog" aria-labelledby="course-dialog-title"><div class="course-dialog-heading"><h2 id="course-dialog-title" tabindex="-1">어떤 길을 달려볼까?</h2><button id="course-dialog-close" type="button" aria-label="코스 선택 닫기">×</button></div><div id="course-options" role="group" aria-label="경주 코스 선택"></div><div class="course-dialog-footer"><p>모든 코스 한 바퀴 · 순위별 상금은 같아요. 코스마다 이 차의 최고 기록을 따로 남겨요.</p><button id="course-apply" class="primary" type="button">이 코스로 준비하기</button></div></dialog>
 </body>
 </html>

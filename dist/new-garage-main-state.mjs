@@ -2,8 +2,13 @@ import {CARS, itemById, normalizeSave, transact} from './garage-core.mjs';
 import {LEVELS} from './opponent-difficulty.mjs';
 import {RACE_COURSES, courseURL} from './race-courses.mjs';
 
-export function usesNewGarage(params) {
-  return !params.get('study');
+export function garageStudyPreviewURL(href) {
+  const url = new URL(href);
+  if (!['garage-flow', 'garage-art', 'coastal-motion'].includes(url.searchParams.get('study'))) return null;
+  const preview = new URL('./previews/hood-view/', url);
+  preview.search = url.search;
+  preview.hash = url.hash;
+  return preview.href;
 }
 
 export function newGarageCourseURL(href, course) {

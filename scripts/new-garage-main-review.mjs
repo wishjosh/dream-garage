@@ -70,7 +70,7 @@ const marked = () => new URL(w().location.href).searchParams.get('garage') === '
 const mode = () => snapshot().mode;
 
 function mainGarage(label, expected = 'home') {
-  check(label, !host().hidden && game('#menu').hidden && screen() === expected);
+  check(label, !host().hidden && !game('#menu') && screen() === expected);
 }
 
 async function open() {
@@ -147,7 +147,7 @@ function settings() {
   check('기존 난이도 키로 선택 기억', store().get('dream-garage:opponent-difficulty:v1') === 'rookie');
 }
 
-function start() {
+function start(testTouch = true) {
   beforeRace = read();
   const canvas = stage().querySelector('canvas');
   action('start');
@@ -157,6 +157,7 @@ function start() {
     state.view === beforeRace.view && equals(state.loadout, beforeRace.garage[state.car]));
   check('출전 시 회전판 정지 및 이미지 버퍼 해제', host().hidden && canvas.width === 0 && canvas.height === 0);
   w().__raceQA.advance(3.6, {});
+  if (!testTouch) return;
   const pedal = game('[data-control=throttle]');
   // Synthetic pointer ids cannot be captured by Chromium.
   pedal.setPointerCapture = () => {};
@@ -199,6 +200,36 @@ async function returnHome() {
   check('재접속 후 장착·상금·기록 유지', equals(read(), after));
   const file = createTransfer(after);
   check('격리 기록 파일 왕복', equals(parseTransfer(file).save, after));
+}
+
+async function transferLegacySave() {
+  const before = read();
+  const legacy = {...before, coins: 4321, races: 12, car: 'tavaculo', garage: {
+    tavaculo: {...before.garage.tavaculo, paint: 'paint-mint'},
+    f2002: before.garage.f2002,
+  }};
+  const file = JSON.parse(createTransfer(before));
+  file.save = legacy;
+  action('settings');
+  click('#new-garage-settings [data-save-transfer-open]');
+  const input = game('#transfer-file');
+  const data = new (w().DataTransfer)();
+  data.items.add(new (w().File)([JSON.stringify(file)], 'legacy-garage.json', {type: 'application/json'}));
+  input.files = data.files;
+  input.dispatchEvent(new (w().Event)('change', {bubbles: true}));
+  await waitFor(() => !game('#transfer-apply').disabled);
+  check('구형 기록 미리보기는 현재 기록을 바꾸지 않음', equals(read(), before));
+  click('#transfer-apply');
+  click('#transfer-close');
+  mainGarage('구형 기록을 옮기고 닫으면 새 차고 홈');
+  const imported = read();
+  check('구형 v1 상금·완주·보유품·장착·기록 복원', imported.version === 1 && imported.coins === 4321 &&
+    imported.races === 12 && imported.garage.tavaculo.paint === 'paint-mint' && imported.garage.tavaculo.wheels === 'wheels-gold' &&
+    equals(imported.owned, before.owned) && equals(imported.courseBest, before.courseBest) && imported.garage.porsche.paint === 'paint-stock');
+  check('이전 기록 백업과 가져온 화면 확인', JSON.parse(store().get(BACKUP_KEY)).raw === JSON.stringify(before) &&
+    garage('.head-balance').textContent.includes('4,321') && !game('#new-garage-settings').open);
+  await reload();
+  check('옮긴 구형 기록도 다시 열면 유지', equals(read(), imported));
 }
 
 function pauseReturn() {
@@ -293,30 +324,40 @@ function summary() {
   };
 }
 
-async function run() {
+async function run({checkpoint = async () => {}} = {}) {
   await initial;
   checks.length = earlierErrors.length = 0;
   store().clear();
   await load();
   await open();
+  await checkpoint('home');
   buy();
   await equip();
+  await checkpoint('equipped');
   settings();
   start();
-  await finish();
+  const firstRace = await finish();
+  await checkpoint('result');
   await returnHome();
+  await checkpoint('reopened');
+  start(false);
+  await finish();
+  retry();
+  await finish();
+  chooseFromResult();
+  await transferLegacySave();
   pauseReturn();
   await switchCourse();
   await coastalView();
   await sharedLink();
   await shortage();
   check('모든 화면에서 콘솔 오류 0건', summary().errors.length === 0, summary().errors);
-  return summary();
+  return {...summary(), firstRace};
 }
 
 const initial = load(new URLSearchParams(location.search).has('marked'));
 window.newGarageReview = {open, buy, equip, settings, start, finish, returnHome, pauseReturn, switchCourse,
-  retry, chooseFromResult, coastalView, sharedLink, shortage, summary, run};
+  retry, chooseFromResult, coastalView, sharedLink, shortage, transferLegacySave, summary, run};
 document.querySelector('header').classList.toggle('tools', new URLSearchParams(location.search).has('controls'));
 document.getElementById('reload').onclick = () => reload().catch(error => { output.textContent = error.message; });
 document.getElementById('switch').onclick = () => load(!marked()).catch(error => { output.textContent = error.message; });

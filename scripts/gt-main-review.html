@@ -5,7 +5,9 @@
 <button id="run">다섯 코스 검사</button><button id="preview">디자인 확인</button><button id="preview-gas">가속 누름</button><button id="preview-brake">제동 누름</button><button id="preview-clear">입력 해제</button><select id="preview-size"><option value="landscape">가로</option><option value="portrait">세로</option></select><strong id="status">대기</strong>
 <iframe id="game" width="844" height="390"></iframe><pre id="report"></pre>
 <script type="module">
+import {garageControls} from '/__qa__/garage-review-controls.mjs';
 const frame=document.querySelector('#game');
+const garageUI=garageControls(frame);
 const report={checks:[]};
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const key='hojin-city-gp:save:v1';
@@ -54,7 +56,7 @@ document.querySelector('#run').onclick=async()=>{
    check(name+' 실제 본게임·저장 연결',!qa.snapshot().controlsStudy&&!w.__controlsHudStudy&&before.coins===4321);
    check(name+' GT 디자인',d.body.dataset.controlsDesign==='gt'&&q('#gt-readout'));
    check(name+' 코스',qa.snapshot().courseId===id,{actual:qa.snapshot().courseId});
-   q('#start').click();qa.advance(3.6,{});
+   garageUI.action('start');qa.advance(3.6,{});
    const compact=qa.snapshot().cockpitStats;
    check(name+' 운전석 중복 계기 정리',compact.digitalPanelsVisible===false);
 
@@ -99,7 +101,7 @@ document.querySelector('#run').onclick=async()=>{
    const w=frame.contentWindow,d=frame.contentDocument,q=s=>d.querySelector(s),qa=w.__raceQA;
    for (const car of ['tavaculo','porsche','f2002']) {
     // Car buttons are shared by the garage and its race preparation panel.
-    q('[data-car="'+car+'"]').click();q('#view-select').value='cockpit';q('#view-select').dispatchEvent(new w.Event('change',{bubbles:true}));q('#start').click();qa.advance(3.6,{});
+    garageUI.action('car',car);q('#view-select').value='cockpit';q('#view-select').dispatchEvent(new w.Event('change',{bubbles:true}));garageUI.action('start');qa.advance(3.6,{});
     for(const view of ['cockpit','chase']) {
      if(qa.snapshot().view!==view)q('#camera').click();
      qa.advance(0,{});
@@ -128,7 +130,9 @@ document.querySelector('#run').onclick=async()=>{
 </script>
 
 <script type="module">
+import {garageControls} from '/__qa__/garage-review-controls.mjs';
 const frame=document.querySelector('#game');
+const garageUI=garageControls(frame);
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const qa=()=>frame.contentWindow.__raceQA;
 const q=selector=>frame.contentDocument.querySelector(selector);
@@ -148,7 +152,7 @@ document.querySelector('#preview').onclick=async()=>{
   await sleep(50);
  }
  frame.contentWindow.__cockpitReviewSetFrozen(true);
- q('#start').click();qa().advance(3.6,{});
+ garageUI.action('start');qa().advance(3.6,{});
  document.querySelector('#status').textContent='디자인 확인';
 };
 document.querySelector('#preview-gas').onclick=()=>{if(qa().snapshot().mode==='paused')q('#resume').click();emit(q('[data-control=brake]'),'pointerup',2);emit(q('[data-control=throttle]'),'pointerdown',1);qa().advance(1/60,null);};

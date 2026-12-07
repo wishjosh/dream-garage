@@ -3,7 +3,9 @@
 <header><h1>실제 게임 · 주행 정보 배치 검사</h1><p>8개 화면 × 두 차량 × 두 시점. 저장 격리·합성 입력이며 실제 휴대폰 성능 검사는 아닙니다.</p><button id="run">주행 정보 32개 조합 검사</button><button id="show">844×390 운전석 보기</button><button id="capture">게임 화면만 보기</button><strong id="status">대기</strong></header>
 <div id="stage"><iframe id="game" width="844" height="390" title="검사 중인 게임"></iframe></div><pre id="report"></pre>
 <script type="module">
+import {garageControls} from '/__qa__/garage-review-controls.mjs';
 const $=s=>document.querySelector(s),frame=$('#game'),w=()=>frame.contentWindow,d=()=>frame.contentDocument,q=s=>d().querySelector(s),qa=()=>w().__raceQA,snap=()=>qa().snapshot();
+const garageUI=garageControls(frame);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),assert=(v,m)=>{if(!v)throw Error(m);};let ready=false,report={checks:[]};
 const sizes=[[844,390],[740,360],[568,320],[568,280],[640,240],[390,844],[320,568],[1024,768]];
 const click=s=>{assert(q(s),'요소 없음 '+s);q(s).click();};
@@ -17,7 +19,7 @@ function record(name,fn){try{report.checks.push({name,passed:true,evidence:fn()}
 async function init(){if(ready)return;frame.src='/?qa=1&review=1&handling-save=1';for(let i=0;i<1200;i++){try{if(qa()&&!q('#enter-garage').disabled)break;}catch{}await sleep(50);}assert(w().__cockpitReviewStorageIsolated&&qa(),'격리 게임 준비 실패');w().__cockpitReviewSetFrozen(true);ready=true;}
 async function size(width,height){frame.width=width;frame.height=height;frame.style.width=width+'px';frame.style.height=height+'px';await sleep(70);w().dispatchEvent(new (w().Event)('resize'));}
 function garage(){if(!q('#course-map').hidden)click('#map-resume');if(['race','countdown'].includes(snap().mode))click('#pause');if(snap().mode==='paused')click('#back-menu');if(snap().mode==='result')click('#result-menu');if(snap().screen==='welcome')click('#enter-garage');}
-function start(car,view){garage();click('[data-car="'+car+'"]');change('#view-select',view);click('#start');qa().advance(3.5,null);qa().advance(0,null);}
+function start(car,view){garage();garageUI.action('car',car);change('#view-select',view);garageUI.action('start');qa().advance(3.5,null);qa().advance(0,null);}
 function layout(){
  const elements=['.race-stats','.top-actions','#map-open','#speedometer','#thumb-steering','#drive-lever',...[...d().querySelectorAll('[data-control]')].filter(visible).map(el=>'[data-control='+el.dataset.control+']')];
  const rects=elements.map(s=>({name:s,r:within(q(s))}));

@@ -44,3 +44,14 @@ export function createCircuitMap(canvas,track){
  }
  return{draw,projection};
 }
+
+export function courseDiagram(track) {
+  const projection = mapProjection(track.bounds, 120, 96, 12);
+  const frames = track.frames.filter((_, index) => index % 3 === 0);
+  const path = frames.map((frame, index) => {
+    const [x, y] = projection.point(frame.x, frame.z);
+    return (index ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1);
+  }).join(' ') + 'Z';
+  const [startX, startY] = projection.point(track.frames[0].x, track.frames[0].z);
+  return `<svg viewBox="0 0 120 96" aria-hidden="true"><path d="${path}"/><rect x="${startX - 2}" y="${startY - 2}" width="4" height="4"/></svg>`;
+}

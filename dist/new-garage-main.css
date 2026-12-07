@@ -29,4 +29,5 @@
 }
 #new-garage-settings button { min-height: 44px; }
 #new-garage-settings .garage-story { margin-top: 6px; }
-#new-garage-settings #load-status { display: none; }
+#pause-course-name, #result-course-name { font-size: 12px; color: #c3dacc; }
+#result-course { width: 100%; min-height: 44px; margin-top: 8px; }

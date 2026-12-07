@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=new-garage-main-1';
-import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=new-garage-main-1';
+import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=new-garage-default-2';
+import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=new-garage-default-2';
 
 function stylesheet(path, parent) {
   const link = document.createElement('link');
@@ -58,23 +58,11 @@ export async function installNewGarage({renderer, fleet, state, start, onTitle})
   const shadow = host.attachShadow({mode: 'open'});
   document.body.append(host);
 
-  const settings = document.createElement('dialog');
-  settings.id = 'new-garage-settings';
-  settings.setAttribute('aria-labelledby', 'new-garage-settings-title');
-  settings.innerHTML = `<h2 id="new-garage-settings-title">주행 설정·기록</h2>
-    <div class="new-garage-settings-actions">
-      <button type="button" id="new-garage-title-back">시작 화면</button>
-      <form method="dialog"><button class="primary" autofocus>닫기</button></form>
-    </div>`;
-  const options = document.querySelector('.garage-settings');
-  options.open = true;
-  options.querySelector('summary').hidden = true;
-  settings.insertBefore(options, settings.lastElementChild);
+  const settings = document.getElementById('new-garage-settings');
   settings.querySelector('#new-garage-title-back').onclick = () => {
     settings.close();
     onTitle();
   };
-  document.body.append(settings);
 
   const root = document.createElement('div');
   root.id = 'garage-study';
@@ -89,8 +77,8 @@ export async function installNewGarage({renderer, fleet, state, start, onTitle})
     loadStage: canvas => createGarageStage(canvas, {fleet, renderFrame: sharedStageRenderer(renderer, canvas)}),
   });
   await Promise.all([
-    stylesheet('./new-garage-main.css?v=new-garage-main-1', document.head),
-    stylesheet('./studies/garage-mech/garage-mech.css?v=new-garage-main-1', shadow),
+    stylesheet('./new-garage-main.css?v=new-garage-default-2', document.head),
+    stylesheet('./studies/garage-mech/garage-mech.css?v=new-garage-default-2', shadow),
   ]);
 
   return {

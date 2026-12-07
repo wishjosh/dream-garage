@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three.module.js';
 import {GLTFLoader} from '../../vendor/GLTFLoader.js';
 import {loadVehicles, dressCar, disposeDress} from '../../main-vehicles.mjs';
-import {parkCar} from '../coastal-motion/pit.mjs';
+import {parkCar} from '../coastal-motion/car-contact.mjs';
 
 const localAsset = path => new URL('../../assets/' + path, import.meta.url).href;
 const stockModels = async () => {
