@@ -55,4 +55,7 @@ body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .shift-en
 @media(orientation:portrait) and (max-width:389px) {
   /* Keep the full 72 px of physical travel on each side, clear of the brake below. */
   body:is(.rail-controls, .coastal-review) #hud #controls #thumb-steering {bottom:85px;}
+  /* The raised rail sits above the pedals, leaving their full width in the row below. */
+  body.rail-controls[data-steering=slide] #hud #controls #thumb-steering {position:absolute;left:0;}
+  body.rail-controls[data-steering=slide] #hud #controls .drive-console {margin-inline-start:auto;}
 }

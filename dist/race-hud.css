@@ -83,3 +83,9 @@ body.rail-controls[data-view=hood] #hud #gt-readout .gt-instrument {
     margin-bottom: -18px;
   }
 }
+@media (orientation: portrait) and (max-width: 389px) {
+  /* Clear the 64px steering slider when its base sits 85px above the controls. */
+  body.rail-controls[data-view=cockpit][data-steering=slide] #hud #gt-readout .gt-instrument {
+    bottom: calc(var(--gt-bottom) + 158px);
+  }
+}

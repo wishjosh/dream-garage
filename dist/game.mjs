@@ -105,7 +105,7 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=bonnet-view-1'):null;
+ const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=brake-loop-portrait-1'):null;
  const raceCamera=createCameraRig({tunedHood:true});
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS});
  const groundHeight=courseScene.groundHeight;

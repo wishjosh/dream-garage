@@ -13,7 +13,7 @@
 import {RACE_COURSES} from '/race-courses.mjs';
 import {SAVE_KEY} from '/save-transfer.mjs';
 import {garageControls} from './garage-review-controls.mjs';
-import {checkBonnetInstrument, checkRails, selectRaceView} from './steering-rail-review.mjs';
+import {checkBonnetInstrument, checkCompactChaseInstrument, checkRails, selectRaceView} from './steering-rail-review.mjs';
 
 const game = document.getElementById('game');
 const run = document.getElementById('run');
@@ -106,10 +106,13 @@ run.onclick = async () => {
           try {
             if (current.innerWidth !== width || current.innerHeight !== height) throw new Error('화면 크기가 다릅니다');
             selectRaceView(current, view);
-            if (view === 'chase' && course.key !== 'braking') {
-              chaseInstrument = current.document.querySelector('.gt-instrument').getBoundingClientRect();
+            let instrument;
+            if (view === 'chase') {
+              if (course.key === 'braking') instrument = checkCompactChaseInstrument(current);
+              else chaseInstrument = current.document.querySelector('.gt-instrument').getBoundingClientRect();
+            } else if (view === 'hood') {
+              instrument = checkBonnetInstrument(current, chaseInstrument);
             }
-            const instrument = view === 'hood' ? checkBonnetInstrument(current, chaseInstrument) : undefined;
             results.push({course: course.key, ...await checkRails(current), instrument, passed: true});
           } catch (error) {
             results.push({course: course.key, view, size: [width, height], error: error.message, passed: false});

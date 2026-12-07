@@ -18,31 +18,61 @@ export function selectRaceView(game, view) {
   assert(game.document.body.dataset.view === view, 'View unavailable: ' + view);
 }
 
-export function checkBonnetInstrument(game, chaseInstrument) {
+function visible(game, element) {
+  return element.getClientRects().length > 0 && game.getComputedStyle(element).visibility === 'visible';
+}
+
+function checkInstrumentLayout(game, instrument) {
   const {document, innerWidth, innerHeight} = game;
-  const instrument = document.querySelector('#gt-readout .gt-instrument');
-  const tach = instrument.querySelector('.gt-tach');
-  const visible = element => element.getClientRects().length > 0 &&
-    game.getComputedStyle(element).visibility === 'visible';
-  assert(visible(tach) && visible(instrument.querySelector('#gt-speed')) &&
-    visible(instrument.querySelector('#gt-gear')) && visible(instrument.querySelector('.gt-input-bars')),
-    'Bonnet view needs the tachometer arc, speed, gear and pedal bars');
   const rect = instrument.getBoundingClientRect();
   assert(rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight,
-    'Bonnet instrument is clipped');
-  if (chaseInstrument) {
-    for (const key of ['left', 'width', 'height']) near(rect[key], chaseInstrument[key], 'Chase instrument ' + key);
-    near(rect.top - chaseInstrument.top, innerHeight > innerWidth ? 18 : 8, 'Bonnet instrument drop');
-  }
-  const controls = ['#thumb-steering', '#drive-lever', '#drive-console .brake', '#drive-console .throttle'];
+    'Instrument is clipped');
+  const steering = document.body.dataset.steering === 'buttons'
+    ? ['[data-control=left]', '[data-control=right]'] : ['#thumb-steering'];
+  const controls = [...steering, '#drive-lever', '#drive-console .brake', '#drive-console .throttle'];
   for (const selector of controls) {
     const control = document.querySelector(selector);
-    assert(visible(control), 'Missing control: ' + selector);
+    assert(visible(game, control), 'Missing control: ' + selector);
     const other = control.getBoundingClientRect();
     assert(rect.right <= other.left || rect.left >= other.right || rect.bottom <= other.top || rect.top >= other.bottom,
-      'Bonnet instrument overlaps ' + selector);
+      'Instrument overlaps ' + selector);
   }
   return rect.toJSON();
+}
+
+export function checkBonnetInstrument(game, chaseInstrument) {
+  const instrument = game.document.querySelector('#gt-readout .gt-instrument');
+  for (const selector of ['.gt-tach', '#gt-speed', '#gt-gear', '.gt-input-bars']) {
+    assert(visible(game, instrument.querySelector(selector)), 'Bonnet instrument is missing ' + selector);
+  }
+  const rect = checkInstrumentLayout(game, instrument);
+  if (chaseInstrument) {
+    for (const key of ['left', 'width', 'height']) near(rect[key], chaseInstrument[key], 'Chase instrument ' + key);
+    near(rect.top - chaseInstrument.top, game.innerHeight > game.innerWidth ? 18 : 8, 'Bonnet instrument drop');
+  }
+  return rect;
+}
+
+export function checkCompactChaseInstrument(game) {
+  const instrument = game.document.querySelector('#gt-readout .gt-instrument');
+  assert(!visible(game, instrument.querySelector('.gt-tach')) &&
+    visible(game, instrument.querySelector('.gt-flat-rpm')), 'Brake Loop chase needs the compact instrument');
+  const rect = checkInstrumentLayout(game, instrument);
+  if (game.innerHeight > game.innerWidth) {
+    const steering = game.document.getElementById('steering-mode');
+    const original = steering.value;
+    const choose = value => {
+      steering.value = value;
+      steering.dispatchEvent(new game.Event('change', {bubbles: true}));
+    };
+    try {
+      choose('buttons');
+      checkInstrumentLayout(game, instrument);
+    } finally {
+      choose(original);
+    }
+  }
+  return rect;
 }
 
 export async function checkRails(game) {

@@ -1,4 +1,4 @@
-@import url("../../control-rails.css?v=steering-rail-1");
+@import url("../../control-rails.css?v=portrait-controls-1");
 
 /* Keep the compact chase readout and the historical preview layout. */
 body.coastal-review:not([data-view=cockpit]):where(:not(.rail-controls[data-view=hood])) #gt-readout .gt-instrument {
@@ -28,4 +28,10 @@ body.coastal-review:not([data-view=cockpit]):where(:not(.rail-controls[data-view
 body.coastal-review:not([data-view=cockpit]):where(:not(.rail-controls[data-view=hood])) #gt-readout .gt-input-bars>div {width:100%;gap:3px;}
 @media(orientation:portrait){
   body.coastal-review:not([data-view=cockpit]):where(:not(.rail-controls[data-view=hood])) #gt-readout .gt-instrument {bottom:max(16px,env(safe-area-inset-bottom));}
+  /* Clear the 146px pedal console and the raised steering rail on narrow phones. */
+  body.coastal-review.rail-controls[data-view=chase] #gt-readout .gt-instrument {bottom:calc(var(--gt-bottom) + 158px);}
+  /* Leave room for the two higher steering buttons when the slider is hidden. */
+  body.coastal-review.rail-controls[data-view=chase][data-steering=buttons] #gt-readout .gt-instrument {
+    left:max(50%,calc(var(--ui-left) + 204px));
+  }
 }
