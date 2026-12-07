@@ -1,0 +1,93 @@
+.speed-feel-streaks {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+.speed-feel-streaks[data-side="1"] { left: auto; right: 0; }
+
+.speed-feel-study #hud .speed-feel-summary {
+  position: absolute;
+  top: calc(var(--ui-top, 16px) + 49px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border: 1px solid #91c5df58;
+  border-radius: 5px;
+  background: #081a29e8;
+  color: #dce9f4;
+  font: 600 11px/1.3 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body.speed-feel-study #hud .top-actions #pause { font-size: 12px; }
+
+body.speed-feel-study #pause-menu .compact {
+  width: min(590px, 100%);
+  max-width: min(590px, 100%);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  border-radius: 14px;
+  padding: 12px;
+  text-align: left;
+  background: #0b2031;
+  backdrop-filter: none;
+}
+.speed-feel-board { color: #eef7ff; }
+.speed-feel-board header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin-bottom: 7px;
+}
+.speed-feel-board h2 { font-size: 20px; margin: 0; }
+.speed-feel-board p { margin: 4px 0; font-size: 12px; }
+.speed-feel-grid { display: grid; gap: 14px; }
+.speed-feel-board fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+.speed-feel-board legend { font-size: 12px; color: #b7cfe0; margin-bottom: 4px; }
+.speed-feel-buttons { display: flex; gap: 5px; }
+.speed-feel-board button,
+.speed-feel-board select {
+  min-height: 44px;
+  border: 1px solid #527288;
+  border-radius: 6px;
+  background: #173246;
+  color: #f2f8ff;
+  padding: 4px 9px;
+  font-size: 13px;
+}
+.speed-feel-buttons button { flex: 1 1 0; white-space: nowrap; }
+.speed-feel-buttons button[aria-pressed="true"] { background: #90e2d7; color: #102021; font-weight: 700; }
+.speed-feel-settings { display: grid; gap: 3px; margin-block: 5px; }
+.speed-feel-settings label, .speed-feel-car {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.speed-feel-settings select { width: 78px; }
+.speed-feel-car select { max-width: 80%; }
+.speed-feel-board table { margin-top: 5px; width: 100%; border-collapse: collapse; text-align: center; font-size: 12px; }
+.speed-feel-board th,
+.speed-feel-board td { padding: 3px 2px; border-bottom: 1px solid #52728866; font-variant-numeric: tabular-nums; }
+.speed-feel-board th:first-child { text-align: left; }
+.speed-feel-actions { display: flex; gap: 7px; }
+.speed-feel-actions button { width: auto; margin: 0; }
+.speed-feel-actions #resume { background: #90e2d7; color: #102021; }
+.speed-feel-board .gaze-option { margin: 1px 0; min-height: 29px; }
+
+@media (orientation: landscape) {
+  .speed-feel-grid { grid-template-columns: 1fr 1fr; }
+  .speed-feel-settings { grid-template-columns: 1fr 1fr; column-gap: 9px; }
+  .speed-feel-settings select { width: 57px; }
+  .speed-feel-settings label { gap: 3px; font-size: 12px; }
+}
+
+@media (orientation: portrait) {
+  .speed-feel-study #hud .speed-feel-summary { top: calc(var(--ui-top, 16px) + 64px); }
+}

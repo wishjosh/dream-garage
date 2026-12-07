@@ -1,0 +1,9 @@
+Engine loop: Racing car engine sound loops by domasx2, CC0 1.0.
+The study uses the existing dist/assets/audio/engine-loop.wav with a wider
+playback-rate range. See ../../assets/audio/NOTICE.txt for source and license.
+
+Wind and pass-bys: game-generated noise, filtered in Web Audio. The pass-by
+volume and frequency envelope is synthesized at runtime. No new sound samples.
+
+Roadside markers and screen-edge streaks are generated in the study code.
+Original Dream Garage vehicles and course assets retain their existing notices.

@@ -1,4 +1,5 @@
 import {raceCourse} from './race-courses.mjs?v=course-guide-1';
-export const COURSE_META=raceCourse(new URLSearchParams(globalThis.location?.search||'').get('course'));
+const params=new URLSearchParams(globalThis.location?.search||'');
+export const COURSE_META=raceCourse(params.get('study')==='speed-feel'?'braking':params.get('course'));
 export const COURSE_ID=COURSE_META.id,COURSE_NAME=COURSE_META.name,SECTORS=COURSE_META.sectors;
 export const createCityCourse=()=>COURSE_META.create();

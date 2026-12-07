@@ -15,7 +15,16 @@ const reviewBootstrap=`<script>
  const persistReview=new URLSearchParams(location.search).get('review-persist')==='1'&&parent!==window;
  const data=persistReview?(parent.__dreamGarageReviewMemory??=new Map()):new Map();
  const memory={getItem:key=>data.has(String(key))?data.get(String(key)):null,setItem:(key,value)=>data.set(String(key),String(value)),removeItem:key=>data.delete(String(key)),clear:()=>data.clear(),key:index=>[...data.keys()][index]??null,get length(){return data.size;}};
+ if(new URLSearchParams(location.search).get('study')==='speed-feel'){
+  const accesses=window.__speedFeelStorageAccesses=[];
+  const guard=kind=>new Proxy({}, {get(_target,key){
+   accesses.push([kind,String(key)]);throw Error('Speed feel must not use browser storage');
+  }});
+  Object.defineProperty(window,'localStorage',{configurable:true,value:guard('local')});
+  Object.defineProperty(window,'sessionStorage',{configurable:true,value:guard('session')});
+ }else{
  Object.defineProperty(window,'localStorage',{configurable:true,value:memory});
+ }
  window.__cockpitReviewStorageIsolated=true;
  if(new URLSearchParams(location.search).get('handling-save')==='1'&&!data.has('hojin-city-gp:save:v1')){
   const stock={paint:'paint-stock',wheels:'wheels-stock',engine:'engine-stock',tires:'tires-stock',brakes:'brakes-stock'};
