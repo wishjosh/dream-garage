@@ -3,12 +3,11 @@ import {LEVELS} from './opponent-difficulty.mjs';
 import {RACE_COURSES, courseURL} from './race-courses.mjs';
 
 export function usesNewGarage(params) {
-  return params.get('garage') === 'new' && !params.get('study');
+  return !params.get('study');
 }
 
 export function newGarageCourseURL(href, course) {
   const url = new URL(courseURL(href, course, {garage: false}));
-  url.searchParams.set('garage', 'new');
   url.searchParams.set('screen', 'garage');
   return url.href;
 }

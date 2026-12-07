@@ -47,10 +47,10 @@ function nextLoad(action) {
   return loaded.then(ready);
 }
 
-function load(isNew = true) {
+function load(marked = false) {
   const url = new URL('/', location.href);
   url.search = 'qa=1&review=1&review-persist=1&handling-save=1';
-  if (isNew) url.searchParams.set('garage', 'new');
+  if (marked) url.searchParams.set('garage', 'new');
   return nextLoad(() => { frame.src = url.href; });
 }
 
@@ -66,18 +66,19 @@ function action(name, value) {
 }
 const screen = () => garage('#garage-study').dataset.screen;
 const stage = () => garage('.stage');
-const isNew = () => new URL(w().location.href).searchParams.get('garage') === 'new';
+const marked = () => new URL(w().location.href).searchParams.get('garage') === 'new';
 const mode = () => snapshot().mode;
 
 function mainGarage(label, expected = 'home') {
-  check(label, isNew() && !host().hidden && game('#menu').hidden && screen() === expected);
+  check(label, !host().hidden && game('#menu').hidden && screen() === expected);
 }
 
 async function open() {
   await initial;
   check('오프닝에서 차고 열기', !game('#welcome').hidden && host().hidden);
   click('#enter-garage');
-  mainGarage('표시가 있을 때 새 차고');
+  check('기본 주소에 차고 표시 없음', !marked());
+  mainGarage('표시가 없어도 새 차고');
   const save = read();
   check('기존 키로 4,321 C·완주 12회·장착 설정 복원',
     save.version === 1 && save.coins === 4321 && save.races === 12 && save.garage.tavaculo.paint === 'paint-mint' &&
@@ -111,7 +112,7 @@ function buy() {
 
 async function reload() {
   await nextLoad(() => w().location.reload());
-  if (isNew()) click('#enter-garage');
+  click('#enter-garage');
 }
 
 async function equip() {
@@ -244,7 +245,7 @@ function retry() {
   beforeRace = read();
   click('#again');
   check('결과에서 재도전하면 상금 중복 없이 그대로 출전',
-    mode() === 'countdown' && host().hidden && isNew() && equals(read(), beforeRace));
+    mode() === 'countdown' && host().hidden && equals(read(), beforeRace));
   w().__raceQA.advance(3.6, {});
 }
 
@@ -255,20 +256,12 @@ function chooseFromResult() {
   check('경주 설정으로 돌아오면 상금·기록 유지', equals(read(), after));
 }
 
-async function legacy() {
+async function sharedLink() {
   const previous = read();
-  await load(false);
-  check('표시가 없으면 기존 차고', !host() && !game('#menu').hidden && !isNew() && equals(read(), previous));
-  click('#start');
-  check('기존 차고에서 실제 경주 출전', mode() === 'countdown');
-  w().__raceQA.advance(4, {throttle: true});
-  check('기존 차고의 경주가 주행으로 진행', mode() === 'race' && snapshot().player.speed > 0);
-  click('#pause');
-  click('#back-menu');
-  check('일시정지에서 기존 차고 복귀', !game('#menu').hidden && !host() && equals(read(), previous));
-  w().__cockpitReviewSetFrozen(false);
-  await new Promise(resolve => w().requestAnimationFrame(resolve));
-  w().__cockpitReviewSetFrozen(true);
+  await load(true);
+  click('#enter-garage');
+  mainGarage('공유된 ?garage=new 주소에도 같은 차고');
+  check('공유 주소에서도 같은 저장을 읽음', marked() && equals(read(), previous));
 }
 
 async function shortage() {
@@ -315,17 +308,17 @@ async function run() {
   pauseReturn();
   await switchCourse();
   await coastalView();
-  await legacy();
+  await sharedLink();
   await shortage();
   check('모든 화면에서 콘솔 오류 0건', summary().errors.length === 0, summary().errors);
   return summary();
 }
 
-const initial = load(!new URLSearchParams(location.search).has('legacy'));
+const initial = load(new URLSearchParams(location.search).has('marked'));
 window.newGarageReview = {open, buy, equip, settings, start, finish, returnHome, pauseReturn, switchCourse,
-  retry, chooseFromResult, coastalView, legacy, shortage, summary, run};
+  retry, chooseFromResult, coastalView, sharedLink, shortage, summary, run};
 document.querySelector('header').classList.toggle('tools', new URLSearchParams(location.search).has('controls'));
 document.getElementById('reload').onclick = () => reload().catch(error => { output.textContent = error.message; });
-document.getElementById('switch').onclick = () => load(!isNew()).catch(error => { output.textContent = error.message; });
+document.getElementById('switch').onclick = () => load(!marked()).catch(error => { output.textContent = error.message; });
 document.getElementById('run').onclick = () => run().catch(error => { output.textContent = error.message; });
 initial.then(() => { output.textContent = '메모리 저장 · 준비 완료'; }).catch(error => { output.textContent = error.message; });

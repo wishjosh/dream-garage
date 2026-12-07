@@ -22,7 +22,7 @@ import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=coastal-motion-1';
 import {installSaveTransfer} from './save-transfer-ui.mjs?v=cup-cabin-1';
 import {SAVE_KEY,readSnapshot} from './save-transfer.mjs?v=cup-cabin-1';
-import {createMainGarage,newGarageCourseURL,newGarageSavedView,usesNewGarage} from './new-garage-main-state.mjs?v=new-garage-main-1';
+import {createMainGarage,newGarageCourseURL,newGarageSavedView,usesNewGarage} from './new-garage-main-state.mjs?v=new-garage-default-1';
 import {createCockpit} from './cockpit-visual.mjs?v=gallardo-cockpit-1';
 import {createRearView} from './rear-view.mjs?v=traffic-1';
 import {createOriginalCockpit} from './studies/mixed-city/cockpit.mjs?v=racing-pedals-1';
@@ -471,7 +471,7 @@ async function boot(){
  await new Promise(resolve=>requestAnimationFrame(resolve));
  $('welcome').classList.add('entry-ready');
  $('enter-garage').disabled=false;
- installRaceCourses({course:COURSE_META,track,onReady:()=>flowUI.race(),getSave:()=>save,getCar:()=>selected,canChoose:()=>mode==='menu'||mode==='result',onOpen:()=>{if(shopPreview.pending)cancelShop();},onChoose:()=>{shopPreview.cancel();save.car=selected;save.view=view;persist();},navigate:url=>{clearInput();if(garageStudy||controlsStudy){const next=new URL(url,location.href);next.searchParams.set('study',studyName);if(artStudy)next.searchParams.set('look',daylight?'daylight':'before');next.searchParams.set('layout',flowUI.modern?'new':'classic');location.assign(next.href);}else location.assign(url);}});
+ installRaceCourses({course:COURSE_META,track,onReady:()=>flowUI?.race(),getSave:()=>save,getCar:()=>selected,canChoose:()=>mode==='menu'||mode==='result',onOpen:()=>{if(shopPreview.pending)cancelShop();},onChoose:()=>{shopPreview.cancel();save.car=selected;rememberView();persist();},navigate:url=>{clearInput();if(garageStudy||controlsStudy){const next=new URL(url,location.href);next.searchParams.set('study',studyName);if(artStudy)next.searchParams.set('look',daylight?'daylight':'before');next.searchParams.set('layout',flowUI.modern?'new':'classic');location.assign(next.href);}else location.assign(url);}});
  if(newGarageEnabled){
   $('result-course').onclick=()=>toMenu('setup');
   if(params.get('screen')==='garage'){

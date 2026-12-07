@@ -39,18 +39,21 @@ function connect(storage) {
   };
 }
 
-test('new garage is opt-in on the main game and stays selected on course navigation', () => {
+test('the main game defaults to the new garage and keeps existing links valid', () => {
   const variant = query => usesNewGarage(new URLSearchParams(query));
-  for (const query of ['', 'garage=1', 'garage=old', 'layout=new', 'garage=new&study=garage-flow']) {
-    assert.equal(variant(query), false, query);
+  for (const query of ['', 'garage=1', 'garage=old', 'layout=new', 'garage=new']) {
+    assert.equal(variant(query), true, query);
   }
-  assert.equal(variant('garage=new'), true);
-  const next = new URL(newGarageCourseURL('https://example.com/game/?garage=new&qa=1&review=1', 'circuit'));
-  assert.equal(next.pathname, '/game/');
-  assert.equal(next.searchParams.get('course'), 'circuit');
-  assert.equal(next.searchParams.get('screen'), 'garage');
-  assert.equal(next.searchParams.get('review'), '1');
-  assert.equal(usesNewGarage(next.searchParams), true);
+  assert.equal(variant('garage=new&study=garage-flow'), false);
+  for (const marker of ['', '&garage=new']) {
+    const next = new URL(newGarageCourseURL('https://example.com/game/?qa=1&review=1' + marker, 'circuit'));
+    assert.equal(next.pathname, '/game/');
+    assert.equal(next.searchParams.get('course'), 'circuit');
+    assert.equal(next.searchParams.get('screen'), 'garage');
+    assert.equal(next.searchParams.get('review'), '1');
+    assert.equal(next.searchParams.get('garage'), marker ? 'new' : null);
+    assert.equal(usesNewGarage(next.searchParams), true);
+  }
 });
 
 test('a purchase survives reload as owned, then equipment is saved separately without another charge', () => {
