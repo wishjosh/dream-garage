@@ -117,51 +117,6 @@ body[data-controls-design=gt] #hud #drive-console[data-brake=true] .brake-face .
 }
 body[data-controls-design=gt] #hud #drive-console[data-throttle=true] .gas-text { color: #d3f2ff; }
 body[data-controls-design=gt] #hud #drive-console[data-brake=true] .brake-text { color: #ffb7a4; }
-
-/* Keep the car's physical tachometer clear; use one low speed / gear display. */
-body[data-controls-design=gt][data-view=cockpit] .gt-instrument {
-  bottom: max(3px,env(safe-area-inset-bottom));
-  width: 184px;
-  height: 46px;
-  border: 1px solid #c5d5e025;
-  border-radius: 5px;
-  background: linear-gradient(0deg,#07111af0,#101e28c9);
-  box-shadow: 0 1px 8px #0005;
-}
-body[data-controls-design=gt][data-view=cockpit] .gt-speed-group {
-  left: 15px;
-  top: 6px;
-  width: 110px;
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  text-align: left;
-}
-body[data-controls-design=gt][data-view=cockpit] #gt-speed {
-  font-size: 34px;
-  font-weight: 500;
-}
-body[data-controls-design=gt][data-view=cockpit] .gt-speed-group > span {
-  margin-top: 0;
-  font-size: 8px;
-}
-body[data-controls-design=gt][data-view=cockpit] .gt-gear-group {
-  left: 128px;
-  top: 7px;
-  width: 43px;
-  padding-left: 10px;
-}
-body[data-controls-design=gt][data-view=cockpit] #gt-gear { font-size: 30px; }
-body[data-controls-design=gt][data-view=cockpit] #gt-mode { display: none; }
-body[data-controls-design=gt][data-view=cockpit] .gt-input-bars { display: none; }
-body[data-controls-design=gt][data-view=cockpit] .gt-flat-rpm {
-  top: -9px;
-  left: 10px;
-  right: 10px;
-}
-body[data-controls-design=gt][data-view=cockpit][data-car=tavaculo] .gt-flat-rpm {
-  display: none;
-}
 @media(orientation:landscape) and (max-width:740px) {
   body[data-controls-design=gt] #hud #controls .drive-console {
     --brake-width: 66px;
@@ -169,10 +124,6 @@ body[data-controls-design=gt][data-view=cockpit][data-car=tavaculo] .gt-flat-rpm
     --brake-height: 65px;
     width: 182px;
     height: 116px;
-  }
-  body[data-controls-design=gt][data-view=cockpit] .gt-instrument {
-    transform: translateX(-50%) scale(.85);
-    transform-origin: bottom center;
   }
   body[data-controls-design=gt] #hud #drive-console .brake-text,
   body[data-controls-design=gt] #hud #drive-console .gas-text { font-size: 10px; }
@@ -185,35 +136,6 @@ body[data-controls-design=gt][data-view=cockpit][data-car=tavaculo] .gt-flat-rpm
     width: 196px;
     height: 146px;
   }
-  body[data-controls-design=gt][data-view=cockpit] .gt-instrument {
-    bottom: calc(var(--gt-bottom) + 88px);
-    left: var(--ui-left);
-    width: clamp(100px,calc(50vw - 60px),144px);
-    transform: none;
-  }
-}
-@media(orientation:portrait) {
-  body[data-controls-design=gt][data-view=cockpit] .gt-speed-group {
-    left: 8px;
-    top: 5px;
-    width: calc(100% - 44px);
-    display: block;
-  }
-  body[data-controls-design=gt][data-view=cockpit] #gt-speed { font-size: 31px; }
-  body[data-controls-design=gt][data-view=cockpit] .gt-speed-group > span {
-    position: absolute;
-    left: 1px;
-    top: 30px;
-    font-size: 7px;
-  }
-  body[data-controls-design=gt][data-view=cockpit] .gt-gear-group {
-    left: auto;
-    right: 5px;
-    top: 8px;
-    width: 30px;
-    padding-left: 5px;
-  }
-  body[data-controls-design=gt][data-view=cockpit] #gt-gear { font-size: 25px; }
 }
 @media(orientation:portrait) and (max-width:350px) {
   body[data-controls-design=gt] #hud #controls .drive-console {
@@ -222,10 +144,6 @@ body[data-controls-design=gt][data-view=cockpit][data-car=tavaculo] .gt-flat-rpm
     --brake-height: 68px;
     width: 174px;
     height: 132px;
-  }
-  body[data-controls-design=gt][data-view=cockpit] .gt-instrument {
-    bottom: calc(var(--gt-bottom) + 76px);
-    width: 100px;
   }
 }
 @media(prefers-reduced-motion:reduce) {

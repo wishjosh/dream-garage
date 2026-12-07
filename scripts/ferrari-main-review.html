@@ -11,8 +11,7 @@ function report(){const state={checks,snapshot:qa()?.snapshot(),stored:qa()?stor
 const click=s=>q(s).click(),change=(s,v)=>{q(s).value=v;q(s).dispatchEvent(new(w().Event)('change',{bubbles:true}));};
 async function load(){await new Promise(resolve=>{frame.addEventListener('load',resolve,{once:true});frame.src='/?qa=1&review=1&handling-save=1&review-persist=1&v=garage-main-1';});for(let i=0;i<1000;i++){await sleep(50);try{if(qa()&&!q('#enter-garage').disabled){w().__cockpitReviewSetFrozen(true);return;}}catch{}}throw Error('load timeout');}
 function garage(){const s=snap();if(s.mode==='countdown'||s.mode==='race')click('#pause');if(snap().mode==='paused')click('#back-menu');if(snap().mode==='result')click('#result-menu');if(snap().screen==='welcome')click('#enter-garage');}
-function start(car,view='cockpit'){garage();garageUI.action('car',car);change('#view-select',view);garageUI.action('start');qa().advance(3.6,{});}
-function rimX(){const a=snap().cockpitStats.steeringQuaternion;return 2*(a[0]*a[2]+a[1]*a[3]);}
+function start(car,view='hood'){garage();garageUI.action('car',car);change('#view-select',view);garageUI.action('start');qa().advance(3.6,{});}
 async function run(){checks.length=0;$('#status').textContent='검사 중';window.__dreamGarageReviewMemory?.clear();await load();baseline=stored();
  check('old save resumes with Ferrari identity',snap().vehicleName==='Ferrari 458'&&baseline.coins===4321&&baseline.races===12&&w().__citySaveFixture.best.tavaculo===29.5&&Object.keys(baseline.best).length===0,baseline);
  check('old paint and wheel retained',snap().loadout.paint==='paint-mint'&&snap().loadout.wheels==='wheels-gold');
@@ -27,12 +26,9 @@ async function run(){checks.length=0;$('#status').textContent='검사 중';windo
  action('screen','tuning');action('part','paint-blue');action('buy');const bought=stored();check('purchase charges existing balance once without equipping',bought.coins===baseline.coins-250&&bought.owned.includes('paint-blue')&&bought.garage.tavaculo.paint==='paint-mint');
  action('equip');action('part','paint-stock');action('equip');action('part','paint-blue');action('equip');check('owned item re-equips without charging',stored().coins===bought.coins);
  await load();garage();check('purchase and equipment survive reopening',stored().coins===bought.coins&&snap().loadout.paint==='paint-blue');
- start('tavaculo');check('Ferrari source cockpit and four physical wheels',snap().cockpitStats.construction==='original-ferrari-458'&&snap().cockpitStats.geometryUnchanged&&snap().wheelCount===4);
- qa().advance(1,{left:true,brake:true});check('left steering turns rim left',rimX()<-.1,{x:rimX()});qa().advance(1,{right:true,brake:true});check('right steering turns rim right',rimX()>.1,{x:rimX()});qa().advance(3,{});check('release centres rim',Math.abs(rimX())<.001);
- for(const [value,id] of [['45','left'],['-65','right']]){const b=q('[data-city-look="'+value+'"]');b.dispatchEvent(new(w().KeyboardEvent)('keydown',{code:'Space',bubbles:true}));qa().advance(0);check(id+' rear mirror works',snap().sideMirrorStats.find(m=>m.id===id).active);b.dispatchEvent(new(w().KeyboardEvent)('keyup',{code:'Space',bubbles:true}));qa().advance(0);}
- check('look release returns forward',Math.abs(snap().cockpitStats.lookDegrees)<.01);
+ start('tavaculo');check('Ferrari exterior and four physical wheels',snap().carVisible&&snap().wheelCount===4);
+ qa().advance(1,{left:true,brake:true});check('Ferrari steers left',snap().player.steeringAngle>.1);qa().advance(1,{right:true,brake:true});check('Ferrari steers right',snap().player.steeringAngle<-.1);qa().advance(3,{});check('Ferrari steering centres',Math.abs(snap().player.steeringAngle)<.001);
  for(const car of ['tavaculo','f2002']){start(car);const before=stored();check(car+' equipped tuning reaches physics',Math.abs(snap().tuning.force-(car==='tavaculo'?1.18:1))<1e-9);
-  if(car==='f2002')check('F2002 keeps own cockpit and hides Ferrari look',snap().proceduralCockpitVisible&&!snap().originalCockpitVisible&&w().getComputedStyle(q('#city-look')).display==='none');
   qa().setAssist(true);for(let sec=0;sec<180&&snap().mode!=='result';sec+=3){qa().advanceDriver(3);$('#status').textContent=car+' 완주 검사 '+sec+'초';await sleep(5);}
   const after=stored();check(car+' completes and receives prize once',snap().mode==='result'&&after.races===before.races+1&&[1000,650,400,150].includes(after.coins-before.coins),{coins:after.coins,races:after.races});
   check(car+' old records and both loadouts remain',JSON.stringify(after.best)===JSON.stringify(before.best)&&JSON.stringify(after.garage)===JSON.stringify(before.garage)&&JSON.stringify(after.owned)===JSON.stringify(before.owned));

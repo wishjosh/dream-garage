@@ -1,12 +1,18 @@
 import {mapProjection} from '../../race-hud.mjs';
 
 // Original vector instruments; all values come from the running game.
-export function installGrandTouringHud() {
- const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./gt-hud.css?v=racing-pedals-1',import.meta.url).href;document.head.append(sheet);
+export function installGrandTouringHud({exteriorOnly = false} = {}) {
+ const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./gt-hud.css?v=exterior-views-1',import.meta.url).href;document.head.append(sheet);
  const pedalsSheet = document.createElement('link');
  pedalsSheet.rel = 'stylesheet';
- pedalsSheet.href = new URL('../../race-pedals.css?v=racing-pedals-1', import.meta.url).href;
+ pedalsSheet.href = new URL('../../race-pedals.css?v=exterior-views-1', import.meta.url).href;
  document.head.append(pedalsSheet);
+ if (!exteriorOnly) {
+  const cockpitSheet = document.createElement('link');
+  cockpitSheet.rel = 'stylesheet';
+  cockpitSheet.href = new URL('./cockpit-instruments.css?v=exterior-views-1', import.meta.url).href;
+  document.head.append(cockpitSheet);
+ }
  for (const face of document.querySelectorAll('#drive-console .gas-face, #drive-console .brake-face')) {
   const grip = document.createElement('span');
   grip.className = 'racing-pedal-grip';

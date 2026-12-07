@@ -1,6 +1,6 @@
-import {installGrandTouringHud} from './studies/controls-hud/gt-hud.mjs?v=racing-pedals-1';
+import {installGrandTouringHud} from './studies/controls-hud/gt-hud.mjs?v=exterior-views-1';
 
-export function installRaceHud() {
+export function installRaceHud({exteriorOnly = false} = {}) {
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
   stylesheet.href = new URL('./studies/controls-hud/controls.css', import.meta.url).href;
@@ -8,5 +8,5 @@ export function installRaceHud() {
 
   document.body.dataset.controlsDesign = 'gt';
   document.body.setAttribute('data-study-button-pedals', '');
-  return installGrandTouringHud();
+  return installGrandTouringHud({exteriorOnly});
 }

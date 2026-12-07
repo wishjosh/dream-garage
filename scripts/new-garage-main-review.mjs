@@ -82,7 +82,7 @@ async function open() {
   const save = read();
   check('기존 키로 4,321 C·완주 12회·장착 설정 복원',
     save.version === 1 && save.coins === 4321 && save.races === 12 && save.garage.tavaculo.paint === 'paint-mint' &&
-    save.garage.tavaculo.wheels === 'wheels-gold' && save.view === 'cockpit');
+    save.garage.tavaculo.wheels === 'wheels-gold' && save.view === 'chase');
   check('구형 코스 기록 초기화는 본게임의 기존 기준 적용',
     w().__citySaveFixture.best.tavaculo === 29.5 && Object.keys(save.best).length === 0);
   check('시안 전용 도구와 저장 키 없음', !garage('.review') && [...store().keys()].every(key => !key.includes('garage-mech')));
@@ -129,7 +129,7 @@ async function equip() {
 function settings() {
   action('settings');
   check('설정·기록에 8개 옵션 제공', game('#new-garage-settings').open &&
-    ['steering-mode', 'view-select', 'assist', 'auto-throttle', 'gaze-follow', 'body-motion', 'impact-audio', 'best'].every(id => game('#new-garage-settings #' + id)));
+    ['steering-mode', 'view-select', 'assist', 'auto-throttle', 'body-motion', 'impact-audio', 'best'].every(id => game('#new-garage-settings #' + id)));
   click('#new-garage-settings [data-save-transfer-open]');
   check('같은 기록의 이동 화면', game('#save-transfer').open && game('#transfer-current').textContent.includes('4,071 C'));
   click('#transfer-close');

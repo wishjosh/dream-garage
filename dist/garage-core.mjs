@@ -1,5 +1,5 @@
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
-import {normalizeRaceView} from './race-views.mjs';
+import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 export const CARS=['tavaculo','f2002','porsche','rally-hatch','muscle-coupe'];
 export const CATEGORIES={paint:'도색',wheels:'휠',engine:'엔진',tires:'타이어',brakes:'브레이크'};
 export const CATALOG=[

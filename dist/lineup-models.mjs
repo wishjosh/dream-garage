@@ -42,7 +42,7 @@ function ellipsoid(parent,material,x,y,z,rx,ry,rz){
   const g=new T.SphereGeometry(1,22,12);g.scale(rx,ry,rz);const mesh=new T.Mesh(g,material);
   mesh.position.set(x,y,z);parent.add(mesh);return mesh;
 }
-function buildModel(id,maps,{rearFascia,fitWindow}){
+function buildModel(id,maps,{rearFascia,fitWindow,includeCockpitBonnet=true}){
   const spec=LINEUP[id],hatch=id==='rally-hatch';
   const body=new T.Group();body.name=id;
   const w=spec.width*.5,[left,right]=spec.bounds,mid=(left+right)/2;
@@ -153,7 +153,7 @@ function buildModel(id,maps,{rearFascia,fitWindow}){
       return rectUV(spec[glass.end+'Rect'],mix(lo,hi,(1+(glass.end==='front'?k:-k))/2),y);
     };
     const panel=surface(body,imageView?panels[imageView]:paint,across,xs,(k,x)=>top(x,k),panelUV,new T.Vector3(0,1,0));
-    if(lid==='front')bonnetGeometry=panel.geometry.clone();
+    if(lid==='front'&&includeCockpitBonnet)bonnetGeometry=panel.geometry.clone();
     if(glass){
       const trim=hatch?rubber:chrome;
       for(const x of [start,stop])addTube(body,trim,across.map(k=>top(x,k)),hatch?.009:.011);

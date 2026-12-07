@@ -56,20 +56,22 @@ test('empty destination is backed up as null and restores to an absent save key'
 });
 test('legacy stored wallet and settings are read without discarding valid old fields',()=>{
  const old={version:1,coins:2900,best:{tavaculo:32.5},car:'f2002',view:'cockpit',assist:false,auto:true},storage=new MemoryStorage(JSON.stringify(old));
- const current=readSnapshot(storage);assert.equal(current.invalid,false);for(const key of Object.keys(old))assert.deepEqual(current.save[key],old[key]);
+ const current=readSnapshot(storage);assert.equal(current.invalid,false);for(const key of Object.keys(old))assert.deepEqual(current.save[key],key==='view'?'chase':old[key]);
  assert.deepEqual(parseTransfer(exported(current.save)).save,current.save);assert.deepEqual(storage.writes,[]);
 });
-test('v1 files and backups round trip all race views and retain the rest of the record',()=>{
+test('v1 files and backups preserve chase and hood and migrate cockpit to chase',()=>{
  for(const view of ['chase','hood','cockpit']){
-  const value={...earned(),view},text=exported(value);
+  const value={...earned(),view},expected={...value,view:view==='cockpit'?'chase':view};
+  const text=rewrite(exported(value),data=>{data.save.view=view;});
   assert.equal(JSON.parse(text).formatVersion,1);
-  assert.deepEqual(parseTransfer(text).save,value);
+  assert.deepEqual(parseTransfer(text).save,expected);
+  assert.equal(parseTransfer(text).summary.view,expected.view);
   const storage=new MemoryStorage(JSON.stringify(value));
   const original=storage.getItem(SAVE_KEY);
   applyImport(storage,prepareImport(storage,exported({...value,view:view==='hood'?'chase':'hood'})));
   assert.equal(JSON.parse(storage.getItem(BACKUP_KEY)).raw,original);
-  assert.deepEqual(applyRestore(storage,prepareRestore(storage)).save,value);
-  assert.deepEqual(readSnapshot(storage).save,value);
+  assert.deepEqual(applyRestore(storage,prepareRestore(storage)).save,expected);
+  assert.deepEqual(readSnapshot(storage).save,expected);
  }
 });
 test('a missing or unknown race view falls back to chase without resetting a v1 record',()=>{

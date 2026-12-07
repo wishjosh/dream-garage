@@ -122,12 +122,6 @@ export function createCameraRig({tunedHood=false}={}){
   };
 }
 
-export function nextView(view){
-  return view==='chase'?'hood':view==='hood'?'cockpit':'chase';
-}
-export const viewNames={chase:'차 뒤',hood:'보닛',cockpit:'운전석'};
-
-
 let directionalShade;
 export function attachRoadShade(contact){
   if(!directionalShade){

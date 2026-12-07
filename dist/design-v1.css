@@ -1,4 +1,4 @@
-/* Dream Garage — performance cockpit / thumb controls. */
+/* Dream Garage — race interface and thumb controls. */
 :root{--mint:#8ff4d1;--ice:#deeff4;--ink:#09141f;--gold:#f8d491;--panel:#101d2b;--edge:#b9dbe529}
 body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;background:#080f1b}
 button{transition:background .14s,border-color .14s,box-shadow .14s,transform .1s}
@@ -68,8 +68,6 @@ select{background:#172b3c;border:1px solid #42566a;border-radius:6px;min-height:
 #drive-state{top:auto;bottom:137px;position:absolute;left:50%;transform:translateX(-50%);font-size:11px;background:#0c1d2ce8;color:#e9fbff;padding:7px 12px;border:1px solid #afdbf129;border-radius:20px;white-space:nowrap}
 #drive-state.drifting{background:#342652e8;color:#e4c8ff;border-color:#b68beb80}
 #drive-state:empty{display:none}
-body[data-view="cockpit"] #speedometer{visibility:hidden}
-body[data-view="cockpit"] #drive-state{bottom:calc(147px + env(safe-area-inset-bottom))}
 #toast{top:23%;border-radius:7px;background:#0b1729e8;border:1px solid #d0e9ff22;font-weight:500;font-size:13px}
 #controls{left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));bottom:calc(21px + env(safe-area-inset-bottom));gap:12px}
 .steering{gap:12px}
@@ -104,7 +102,7 @@ body[data-view="cockpit"] #drive-state{bottom:calc(147px + env(safe-area-inset-b
  .race-stats{top:calc(12px + env(safe-area-inset-top));left:12px;gap:16px;padding:9px 13px}.race-stats strong{font-size:23px}#time{font-size:17px}
  .top-actions{top:calc(86px + env(safe-area-inset-top));right:12px}#map{top:calc(141px + env(safe-area-inset-top));right:12px;width:96px;height:80px}
  #speedometer{bottom:calc(204px + env(safe-area-inset-bottom));padding:9px 22px;min-width:110px}#speedometer strong{font-size:43px}#gear{top:17px}
- #drive-state,body[data-view="cockpit"] #drive-state{bottom:calc(298px + env(safe-area-inset-bottom));max-width:calc(100% - 20px);font-size:10px}
+ #drive-state{bottom:calc(298px + env(safe-area-inset-bottom));max-width:calc(100% - 20px);font-size:10px}
  #controls{left:12px;right:12px;bottom:calc(23px + env(safe-area-inset-bottom));gap:8px}
  #controls .steering{gap:7px}#controls .steering button{width:54px;height:67px;border-radius:18px!important}
  .steering .control-icon{width:31px;height:31px}
@@ -113,8 +111,6 @@ body[data-view="cockpit"] #drive-state{bottom:calc(147px + env(safe-area-inset-b
  #controls .pedals .brake{width:60px!important;height:60px!important}
  #controls .pedals .drift{width:84px!important;height:48px!important;right:0;top:6px}
  #controls .pedals .reverse{left:4px;top:35px;width:48px!important;height:48px!important}
- /* Keep the formula steering-wheel gear visible on portrait screens. */
- body[data-view="cockpit"][data-car="f2002"] #controls .pedals .reverse{left:auto;right:0;top:-54px}
  #rescue{left:12px;bottom:calc(109px + env(safe-area-inset-bottom))}#toast{top:36%;font-size:12px}
 }
 @media(max-width:350px) and (orientation:portrait){
@@ -130,7 +126,7 @@ body[data-view="cockpit"] #drive-state{bottom:calc(147px + env(safe-area-inset-b
  #controls{left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));bottom:calc(17px + env(safe-area-inset-bottom))}
  #controls .steering button{width:68px;height:67px}.steering{gap:10px}
  .pedals{width:178px;height:164px}#controls .pedals .throttle{width:94px!important;height:94px!important}#controls .pedals .brake{width:66px!important;height:63px!important}#controls .pedals .drift{width:82px!important;height:48px!important;top:0;right:3px}#controls .pedals .reverse{top:24px;left:7px;width:48px!important;height:48px!important}
- #speedometer{bottom:calc(18px + env(safe-area-inset-bottom))}#speedometer strong{font-size:46px}#drive-state,body[data-view="cockpit"] #drive-state{bottom:calc(139px + env(safe-area-inset-bottom))}
+ #speedometer{bottom:calc(18px + env(safe-area-inset-bottom))}#speedometer strong{font-size:46px}#drive-state{bottom:calc(139px + env(safe-area-inset-bottom))}
  #rescue{left:max(18px,env(safe-area-inset-left));bottom:calc(100px + env(safe-area-inset-bottom));min-height:44px}
  #toast{top:24%;font-size:12px}#countdown{font-size:90px}
 }
@@ -143,25 +139,7 @@ body[data-view="cockpit"] #drive-state{bottom:calc(147px + env(safe-area-inset-b
  .pedals{width:156px;height:149px}#controls .pedals .throttle{width:80px!important;height:80px!important}#controls .pedals .brake{width:60px!important;height:60px!important}#controls .pedals .drift{width:80px!important;height:48px!important}#controls .pedals .reverse{top:19px;left:4px}
  #map{width:73px;height:61px}#speedometer strong{font-size:37px}#speedometer{min-width:98px;padding:9px 20px}#gear{top:16px}#rescue{bottom:calc(93px + env(safe-area-inset-bottom))}
 }
-
-/* Transient race notices stay below the Tavaculo rear-view mirror. */
-@media(orientation:landscape){body[data-view="cockpit"][data-car="tavaculo"] #toast{top:34%}}
-
-/* Keep the original cabin proportions; phone telemetry is a separate HUD. */
-body[data-car="tavaculo"][data-view="cockpit"] #speedometer{display:flex;visibility:visible;position:absolute;left:50%;right:auto;bottom:18px;transform:translateX(-50%);align-items:center;gap:6px;min-width:112px;padding:7px 12px;border:1px solid #99dce655;border-radius:16px;background:#071624d9;box-shadow:0 4px 18px #0005;}
-body[data-car="tavaculo"][data-view="cockpit"] #speedometer strong{font-size:30px;line-height:1;}
-body[data-car="tavaculo"][data-view="cockpit"] #speedometer small{font-size:10px;}
-body[data-car="tavaculo"][data-view="cockpit"] #gear{position:static;font-size:20px;min-width:24px;}
 .race-setup .options{flex-wrap:wrap;}.gaze-option{display:flex;align-items:center;gap:10px;min-height:48px;margin:0 0 12px;text-align:left;font-size:14px;}.gaze-option input{width:20px;height:20px;}
-@media(max-width:600px) and (orientation:portrait){body[data-car="tavaculo"][data-view="cockpit"] #speedometer{bottom:212px;}}
-
-body[data-car="tavaculo"][data-view="cockpit"] #toast{top:46%;max-width:68%;}
-@media(orientation:landscape){
- body[data-car="tavaculo"][data-view="cockpit"] #speedometer{visibility:hidden;}
- body[data-car="tavaculo"][data-view="cockpit"] #map{width:64px;height:53px;right:10px;top:66px;}
-}
-
-@media(orientation:portrait){body[data-car='tavaculo'][data-view='cockpit'] #toast{top:40%;}}
 
 /* City A/B steering: right pedal geometry stays unchanged. */
 .steering-choice{display:flex;align-items:center;gap:8px;font-size:13px}.steering-choice select{min-height:44px;max-width:100%;font:inherit;color:#e4f4f6;background:#142936;border:1px solid #61808c;border-radius:10px;padding:8px}.steering-hint{font-size:12px!important;color:#b5cad5!important;margin:8px 0!important}

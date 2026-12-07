@@ -6,7 +6,7 @@ import {makeRacer} from '../dist/race-core.mjs';
 import fs from 'node:fs';
 test('old wallet, records, settings survive garage migration',()=>{
  const old={version:1,coins:2345,best:{tavaculo:44.4},car:'f2002',view:'cockpit',assist:false,auto:true};
- const save=normalizeSave(old);for(const key of Object.keys(old))assert.deepEqual(save[key],old[key]);assert.equal(save.garage.tavaculo.engine,'engine-stock');assert.equal(save.garage.f2002.paint,'paint-stock');
+ const save=normalizeSave(old);for(const key of Object.keys(old))assert.deepEqual(save[key],key==='view'?'chase':old[key]);assert.equal(save.garage.tavaculo.engine,'engine-stock');assert.equal(save.garage.f2002.paint,'paint-stock');
 });
 test('purchase deducts once, persists ownership, and equips freely on either car',()=>{
  const save=normalizeSave({version:1,coins:650});assert.equal(transact(save,'tavaculo','engine-sprint').purchased,true);assert.equal(save.coins,0);

@@ -6,7 +6,7 @@ import {installGarageFlow,itemMarkup} from '../../garage-flow.mjs?v=marina-city-
 import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs?v=garage-flow-1';
 import {loadCourseRuntime} from '../../course-runtime.mjs?v=cup-cabin-1';
 import {courseURL} from '../../race-courses.mjs?v=course-guide-1';
-import {readDifficulty,rememberDifficulty} from '../../opponent-difficulty.mjs?v=pit-lab-1';
+import {DEFAULT_LEVEL,readDifficulty,rememberDifficulty} from '../../opponent-difficulty.mjs?v=pit-lab-1';
 import {installPitDesk} from '../../pit-desk.mjs?v=cup-cabin-1';
 import {buildTuningRoom,LIFT_HEIGHT} from '../../tuning-room.mjs?v=pit-lab-1';
 import {createRaceSettlement} from '../../race-settlement.mjs?v=circuit-main-1';
@@ -49,7 +49,7 @@ const artStudy=studyName==='garage-art',garageStudy=artStudy||studyName==='garag
 const coastalReview=studyName==='coastal-motion';
 const pitEnabled=!studyName||coastalReview;
 const coastalStudy=pitEnabled&&COURSE_META.key==='braking';
-let difficulty=readDifficulty();
+let difficulty=controlsStudy?DEFAULT_LEVEL:readDifficulty();
 const isolatedStudy=garageStudy||controlsStudy||studyName==='coastal-motion';
 const daylight=artStudy&&new URLSearchParams(location.search).get('look')!=='before';
 let studyStore=null;if(isolatedStudy){document.querySelectorAll('[data-save-transfer-open]').forEach(b=>b.hidden=true);let storage;if(garageStudy||coastalReview)try{storage=coastalReview?localStorage:sessionStorage;}catch{}studyStore=createStudyStore(storage,coastalReview?'dream-garage:coastal-pit:v1':artStudy?ART_STUDY_KEY:undefined);}
@@ -98,7 +98,7 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const pitArt=pitEnabled?await import('../../studies/coastal-motion/study.mjs?v=bonnet-1'):null;
+ const pitArt=pitEnabled?await import('../../studies/coastal-motion/study.mjs?v=exterior-views-1'):null;
  const coast=coastalStudy?pitArt:null;
  const raceCamera=createCameraRig();
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,look:daylight?'daylight':'before'});
@@ -437,11 +437,11 @@ async function boot(){
    syncVisuals();updateCamera(true);updateHUD();renderScene(true);return recentImpact;
   }};
  if(!studyName||studyName==='coastal-motion'){
-  const {installRaceHud}=await import('../../race-interface.mjs?v=racing-pedals-1');
+  const {installRaceHud}=await import('../../race-interface.mjs?v=exterior-views-1');
   raceHud=installRaceHud();
  }
  if(controlsStudy){
-  const {installControlsHud}=await import('../../studies/controls-hud/controls.mjs?v=racing-pedals-1');
+  const {installControlsHud}=await import('../../studies/controls-hud/controls.mjs?v=exterior-views-1');
   controlsPreview=installControlsHud({canDrive:()=>['race','countdown'].includes(mode)});
   const setView=name=>{if(!['cockpit','chase'].includes(name))throw Error('Unknown view');if(view!==name)switchView();};
   window.__controlsHudStudy={

@@ -1,6 +1,6 @@
 import {RACE_COURSES, raceCourse} from '../../race-courses.mjs?v=course-guide-1';
 import {CASES, GRID_MS, ROUND_MS, createMeasurement, frameStatistics} from './measurement.mjs';
-import {createReplay} from './replay.mjs';
+import {createReplay} from './replay.mjs?v=exterior-views-1';
 
 const byId = id => document.getElementById(id);
 const canvas = byId('world');

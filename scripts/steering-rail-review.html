@@ -20,7 +20,7 @@ const run = document.getElementById('run');
 const status = document.getElementById('status');
 const report = document.getElementById('report');
 const sizes = [[852, 393], [740, 360], [393, 852]];
-const views = ['chase', 'hood', 'cockpit'];
+const views = ['chase', 'hood'];
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function load(course, navigate) {
@@ -55,8 +55,9 @@ async function checkViewRoundTrip(course) {
     throw new Error('기본 시점 또는 설정의 시점 선택지가 다릅니다');
   }
   start(current);
+  if (current.__raceQA.snapshot().view !== 'chase') throw new Error('차 뒤에서 출전하지 못했습니다');
   const camera = current.document.getElementById('camera');
-  for (const view of ['hood', 'cockpit', 'chase', 'hood']) {
+  for (const view of ['hood', 'chase', 'hood']) {
     camera.click();
     if (current.document.body.dataset.view !== view || save(current).view !== view) {
       throw new Error('시점 순환 또는 저장 실패 · ' + view);
@@ -83,19 +84,50 @@ async function checkViewRoundTrip(course) {
   reopened.__raceQA.advance(.8, {throttle: true});
   const driving = Number(speed.textContent);
   if (!(driving > stopped)) throw new Error('보닛 계기판 속도가 갱신되지 않았습니다');
-  return {current: reopened, speed: [stopped, driving]};
+  const requests = reopened.performance.getEntriesByType('resource');
+  const cabinAssets = requests.filter(entry => /cockpit|interior|rear-view|cup-(?:dash|wheel-gloves)\.webp|porsche-reference\.glb/i.test(new URL(entry.name).pathname));
+  if (!requests.length || cabinAssets.length) throw new Error('운전석 모듈 또는 모델을 요청했습니다 · ' + cabinAssets.map(entry => entry.name));
+  return {current: reopened, speed: [stopped, driving], cabinRequests: cabinAssets.length};
+}
+
+async function checkLoadingRotation(course) {
+  game.width = 852;
+  game.height = 393;
+  const url = '/?qa=1&review=1&launch=garage&slow-assets=1&course=' + course.key;
+  const pending = load(course, () => { game.src = url; });
+  for (let attempt = 0; attempt < 600; attempt++) {
+    const current = game.contentWindow;
+    const asset = current.__cockpitReviewSlowAsset;
+    if (asset?.started && !asset.completed) {
+      game.width = 393;
+      game.height = 852;
+      const ready = await pending;
+      start(ready);
+      const snapshot = ready.__raceQA.snapshot();
+      const canvas = ready.document.getElementById('world').getBoundingClientRect();
+      if (canvas.width !== 393 || canvas.height !== 852 || Math.abs(snapshot.cameraAspect - 393 / 852) > 1e-6 ||
+          snapshot.mode !== 'race' || ready.__cockpitReviewErrors.length) {
+        throw new Error('차량 로딩 중 회전한 뒤 화면 크기 또는 출전 상태가 다릅니다');
+      }
+      return {rotationDuringLoad: true, viewport: [canvas.width, canvas.height]};
+    }
+    await delay(30);
+  }
+  await pending;
+  throw new Error('차량 로딩 중 화면 회전 재현 시간이 지났습니다');
 }
 
 run.onclick = async () => {
   run.disabled = true;
   const results = [];
   const roundTrips = [];
+  let startup;
   window.__dreamGarageReviewMemory = new Map();
   try {
     for (const course of RACE_COURSES) {
       status.value = course.name + ' · 설정과 저장 확인';
-      const {current, speed} = await checkViewRoundTrip(course);
-      roundTrips.push({course: course.key, speed});
+      const {current, speed, cabinRequests} = await checkViewRoundTrip(course);
+      roundTrips.push({course: course.key, speed, cabinRequests});
       for (const [width, height] of sizes) {
         game.width = width;
         game.height = height;
@@ -121,11 +153,12 @@ run.onclick = async () => {
       }
       if (current.__cockpitReviewErrors.length) throw new Error(current.__cockpitReviewErrors.join('\n'));
     }
+    startup = await checkLoadingRotation(RACE_COURSES[0]);
     status.value = '통과 ' + results.filter(result => result.passed).length + '/' + results.length;
   } catch (error) {
     status.value = error.message;
   } finally {
-    report.textContent = JSON.stringify({roundTrips, results}, null, 2);
+    report.textContent = JSON.stringify({roundTrips, results, startup}, null, 2);
     run.disabled = false;
   }
 };

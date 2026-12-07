@@ -101,7 +101,7 @@ if (matchMedia('(max-width:600px) and (orientation:portrait)').matches) {
   document.querySelector('#size').value = 'portrait';
 }
 describe();
-frame.src = '../../?course=braking&study=controls-hud&qa=1&view=cockpit&v=button-pedals-1';
+frame.src = '../../previews/hood-view/?course=braking&study=controls-hud&qa=1&view=cockpit&v=button-pedals-1';
 let deadline = performance.now() + 60000;
 frame.addEventListener('load', () => { deadline = performance.now() + 60000; });
 let lastState = '';

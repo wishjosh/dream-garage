@@ -1,10 +1,10 @@
-import {CARS, itemById, normalizeSave, transact} from './garage-core.mjs?v=bonnet-view-1';
+import {CARS, itemById, normalizeSave, transact} from './garage-core.mjs?v=exterior-views-1';
 import {LEVELS} from './opponent-difficulty.mjs';
 import {RACE_COURSES, courseURL} from './race-courses.mjs';
 
 export function garageStudyPreviewURL(href) {
   const url = new URL(href);
-  if (!['garage-flow', 'garage-art', 'coastal-motion'].includes(url.searchParams.get('study'))) return null;
+  if (!['garage-flow', 'garage-art', 'coastal-motion', 'controls-hud'].includes(url.searchParams.get('study'))) return null;
   const preview = new URL('./previews/hood-view/', url);
   preview.search = url.search;
   preview.hash = url.hash;

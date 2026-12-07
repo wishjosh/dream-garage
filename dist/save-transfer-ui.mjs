@@ -1,7 +1,7 @@
 import {RACE_COURSES} from './race-courses.mjs?v=circuit-lineup-1';
-import {CARS,CATEGORIES,itemById} from './garage-core.mjs?v=cup-cabin-1';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=bonnet-view-1';
-import {viewNames} from './race-views.mjs';
+import {CARS,CATEGORIES,itemById} from './garage-core.mjs?v=exterior-views-1';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=exterior-views-1';
+import {viewNames} from './race-views.mjs?v=exterior-views-1';
 
 import {CAR_NAMES as carNames,presentItem} from './vehicle-presentation.mjs?v=cup-cabin-1';
 const amount=value=>value.toLocaleString('ko-KR')+' C';

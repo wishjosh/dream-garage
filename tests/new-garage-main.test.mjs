@@ -59,7 +59,7 @@ test('previous garage study URLs stay isolated in the preview entry', () => {
     assert.equal(preview.pathname, '/game/previews/hood-view/');
     assert.equal(preview.search, query);
   }
-  assert.equal(garageStudyPreviewURL(base + '?study=controls-hud'), null);
+  assert.equal(new URL(garageStudyPreviewURL(base + '?study=controls-hud')).pathname, '/game/previews/hood-view/');
 });
 
 test('a purchase survives reload as owned, then equipment is saved separately without another charge', () => {
@@ -75,7 +75,7 @@ test('a purchase survives reload as owned, then equipment is saved separately wi
   assert.deepEqual(save.best, legacy.best);
   assert.equal(save.races, legacy.races);
   assert.equal(save.assist, legacy.assist);
-  assert.equal(save.view, legacy.view);
+  assert.equal(save.view, 'chase');
   assert.deepEqual(save.garage.tavaculo, {...DEFAULT_LOADOUT, ...legacy.garage.tavaculo});
   const reopened = connect(storage).garage;
   assert.ok(reopened.state.save.owned.includes('paint-sunset'));

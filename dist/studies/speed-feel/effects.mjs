@@ -53,7 +53,7 @@ export function speedPresentation(levels, {speed, view, acceleration, pulse, tim
   const ratio = clamp(speed / 42, 0, 1);
   const high = clamp((speed - 22) / 21, 0, 1);
   return {
-    extraFov: (field.fov * ratio * ratio + field.pulse * pulse) * (view === 'cockpit' ? .60 : 1),
+    extraFov: field.fov * ratio * ratio + field.pulse * pulse,
     forward: view === 'chase' ? camera.closer - camera.lag * acceleration : 0,
     vertical: view === 'chase' ? -camera.lower : 0,
     pitch: view === 'hood' ? camera.hoodPitch * acceleration : 0,

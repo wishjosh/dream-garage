@@ -3,7 +3,6 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=path.resolve(fileURLToPath(new URL('../dist',import.meta.url)));
-const reviewPage=fileURLToPath(new URL('./cockpit-review.html',import.meta.url));
 const saveReviewPage=fileURLToPath(new URL('./save-review.html',import.meta.url));
 const studyReviewPage=fileURLToPath(new URL('./study-review.html',import.meta.url));
 const port=Number(process.env.PORT||4177);
@@ -91,8 +90,6 @@ http.createServer(async(req,res)=>{
    file=studyReviewPage;type=types['.html'];body=await readFile(file);
   }else if(pathname==='/__qa__/save-review.html'){
    file=saveReviewPage;type=types['.html'];body=await readFile(file);
-  }else if(pathname==='/__qa__/cockpit-review.html'){
-   file=reviewPage;type=types['.html'];body=await readFile(file);
   }else{
    file=path.resolve(root,'.'+pathname+(pathname.endsWith('/')?'index.html':''));
    if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
@@ -104,4 +101,4 @@ http.createServer(async(req,res)=>{
   }
   res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'});res.end(body);
  }catch{res.writeHead(404);res.end('Not found');}
-}).listen(port,'127.0.0.1',()=>console.log('Local: http://127.0.0.1:'+port+' | Review: /__qa__/cockpit-review.html'));
+}).listen(port,'127.0.0.1',()=>console.log('Local: http://127.0.0.1:'+port+' | Review: /__qa__/steering-rail-review.html'));

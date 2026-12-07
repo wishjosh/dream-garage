@@ -86,7 +86,7 @@ export async function createReplay(canvas, course) {
   const corner = firstCorner(track);
   const [fleet, runtime, coast] = await Promise.all([
     loadVehicles(), loadCourseRuntime(course),
-    import('../coastal-motion/motion.mjs?v=cup-cabin-1'),
+    import('../coastal-motion/motion.mjs?v=exterior-views-1'),
   ]);
   const coastal = course.key === 'braking';
   scene.environment = fleet.assets.environment;

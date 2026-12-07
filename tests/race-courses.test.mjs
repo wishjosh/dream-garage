@@ -1,3 +1,4 @@
+import {nextRaceView,normalizeRaceView,viewNames} from '../dist/race-views.mjs';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {RacePhysics} from '../dist/course-race-physics.mjs';
@@ -52,4 +53,14 @@ test('permitted reset removes old times, preserves current times and economy, an
  for(const k of ['coins','owned','garage','races','car','view','assist','auto'])assert.deepEqual(save[k],before[k]);
  const once=structuredClone(save);resetRetiredRecords(save);assert.deepEqual(save,once);
  assert.deepEqual(parseTransfer(createTransfer(save)).save,save);
+});
+
+test('the main camera lists and cycles only chase and hood', () => {
+ assert.deepEqual(Object.keys(viewNames), ['chase', 'hood']);
+ assert.equal(nextRaceView('chase'), 'hood');
+ assert.equal(nextRaceView('hood'), 'chase');
+ for (const oldView of ['cockpit', 'unknown', undefined]) {
+  assert.equal(normalizeRaceView(oldView), 'chase');
+  assert.equal(nextRaceView(oldView), 'chase');
+ }
 });

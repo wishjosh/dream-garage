@@ -12,7 +12,7 @@ async function init(){if(ready)return;frame.src='/?qa=1&review=1&handling-save=1
 function stub(){for(const el of d().querySelectorAll('[data-control],#drive-lever,#thumb-steering')){el.setPointerCapture=()=>{};el.releasePointerCapture=()=>{};el.hasPointerCapture=()=>false;}}
 async function size(width,height){frame.width=width;frame.height=height;frame.style.width=width+'px';frame.style.height=height+'px';await sleep(70);w().dispatchEvent(new (w().Event)('resize'));}
 function garage(){if(!q('#course-map').hidden)click('#map-resume');if(['race','countdown'].includes(snap().mode))click('#pause');if(snap().mode==='paused')click('#back-menu');if(snap().mode==='result')click('#result-menu');if(snap().screen==='welcome')click('#enter-garage');}
-function start(car='tavaculo',view='cockpit'){garage();garageUI.action('car',car);change('#view-select',view);change('#steering-mode','slide');q('#auto-throttle').checked=false;q('#auto-throttle').dispatchEvent(new (w().Event)('change',{bubbles:true}));garageUI.action('start');qa().advance(3.5,null);qa().advance(0,null);stub();}
+function start(car='tavaculo',view='hood'){garage();garageUI.action('car',car);change('#view-select',view);change('#steering-mode','slide');q('#auto-throttle').checked=false;q('#auto-throttle').dispatchEvent(new (w().Event)('change',{bubbles:true}));garageUI.action('start');qa().advance(3.5,null);qa().advance(0,null);stub();}
 function emit(el,type,id,x,y){const r=box(el);el.dispatchEvent(new (w().PointerEvent)(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:id===1,button:0,buttons:type==='pointerup'||type==='pointercancel'?0:1,clientX:x??r.x+r.width/2,clientY:y??r.y+r.height/2}));}
 const gas=()=>q('[data-control=throttle]'),brake=()=>q('[data-control=brake]'),lever=()=>q('#drive-lever'),steer=()=>q('#thumb-steering');
 function leverDown(id=2){emit(lever(),'pointerdown',id);return box(lever());}function leverMove(id,delta){const r=box(lever());emit(lever(),'pointermove',id,r.x+r.width/2,r.y+r.height/2+delta);}function tick(seconds){qa().advance(seconds,null);}
@@ -27,7 +27,7 @@ async function finishCheck(car){
 async function run(){
  $('#run').disabled=true;report={checks:[],method:'isolated actual game + synthetic multitouch + fixed physics stepping'};
  try{await init();
- for(const [width,height]of [[844,390],[740,360],[568,320],[568,280],[640,240],[390,844],[320,568],[1024,768]])for(const car of ['tavaculo','f2002'])for(const view of ['cockpit','chase']){await size(width,height);start(car,view);$('#status').textContent=`화면 검사 ${width}×${height} ${car} ${view}`;record(`${width}x${height} ${car} ${view}`,layout);}
+ for(const [width,height]of [[844,390],[740,360],[568,320],[568,280],[640,240],[390,844],[320,568],[1024,768]])for(const car of ['tavaculo','f2002'])for(const view of ['hood','chase']){await size(width,height);start(car,view);$('#status').textContent=`화면 검사 ${width}×${height} ${car} ${view}`;record(`${width}x${height} ${car} ${view}`,layout);}
  await size(844,390);
  for(const car of ['tavaculo','f2002']){
   start(car);const saved=JSON.parse(w().localStorage.getItem('hojin-city-gp:save:v1'));

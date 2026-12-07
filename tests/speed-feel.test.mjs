@@ -12,8 +12,8 @@ import {createRoadsideMarkers} from '../dist/studies/speed-feel/visuals.mjs';
 
 const cue = {speed: 42, view: 'chase', acceleration: .7, pulse: .9, time: .03, reducedMotion: false};
 
-test('the now preset has zero camera and screen changes at all three views', () => {
-  for (const view of ['chase', 'hood', 'cockpit']) {
+test('the now preset has zero camera and screen changes in both views', () => {
+  for (const view of ['chase', 'hood']) {
     assert.ok(Object.values(speedPresentation(presetLevels(0), {...cue, view})).every(value => value === 0));
   }
 });
@@ -57,7 +57,7 @@ test('acceleration produces a transient and braking moves the chase camera forwa
   const accelerating = speedPresentation(strong, cue);
   assert.ok(speedPresentation(strong, {...cue, acceleration: -.7}).forward > accelerating.forward);
   assert.ok(speedPresentation(strong, {...cue, view: 'hood'}).pitch > 0);
-  assert.equal(speedPresentation(strong, {...cue, view: 'cockpit'}).pitch, 0);
+  assert.equal(speedPresentation(strong, cue).pitch, 0);
 });
 
 test('roadside markers stay in one rendering mesh and never modify course geometry', () => {

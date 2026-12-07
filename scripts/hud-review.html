@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>주행 정보 배치 검사</title>
 <style>body{margin:16px;background:#10202c;color:#dbeee7;font:14px system-ui}button{padding:12px;margin:5px}iframe{border:0;display:block}#stage{overflow:auto}pre{white-space:pre-wrap}body.capture{margin:0;overflow:hidden}body.capture header,body.capture pre{display:none}body.capture iframe{position:fixed;inset:0}</style>
-<header><h1>실제 게임 · 주행 정보 배치 검사</h1><p>8개 화면 × 두 차량 × 두 시점. 저장 격리·합성 입력이며 실제 휴대폰 성능 검사는 아닙니다.</p><button id="run">주행 정보 32개 조합 검사</button><button id="show">844×390 운전석 보기</button><button id="capture">게임 화면만 보기</button><strong id="status">대기</strong></header>
+<header><h1>실제 게임 · 주행 정보 배치 검사</h1><p>8개 화면 × 두 차량 × 두 시점. 저장 격리·합성 입력이며 실제 휴대폰 성능 검사는 아닙니다.</p><button id="run">주행 정보 32개 조합 검사</button><button id="show">844×390 보닛 보기</button><button id="capture">게임 화면만 보기</button><strong id="status">대기</strong></header>
 <div id="stage"><iframe id="game" width="844" height="390" title="검사 중인 게임"></iframe></div><pre id="report"></pre>
 <script type="module">
 import {garageControls} from '/__qa__/garage-review-controls.mjs';
@@ -21,17 +21,17 @@ async function size(width,height){frame.width=width;frame.height=height;frame.st
 function garage(){if(!q('#course-map').hidden)click('#map-resume');if(['race','countdown'].includes(snap().mode))click('#pause');if(snap().mode==='paused')click('#back-menu');if(snap().mode==='result')click('#result-menu');if(snap().screen==='welcome')click('#enter-garage');}
 function start(car,view){garage();garageUI.action('car',car);change('#view-select',view);garageUI.action('start');qa().advance(3.5,null);qa().advance(0,null);}
 function layout(){
- const elements=['.race-stats','.top-actions','#map-open','#speedometer','#thumb-steering','#drive-lever',...[...d().querySelectorAll('[data-control]')].filter(visible).map(el=>'[data-control='+el.dataset.control+']')];
+ const targets=['#camera','#pause','#gt-map','#thumb-steering','#drive-lever',...[...d().querySelectorAll('[data-control]')].filter(visible).map(el=>'[data-control='+el.dataset.control+']')];
+ const elements=['.gt-position','.gt-timing','#gt-speed','#gt-gear',...targets];
  const rects=elements.map(s=>({name:s,r:within(q(s))}));
  for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++)assert(!overlap(rects[i].r,rects[j].r),'겹침 '+rects[i].name+' / '+rects[j].name);
- for(const s of ['#camera','#pause','#map-open','#rescue','#thumb-steering','#drive-lever',...[...d().querySelectorAll('[data-control]')].filter(visible).map(el=>'[data-control='+el.dataset.control+']')])hit(q(s));
- assert(w().getComputedStyle(q('#speedometer')).backgroundImage==='none','속도 표시의 불필요한 배경');
- const mirror=snap().mirrorStats;if(mirror?.active){const m=mirror.bounds,r={x:m.x*w().innerWidth,y:m.y*w().innerHeight,right:(m.x+m.width)*w().innerWidth,bottom:(m.y+m.height)*w().innerHeight};for(const entry of rects.filter(v=>!v.name.includes('control')&&v.name!=='#thumb-steering'))assert(!overlap(r,entry.r),'실제 미러를 가림 '+entry.name);}
+ for(const s of [...targets,'#rescue'])hit(q(s));
+ assert(w().getComputedStyle(q('#gt-speed')).backgroundImage==='none','속도 표시의 불필요한 배경');
  return rects;
 }
 function pauseMap(){
  const before=snap(),stored=w().localStorage.getItem('hojin-city-gp:save:v1');
- click('#map-open');assert(snap().mode==='paused'&&!q('#course-map').hidden&&q('#pause-menu').hidden,'지도 확대시 일시정지 실패');
+ click('#gt-map');assert(snap().mode==='paused'&&!q('#course-map').hidden&&q('#pause-menu').hidden,'지도 확대시 일시정지 실패');
  assert(snap().touches===0&&!Object.values(snap().input).some(Boolean),'지도 확대 중 입력 잔류');qa().advance(.5,{throttle:true});
  const paused=snap();assert(paused.elapsed===before.elapsed&&paused.player.x===before.player.x&&paused.player.z===before.player.z,'지도에서 경주 진행됨');
  q('#map-resume').scrollIntoView({block:'center'});hit(q('#map-resume'));assert(q('#full-map').width===720,'전체 지도 준비 실패');
@@ -42,16 +42,31 @@ function pauseMap(){
 async function run(){
  $('#run').disabled=true;report={checks:[],method:'isolated actual game, DOM bounds/hit-testing, QA fixed stepping; no real-phone claim'};
  try{await init();const before=snap();
- for(const [width,height]of sizes)for(const car of ['tavaculo','f2002'])for(const view of ['cockpit','chase']){
+ for(const [width,height]of sizes)for(const car of ['tavaculo','f2002'])for(const view of ['hood','chase']){
   $('#status').textContent=`검사 중 ${width}×${height} ${car} ${view}`;await size(width,height);start(car,view);
   const name=`${width}x${height} ${car} ${view}`;record(name+' layout',layout);record(name+' map pause',pauseMap);
-  const fixed=box(q('#speedometer'));click('#camera');qa().advance(0,null);record(name+' fixed anchors',()=>{const current=box(q('#speedometer'));assert(JSON.stringify(current)===JSON.stringify(fixed),'시점에 따라 HUD 위치 변경');return{same:true};});
+  const anchors=()=>['.gt-position','.gt-timing','#gt-map'].map(selector=>box(q(selector)));
+  const fixed=anchors();click('#camera');qa().advance(0,null);record(name+' fixed anchors',()=>{assert(JSON.stringify(anchors())===JSON.stringify(fixed),'시점에 따라 HUD 위치 변경');return{same:true};});
+ }
+ for(const [width,height] of [[852,393],[393,852]])for(const car of ['tavaculo','f2002']){
+  await size(width,height);
+  for(const view of ['hood','chase'])for(const [closing,level,side] of [[2,'light',false],[6,'medium',true],[12,'heavy',true]]){
+   start(car,view);
+   record(`${width}x${height} ${car} ${view} ${level} impact`,()=>{
+    const key='hojin-city-gp:save:v1', saved=w().localStorage.getItem(key), initial=snap();
+    const hit=qa().reviewScene({progress:.08,closing,side}), after=snap();
+    assert(hit?.level===level,'충돌 강도 구분 실패');
+    assert(Math.abs(after.player.motion.roll)+Math.abs(after.player.motion.pitch)>.0001,'충돌 차체 반응 없음');
+    assert(after.view===initial.view&&w().localStorage.getItem(key)===saved,'충돌로 시점 또는 저장 변경');
+    return {hit,view:after.view};
+   });
+  }
  }
  const after=snap();record('wallet and owned/loadouts preserved',()=>{assert(before.coins===after.coins&&before.races===after.races,'상금 또는 완주 기록 변경');assert(JSON.stringify(before.owned)===JSON.stringify(after.owned),'보유품 변경');return{coins:after.coins,races:after.races};});
  report.runtimeErrors=w().__cockpitReviewErrors;report.passed=report.checks.every(c=>c.passed)&&!report.runtimeErrors.length;
  $('#status').textContent=(report.passed?'통과 ':'실패 ')+report.checks.filter(c=>c.passed).length+'/'+report.checks.length;
  }catch(e){report.error=e.stack;$('#status').textContent='검사 중단 '+e.message;}finally{$('#report').textContent=JSON.stringify(report,null,2);$('#run').disabled=false;}
 }
-$('#run').onclick=run;$('#show').onclick=async()=>{await init();await size(844,390);start('tavaculo','cockpit');qa().reviewScene({progress:.18});qa().advance(1.2,{throttle:true});$('#status').textContent='실제 수변 운전석 · 저장 격리';};
+$('#run').onclick=run;$('#show').onclick=async()=>{await init();await size(844,390);start('tavaculo','hood');qa().reviewScene({progress:.18});qa().advance(1.2,{throttle:true});$('#status').textContent='클럽 서킷 보닛 · 저장 격리';};
 $('#capture').onclick=()=>document.body.classList.toggle('capture');addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('capture');});
 </script>

@@ -1,7 +1,8 @@
 import * as T from '../../vendor/three.module.js';
+import {viewNames} from '../../race-views.mjs?v=exterior-views-1';
 import {CAR_NAMES} from '../../vehicle-presentation.mjs';
 import {frameStatistics, ROUND_MS} from '../traffic-six/measurement.mjs';
-import {createMotionCue, EFFECTS, LEVELS, markerPass, passingCar, PRESETS, presetLevels, presetOf, SCENES, speedPresentation} from './effects.mjs';
+import {createMotionCue, EFFECTS, LEVELS, markerPass, passingCar, PRESETS, presetLevels, presetOf, SCENES, speedPresentation} from './effects.mjs?v=exterior-views-1';
 import {createEdgeStreaks, createRoadsideMarkers} from './visuals.mjs';
 
 const $ = id => document.getElementById(id);
@@ -75,9 +76,8 @@ export function installSpeedFeel({scene, track, groundHeight, start, restart, ge
     for (const select of board.querySelectorAll('[data-speed-effect]')) select.value = levels[select.dataset.speedEffect];
     $('speed-feel-car').value = getCar();
     $('speed-feel-scene-note').textContent = '브레이크 루프 · ' + SCENES[sceneName].hint;
-    const names = {chase: '차 뒤', hood: '보닛', cockpit: '운전석'};
     const ratios = [...new Set((records() || []).filter(Boolean).map(row => row.pixelRatio))];
-    $('speed-feel-context').textContent = names[getView()] + ' · ' + innerWidth + ' × ' + innerHeight
+    $('speed-feel-context').textContent = viewNames[getView()] + ' · ' + innerWidth + ' × ' + innerHeight
       + (ratios.length ? ' · 렌더 배율 ' + ratios.join(' / ') : ' · 주행 시 자동 측정');
     for (let i = 0; i < PRESETS.length; i++) {
       const stats = records()?.[i], cell = $('speed-feel-stats-' + i);

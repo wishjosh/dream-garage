@@ -1,0 +1,60 @@
+/* Cockpit HUD rules for the independent studies and bonnet preview. */
+body[data-view="cockpit"] #speedometer{visibility:hidden}
+body[data-view="cockpit"] #drive-state{bottom:calc(147px + env(safe-area-inset-bottom))}
+@media(max-width:700px) and (orientation:portrait){
+ body[data-view="cockpit"] #drive-state{bottom:calc(298px + env(safe-area-inset-bottom));max-width:calc(100% - 20px);font-size:10px}
+ /* Keep the formula steering-wheel gear visible on portrait screens. */
+ body[data-view="cockpit"][data-car="f2002"] #controls .pedals .reverse{left:auto;right:0;top:-54px}
+}
+@media(orientation:landscape) and (max-height:600px){body[data-view="cockpit"] #drive-state{bottom:calc(139px + env(safe-area-inset-bottom))}
+}
+
+/* Transient race notices stay below the Tavaculo rear-view mirror. */
+@media(orientation:landscape){body[data-view="cockpit"][data-car="tavaculo"] #toast{top:34%}
+}
+
+/* Keep the original cabin proportions; phone telemetry is a separate HUD. */
+body[data-car="tavaculo"][data-view="cockpit"] #speedometer{display:flex;visibility:visible;position:absolute;left:50%;right:auto;bottom:18px;transform:translateX(-50%);align-items:center;gap:6px;min-width:112px;padding:7px 12px;border:1px solid #99dce655;border-radius:16px;background:#071624d9;box-shadow:0 4px 18px #0005;}
+body[data-car="tavaculo"][data-view="cockpit"] #speedometer strong{font-size:30px;line-height:1;}
+body[data-car="tavaculo"][data-view="cockpit"] #speedometer small{font-size:10px;}
+body[data-car="tavaculo"][data-view="cockpit"] #gear{position:static;font-size:20px;min-width:24px;}
+@media(max-width:600px) and (orientation:portrait){body[data-car="tavaculo"][data-view="cockpit"] #speedometer{bottom:212px;}
+}
+
+body[data-car="tavaculo"][data-view="cockpit"] #toast{top:46%;max-width:68%;}
+@media(orientation:landscape){
+ body[data-car="tavaculo"][data-view="cockpit"] #speedometer{visibility:hidden;}
+ body[data-car="tavaculo"][data-view="cockpit"] #map{width:64px;height:53px;right:10px;top:66px;}
+}
+
+@media(orientation:portrait){body[data-car='tavaculo'][data-view='cockpit'] #toast{top:40%;}
+}
+
+/* The source wheel can naturally occlude its dials while turning.
+   A small independent readout keeps speed and reverse readable on phones. */
+@media(orientation:landscape){
+ body[data-car="tavaculo"][data-view="cockpit"] #speedometer{
+  visibility:visible;bottom:max(12px,env(safe-area-inset-bottom));min-width:112px;
+  padding:6px 11px;gap:7px;border-radius:12px;background:#07121bd6;
+  border:1px solid #a9c0c738;box-shadow:0 3px 14px #0004;pointer-events:none;
+ }
+ body[data-car="tavaculo"][data-view="cockpit"] #speedometer strong{
+  font-size:29px;font-style:normal;font-variant-numeric:tabular-nums;letter-spacing:-.04em;
+ }
+ body[data-car="tavaculo"][data-view="cockpit"] #speedometer small{margin:0;font-size:9px;letter-spacing:0}
+ body[data-car="tavaculo"][data-view="cockpit"] #gear{font-size:20px;background:none;border-left:1px solid #a9c0c738;border-radius:0;padding-left:7px}
+}
+
+/* The cup cars have a live instrument in the dash. Keep the pedal input bars. */
+body[data-view=cockpit]:is([data-car=rally-hatch],[data-car=muscle-coupe]) #hud .gt-instrument{
+  background:none!important;border:0;box-shadow:none;
+}
+body[data-view=cockpit]:is([data-car=rally-hatch],[data-car=muscle-coupe]) #hud :is(#speedometer,.gt-speed-group,.gt-gear-group,.gt-flat-rpm,.gt-tach){
+  position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;
+}
+@media (orientation: portrait) and (max-width: 389px) {
+  /* Clear the 64px steering slider when its base sits 85px above the controls. */
+  body.rail-controls[data-view=cockpit][data-steering=slide] #hud #gt-readout .gt-instrument{
+    bottom: calc(var(--gt-bottom) + 158px);
+  }
+}

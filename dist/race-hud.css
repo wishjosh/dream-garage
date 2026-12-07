@@ -1,5 +1,4 @@
-/* Fixed information layer. The cabin, mirrors and camera retain their physical
-   proportions. Steering and pedals keep their existing input handlers. */
+/* Fixed race information layer. */
 body #hud{--hud-edge:14px;--hud-map-top:66px;--hud-map-width:108px;--hud-map-height:90px;--hud-notice-top:165px;}
 body #hud .race-stats{left:var(--ui-left);top:var(--ui-top);display:grid;grid-template-columns:auto auto;column-gap:14px;row-gap:1px;padding:0 0 5px;max-width:calc(100% - 160px);border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;text-shadow:0 2px 5px #020b15,0 0 12px #020b15;}
 body #hud .race-stats>div{display:flex;align-items:baseline;gap:5px;min-width:0;}
@@ -66,14 +65,6 @@ body #hud #rescue{font-size:11px;}
  body #hud #drive-state{left:calc(var(--ui-left) + 144px);right:auto;text-align:left;}
  body #hud .near-car{top:40%;}
 }
-
-/* The cup cars have a live instrument in the dash. Keep the pedal input bars. */
-body[data-view=cockpit]:is([data-car=rally-hatch],[data-car=muscle-coupe]) #hud .gt-instrument {
-  background:none!important;border:0;box-shadow:none;
-}
-body[data-view=cockpit]:is([data-car=rally-hatch],[data-car=muscle-coupe]) #hud :is(#speedometer,.gt-speed-group,.gt-gear-group,.gt-flat-rpm,.gt-tach) {
-  position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;
-}
 /* Move the arc below the centre of the bonnet view without resizing it. */
 body.rail-controls[data-view=hood] #hud #gt-readout .gt-instrument {
   margin-bottom: -8px;
@@ -81,11 +72,5 @@ body.rail-controls[data-view=hood] #hud #gt-readout .gt-instrument {
 @media (orientation: portrait) {
   body.rail-controls[data-view=hood] #hud #gt-readout .gt-instrument {
     margin-bottom: -18px;
-  }
-}
-@media (orientation: portrait) and (max-width: 389px) {
-  /* Clear the 64px steering slider when its base sits 85px above the controls. */
-  body.rail-controls[data-view=cockpit][data-steering=slide] #hud #gt-readout .gt-instrument {
-    bottom: calc(var(--gt-bottom) + 158px);
   }
 }

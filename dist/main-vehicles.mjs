@@ -2,9 +2,9 @@ import {loadFleet,dressCar as dressRoadCar,steerExterior} from './studies/mixed-
 import {dressCar as dressOriginal,disposeDress,buildGarage} from './studies/ferrari-city/asset.mjs?v=marina-city-1';
 export {disposeDress,buildGarage,steerExterior};
 import {LINEUP,lineupIds} from './lineup-shapes.mjs';
-import {loadLineupModel,dressLineup} from './lineup-models.mjs';
-export async function loadVehicles(){
- const [fleet,models]=await Promise.all([loadFleet(),Promise.all(lineupIds.map(loadLineupModel))]);
+import {loadLineupModel,dressLineup} from './lineup-models.mjs?v=exterior-views-1';
+export async function loadVehicles({includeCockpitBonnet=true}={}){
+ const [fleet,models]=await Promise.all([loadFleet(),Promise.all(lineupIds.map(id=>loadLineupModel(id,{includeCockpitBonnet})))]);
  return {...fleet,...Object.fromEntries(lineupIds.map((id,i)=>[id,models[i]]))};
 }
 export function dressCar(root,kind,loadout,rig){if(LINEUP[kind])return dressLineup(root,loadout);return kind==='porsche'?dressRoadCar(root,kind,loadout,rig):dressOriginal(root,kind,loadout,rig);}

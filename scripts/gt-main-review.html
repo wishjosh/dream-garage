@@ -57,8 +57,7 @@ document.querySelector('#run').onclick=async()=>{
    check(name+' GT 디자인',d.body.dataset.controlsDesign==='gt'&&q('#gt-readout'));
    check(name+' 코스',qa.snapshot().courseId===id,{actual:qa.snapshot().courseId});
    garageUI.action('start');qa.advance(3.6,{});
-   const compact=qa.snapshot().cockpitStats;
-   check(name+' 운전석 중복 계기 정리',compact.digitalPanelsVisible===false);
+   check(name+' 차 뒤에서 시작',qa.snapshot().view==='chase');
 
    check(name+' 출전',qa.snapshot().mode==='race');
    const gas=q('[data-control=throttle]'),brake=q('[data-control=brake]');
@@ -83,7 +82,7 @@ document.querySelector('#run').onclick=async()=>{
    q('#gt-map').click();check(name+' 지도',qa.snapshot().mode==='paused'&&!q('#course-map').hidden);
    q('#map-resume').click();
    q('#camera').click();qa.advance(0,{});
-   check(name+' 시점 변경',qa.snapshot().view==='chase');
+   check(name+' 시점 변경',qa.snapshot().view==='hood');
    frame.width=402;frame.height=874;await sleep(150);qa.advance(0,{});
    const selectors=['.gt-instrument','#gt-map','.gt-position','.gt-timing','#thumb-steering','[data-control=throttle]','[data-control=brake]','#drive-lever'];
    check(name+' 세로 화면',selectors.every(selector=>{
@@ -101,17 +100,24 @@ document.querySelector('#run').onclick=async()=>{
    const w=frame.contentWindow,d=frame.contentDocument,q=s=>d.querySelector(s),qa=w.__raceQA;
    for (const car of ['tavaculo','porsche','f2002']) {
     // Car buttons are shared by the garage and its race preparation panel.
-    garageUI.action('car',car);q('#view-select').value='cockpit';q('#view-select').dispatchEvent(new w.Event('change',{bubbles:true}));garageUI.action('start');qa.advance(3.6,{});
-    for(const view of ['cockpit','chase']) {
+    garageUI.action('car',car);q('#view-select').value='hood';q('#view-select').dispatchEvent(new w.Event('change',{bubbles:true}));garageUI.action('start');qa.advance(3.6,{});
+    for(const view of ['hood','chase']) {
      if(qa.snapshot().view!==view)q('#camera').click();
      qa.advance(0,{});
-     const selectors=['.gt-instrument','#thumb-steering','[data-control=brake]','[data-control=throttle]','#drive-lever'];
-     const rects=selectors.map(sel=>({sel,r:q(sel).getBoundingClientRect()}));
-     check(car+' '+width+'×'+height+' '+view+' 계기·조작부 배치',rects.every(({r})=>r.x>=-.5&&r.y>=-.5&&r.right<=width+.5&&r.bottom<=height+.5)&&rects.every((a,i)=>rects.slice(i+1).every(b=>!(a.r.x<b.r.right-.5&&b.r.x<a.r.right-.5&&a.r.y<b.r.bottom-.5&&b.r.y<a.r.bottom-.5))));
-     for(const [selector,text] of [['#gt-speed','288'],['#gt-gear','6']])q(selector).textContent=text;
+     const controls=['#thumb-steering','[data-control=brake]','[data-control=throttle]','#drive-lever'].map(sel=>q(sel).getBoundingClientRect());
      const instrument=q('.gt-instrument').getBoundingClientRect();
+     // The arc, numbers and pedal meters must clear the controls. The background fades past those readings.
+     const readings=[...d.querySelectorAll('.gt-tach,.gt-speed-group,.gt-gear-group,.gt-input-bars,.gt-flat-rpm')]
+      .filter(el=>w.getComputedStyle(el).visibility==='visible')
+      .map(el=>el.getBoundingClientRect()).filter(rect=>rect.width&&rect.height);
+     const inside=r=>r.x>=-.5&&r.y>=-.5&&r.right<=width+.5&&r.bottom<=height+.5;
+     const separate=(a,b)=>!(a.x<b.right-.5&&b.x<a.right-.5&&a.y<b.bottom-.5&&b.y<a.bottom-.5);
+     check(car+' '+width+'×'+height+' '+view+' 계기·조작부 배치',
+      [instrument,...controls,...readings].every(inside)&&readings.every(r=>controls.every(control=>separate(r,control)))&&
+      controls.every((a,i)=>controls.slice(i+1).every(b=>separate(a,b))));
+     for(const [selector,text] of [['#gt-speed','288'],['#gt-gear','6']])q(selector).textContent=text;
      check(car+' '+width+'×'+height+' '+view+' 세 자리 속도', ['#gt-speed','#gt-gear'].every(selector=>{const r=q(selector).getBoundingClientRect();return r.left>=instrument.left&&r.right<=instrument.right+.5;}));
-     check(car+' '+view+' 터치 영역',rects.slice(1).every(({r})=>r.width>=44&&r.height>=44));
+     check(car+' '+view+' 터치 영역',controls.every(r=>r.width>=44&&r.height>=44));
     }
     q('#pause').click();q('#back-menu').click();
    }

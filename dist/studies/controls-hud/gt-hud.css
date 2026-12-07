@@ -129,20 +129,7 @@ body[data-controls-design=gt] #hud .lever-down{top:calc(100% + 4px)}
 }
 @media(prefers-reduced-motion:reduce){body[data-controls-design=gt] #hud *{transition:none!important}}
 
-/* In the cockpit, a low strip leaves the car's own round instrument visible. */
 .gt-flat-rpm{display:none}
-body[data-controls-design=gt][data-view=cockpit] .gt-instrument{height:100px;background:linear-gradient(0deg,#060c16d6,#060c1688 78%,transparent);border-radius:2px}
-body[data-controls-design=gt][data-view=cockpit] .gt-tach{display:none}
-body[data-controls-design=gt][data-view=cockpit] .gt-flat-rpm{position:absolute;display:flex;gap:7px;align-items:center;left:24px;right:24px;top:9px}
-body[data-controls-design=gt][data-view=cockpit] .gt-flat-rpm>span{font:7px Arial;letter-spacing:.07em;color:#d8dfe9}
-body[data-controls-design=gt][data-view=cockpit] .gt-flat-rpm i{position:relative;height:4px;flex:1;background:#ffffff40;overflow:hidden}
-body[data-controls-design=gt][data-view=cockpit] .gt-flat-rpm i:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9%,#08101b 9% 10%)}
-body[data-controls-design=gt][data-view=cockpit] #gt-rpm-flat{display:block;height:100%;background:#fff;width:0}
-body[data-controls-design=gt][data-view=cockpit] #gt-rpm-flat.red{background:#f26158}
-body[data-controls-design=gt][data-view=cockpit] .gt-speed-group{top:24px}
-body[data-controls-design=gt][data-view=cockpit] .gt-gear-group{top:26px}
-body[data-controls-design=gt][data-view=cockpit] .gt-input-bars{top:86px}
-body[data-controls-design=gt][data-view=cockpit] .gt-steer-line{display:none}
 
 body[data-study-button-pedals] #hud #drive-console .pedal-meter,
 body[data-study-button-pedals] #hud #drive-console :is(.gas-face,.brake-face)::before,
