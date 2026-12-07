@@ -1,18 +1,6 @@
-@font-face {
-  font-family: "Workshop KR";
-  src: url("./assets/noto-sans-kr.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
+@import url("./garage-mech-fonts.css");
 
-@font-face {
-  font-family: "Workshop Display";
-  src: url("./assets/barlow-condensed.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
-
-:root {
+:root, :host {
   color-scheme: dark;
   --ink: #f0f3f6;
   --muted: #bec8d2;
@@ -27,7 +15,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { background: #151a1f; }
-body {
+body, :host {
   margin: 0;
   color: var(--ink);
   font: 500 14px/1.4 "Workshop KR", "Malgun Gothic", sans-serif;
@@ -91,6 +79,10 @@ h2 { font-size: 17px; line-height: 1.2; }
 .head-balance span { font-size: 12px; color: var(--muted); }
 .number { font: 700 1.32em/1 var(--display); font-variant-numeric: tabular-nums; }
 .head-balance .number { font-size: 23px; }
+.topbar:has(.settings) { gap: 6px; }
+.topbar .settings { flex-shrink: 0; padding-inline: 7px; font-size: 12px; }
+.topbar:has(.settings) .head-balance { padding-inline: 8px; }
+.race-notice { padding: 8px 12px; }
 .back {
   padding-inline: 10px;
   border: 1px solid var(--edge);
@@ -518,6 +510,8 @@ h2 { font-size: 17px; line-height: 1.2; }
 }
 
 @media (max-width: 359px) {
+  .topbar:has(.settings) .brand-stripes, .topbar:has(.settings) .title span { display: none; }
+  .topbar:has(.settings) h1 { font-size: 17px; }
   .part-grid:has(.part:nth-child(odd):last-child) .part:last-child { grid-column: 1 / -1; }
   #study-body { padding-inline: 7px; }
   .part { grid-template-columns: 1fr auto; }

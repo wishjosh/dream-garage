@@ -1,0 +1,32 @@
+@import url("./studies/garage-mech/garage-mech-fonts.css");
+
+#new-garage {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #151a1f;
+}
+#new-garage[hidden] { display: none; }
+#new-garage-settings .race-setup { flex-wrap: wrap; }
+#new-garage-settings .options {
+  flex: 1 0 100%;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0 10px;
+}
+#new-garage-settings .options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+#new-garage-settings .menu-footer, .new-garage-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+#new-garage-settings button { min-height: 44px; }
+#new-garage-settings .garage-story { margin-top: 6px; }
+#new-garage-settings #load-status { display: none; }

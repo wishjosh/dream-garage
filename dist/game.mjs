@@ -22,6 +22,7 @@ import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=coastal-motion-1';
 import {installSaveTransfer} from './save-transfer-ui.mjs?v=cup-cabin-1';
 import {SAVE_KEY,readSnapshot} from './save-transfer.mjs?v=cup-cabin-1';
+import {createMainGarage,newGarageCourseURL,newGarageSavedView,usesNewGarage} from './new-garage-main-state.mjs?v=new-garage-main-1';
 import {createCockpit} from './cockpit-visual.mjs?v=gallardo-cockpit-1';
 import {createRearView} from './rear-view.mjs?v=traffic-1';
 import {createOriginalCockpit} from './studies/mixed-city/cockpit.mjs?v=racing-pedals-1';
@@ -41,7 +42,9 @@ import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-cit
 
 const $=id=>document.getElementById(id),canvas=$('world');
 const SAVE=SAVE_KEY;
-const studyName=new URLSearchParams(location.search).get('study');
+const params=new URLSearchParams(location.search);
+const studyName=params.get('study');
+const newGarageEnabled=usesNewGarage(params);
 const controlsStudy=studyName==='controls-hud';
 const artStudy=studyName==='garage-art',garageStudy=artStudy||studyName==='garage-flow';
 const coastalReview=studyName==='coastal-motion';
@@ -60,9 +63,9 @@ if(!saveWriteBlocked)persist();
 // The transfer tools work before the 3D assets finish loading.
 let refreshTransferredSave=null;
 if(!isolatedStudy)installSaveTransfer({getSave:()=>save,onSaveChanged:next=>{save=resetRetiredRecords(next);storageOK=true;saveWriteBlocked=false;persist();refreshTransferredSave?.();}});
-function fail(message){$('welcome').hidden=true;$('fatal-message').textContent=message;$('fatal').hidden=false;}
+function fail(message){$('welcome').hidden=true;if($('new-garage'))$('new-garage').hidden=true;$('fatal-message').textContent=message;$('fatal').hidden=false;}
 let renderer;
-try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});}catch{fail('Safari 또는 Chrome 최신 버전에서 다시 열어 주세요.');}
+try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:newGarageEnabled,powerPreference:'high-performance'});}catch{fail('Safari 또는 Chrome 최신 버전에서 다시 열어 주세요.');}
 if(renderer)boot().catch(e=>{console.error(e);fail('차량이나 코스를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 열어 주세요.');});
 
 async function boot(){
@@ -81,7 +84,7 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const pitArt=pitEnabled?await import('./studies/coastal-motion/study.mjs?v=cup-cabin-1'):null;
+ const pitArt=pitEnabled&&(!newGarageEnabled||coastalStudy)?await import('./studies/coastal-motion/study.mjs?v=cup-cabin-1'):null;
  const coast=coastalStudy?pitArt:null;
  const coastalCamera=coast?.createCameraRig();
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,look:daylight?'daylight':'before'});
@@ -104,8 +107,10 @@ async function boot(){
  let wheelInspection=false;
  // A car review link opens the requested preview without writing over the saved selection.
  const previewCar=new URLSearchParams(location.search).get('previewCar');
- let selected=pitEnabled&&CARS.includes(previewCar)?previewCar:save.car,view=save.view==='cockpit'?'cockpit':'chase',mode='menu',count=0,elapsed=0,awarded=false,player,racers=[],visuals=[],toastTime=0,pausedFrom='race',physics=null;
+ let selected=pitEnabled&&!newGarageEnabled&&CARS.includes(previewCar)?previewCar:save.car,view=save.view==='cockpit'?'cockpit':'chase',mode='menu',count=0,elapsed=0,awarded=false,player,racers=[],visuals=[],toastTime=0,pausedFrom='race',physics=null;
  if(new URLSearchParams(location.search).get('view')==='cockpit')view='cockpit';
+ if(newGarageEnabled&&coast)$('view-select').add(new Option('보닛에서 보기 · 이 탭에서만', 'hood'));
+ function rememberView(){save.view=newGarageEnabled?newGarageSavedView(view,save.view):view;}
  const impactSound=createImpactSound(),drivingSound=createDrivingSound();
  let settlement=createRaceSettlement(COURSE_ID),lastRace=null;
  const driveMeasure=createFrameMeasure();
@@ -113,12 +118,13 @@ async function boot(){
  for(const id of ['impact-audio','pause-impact-audio'])$(id).onchange=e=>{impactSound.enabled=e.target.checked;drivingSound.enabled=e.target.checked;if(e.target.checked)drivingSound.unlock();for(const name of ['impact-audio','pause-impact-audio'])$(name).checked=e.target.checked;};
  let steeringControl=null,pedalConsole=null,recentImpact=null,controlsPreview=null,raceHud=null;
  const input={left:false,right:false,throttle:false,brake:false,reverse:false,drift:false};const held=new Map(),pointerZones=new Map(),keys=new Set();
- let flowUI=null,pitDesk=null,labActive=false,labRoom=null;const wheelImages={};
+ let flowUI=null,pitDesk=null,labActive=false,labRoom=null,newGarage=null;const wheelImages={};
  const garageStage=document.querySelector('.garage-stage');
  let labRect;
- if(pitEnabled)new ResizeObserver(()=>{labRect=garageStage.getBoundingClientRect();}).observe(garageStage);
- const garage=pitArt?await pitArt.buildPit(garageScene):daylight?await (await import('./garage-daylight.mjs?v=garage-art-1')).buildDaylightGarage(garageScene,renderer):buildGarage(garageScene);if(!daylight)garage.traverse(o=>{if(o.isLight)o.intensity=0;});let preview,previewAngle=0,category='paint',atWelcome=true;const shopPreview=createPreviewSession({categories:Object.keys(CATEGORIES)});let garageDrag={cancel(){}};
+ if(pitEnabled&&!newGarageEnabled)new ResizeObserver(()=>{labRect=garageStage.getBoundingClientRect();}).observe(garageStage);
+ const garage=newGarageEnabled?null:pitArt?await pitArt.buildPit(garageScene):daylight?await (await import('./garage-daylight.mjs?v=garage-art-1')).buildDaylightGarage(garageScene,renderer):buildGarage(garageScene);if(!daylight)garage?.traverse(o=>{if(o.isLight)o.intensity=0;});let preview,previewAngle=0,category='paint',atWelcome=true;const shopPreview=createPreviewSession({categories:Object.keys(CATEGORIES)});let garageDrag={cancel(){}};
  function refreshPreview(){
+  if(newGarageEnabled)return;
   garageDrag.cancel();
   if(preview){preview.removeFromParent();disposeDress(preview);}
   const loadout=shopPreview.loadout(save,selected);
@@ -162,6 +168,7 @@ async function boot(){
   originalCockpit.group.visible=cabinVisible&&selected!=='f2002';cockpit.visible=cabinVisible&&selected==='f2002';
  }
  function renderScene(forceMirror=false,now=performance.now()){
+  if(newGarageEnabled&&mode==='menu')return;
   if(coast){
    // Re-evaluate the display scale after rotation or a monitor change. The pit can always use it.
    const ratio=mode==='menu'?coastalScreenRatio():Math.min(coastalScreenRatio(),coastalRaceLimit);
@@ -188,6 +195,7 @@ async function boot(){
   shopPreview.cancel();garageDrag.cancel();refreshPreview();renderShop();$('shop-status').textContent=message;
  }
  function renderShop(){
+  if(newGarageEnabled)return;
   if(!pitEnabled&&flowUI?.modern&&category==='wheels'&&!wheelImages[selected])wheelImages[selected]=wheelThumbnails({items:CATALOG.filter(i=>i.category==='wheels'),makeModel:item=>dressCar(models[selected].clone(true),selected,{...save.garage[selected],wheels:item.id},rigs[selected]),rig:rigs[selected],environment:garageScene.environment,disposeModel:disposeDress});
   const pending=shopPreview.pending,quote=shopPreview.quote(save);$('shop-items').dataset.category=category;$('shop-offer').dataset.performance=String(!['paint','wheels'].includes(category));
   $('shop-tabs').innerHTML=Object.entries(CATEGORIES).filter(([key])=>!flowUI?.modern||flowUI.categories().includes(key)).map(([key,name])=>'<button data-category="'+key+'" class="'+(key===category?'selected':'')+'" aria-pressed="'+(key===category)+'">'+name+'</button>').join('');
@@ -208,6 +216,7 @@ async function boot(){
   $('garage-story').textContent=storageOK?(save.races?'지금까지 '+save.races+'번 완주! 우리 차를 꾸미고 다음 경주에 도전해요.':'첫 번째 완주가 꿈의 시작! 경주에서 상금을 모아 봐요.'):'저장이 제한된 브라우저예요. 이 창을 닫으면 상금과 꾸미기가 사라질 수 있어요.';renderShop();
  }
  function updateCamera(snap=false){
+  if(newGarageEnabled&&mode==='menu')return;
   selectCabin();camera.near=.12;originalCockpit.group.visible=false;
   if(pitArt&&mode==='menu'){
    cockpit.visible=false;garage.visible=true;
@@ -218,7 +227,7 @@ async function boot(){
   if(mode==='menu'){
    cockpit.visible=false;garage.visible=true;camera.up.set(0,1,0);const portrait=innerWidth<=700&&innerHeight>innerWidth;garage.userData.sign.visible=!portrait;camera.position.set(6.1,2.6,-118.1);camera.lookAt(0,.95,-110);camera.fov=portrait?56:45;const panelWidth=$('menu').hidden?0:$('menu').querySelector('.garage-panel').getBoundingClientRect().width;camera.setViewOffset(innerWidth,innerHeight,portrait?0:atWelcome?-innerWidth*.22:panelWidth*.5+18,portrait?innerHeight*.30:0,innerWidth,innerHeight);if(!atWelcome){const r=document.querySelector('.garage-stage').getBoundingClientRect();const tall=innerHeight>innerWidth;camera.fov=tall?T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(28))*innerHeight/874*402/innerWidth)):45;camera.setViewOffset(innerWidth,innerHeight,innerWidth/2-(r.x+r.width/2),innerHeight/2-(r.y+r.height*.55),innerWidth,innerHeight);garage.userData.sign.visible=false;if(flowUI?.modern){if(!tall)camera.fov=32;if(selected==='f2002')camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(camera.fov/2))*1.2));}}camera.updateProjectionMatrix();return;
   }
-  garage.visible=false;camera.clearViewOffset();
+  if(garage)garage.visible=false;camera.clearViewOffset();
   const direction=new T.Vector3(Math.sin(player.heading),0,Math.cos(player.heading));
   if(wheelInspection){cockpit.visible=false;visuals[0].body.visible=true;visuals[0].wheels.forEach(w=>w.visible=true);visuals[0].calipers.forEach(w=>w.visible=true);const right=new T.Vector3(direction.z,0,-direction.x);camera.up.set(0,1,0);camera.position.set(player.x,(player.y||0)+1.55,player.z).addScaledVector(direction,2.4).addScaledVector(right,3.7);const target=new T.Vector3(player.x,(player.y||0)+.48,player.z).addScaledVector(direction,.45);camera.lookAt(target);camera.fov=46;camera.updateProjectionMatrix();return;}
 
@@ -260,7 +269,7 @@ async function boot(){
  function readInput(){for(const k of Object.keys(input))input[k]=[...held.values()].includes(k);input.left ||= keys.has('ArrowLeft')||keys.has('KeyA');input.right ||=keys.has('ArrowRight')||keys.has('KeyD');input.throttle ||=keys.has('ArrowUp')||keys.has('KeyW');input.brake ||=keys.has('ArrowDown')||keys.has('KeyS')||keys.has('Space');input.reverse ||=keys.has('KeyX');input.drift ||=keys.has('ShiftLeft')||keys.has('ShiftRight');controlsPreview?.applyInput(input,input.left?1:input.right?-1:(steeringControl?.value||0));raceHud?.input(input,input.left?1:input.right?-1:(steeringControl?.value||0));pedalConsole?.paint(input);}
  function showToast(message){$('toast').textContent=message;$('toast').classList.add('visible');toastTime=2.5;}
  let mapOpen=false;
- function resetRace(){lastRace=null;shopPreview.cancel();garageDrag.cancel();renderShop();
+ function resetRace(){newGarage?.hide();lastRace=null;shopPreview.cancel();garageDrag.cancel();renderShop();
   mapOpen=false;$('course-map').hidden=true;
   physics?.dispose();resetSkids();
   visuals.forEach(v=>{scene.remove(v.root);v.rendering?.dispose();disposeDress(v.body);});visuals=[];if(preview)preview.visible=false;
@@ -270,10 +279,10 @@ async function boot(){
   elapsed=0;awarded=false;settlement=createRaceSettlement(COURSE_ID);drivingSound.stop();if(COURSE_META.key==='circuit')renderer.shadowMap.needsUpdate=true;count=3.3;clearInput();mode='countdown';$('welcome').hidden=true;$('menu').hidden=$('pause-menu').hidden=$('result').hidden=true;$('hud').hidden=false;$('countdown').hidden=false;syncVisuals();updateCamera(true);persist();
  }
  function syncVisuals(){racers.forEach((r,i)=>{const v=visuals[i];v.body.position.set(r.x,r.y??.045,r.z);v.body.quaternion.fromArray(r.quaternion||[0,0,0,1]);if(coast)coast.moveShell(v.body,v.lamps,r,reducedRecoveryMotion.matches);steerExterior(v.body,r.car,clamp(-(r.steeringAngle||0)/.46,-1,1),fleet.porsche.template.axis);v.shadow.position.set(r.x,groundHeight(r.x,r.z)+.062,r.z);v.shadow.rotation.z=-r.heading;if(coast)coast.lightOnGround(v.shadow,r.heading);syncWheelVisuals(v.wheels,v.calipers,r.wheels);});}
- function toMenu(){pitDesk?.home();flowUI?.home();shopPreview.cancel();garageDrag.cancel();mapOpen=false;$('course-map').hidden=true;clearInput();mode='menu';drivingSound.stop();physics?.dispose();physics=null;$('hud').hidden=$('result').hidden=$('pause-menu').hidden=$('countdown').hidden=true;$('welcome').hidden=true;$('menu').hidden=false;atWelcome=false;visuals.forEach(v=>{scene.remove(v.root);v.rendering?.dispose();disposeDress(v.body);});visuals=[];refreshPreview();preview.visible=true;syncOptions();if(lastRace){$('shop-status').textContent=COURSE_NAME+'에서 '+lastRace.prize.toLocaleString()+' C를 받았어요. 미리 본 뒤 확정하면 다음 경주에 적용돼요.';}updateCamera(true);}
+ function toMenu(screen='home'){pitDesk?.home();flowUI?.home();shopPreview.cancel();garageDrag.cancel();mapOpen=false;$('course-map').hidden=true;clearInput();mode='menu';drivingSound.stop();physics?.dispose();physics=null;$('hud').hidden=$('result').hidden=$('pause-menu').hidden=$('countdown').hidden=true;$('welcome').hidden=true;$('menu').hidden=newGarageEnabled;atWelcome=false;visuals.forEach(v=>{scene.remove(v.root);v.rendering?.dispose();disposeDress(v.body);});visuals=[];refreshPreview();if(preview)preview.visible=true;syncOptions();newGarage?.open(screen);if(lastRace&&!newGarageEnabled){$('shop-status').textContent=COURSE_NAME+'에서 '+lastRace.prize.toLocaleString()+' C를 받았어요. 미리 본 뒤 확정하면 다음 경주에 적용돼요.';}updateCamera(true);}
  function setPause(){if(!['race','countdown'].includes(mode))return;pausedFrom=mode;mode='paused';drivingSound.stop();clearInput();updateCamera(true);$('pause-menu').hidden=false;$('pause-menu').querySelector('.compact').scrollTop=0;$('countdown').hidden=true;}
  function resume(){mapOpen=false;$('course-map').hidden=true;mode=pausedFrom;$('pause-menu').hidden=true;$('countdown').hidden=mode!=='countdown';last=performance.now();}
- function switchView(){resetGaze();view=coast?coast.nextView(view):view==='chase'?'cockpit':'chase';save.view=view;persist();updateCamera(true);}
+ function switchView(){resetGaze();view=coast?coast.nextView(view):view==='chase'?'cockpit':'chase';rememberView();persist();updateCamera(true);}
  function finish(){
   const result=settlement.finish(save,player,racers,elapsed);if(!result)return;
   awarded=true;mode='result';drivingSound.stop();clearInput();persist();lastRace={...result,car:selected};
@@ -326,16 +335,17 @@ async function boot(){
  function syncBodyOptions(){for(const id of ['body-motion','pause-body-motion'])$(id).checked=bodyMotion;}
  for(const id of ['body-motion','pause-body-motion'])$(id).onchange=e=>{bodyMotion=e.target.checked;syncBodyOptions();if(physics){physics.presentationEnabled=bodyMotion;physics.entries.forEach(entry=>physics.sync(entry,false));syncVisuals();}updateCamera(true);};
  syncBodyOptions();
- $('start').onclick=()=>{save.assist=$('assist').checked;save.auto=$('auto-throttle').checked;save.car=selected;save.view=view;resetRace();};
+ $('start').onclick=()=>{save.assist=$('assist').checked;save.auto=$('auto-throttle').checked;save.car=selected;rememberView();resetRace();};
  document.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>{shopPreview.cancel();selected=b.dataset.car;save.car=selected;refreshPreview();syncOptions();persist();$('shop-status').textContent='차량마다 다른 꾸미기를 저장할 수 있어요.';});
- $('enter-garage').onclick=()=>{atWelcome=false;$('welcome').hidden=true;$('menu').hidden=false;syncOptions();};
- $('title-back').onclick=()=>{cancelShop();atWelcome=true;$('menu').hidden=true;$('welcome').hidden=false;};
+ $('enter-garage').onclick=()=>{atWelcome=false;$('welcome').hidden=true;$('menu').hidden=newGarageEnabled;syncOptions();newGarage?.open();};
+ function showTitle(){atWelcome=true;$('menu').hidden=true;$('welcome').hidden=false;newGarage?.hide();}
+ $('title-back').onclick=()=>{cancelShop();showTitle();};
  const rotateGarage=delta=>{if(pitEnabled&&!labActive)return;previewAngle+=delta;preview.rotation.y=previewAngle;if(labActive)labRoom.setRotation(previewAngle);if(daylight)renderer.shadowMap.needsUpdate=true;syncGarageView();};garageDrag=bindDragRotation(document.querySelector('.garage-stage'),rotateGarage,{enabled:()=>mode==='menu'&&!atWelcome&&(!pitEnabled||labActive)&&!document.querySelector('dialog[open]')});
  $('rotate-left').onclick=()=>rotateGarage(-Math.PI/4);$('rotate-right').onclick=()=>rotateGarage(Math.PI/4);
  $('shop-cancel').onclick=()=>cancelShop();$('shop-confirm').onclick=()=>{const result=shopPreview.confirm(save,selected);if(!result.ok){renderShop();return;}persist();refreshPreview();syncOptions();$('shop-status').textContent=presentItem(result.item,selected).name+' 장착 완료! '+(result.purchased?result.item.price.toLocaleString()+' C를 사용했어요.':'보유품이라 잔액은 그대로예요.');};
  addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='menu'&&shopPreview.pending)cancelShop();});document.querySelectorAll('[data-save-transfer-open]').forEach(b=>b.addEventListener('click',()=>{if(shopPreview.pending)cancelShop();}));
- $('assist').onchange=e=>{save.assist=e.target.checked;persist();};$('auto-throttle').onchange=e=>{save.auto=e.target.checked;persist();};$('view-select').onchange=e=>{view=e.target.value;save.view=view;persist();};$('camera').onclick=switchView;$('pause').onclick=setPause;$('resume').onclick=resume;
- for(const id of ['restart','again'])$(id).onclick=resetRace;for(const id of ['back-menu','result-menu'])$(id).onclick=toMenu;
+ $('assist').onchange=e=>{save.assist=e.target.checked;persist();};$('auto-throttle').onchange=e=>{save.auto=e.target.checked;persist();};$('view-select').onchange=e=>{view=e.target.value;rememberView();persist();};$('camera').onclick=switchView;$('pause').onclick=setPause;$('resume').onclick=resume;
+ for(const id of ['restart','again'])$(id).onclick=resetRace;for(const id of ['back-menu','result-menu'])$(id).onclick=()=>toMenu();
  $('rescue').onclick=()=>{if(mode==='race'){const recovered=physics.recover(player);clearInput();syncVisuals();updateCamera(true);showToast(recovered?'도로에서 다시 출발해요':'다른 차가 지나가면 다시 눌러요');}};
  installRaceTouchGuard({isPlaying:()=>['race','countdown'].includes(mode)});
  steeringControl=installCitySteering({canDrive:()=>['race','countdown'].includes(mode),onChange:clearInput,followRail:coastalStudy});
@@ -354,11 +364,11 @@ async function boot(){
  for(const name of ['help','credits']){$(name+'-open').onclick=()=>{const dialog=$(name);dialog.showModal();dialog.scrollTop=0;dialog.querySelector('h2').focus({preventScroll:true});};document.querySelector('[data-close="'+name+'"]').onclick=()=>$(name).close();}
  $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('load-status').textContent='이 브라우저에서는 가로로 돌려서 플레이해 주세요.';}};
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();});
- refreshTransferredSave=()=>{selected=save.car;view=save.view;toMenu();$('shop-status').textContent='저장 기록을 반영했어요. 옮겨 온 차로 달려 보세요.';};
- flowUI=installGarageFlow({study:garageStudy,artStudy,look:daylight?'daylight':'before',onLook:look=>{shopPreview.cancel();persist();const url=new URL(location.href);url.searchParams.set('look',look);url.searchParams.set('garage','1');location.assign(url.href);},getState:()=>({carName:CAR_NAMES[selected],pending:shopPreview.pending,storageOK,notice:lastRace?lastRace.prize.toLocaleString()+' C 획득 · 내 차를 꾸미고 다시 도전해요.':''}),cancel:cancelShop,selectCategory:value=>{category=value;},refresh:renderShop,reset:()=>{save=freshStudySave();selected=save.car;previewAngle=0;shopPreview.cancel();persist();refreshPreview();syncOptions();},onScreen:screen=>{previewAngle=0;preview.rotation.y=0;if(daylight)renderer.shadowMap.needsUpdate=true;}});
+ refreshTransferredSave=()=>{selected=save.car;view=save.view;if(newGarageEnabled)lastRace=null;toMenu();$('shop-status').textContent='저장 기록을 반영했어요. 옮겨 온 차로 달려 보세요.';};
+ if(!newGarageEnabled)flowUI=installGarageFlow({study:garageStudy,artStudy,look:daylight?'daylight':'before',onLook:look=>{shopPreview.cancel();persist();const url=new URL(location.href);url.searchParams.set('look',look);url.searchParams.set('garage','1');location.assign(url.href);},getState:()=>({carName:CAR_NAMES[selected],pending:shopPreview.pending,storageOK,notice:lastRace?lastRace.prize.toLocaleString()+' C 획득 · 내 차를 꾸미고 다시 도전해요.':''}),cancel:cancelShop,selectCategory:value=>{category=value;},refresh:renderShop,reset:()=>{save=freshStudySave();selected=save.car;previewAngle=0;shopPreview.cancel();persist();refreshPreview();syncOptions();},onScreen:screen=>{previewAngle=0;preview.rotation.y=0;if(daylight)renderer.shadowMap.needsUpdate=true;}});
  syncOptions();$('start').disabled=false;$('start').textContent='레이스 출발  →';$('load-status').textContent='준비 완료 · 스마트폰은 가로 화면을 추천해요';
  if(coast)coast.installPitUI();
- if(pitEnabled){
+ if(pitEnabled&&!newGarageEnabled){
   const switchRoom=active=>{
    shopPreview.cancel();labActive=active;previewAngle=0;
    if(active){labRoom??=buildTuningRoom(garageScene.environment,renderer);labRect=garageStage.getBoundingClientRect();}
@@ -373,8 +383,25 @@ async function boot(){
    applyItem:()=>{$('shop-confirm').click();},rotate:rotateGarage
   });
  }
+ if(newGarageEnabled){
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=new-garage-main-1');
+  const state=createMainGarage({
+   getSave:()=>save,
+   commit:next=>{save=next;selected=save.car;persist();syncOptions();},
+   getCourse:()=>COURSE_META.key,getDifficulty:()=>difficulty,getStorageOK:()=>storageOK,
+   getNotice:()=>lastRace?COURSE_NAME+'에서 '+lastRace.prize.toLocaleString()+' C를 받았어요.':'',
+   applySetup:(course,level)=>{
+    difficulty=level;rememberDifficulty(level);
+    if(course!==COURSE_META.key){persist();location.assign(newGarageCourseURL(location.href,course));}
+   },
+  });
+  const stageFleet=Object.fromEntries(CARS.map(car=>[car,{exterior:models[car],rig:rigs[car]}]));
+  newGarage=await installNewGarage({renderer,fleet:{...stageFleet,assets:fleet.assets},state,start:()=>$('start').click(),onTitle:showTitle});
+ }
  let last=performance.now(),lastDt=1/60,frameCount=0,avgFrame=16,poorFrames=0,clearFrames=0;
- function frame(now){lastDt=clamp((now-last)/1000,0,.05);last=now;if(controlsPreview?.frozen)readInput();else step(lastDt);if(mode!=='menu'){syncVisuals();if(frameCount%3===0)updateHUD();}updateCamera();courseScene.tick(lastDt);courseScene.update(physics?.merge,player);if(toastTime>0){toastTime-=lastDt;if(toastTime<=0)$('toast').classList.remove('visible');}renderScene(false,now);frameCount++;drivingSound.update({player,active:(mode==='race'||mode==='countdown')&&!document.hidden&&!controlsPreview?.frozen,throttle:mode==='race'&&(input.throttle||(save.auto&&!input.brake&&!input.reverse)),view});driveMeasure.tick(now,{active:mode==='race',visible:!document.hidden,focused:document.hasFocus(),car:selected,view,width:innerWidth,height:innerHeight,ratio:renderer.getPixelRatio(),speed:player?.speed||0});
+ function frame(now){lastDt=clamp((now-last)/1000,0,.05);last=now;
+  if(newGarageEnabled&&mode==='menu'){requestAnimationFrame(frame);return;}
+  if(controlsPreview?.frozen)readInput();else step(lastDt);if(mode!=='menu'){syncVisuals();if(frameCount%3===0)updateHUD();}updateCamera();courseScene.tick(lastDt);courseScene.update(physics?.merge,player);if(toastTime>0){toastTime-=lastDt;if(toastTime<=0)$('toast').classList.remove('visible');}renderScene(false,now);frameCount++;drivingSound.update({player,active:(mode==='race'||mode==='countdown')&&!document.hidden&&!controlsPreview?.frozen,throttle:mode==='race'&&(input.throttle||(save.auto&&!input.brake&&!input.reverse)),view});driveMeasure.tick(now,{active:mode==='race',visible:!document.hidden,focused:document.hasFocus(),car:selected,view,width:innerWidth,height:innerHeight,ratio:renderer.getPixelRatio(),speed:player?.speed||0});
   avgFrame=avgFrame*.98+lastDt*1000*.02;
   if(mode==='race' && avgFrame>34)poorFrames++;else poorFrames=Math.max(0,poorFrames-1);
   if(poorFrames>(coast?90:200) && renderer.getPixelRatio()>1){
@@ -393,7 +420,7 @@ async function boot(){
   requestAnimationFrame(frame);
  }
  let mirrorProbeObject=null;
- if(controlsStudy||new URLSearchParams(location.search).get('qa')==='1')window.__raceQA={snapshot:()=>({difficulty,pitRoom:labActive?'lab':'garage',previewAngle,previewHeight:preview?.position.y,controlsStudy:controlsPreview?.snapshot(),courseScene:courseScene.stats(),...(coast&&visuals[0]?{coastalPose:{quaternion:visuals[0].body.quaternion.toArray(),position:visuals[0].body.position.toArray(),lamp:visuals[0].lamps[0]?.emissiveIntensity}}:{}),trafficRendering:{optimized:trafficOptimized,vehicles:visuals.map(v=>v.rendering?.stats())},audio:drivingSound.stats(),performance:driveMeasure.report(),shopPreview:shopPreview.pending,previewAngle,displayLoadout:shopPreview.loadout(save,selected),vehicleName:CAR_NAMES[selected],appearance:{dimensions:fleet[selected]?.dimensions??(selected==='tavaculo'?fleet.dimensions:null),...vehicleAppearance(preview),exposure:renderer.toneMappingExposure,environment:daylight?'Kloofendal 48d Partly Cloudy':'Venice Sunset 1K',garage:garage.userData.art||{id:'before'},sharedEnvironment:garageScene.environment===scene.environment},recentImpact,mode,input:{...input},touches:held.size+(steeringControl?.active?1:0),steeringControl:steeringControl?.snapshot(),driveConsole:pedalConsole?.snapshot(),recovery:physics?.recoveryStats(),recoveryCarVisible:visuals[0]?.root.visible,skidCount:skidMesh.count,screen:mode==='menu'?(atWelcome?'welcome':'garage'):mode,loadout:{...save.garage[selected]},owned:[...save.owned],tuning:tuning(save,selected),physicalTuning:physics?.entries[0]?.config,previewMaterials:preview?(()=>{const result=[];preview.traverse(o=>{if(o.isMesh&&(o.material.name==='CarSurface'||o.name==='body'||o.material.name==='study-body'))result.push(o.material.color.getHexString());});return result;})():[],customWheels:preview?.getObjectsByProperty('name','dream-wheel-trim').length,car:selected,view,engine:courseRuntime.description,elapsed,coins:save.coins,races:save.races,best:{...save.best},courseBest:structuredClone(save.courseBest||{}),courseId:COURSE_ID,length,player:player?{...player}:null,racers:racers.map(r=>({...r})),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new T.Vector3()).toArray(),cameraFov:camera.fov,cameraAspect:camera.aspect,cameraNear:camera.near,cameraFar:camera.far,cockpitVisible:cockpit.visible||originalCockpit.group.visible,originalCockpitVisible:originalCockpit.group.visible,proceduralCockpitVisible:cockpit.visible,cockpitStats:selected!=='f2002'?{...originalCockpit.stats(),steering:{...gazeState,target:gazeTarget,follow:gazeFollow,maxLookDegrees:MAX_LOOK_DEGREES,wheelAmount:clamp(-(player?.steeringAngle||0)/.46,-1,1)}}:cockpitVisual.stats(),mirrorStats:rearView.stats(),sideMirrorStats:sideViews.map(s=>({id:s.id,...s.view.stats()})),frameMs:avgFrame,pixelRatio:renderer.getPixelRatio(),carVisible:visuals[0]?.body.visible,wheelCount:visuals[0]?.wheels.length,caliperCounts:visuals[0]?.calipers.map(c=>c.children.length),wheelVisuals:visuals[0]?.wheels.map(w=>({position:w.position.toArray(),quaternion:w.quaternion.toArray()})),caliperVisuals:visuals[0]?.calipers.map(w=>({position:w.position.toArray(),quaternion:w.quaternion.toArray(),visible:w.visible})),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,storageOK}),advance:(seconds,drive={throttle:true})=>{for(let t=0;t<seconds;t+=1/60)step(1/60,drive);syncVisuals();updateCamera(true);updateHUD();renderScene(true);},advanceDriver:seconds=>{for(let t=0;t<seconds;t+=1/60){const guide=physics?.route(physics.entries[0]);step(1/60,guide?{...guide,wheelCommand:true}:{brake:1});}syncVisuals();updateCamera(true);updateHUD();renderScene(true);},mirrorPixels:()=>rearView.pixels(),inspectSideMirror:id=>{const side=sideViews.find(s=>s.id===id);if(!side)throw Error("Unknown side mirror");side.view.update({player,enabled:true,force:true,inspect:true,hide:[visuals[0]?.root,cockpit]});return{stats:side.view.stats(),pixels:side.view.pixels()};},mirrorProbe:options=>{
+ if(controlsStudy||new URLSearchParams(location.search).get('qa')==='1')window.__raceQA={snapshot:()=>({difficulty,pitRoom:labActive?'lab':'garage',previewAngle,previewHeight:preview?.position.y,controlsStudy:controlsPreview?.snapshot(),courseScene:courseScene.stats(),...(coast&&visuals[0]?{coastalPose:{quaternion:visuals[0].body.quaternion.toArray(),position:visuals[0].body.position.toArray(),lamp:visuals[0].lamps[0]?.emissiveIntensity}}:{}),trafficRendering:{optimized:trafficOptimized,vehicles:visuals.map(v=>v.rendering?.stats())},audio:drivingSound.stats(),performance:driveMeasure.report(),shopPreview:shopPreview.pending,previewAngle,displayLoadout:shopPreview.loadout(save,selected),vehicleName:CAR_NAMES[selected],appearance:{dimensions:fleet[selected]?.dimensions??(selected==='tavaculo'?fleet.dimensions:null),...vehicleAppearance(preview),exposure:renderer.toneMappingExposure,environment:daylight?'Kloofendal 48d Partly Cloudy':'Venice Sunset 1K',garage:garage?.userData.art||{id:'before'},sharedEnvironment:garageScene.environment===scene.environment},recentImpact,mode,input:{...input},touches:held.size+(steeringControl?.active?1:0),steeringControl:steeringControl?.snapshot(),driveConsole:pedalConsole?.snapshot(),recovery:physics?.recoveryStats(),recoveryCarVisible:visuals[0]?.root.visible,skidCount:skidMesh.count,screen:mode==='menu'?(atWelcome?'welcome':'garage'):mode,loadout:{...save.garage[selected]},owned:[...save.owned],tuning:tuning(save,selected),physicalTuning:physics?.entries[0]?.config,previewMaterials:preview?(()=>{const result=[];preview.traverse(o=>{if(o.isMesh&&(o.material.name==='CarSurface'||o.name==='body'||o.material.name==='study-body'))result.push(o.material.color.getHexString());});return result;})():[],customWheels:preview?.getObjectsByProperty('name','dream-wheel-trim').length,car:selected,view,engine:courseRuntime.description,elapsed,coins:save.coins,races:save.races,best:{...save.best},courseBest:structuredClone(save.courseBest||{}),courseId:COURSE_ID,length,player:player?{...player}:null,racers:racers.map(r=>({...r})),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new T.Vector3()).toArray(),cameraFov:camera.fov,cameraAspect:camera.aspect,cameraNear:camera.near,cameraFar:camera.far,cockpitVisible:cockpit.visible||originalCockpit.group.visible,originalCockpitVisible:originalCockpit.group.visible,proceduralCockpitVisible:cockpit.visible,cockpitStats:selected!=='f2002'?{...originalCockpit.stats(),steering:{...gazeState,target:gazeTarget,follow:gazeFollow,maxLookDegrees:MAX_LOOK_DEGREES,wheelAmount:clamp(-(player?.steeringAngle||0)/.46,-1,1)}}:cockpitVisual.stats(),mirrorStats:rearView.stats(),sideMirrorStats:sideViews.map(s=>({id:s.id,...s.view.stats()})),frameMs:avgFrame,pixelRatio:renderer.getPixelRatio(),carVisible:visuals[0]?.body.visible,wheelCount:visuals[0]?.wheels.length,caliperCounts:visuals[0]?.calipers.map(c=>c.children.length),wheelVisuals:visuals[0]?.wheels.map(w=>({position:w.position.toArray(),quaternion:w.quaternion.toArray()})),caliperVisuals:visuals[0]?.calipers.map(w=>({position:w.position.toArray(),quaternion:w.quaternion.toArray(),visible:w.visible})),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,storageOK}),advance:(seconds,drive={throttle:true})=>{for(let t=0;t<seconds;t+=1/60)step(1/60,drive);syncVisuals();updateCamera(true);updateHUD();renderScene(true);},advanceDriver:seconds=>{for(let t=0;t<seconds;t+=1/60){const guide=physics?.route(physics.entries[0]);step(1/60,guide?{...guide,wheelCommand:true}:{brake:1});}syncVisuals();updateCamera(true);updateHUD();renderScene(true);},mirrorPixels:()=>rearView.pixels(),inspectSideMirror:id=>{const side=sideViews.find(s=>s.id===id);if(!side)throw Error("Unknown side mirror");side.view.update({player,enabled:true,force:true,inspect:true,hide:[visuals[0]?.root,cockpit]});return{stats:side.view.stats(),pixels:side.view.pixels()};},mirrorProbe:options=>{
    if(!options){if(mirrorProbeObject){scene.remove(mirrorProbeObject);mirrorProbeObject.geometry.dispose();mirrorProbeObject.material.dispose();mirrorProbeObject=null;}renderScene(true);return null;}
    if(!mirrorProbeObject){mirrorProbeObject=new T.Mesh(new T.BoxGeometry(1.6,1.05,1),new T.MeshBasicMaterial({color:'#00ff00',toneMapped:false,fog:false}));mirrorProbeObject.name='qa-rear-view-probe';scene.add(mirrorProbeObject);}
    const forward=new T.Vector3(Math.sin(player.heading),0,Math.cos(player.heading)),right=new T.Vector3(-forward.z,0,forward.x);
@@ -445,6 +472,12 @@ async function boot(){
  $('welcome').classList.add('entry-ready');
  $('enter-garage').disabled=false;
  installRaceCourses({course:COURSE_META,track,onReady:()=>flowUI.race(),getSave:()=>save,getCar:()=>selected,canChoose:()=>mode==='menu'||mode==='result',onOpen:()=>{if(shopPreview.pending)cancelShop();},onChoose:()=>{shopPreview.cancel();save.car=selected;save.view=view;persist();},navigate:url=>{clearInput();if(garageStudy||controlsStudy){const next=new URL(url,location.href);next.searchParams.set('study',studyName);if(artStudy)next.searchParams.set('look',daylight?'daylight':'before');next.searchParams.set('layout',flowUI.modern?'new':'classic');location.assign(next.href);}else location.assign(url);}});
- if((garageStudy||pitEnabled)&&atWelcome)$('enter-garage').click();
+ if(newGarageEnabled){
+  $('result-course').onclick=()=>toMenu('setup');
+  if(params.get('screen')==='garage'){
+   const url=new URL(location.href);url.searchParams.delete('screen');history.replaceState(null,'',url);
+   if(atWelcome)$('enter-garage').click();
+  }
+ }else if((garageStudy||pitEnabled)&&atWelcome)$('enter-garage').click();
 }
 function formatTime(seconds){const minutes=Math.floor(seconds/60);return minutes+':'+(seconds%60).toFixed(2).padStart(5,'0');}

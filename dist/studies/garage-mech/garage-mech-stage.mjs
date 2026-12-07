@@ -61,11 +61,17 @@ export function createTurntable() {
   return {turntable, vehicleMount};
 }
 
-export async function createGarageStage(canvas) {
-  const renderer = new T.WebGLRenderer({canvas, alpha: true, antialias: true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-  renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = .94;
+export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
+  if (!renderFrame) {
+    const renderer = new T.WebGLRenderer({canvas, alpha: true, antialias: true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = .94;
+    renderFrame = (scene, camera, width, height) => {
+      renderer.setSize(width, height, false);
+      renderer.render(scene, camera);
+    };
+  }
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(38, 1, .1, 30);
   const {turntable, vehicleMount} = createTurntable();
@@ -76,7 +82,7 @@ export async function createGarageStage(canvas) {
   fill.position.set(5, 3, -2);
   scene.add(keyLight, fill);
 
-  const fleet = await stockModels();
+  fleet ??= await stockModels();
   scene.environment = fleet.assets.environment;
   scene.environmentIntensity = 1.05;
   let current, model;
@@ -85,7 +91,6 @@ export async function createGarageStage(canvas) {
     const {clientWidth: width, clientHeight: height} = canvas;
     if (!width || !height || !current) return;
     const {raised} = current;
-    renderer.setSize(width, height, false);
     camera.aspect = width / height;
     const distance = Math.max(7.4, 8.5 * camera.aspect / 1.55);
     const eye = new T.Vector3(-.76, .43, .65).normalize().multiplyScalar(distance);
@@ -96,19 +101,23 @@ export async function createGarageStage(canvas) {
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(vertical / (2 * distance)));
     camera.updateProjectionMatrix();
     canvas.dataset.angle = String(turntable.rotation.y);
-    renderer.render(scene, camera);
+    renderFrame(scene, camera, width, height);
   }
 
   new ResizeObserver(draw).observe(canvas);
+
+  function releaseCar() {
+    if (!model) return;
+    model.removeFromParent();
+    disposeDress(model);
+    model = undefined;
+  }
 
   return {
     show(car, loadout, raised) {
       const finish = loadout.paint + '/' + loadout.wheels;
       if (current?.car !== car || current.finish !== finish) {
-        if (model) {
-          model.removeFromParent();
-          disposeDress(model);
-        }
+        releaseCar();
         const {exterior, rig} = fleet[car];
         model = dressCar(exterior.clone(true), car, loadout, rig);
         parkCar(model, fleet.assets.shadow);
@@ -123,6 +132,11 @@ export async function createGarageStage(canvas) {
       if (!model) return;
       turntable.rotation.y += delta;
       draw();
+    },
+    suspend() {
+      current = undefined;
+      releaseCar();
+      canvas.width = canvas.height = 0;
     },
   };
 }
