@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../dist/vendor/three.module.js';
-import {raceCourse} from '../dist/race-courses.mjs';
+import {RACE_COURSES, raceCourse} from '../dist/race-courses.mjs';
 import {angleDelta, nearestTrack, trackFrame} from '../dist/race-core.mjs';
 import {drivingSoundState, speedSoundState} from '../dist/driving-sound.mjs';
 import {
   createMotionCue, EDGE_WIDTH, EFFECTS, markerPass, passingCar, presetLevels, presetOf,
-  SCENES, speedPresentation,
-} from '../dist/studies/speed-feel/effects.mjs';
-import {createRoadsideMarkers} from '../dist/studies/speed-feel/visuals.mjs';
+  speedPresentation,
+} from '../dist/speed-feel-effects.mjs';
+import {SCENES} from '../dist/studies/speed-feel/scenes.mjs';
+import {createRoadsideMarkers} from '../dist/speed-feel-visuals.mjs';
+
+import {SPEED_FEEL_KEY, readSpeedFeel, rememberSpeedFeel} from '../dist/speed-feel-preference.mjs';
+import {normalizeSave} from '../dist/garage-core.mjs';
+import {SAVE_KEY} from '../dist/save-transfer.mjs';
 
 const cue = {speed: 42, view: 'chase', acceleration: .7, pulse: .9, time: .03, reducedMotion: false};
 
@@ -61,28 +66,30 @@ test('acceleration produces a transient and braking moves the chase camera forwa
 });
 
 test('roadside markers stay in one rendering mesh and never modify course geometry', () => {
-  const track = raceCourse('braking').create();
-  const before = JSON.stringify(track);
-  const scene = new T.Scene();
-  const {marker, setLevel} = createRoadsideMarkers(scene, track, () => 0);
-  assert.equal(marker.count, 0);
-  setLevel(1);
-  const weak = marker.count;
-  setLevel(2);
-  assert.ok(marker.count > weak);
-  assert.equal(scene.children.length, 1);
-  assert.equal(marker.isInstancedMesh, true);
-  const matrix = new T.Matrix4(), point = new T.Vector3();
-  const sampleEvery = Math.round(marker.count / 18);
-  for (let i = 0; i < marker.count; i += sampleEvery) {
-    marker.getMatrixAt(i, matrix);
-    point.setFromMatrixPosition(matrix);
-    assert.ok(nearestTrack(track, point.x, point.z).distance > 7.5);
+  for (const course of RACE_COURSES) {
+    const track = course.create();
+    const before = JSON.stringify(track);
+    const scene = new T.Scene();
+    const {marker, setLevel} = createRoadsideMarkers(scene, track, () => 0);
+    assert.equal(marker.count, 0);
+    setLevel(1);
+    const weak = marker.count;
+    setLevel(2);
+    assert.ok(marker.count > weak);
+    assert.equal(scene.children.length, 1);
+    assert.equal(marker.isInstancedMesh, true);
+    const matrix = new T.Matrix4(), point = new T.Vector3();
+    const sampleEvery = Math.round(marker.count / 18);
+    for (let i = 0; i < marker.count; i += sampleEvery) {
+      marker.getMatrixAt(i, matrix);
+      point.setFromMatrixPosition(matrix);
+      assert.ok(nearestTrack(track, point.x, point.z).distance > 7.5);
+    }
+    setLevel(0);
+    assert.equal(marker.count, 0);
+    assert.equal(marker.visible, false);
+    assert.equal(JSON.stringify(track), before);
   }
-  setLevel(0);
-  assert.equal(marker.count, 0);
-  assert.equal(marker.visible, false);
-  assert.equal(JSON.stringify(track), before);
 });
 
 test('study scenes use the start line, a long straight and the exit of the first turn', () => {
@@ -108,4 +115,30 @@ test('the sound profile expands pitch and activates wind and short passing cues 
   const player = {x: 0, z: 0, heading: 0, speed: 30};
   assert.equal(passingCar(player, {x: 3, z: -1, speed: 20}, true).strength, 1);
   assert.equal(passingCar(player, {x: 7, z: -1, speed: 20}, true).strength, 0);
+});
+
+
+test('the game defaults to weak and remembers off and strong using a separate key', () => {
+  const save = JSON.stringify(normalizeSave(null));
+  const storage = new Map([[SAVE_KEY, save]]);
+  Object.defineProperty(globalThis, 'localStorage', {configurable: true, value: {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+  }});
+  try {
+    assert.equal(readSpeedFeel(), 'weak');
+    for (const level of ['off', 'weak', 'strong']) {
+      rememberSpeedFeel(level);
+      assert.equal(readSpeedFeel(), level);
+      assert.equal(storage.get(SPEED_FEEL_KEY), level);
+      assert.equal(storage.get(SAVE_KEY), save);
+    }
+    rememberSpeedFeel('invalid');
+    assert.equal(readSpeedFeel(), 'strong');
+    storage.set(SPEED_FEEL_KEY, 'invalid');
+    assert.equal(readSpeedFeel(), 'weak');
+    assert.equal(storage.size, 2);
+  } finally {
+    delete globalThis.localStorage;
+  }
 });

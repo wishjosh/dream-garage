@@ -10,14 +10,14 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/app-icon/apple-touch-icon.png?v=road-icon-1">
   <meta name="apple-mobile-web-app-title" content="드림 개러지">
   <link rel="manifest" href="./manifest.webmanifest?v=skid-intro-b1">
-  <link rel="stylesheet" href="./style.css?v=wheels-1">
+  <link rel="stylesheet" href="./style.css?v=perf-speed-1">
   <link rel="stylesheet" href="./design-v1.css?v=exterior-views-1">
   <link rel="stylesheet" href="./save-transfer.css?v=save-transfer-1">
   <link rel="stylesheet" href="./responsive-ui.css?v=exterior-views-1">
   <link rel="stylesheet" href="./race-hud.css?v=exterior-views-1">
   <link rel="stylesheet" href="./drive-console.css?v=graphite-1">
   <link rel="stylesheet" href="./race-safety.css?v=race-safety-1">
-  <script type="module" src="./game.mjs?v=opponent-detail-1"></script>
+  <script type="module" src="./game.mjs?v=perf-speed-2"></script>
   <link rel="stylesheet" href="./game-controls.css?v=game-controls-3">
   <link rel="stylesheet" href="./control-rails.css?v=portrait-controls-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
@@ -65,7 +65,7 @@
   <dialog id="new-garage-settings" aria-labelledby="new-garage-settings-title">
     <h2 id="new-garage-settings-title">주행 설정·기록</h2>
     <p id="garage-story" class="garage-story"></p><small id="tuning-label">장착한 성능</small><div id="tuning-stats" class="tuning-stats" aria-label="차량 성능"></div>
-    <div class="race-setup"><label class="steering-choice">조향 방식<select id="steering-mode"><option value="buttons">좌우 버튼</option><option value="slide">엄지 슬라이드</option></select></label><label>시점<select id="view-select"><option value="chase">차 뒤에서 보기</option><option value="hood">보닛에서 보기</option></select></label><div class="options"><label><input type="checkbox" id="assist" checked> 운전 보조</label><label><input type="checkbox" id="auto-throttle"> 자동 가속</label><label><input type="checkbox" id="body-motion" checked> 차체 움직임</label><label><input type="checkbox" id="impact-audio" checked> 주행·충돌 소리</label></div></div><p class="steering-hint">슬라이드는 놓으면 중앙으로 · 운전 보조는 감도와 접지 회복을 도와요. 코너에서는 직접 브레이크를 사용해요.</p>
+    <div class="race-setup"><label class="steering-choice">조향 방식<select id="steering-mode"><option value="buttons">좌우 버튼</option><option value="slide">엄지 슬라이드</option></select></label><label>시점<select id="view-select"><option value="chase">차 뒤에서 보기</option><option value="hood">보닛에서 보기</option></select></label><label>속도 효과<select id="speed-feel-select"><option value="off">끔</option><option value="weak" selected>약</option><option value="strong">강</option></select></label><div class="options"><label><input type="checkbox" id="assist" checked> 운전 보조</label><label><input type="checkbox" id="auto-throttle"> 자동 가속</label><label><input type="checkbox" id="body-motion" checked> 차체 움직임</label><label><input type="checkbox" id="impact-audio" checked> 주행·충돌 소리</label></div></div><p class="steering-hint">슬라이드는 놓으면 중앙으로 · 운전 보조는 감도와 접지 회복을 도와요. 코너에서는 직접 브레이크를 사용해요.</p>
     <p id="race-course-info" class="steering-hint"></p>
     <div id="best"></div>
     <button class="save-transfer-entry" data-save-transfer-open>저장 기록 옮기기</button>

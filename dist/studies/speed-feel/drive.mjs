@@ -1,25 +1,22 @@
-import * as T from '../../vendor/three.module.js';
 import {viewNames} from '../../race-views.mjs?v=exterior-views-1';
 import {CAR_NAMES} from '../../vehicle-presentation.mjs';
-import {frameStatistics, ROUND_MS} from '../traffic-six/measurement.mjs';
-import {createMotionCue, EFFECTS, LEVELS, markerPass, passingCar, PRESETS, presetLevels, presetOf, SCENES, speedPresentation} from './effects.mjs?v=exterior-views-1';
-import {createEdgeStreaks, createRoadsideMarkers} from './visuals.mjs';
+import {frameStatistics, ROUND_MS} from '../traffic-six/measurement.mjs?v=opponent-detail-1';
+import {EFFECTS, PRESETS, presetLevels, presetOf} from '../../speed-feel-effects.mjs?v=perf-speed-1';
+import {createSpeedFeel} from '../../speed-feel.mjs?v=perf-speed-1';
+import {SCENES} from './scenes.mjs?v=perf-speed-1';
 
 const $ = id => document.getElementById(id);
 
 export function installSpeedFeel({scene, track, groundHeight, start, restart, getView, getCar, reducedMotion}) {
-  const motion = createMotionCue(), markers = createRoadsideMarkers(scene, track, groundHeight);
-  const streaks = createEdgeStreaks(document);
-  const localX = new T.Vector3(1, 0, 0), localZ = new T.Vector3(0, 0, 1);
-
+  const effects = createSpeedFeel({scene, track, groundHeight, reducedMotion});
+  let player;
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = new URL('./style.css', import.meta.url).href;
+  stylesheet.href = new URL('./style.css?v=perf-speed-1', import.meta.url).href;
   document.head.append(stylesheet);
   document.body.classList.add('speed-feel-study');
 
-  let levels = presetLevels(0), sceneName = 'start', presentation = null;
-  let previousS = 0, previousAhead = new Map(), pass = 0, passAt = -Infinity;
+  let levels = presetLevels(0), sceneName = 'start';
   let samples = null;
   const results = new Map();
   const pause = $('pause-menu').querySelector('.compact'), board = document.createElement('section');
@@ -116,59 +113,17 @@ export function installSpeedFeel({scene, track, groundHeight, start, restart, ge
 
   function changeEffects() {
     samples = null;
-    pass = 0;
-    previousAhead.clear();
-    markers.setLevel(levels.markers);
+    effects.setLevels(levels, player);
     updateBoard();
   }
 
-  function reset(player) {
-    motion.reset(player.forwardSpeed);
-    previousS = player.s;
-    previousAhead.clear();
-    pass = 0;
-    passAt = -Infinity;
+  function reset(nextPlayer) {
+    player = nextPlayer;
+    effects.reset(player);
     samples = null;
     updateBoard();
   }
-  function step(player, racers, dt) {
-    motion.step(player.forwardSpeed, dt);
-    if (!levels.sound) {
-      previousS = player.s;
-      return;
-    }
-    const {time} = motion.current;
-    let strength = levels.markers && player.forwardSpeed > 14
-      ? markerPass(previousS, player, track.length, markers.spacing(levels.markers), markers.gap / 2) : 0;
-    previousS = player.s;
-    for (let i = 1; i < racers.length; i++) {
-      const rival = racers[i], crossing = passingCar(player, rival, previousAhead.get(rival.id));
-      previousAhead.set(rival.id, crossing.ahead);
-      strength = Math.max(strength, crossing.strength);
-    }
-    if (strength && time - passAt > .19) {
-      pass = strength;
-      passAt = time;
-    }
-  }
-  function applyCamera(camera, player, direction, view) {
-    presentation = speedPresentation(levels, {speed: Math.max(0, player.forwardSpeed), view,
-      ...motion.current, reducedMotion: reducedMotion.matches});
-    camera.fov += presentation.extraFov;
-    camera.position.addScaledVector(direction, presentation.forward);
-    camera.position.y += presentation.vertical;
-    if (presentation.pitch) camera.rotateOnAxis(localX, presentation.pitch * Math.PI / 180);
-    if (presentation.shake) camera.rotateOnAxis(localZ, presentation.shake * Math.PI / 180);
-  }
-  function paint(mode) {
-    if (presentation) streaks.draw(presentation, motion.current.time, mode === 'race' && !document.hidden);
-  }
-  function sound(player) {
-    const audio = LEVELS[levels.sound], speed = Math.max(0, player.forwardSpeed);
-    const crossing = pass * audio.pass;
-    pass = 0;
-    return {speedEffects: {rateScale: audio.rate, wind: audio.wind * Math.min(1, (speed / 43) ** 2), crossing}};
-  }
+
   function measure(now, mode, player, pixelRatio) {
     const preset = presetOf(levels), context = contextKey();
     if (mode !== 'race' || document.hidden || preset < 0 || records()?.[preset]) { samples = null; return; }
@@ -193,11 +148,10 @@ export function installSpeedFeel({scene, track, groundHeight, start, restart, ge
   updateBoard();
   return {
     get startScene() { return SCENES[sceneName]; },
-    reset, step, applyCamera, paint, sound, measure, updateBoard,
+    ...effects, reset, measure, updateBoard,
     interrupt() { samples = null; },
     snapshot: () => ({
-      scene: sceneName, levels: {...levels}, preset: presetOf(levels), presentation: {...presentation},
-      markers: markers.marker.count, streakBounds: streaks.bounds(), motion: motion.current,
+      ...effects.snapshot(), scene: sceneName, preset: presetOf(levels),
       frames: records() || [], measuring: !!samples,
     }),
   };

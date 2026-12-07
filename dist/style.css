@@ -18,3 +18,13 @@
 #controls{align-items:end;gap:12px}.pedals{display:grid;grid-template-columns:76px 88px;grid-template-rows:56px 78px;gap:9px;align-items:stretch}.pedals button{width:100%!important;height:100%!important;min-width:0;border-radius:16px!important;padding:7px 3px;font-size:12px!important}.pedals button span{display:block;margin-top:5px;font-size:10px;font-weight:500;opacity:.8}.pedals .brake{grid-area:1/1;background:#633745dd}.pedals .drift{grid-area:1/2;background:#5a427cdd;border-color:#d6b6ff88!important}.pedals .reverse{grid-area:2/1;background:#2a455ddd;border-color:#aacde088!important}.pedals .reverse span{font-size:22px;font-weight:700}.pedals .throttle{grid-area:2/2;background:#16706ddd;font-size:17px!important}.pedals .throttle span{font-size:22px}#speedometer{bottom:calc(183px + env(safe-area-inset-bottom))}#speedometer strong{font-size:45px}#drive-state{position:absolute;top:-32px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;border-radius:20px;background:#0b253bdc;color:#d5e9f0;padding:6px 10px}#drive-state:empty{display:none}#drive-state.drifting{background:#573875ed;color:#f0d6ff}#gear{background:#0a233b9c}.steering button{min-width:60px;min-height:66px}
 @media(max-width:600px){.pedals{grid-template-columns:64px 72px;grid-template-rows:54px 70px;gap:8px}.pedals button{font-size:11px!important}.pedals .throttle{font-size:16px!important}.pedals button span{font-size:9px}.steering{gap:8px}.steering button{width:60px;height:66px}#speedometer{bottom:calc(175px + env(safe-area-inset-bottom))}#speedometer strong{font-size:42px}#rescue{bottom:calc(101px + env(safe-area-inset-bottom))}}
 @media(orientation:landscape) and (max-height:600px){.pedals{grid-template-columns:70px 80px;grid-template-rows:50px 66px;gap:8px}#speedometer{bottom:calc(24px + env(safe-area-inset-bottom))}#speedometer strong{font-size:46px}#rescue{bottom:calc(92px + env(safe-area-inset-bottom))}#map{width:96px;height:80px;top:66px}.steering button{width:72px;height:68px}}
+
+.speed-feel-streaks {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+.speed-feel-streaks[data-side="1"] { left: auto; right: 0; }
