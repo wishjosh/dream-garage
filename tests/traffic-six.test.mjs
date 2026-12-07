@@ -6,8 +6,8 @@ import {firstCorner, replayPose} from '../dist/studies/traffic-six/replay.mjs';
 
 test('traffic measurement changes one setting at a time in a fixed sequence', () => {
   assert.equal(ROUND_MS, 15_000);
-  assert.deepEqual(CASES.map(item => item.id), ['baseline', 'mirrors', 'shadows', 'detail', 'ratio', 'count']);
-  const variants = [{}, {mirrors: false}, {shadows: false}, {detail: 'simple'}, {ratio: 'one'}, {count: 4}];
+  assert.deepEqual(CASES.map(item => item.id), ['baseline', 'mirrors', 'shadows', 'detail', 'lod', 'ratio', 'count']);
+  const variants = [{}, {mirrors: false}, {shadows: false}, {detail: 'simple'}, {detail: 'lod'}, {ratio: 'one'}, {count: 4}];
   CASES.forEach((item, index) => assert.deepEqual(item.options, {...BASELINE, ...variants[index]}));
 });
 
@@ -36,7 +36,7 @@ test('each case warms up before timing and completes once with isolated samples'
   assert.equal(run.current, null);
   assert.equal(run.tick(1000, 1000), null);
   run.invalidate('화면 잠금 또는 탭 전환');
-  assert.equal(run.rows.length, 6);
+  assert.equal(run.rows.length, CASES.length);
 });
 
 test('hidden rounds lose partial samples and later cases can finish normally', () => {
@@ -75,4 +75,20 @@ test('all five courses replay a repeatable six-car grid and enter the first corn
     assert.ok(afterTurn.u > 0 && afterTurn.wheelAngle > 0);
     assert.notEqual(afterTurn.heading, beforeTurn.heading);
   }
+});
+
+
+test('the results include averaged draw calls and triangles from measured frames in the selected view', () => {
+  const run = createMeasurement({roundMs: 20, warmupMs: 10, view: 'hood'});
+  assert.ok(run.current.options.view === 'hood');
+  run.tick(0, 0);
+  run.recordRendering({calls: 999, triangles: 999});
+  run.tick(10, 10);
+  run.recordRendering({calls: 100, triangles: 300});
+  run.tick(20, 20);
+  run.recordRendering({calls: 150, triangles: 400});
+  run.tick(30, 30);
+  assert.equal(run.rows[0].stats.calls, 125);
+  assert.equal(run.rows[0].stats.triangles, 350);
+  assert.equal(run.current.options.view, 'hood');
 });

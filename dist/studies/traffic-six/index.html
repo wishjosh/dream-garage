@@ -8,8 +8,8 @@
   <!-- The shared Speed Ring scene resolves asphalt textures from the game root. -->
   <base href="../../">
   <link rel="icon" href="./assets/app-icon/icon-192.png">
-  <link rel="stylesheet" href="./studies/traffic-six/style.css">
-  <script type="module" src="./studies/traffic-six/app.mjs?v=exterior-views-1"></script>
+  <link rel="stylesheet" href="./studies/traffic-six/style.css?v=opponent-detail-1">
+  <script type="module" src="./studies/traffic-six/app.mjs?v=opponent-detail-1"></script>
 </head>
 <body>
   <canvas id="world" aria-label="경주 장면 재생"></canvas>
@@ -30,7 +30,7 @@
     <section id="results" aria-label="자동 측정 결과" hidden>
       <table>
         <caption id="result-course"></caption>
-        <thead><tr><th scope="col">조건</th><th scope="col">평균 FPS</th><th scope="col">하위 1%</th><th scope="col">최장 ms</th></tr></thead>
+        <thead><tr><th scope="col">조건</th><th scope="col">평균 FPS</th><th scope="col">하위 1%</th><th scope="col">최장 ms</th><th scope="col">호출 수</th><th scope="col">삼각형</th></tr></thead>
         <tbody id="result-rows"></tbody>
       </table>
     </section>
@@ -48,7 +48,7 @@
           <select id="view"><option value="chase">차 뒤</option><option value="cockpit">운전석</option><option value="hood">보닛</option></select>
         </label>
         <label>상대 차
-          <select id="detail"><option value="race">본게임</option><option value="simple">단순 모델</option></select>
+          <select id="detail"><option value="race">상세 모델 고정</option><option value="lod">본게임 상세도 단계</option><option value="simple">단순 모델</option></select>
         </label>
         <label>픽셀 비율
           <select id="ratio"><option value="current">현재값</option><option value="one">1.0 고정</option></select>
@@ -66,7 +66,7 @@
       <button id="measure" type="button" disabled>자동 측정</button>
       <button id="replay" type="button" disabled>처음부터 재생</button>
     </div>
-    <p class="hint" id="instructions">운전석 기준 6조건 · 약 100초. 화면을 켜 두고 완료 화면을 캡처하세요.</p>
+    <p class="hint" id="instructions">선택한 시점으로 7조건 · 약 116초. 화면을 켜 두고 완료 화면을 캡처하세요.</p>
   </main>
 </body>
 </html>

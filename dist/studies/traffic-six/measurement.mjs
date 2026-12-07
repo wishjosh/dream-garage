@@ -12,6 +12,7 @@ export const CASES = Object.freeze([
   ['mirrors', '거울 끔', {mirrors: false}],
   ['shadows', '그림자 끔', {shadows: false}],
   ['detail', '단순 상대 차', {detail: 'simple'}],
+  ['lod', '본게임 상세도 단계', {detail: 'lod'}],
   ['ratio', '픽셀 1.0', {ratio: 'one'}],
   ['count', '4대', {count: 4}],
 ].map(([id, label, changes]) => Object.freeze({id, label, options: Object.freeze({...BASELINE, ...changes})})));
@@ -29,26 +30,37 @@ export function frameStatistics(frameTimes) {
   };
 }
 
-export function createMeasurement({roundMs = ROUND_MS, warmupMs = WARMUP_MS} = {}) {
+export function createMeasurement({roundMs = ROUND_MS, warmupMs = WARMUP_MS, view = BASELINE.view} = {}) {
+  const cases = view === BASELINE.view ? CASES : CASES.map(item => ({...item, options: {...item.options, view}}));
   const rows = [];
   let clock = null;
 
   function finish(reason = null) {
-    const current = CASES[rows.length];
+    const current = cases[rows.length];
     if (!current) return;
     const stats = reason ? null : frameStatistics(clock.samples);
+    if (stats && clock.renderCount) {
+      stats.calls = Math.round(clock.calls / clock.renderCount);
+      stats.triangles = Math.round(clock.triangles / clock.renderCount);
+    }
     rows.push({id: current.id, label: current.label, stats, reason: reason ?? (stats ? null : '프레임 없음')});
     clock = null;
   }
 
   return {
     rows,
-    get current() { return CASES[rows.length] ?? null; },
+    get current() { return cases[rows.length] ?? null; },
+    recordRendering({calls, triangles}) {
+      if (!clock || clock.start === null) return;
+      clock.calls += calls;
+      clock.triangles += triangles;
+      clock.renderCount++;
+    },
     get started() { return clock !== null; },
     invalidate: finish,
     tick(now, wallNow) {
       if (!this.current) return null;
-      clock ??= {readyAt: now + warmupMs, start: null, previous: now, wall: wallNow, samples: []};
+      clock ??= {readyAt: now + warmupMs, start: null, previous: now, wall: wallNow, samples: [], calls: 0, triangles: 0, renderCount: 0};
       const dt = now - clock.previous;
       if (dt >= SUSPENSION_MS || wallNow - clock.wall >= SUSPENSION_MS) {
         finish('화면 잠금 또는 긴 재생 중단');

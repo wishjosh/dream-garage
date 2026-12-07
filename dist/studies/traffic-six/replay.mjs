@@ -1,12 +1,13 @@
 import * as T from '../../vendor/three.module.js';
-import {loadVehicles, dressCar, steerExterior} from '../../main-vehicles.mjs?v=cup-cabin-1';
+import {createSimpleOpponent, opponentDetail} from '../../opponent-detail.mjs?v=perf-speed-1';
+import {loadVehicles, dressCar, steerExterior, vehicleAppearance} from '../../main-vehicles.mjs?v=cup-cabin-1';
 import {loadCourseRuntime} from '../../course-runtime.mjs?v=cup-cabin-1';
 import {createOriginalCockpit} from '../ferrari-city/cockpit.mjs?v=racing-pedals-1';
 import {createRearView} from '../../rear-view.mjs?v=traffic-1';
 import {prepareRaceVisual, createMirrorSchedule} from '../../race-rendering.mjs?v=traffic-1';
 import {splitWheelVisuals, syncWheelVisuals} from '../../wheel-visual.mjs?v=wheels-1';
 import {angleDelta, clamp, makeRacer, trackFrame} from '../../race-core.mjs';
-import {GRID_MS} from './measurement.mjs';
+import {GRID_MS} from './measurement.mjs?v=opponent-detail-1';
 
 const PLAYER = 'tavaculo';
 const STOCK = {paint: 'paint-stock', wheels: 'wheels-stock'};
@@ -36,7 +37,9 @@ export function replayPose(track, corner, elapsed, index) {
   const [, offset, lane] = PACK[index];
   const moving = elapsed >= GRID_MS;
   const travelled = moving ? (elapsed - GRID_MS) / 1000 * TURN_SPEED : 0;
-  const s = (moving ? corner - 25 + travelled : 0) + offset;
+  // The pack stretches out into the turn so the distance setting exercises both tiers.
+  const spread = [0, 0, 1, 4, 13, 17][index] * Math.min(1, travelled / 34);
+  const s = (moving ? corner - 25 + travelled : 0) + offset + spread;
   const f = trackFrame(track, s);
   const heading = headingOf(f);
   const turn = angleDelta(headingOf(trackFrame(track, s + 2)), headingOf(trackFrame(track, s - 2))) / 4;
@@ -123,9 +126,10 @@ export async function createReplay(canvas, course) {
     if (coastal) coast.attachRoadShade(shadow);
     scene.add(root, shadow);
     const simple = index ? simpleOpponent(color, rig, parts) : null;
-    if (simple) scene.add(simple.root);
+    const lod = index ? createSimpleOpponent(kind, rig, vehicleAppearance(body).paint) : null;
+    if (simple) scene.add(simple.root, lod.root);
     return {
-      kind, body, lamps, wheels, calipers, root, shadow, simple,
+      kind, body, lamps, wheels, calipers, root, shadow, simple, lod, detail: 'full',
       racer: makeRacer(track, {id: index ? 'bot' + index : 'player', car: kind, s: offset, lane}),
     };
   });
@@ -158,6 +162,7 @@ export async function createReplay(canvas, course) {
   function reset(next) {
     options = next;
     elapsed = 0;
+    for (const actor of actors) actor.detail = 'full';
     courseScene.tick(-sceneTime);
     sceneTime = 0;
     avgFrame = 16;
@@ -182,29 +187,35 @@ export async function createReplay(canvas, course) {
   }
 
   function syncActors(time) {
+    const playerPose = replayPose(track, corner, time, 0);
     actors.forEach((actor, index) => {
-      const {body, lamps, wheels, calipers, root, shadow, simple, racer, kind} = actor;
+      const {body, lamps, wheels, calipers, root, shadow, simple, lod, racer, kind} = actor;
+      const pose = index ? replayPose(track, corner, time, index) : playerPose;
       const active = index < options.count;
       const useSimple = active && index > 0 && options.detail === 'simple';
-      root.visible = active && !useSimple && (index > 0 || options.view !== 'cockpit');
+      const useLod = active && index > 0 && options.detail === 'lod'
+        && (actor.detail = opponentDetail(actor.detail, playerPose, pose)) === 'simple';
+      root.visible = active && !useSimple && !useLod && (index > 0 || options.view !== 'cockpit');
+      if (lod) lod.root.visible = useLod;
       if (simple) simple.root.visible = useSimple;
       shadow.visible = active && options.shadows;
       if (!active) return;
 
       const entry = physics.entries[index];
-      const pose = replayPose(track, corner, time, index);
       Object.assign(entry.s, pose);
       racer.s = pose.s;
       physics.sync(entry, false);
-      const displayedBody = useSimple ? simple.body : body;
-      displayedBody.position.set(racer.x, racer.y, racer.z);
-      displayedBody.quaternion.fromArray(racer.quaternion);
+      if (useLod) lod.sync(racer);
       if (useSimple) {
+        simple.body.position.set(racer.x, racer.y, racer.z);
+        simple.body.quaternion.fromArray(racer.quaternion);
         simple.tyres.forEach((wheel, i) => {
           wheel.position.fromArray(racer.wheels[i].position);
           wheel.quaternion.fromArray(racer.wheels[i].visualQuaternion);
         });
-      } else {
+      } else if (!useLod) {
+        body.position.set(racer.x, racer.y, racer.z);
+        body.quaternion.fromArray(racer.quaternion);
         if (coastal) coast.moveShell(body, lamps, racer, reducedMotion.matches);
         steerExterior(body, kind, clamp(-racer.steeringAngle / .46, -1, 1), fleet.porsche.template.axis);
         syncWheelVisuals(wheels, calipers, racer.wheels);
@@ -296,7 +307,7 @@ export async function createReplay(canvas, course) {
         const {active, frames, quality} = mirror.stats();
         return {active, frames, quality};
       }),
-      actors: actors.filter(actor => actor.root.visible || actor.simple?.root.visible).map(actor => {
+      actors: actors.filter(actor => actor.root.visible || actor.simple?.root.visible || actor.lod?.root.visible).map(actor => {
         projected.set(actor.racer.x, actor.racer.y + .75, actor.racer.z).project(camera);
         return {car: actor.kind, x: projected.x, y: projected.y, z: projected.z};
       }),

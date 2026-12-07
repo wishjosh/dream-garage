@@ -1,6 +1,6 @@
 import {RACE_COURSES, raceCourse} from '../../race-courses.mjs?v=course-guide-1';
-import {CASES, GRID_MS, ROUND_MS, createMeasurement, frameStatistics} from './measurement.mjs';
-import {createReplay} from './replay.mjs?v=exterior-views-1';
+import {CASES, GRID_MS, ROUND_MS, createMeasurement, frameStatistics} from './measurement.mjs?v=opponent-detail-1';
+import {createReplay} from './replay.mjs?v=opponent-detail-1';
 
 const byId = id => document.getElementById(id);
 const canvas = byId('world');
@@ -27,7 +27,7 @@ const readOptions = () => ({
   view: byId('view').value,
 });
 
-let replay, run, configured, replayStart, previous, raf, viewport;
+let replay, run, measuredView, configured, replayStart, previous, raf, viewport;
 let manual = readOptions();
 let playing = true, suspended = false;
 let liveStart, liveSamples = [];
@@ -48,7 +48,7 @@ function setBusy(busy) {
 
 function paintResults() {
   byId('results').hidden = run.rows.length === 0;
-  byId('result-course').textContent = courseName + ' · 운전석 · 조건별 15초';
+  byId('result-course').textContent = courseName + ' · ' + measuredView + ' · 조건별 15초';
   byId('result-rows').replaceChildren(...run.rows.map(({label, stats, reason}) => {
     const row = document.createElement('tr');
     const name = document.createElement('th');
@@ -57,10 +57,11 @@ function paintResults() {
     row.append(name);
     if (reason) {
       const invalid = row.insertCell();
-      invalid.colSpan = 3;
+      invalid.colSpan = 5;
       invalid.textContent = '무효 · ' + reason;
     } else {
       for (const value of [stats.fps, stats.lowFps, stats.worstMs]) row.insertCell().textContent = value.toFixed(1);
+      for (const value of [stats.calls, stats.triangles]) row.insertCell().textContent = value?.toLocaleString('ko-KR') ?? '—';
     }
     return row;
   }));
@@ -124,6 +125,7 @@ function frame(now) {
   previous = now;
   const rendering = replay.render(now, elapsed, dt);
   latest = rendering;
+  run?.recordRendering(rendering);
   const phase = elapsed < GRID_MS ? '출발선' : '첫 코너';
   const sceneName = courseName + ' · ' + phase + ' · ' + configured.count + '대';
   if (byId('scene-name').textContent !== sceneName) byId('scene-name').textContent = sceneName;
@@ -193,7 +195,8 @@ byId('options').addEventListener('change', event => {
   manualReplay();
 });
 byId('measure').addEventListener('click', () => {
-  run = createMeasurement();
+  measuredView = byId('view').selectedOptions[0].textContent;
+  run = createMeasurement({view: manual.view});
   configured = null;
   playing = true;
   paintResults();

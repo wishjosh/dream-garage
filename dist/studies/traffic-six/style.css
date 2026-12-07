@@ -76,9 +76,10 @@ button:disabled, select:disabled { opacity: .62; cursor: default; }
 #measure { background: #a5efd9; border-color: #a5efd9; color: #102b27; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 #results { margin: 5px 0; }
-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
 caption { padding-bottom: 2px; color: var(--muted); text-align: left; font-size: 11px; }
-th, td { padding: 4px; border-bottom: 1px solid var(--edge); white-space: nowrap; }
+th, td { padding: 4px 3px; border-bottom: 1px solid var(--edge); }
+td { white-space: nowrap; }
 th { font-weight: 650; }
 th:first-child { text-align: left; }
 td, thead th:not(:first-child) { text-align: right; }
