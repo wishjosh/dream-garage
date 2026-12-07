@@ -2,14 +2,14 @@ import {prepareRaceVisual,createMirrorSchedule} from './race-rendering.mjs?v=tra
 import {loadCourseRuntime} from './course-runtime.mjs?v=cup-cabin-1';
 import {DEFAULT_LEVEL,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pit-lab-1';
 import {createRaceSettlement} from './race-settlement.mjs?v=circuit-main-1';
-import {createDrivingSound} from './driving-sound.mjs?v=circuit-main-1';
+import {createDrivingSound} from './driving-sound.mjs?v=speed-feel-1';
 import {createFrameMeasure} from './studies/circuit-elevation/performance.mjs';
 import {installRaceTouchGuard} from './race-touch-guard.mjs?v=race-safety-1';
 import {recoveryVisual} from './course-recovery.mjs?v=race-safety-1';
 import {installDriveConsole} from './drive-console.mjs?v=coastal-motion-1';
 import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=new-garage-default-2';
 import {setCabinUp} from './cockpit-attitude.mjs?v=cabin-layout-1';
-import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=course-guide-1';
+import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=speed-feel-1';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=circuit-lineup-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=coastal-motion-1';
