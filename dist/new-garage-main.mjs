@@ -14,8 +14,31 @@ function stylesheet(path, parent) {
   return ready;
 }
 
+function stageBackdrop() {
+  // Match the stage's CSS gradient in normalized coordinates, independent of aspect ratio.
+  const image = document.createElement('canvas');
+  image.width = image.height = 256;
+  const context = image.getContext('2d');
+  const centerY = .58;
+  const radius = Math.SQRT2;
+  context.setTransform(image.width * .5 * radius, 0, 0, image.height * centerY * radius,
+    image.width / 2, image.height * centerY);
+  const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+  gradient.addColorStop(0, '#414a53');
+  gradient.addColorStop(.74, '#20272e');
+  gradient.addColorStop(1, '#1a2026');
+  context.fillStyle = gradient;
+  context.fillRect(-1, -1, 2, 2);
+  const texture = new T.CanvasTexture(image);
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.generateMipmaps = false;
+  texture.minFilter = T.LinearFilter;
+  return texture;
+}
+
 function sharedStageRenderer(renderer, canvas) {
   const context = canvas.getContext('2d');
+  const backdrop = stageBackdrop();
   const size = new T.Vector2();
   const viewport = new T.Vector4();
   const scissor = new T.Vector4();
@@ -30,22 +53,20 @@ function sharedStageRenderer(renderer, canvas) {
     renderer.getViewport(viewport);
     renderer.getScissor(scissor);
     const scissorTest = renderer.getScissorTest();
-    const alpha = renderer.getClearAlpha(), exposure = renderer.toneMappingExposure;
+    const exposure = renderer.toneMappingExposure;
     try {
-      // Use the top-left of the existing drawing buffer, then copy just that part.
+      // Draw the garage and its backdrop in a corner of the single opaque drawing buffer.
       renderer.setViewport(0, top - height, width, height);
       renderer.setScissor(0, top - height, width, height);
       renderer.setScissorTest(true);
-      renderer.setClearAlpha(0);
+      scene.background = backdrop;
       renderer.toneMappingExposure = .94;
       renderer.render(scene, camera);
-      context.clearRect(0, 0, w, h);
       context.drawImage(renderer.domElement, 0, 0, w, h, 0, 0, w, h);
     } finally {
       renderer.setViewport(viewport);
       renderer.setScissor(scissor);
       renderer.setScissorTest(scissorTest);
-      renderer.setClearAlpha(alpha);
       renderer.toneMappingExposure = exposure;
     }
   };

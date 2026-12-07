@@ -71,7 +71,13 @@ function startGame(){
    persist();refreshTransferredSave();
   }});
  }
- try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});}
+ try{
+  const attributes={antialias:true,alpha:false,powerPreference:'high-performance'};
+  // Three.js requests a context with alpha when it creates the context itself.
+  const context=canvas.getContext('webgl2',attributes);
+  if(!context)throw Error('WebGL2 is unavailable');
+  renderer=new T.WebGLRenderer({canvas,context,...attributes});
+ }
  catch{fail('Safari 또는 Chrome 최신 버전에서 다시 열어 주세요.');return;}
  boot().catch(error=>{console.error(error);fail('차량이나 코스를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 열어 주세요.');});
 }
@@ -297,7 +303,9 @@ async function boot(){
  for(const id of ['restart','again'])$(id).onclick=resetRace;for(const id of ['back-menu','result-menu'])$(id).onclick=()=>toMenu();
  $('rescue').onclick=()=>{if(mode==='race'){const recovered=physics.recover(player);clearInput();syncVisuals();updateCamera(true);showToast(recovered?'도로에서 다시 출발해요':'다른 차가 지나가면 다시 눌러요');}};
  installRaceTouchGuard({isPlaying:()=>['race','countdown'].includes(mode)});
- steeringControl=installCitySteering({canDrive:()=>['race','countdown'].includes(mode),onChange:clearInput,followRail:coastalCourse});
+ const followRail=!controlsStudy;
+ document.body.classList.toggle('rail-controls',followRail);
+ steeringControl=installCitySteering({canDrive:()=>['race','countdown'].includes(mode),onChange:clearInput,followRail});
  const controlButtons=[...document.querySelectorAll('[data-control]')];
  function paintControls(){for(const b of controlButtons){const on=[...held.values()].includes(b.dataset.control);b.classList.toggle('pressed',on);b.setAttribute('aria-pressed',String(on));}}
  for(const b of controlButtons.filter(b=>!b.dataset.driveTarget)){
@@ -305,7 +313,7 @@ async function boot(){
   b.onpointermove=e=>{if(!pointerZones.has(e.pointerId))return;e.preventDefault();const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-control]');const zone=hit?(hit.closest('.steering')?'steering':'pedals'):null;held.set(e.pointerId,zone===pointerZones.get(e.pointerId)?hit.dataset.control:null);paintControls();};
   const release=e=>{held.delete(e.pointerId);pointerZones.delete(e.pointerId);paintControls();};b.onpointerup=release;b.onpointercancel=release;b.onlostpointercapture=release;b.oncontextmenu=e=>e.preventDefault();
  }
- pedalConsole=installDriveConsole({canDrive:()=>['race','countdown'].includes(mode),followRail:coastalCourse,onPointer:(id,key,active)=>{if(active)held.set(id,key);else held.delete(id);paintControls();}});
+ pedalConsole=installDriveConsole({canDrive:()=>['race','countdown'].includes(mode),followRail,onPointer:(id,key,active)=>{if(active)held.set(id,key);else held.delete(id);paintControls();}});
  addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||document.querySelector('dialog[open]'))return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyW','KeyA','KeyS','KeyD','KeyX','ShiftLeft','ShiftRight'].includes(e.code)){if(['race','countdown'].includes(mode)){e.preventDefault();keys.add(e.code);}}if(e.repeat)return;if(e.code==='KeyC' && ['race','countdown','paused'].includes(mode))switchView();if(['KeyP','Escape'].includes(e.code)){if(mode==='paused')resume();else setPause();}if(e.code==='KeyR' && mode==='race')$('rescue').click();});
  addEventListener('pagehide',()=>drivingSound.stop());addEventListener('visibilitychange',()=>{if(document.hidden)drivingSound.stop();});
  addEventListener('keyup',e=>keys.delete(e.code));installPageActivity({onRelease:clearInput,onSuspend:setPause});
@@ -315,7 +323,7 @@ async function boot(){
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
- const {installNewGarage}=await import('./new-garage-main.mjs?v=new-garage-default-2');
+ const {installNewGarage}=await import('./new-garage-main.mjs?v=steering-rail-1');
  const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},

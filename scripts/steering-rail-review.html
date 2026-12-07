@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>본게임 조향·레버 검증</title>
+<style>body{font:14px system-ui}iframe{border:0}pre{white-space:pre-wrap}</style>
+<h1>본게임 조향·레버 검증</h1>
+<button id="run">전체 코스 검사</button>
+<output id="status">대기</output>
+<div><iframe id="game" title="저장을 격리한 본게임"></iframe></div>
+<pre id="report"></pre>
+<script type="module">
+import {RACE_COURSES} from '/race-courses.mjs';
+import {garageControls} from './garage-review-controls.mjs';
+import {checkRails, selectRaceView} from './steering-rail-review.mjs';
+
+const game = document.getElementById('game');
+const run = document.getElementById('run');
+const status = document.getElementById('status');
+const report = document.getElementById('report');
+const sizes = [[852, 393], [740, 360], [393, 852]];
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function load(course) {
+  game.src = '/?qa=1&review=1&garage=1&course=' + course.key;
+  for (let attempt = 0; attempt < 600; attempt++) {
+    const current = game.contentWindow;
+    if (new URL(current.location).searchParams.get('course') === course.key &&
+        current.__cockpitReviewStorageIsolated && current.__raceQA?.snapshot().courseId === course.id &&
+        !current.document.getElementById('new-garage')?.hidden) {
+      current.__cockpitReviewSetFrozen(true);
+      garageControls(game).action('start');
+      current.__raceQA.advance(3.6, null);
+      return current;
+    }
+    await delay(50);
+  }
+  throw new Error('격리된 게임을 열 수 없습니다 · ' + course.name);
+}
+
+run.onclick = async () => {
+  run.disabled = true;
+  const results = [];
+  try {
+    for (const course of RACE_COURSES) {
+      const current = await load(course);
+      const views = course.key === 'braking' ? ['chase', 'hood', 'cockpit'] : ['chase', 'cockpit'];
+      for (const [width, height] of sizes) {
+        game.width = width;
+        game.height = height;
+        await delay(80);
+        for (const view of views) {
+          status.value = [course.name, width + '×' + height, view].join(' · ');
+          try {
+            if (current.innerWidth !== width || current.innerHeight !== height) throw new Error('화면 크기가 다릅니다');
+            selectRaceView(current, view);
+            results.push({course: course.key, ...await checkRails(current), passed: true});
+          } catch (error) {
+            results.push({course: course.key, view, size: [width, height], error: error.message, passed: false});
+          }
+        }
+      }
+      if (current.__cockpitReviewErrors.length) throw new Error(current.__cockpitReviewErrors.join('\n'));
+    }
+    status.value = '통과 ' + results.filter(result => result.passed).length + '/' + results.length;
+  } catch (error) {
+    status.value = error.message;
+  } finally {
+    report.textContent = JSON.stringify(results, null, 2);
+    run.disabled = false;
+  }
+};
+</script>
+</html>

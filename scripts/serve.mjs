@@ -70,6 +70,8 @@ http.createServer(async(req,res)=>{
    file=fileURLToPath(new URL('./safety-review.html',import.meta.url));type=types['.html'];body=await readFile(file);
   }else if(pathname==='/__qa__/console-review.html'){
    file=fileURLToPath(new URL('./console-review.html',import.meta.url));type=types['.html'];body=await readFile(file);
+  }else if(pathname==='/__qa__/steering-rail-review.html'||pathname==='/__qa__/steering-rail-review.mjs'){
+   file=fileURLToPath(new URL('.'+pathname.slice('/__qa__'.length),import.meta.url));type=types[path.extname(file)];body=await readFile(file);
   }else if(pathname==='/__qa__/hud-review.html'){
    file=fileURLToPath(new URL('./hud-review.html',import.meta.url));type=types['.html'];body=await readFile(file);
   }else if(pathname==='/__qa__/layout-review.html'){
