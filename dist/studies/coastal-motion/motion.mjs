@@ -73,7 +73,18 @@ export function moveShell(body,lamps,racer,reduce){
   for(const lamp of lamps)lamp.emissiveIntensity=racer.braking?2.65:.12;
 }
 
-export function createCameraRig(){
+const originalHoodMount={height:1,forward:.88,lateral:.18};
+// Metres relative to the car origin. Sit just ahead of the glass on closed cars.
+const hoodMounts={
+  tavaculo:{height:1.06,forward:.92,lateral:.07},
+  porsche:{height:1.10,forward:.94,lateral:.07},
+  // Mount ahead of the front tyres and antenna, with the nose tip at the bottom.
+  f2002:{height:.76,forward:1.91,lateral:0},
+  'rally-hatch':{height:1.26,forward:.86,lateral:.08},
+  'muscle-coupe':{height:1.30,forward:.87,lateral:.08},
+};
+
+export function createCameraRig({tunedHood=false}={}){
   let heading=null,previousView=null;
   const forward=new T.Vector3(),side=new T.Vector3(),target=new T.Vector3();
   return function setView({camera,racer,view,dt,snap,reduce}){
@@ -98,9 +109,12 @@ export function createCameraRig(){
       camera.fov=(portrait?49:48)+speedRatio*6.8;
     }else if(view==='hood'){
       forward.set(Math.sin(racer.heading),0,Math.cos(racer.heading));side.set(forward.z,0,-forward.x);
-      camera.position.set(racer.x,(racer.y||0)+1.00-pitch*.27,racer.z).addScaledVector(forward,.88).addScaledVector(side,.18);
+      const mount=(tunedHood&&hoodMounts[racer.car])||originalHoodMount;
+      const grade=tunedHood?-(racer.terrainPitch||0):0;
+      camera.position.set(racer.x,(racer.y||0)+mount.height+mount.forward*Math.sin(grade)-pitch*.27,racer.z)
+        .addScaledVector(forward,mount.forward).addScaledVector(side,mount.lateral);
       target.copy(camera.position).addScaledVector(forward,25).addScaledVector(side,clamp(racer.steeringAngle*speed*.11,-1.0,1.0));
-      target.y-=.34+pitch*8;
+      target.y+=25*Math.tan(grade)-(tunedHood?.95:.34)-pitch*8;
       camera.up.addScaledVector(side,-roll*.23).normalize();
       camera.fov=(portrait?60:61)+speedRatio*4.2;
     }else return;

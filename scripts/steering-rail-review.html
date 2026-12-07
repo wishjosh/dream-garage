@@ -11,26 +11,28 @@
 <pre id="report"></pre>
 <script type="module">
 import {RACE_COURSES} from '/race-courses.mjs';
+import {SAVE_KEY} from '/save-transfer.mjs';
 import {garageControls} from './garage-review-controls.mjs';
-import {checkRails, selectRaceView} from './steering-rail-review.mjs';
+import {checkBonnetInstrument, checkRails, selectRaceView} from './steering-rail-review.mjs';
 
 const game = document.getElementById('game');
 const run = document.getElementById('run');
 const status = document.getElementById('status');
 const report = document.getElementById('report');
 const sizes = [[852, 393], [740, 360], [393, 852]];
+const views = ['chase', 'hood', 'cockpit'];
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function load(course) {
-  game.src = '/?qa=1&review=1&garage=1&course=' + course.key;
+async function load(course, navigate) {
+  const loaded = new Promise(resolve => game.addEventListener('load', resolve, {once: true}));
+  navigate();
+  await loaded;
   for (let attempt = 0; attempt < 600; attempt++) {
     const current = game.contentWindow;
     if (new URL(current.location).searchParams.get('course') === course.key &&
         current.__cockpitReviewStorageIsolated && current.__raceQA?.snapshot().courseId === course.id &&
         !current.document.getElementById('new-garage')?.hidden) {
       current.__cockpitReviewSetFrozen(true);
-      garageControls(game).action('start');
-      current.__raceQA.advance(3.6, null);
       return current;
     }
     await delay(50);
@@ -38,23 +40,77 @@ async function load(course) {
   throw new Error('격리된 게임을 열 수 없습니다 · ' + course.name);
 }
 
+const save = gameWindow => JSON.parse(gameWindow.localStorage.getItem(SAVE_KEY));
+function start(current) {
+  garageControls(game).action('start');
+  current.__raceQA.advance(3.6, null);
+}
+
+async function checkViewRoundTrip(course) {
+  window.__dreamGarageReviewMemory.clear();
+  const url = '/?qa=1&review=1&launch=garage&review-persist=1&course=' + course.key;
+  const current = await load(course, () => { game.src = url; });
+  const settings = current.document.getElementById('view-select');
+  if (settings.value !== 'chase' || [...settings.options].map(option => option.value).join() !== views.join()) {
+    throw new Error('기본 시점 또는 설정의 시점 선택지가 다릅니다');
+  }
+  start(current);
+  const camera = current.document.getElementById('camera');
+  for (const view of ['hood', 'cockpit', 'chase', 'hood']) {
+    camera.click();
+    if (current.document.body.dataset.view !== view || save(current).view !== view) {
+      throw new Error('시점 순환 또는 저장 실패 · ' + view);
+    }
+  }
+  const before = current.localStorage.getItem(SAVE_KEY);
+  if (current.__cockpitReviewErrors.length) throw new Error(current.__cockpitReviewErrors.join('\n'));
+  await load(course, () => current.location.reload());
+  const reopened = game.contentWindow;
+  if (reopened.document.getElementById('view-select').value !== 'hood' ||
+      reopened.localStorage.getItem(SAVE_KEY) !== before || save(reopened).version !== 1) {
+    throw new Error('재접속 후 보닛 시점 또는 기록이 달라졌습니다');
+  }
+  const reopenedSettings = reopened.document.getElementById('view-select');
+  for (const view of ['chase', 'hood']) {
+    reopenedSettings.value = view;
+    reopenedSettings.dispatchEvent(new reopened.Event('change', {bubbles: true}));
+    if (save(reopened).view !== view) throw new Error('설정에서 선택한 시점 저장 실패 · ' + view);
+  }
+  start(reopened);
+  if (reopened.document.body.dataset.view !== 'hood') throw new Error('보닛 시점으로 다시 시작하지 못했습니다');
+  const speed = reopened.document.getElementById('gt-speed');
+  const stopped = Number(speed.textContent);
+  reopened.__raceQA.advance(.8, {throttle: true});
+  const driving = Number(speed.textContent);
+  if (!(driving > stopped)) throw new Error('보닛 계기판 속도가 갱신되지 않았습니다');
+  return {current: reopened, speed: [stopped, driving]};
+}
+
 run.onclick = async () => {
   run.disabled = true;
   const results = [];
+  const roundTrips = [];
+  window.__dreamGarageReviewMemory = new Map();
   try {
     for (const course of RACE_COURSES) {
-      const current = await load(course);
-      const views = course.key === 'braking' ? ['chase', 'hood', 'cockpit'] : ['chase', 'cockpit'];
+      status.value = course.name + ' · 설정과 저장 확인';
+      const {current, speed} = await checkViewRoundTrip(course);
+      roundTrips.push({course: course.key, speed});
       for (const [width, height] of sizes) {
         game.width = width;
         game.height = height;
         await delay(80);
+        let chaseInstrument;
         for (const view of views) {
           status.value = [course.name, width + '×' + height, view].join(' · ');
           try {
             if (current.innerWidth !== width || current.innerHeight !== height) throw new Error('화면 크기가 다릅니다');
             selectRaceView(current, view);
-            results.push({course: course.key, ...await checkRails(current), passed: true});
+            if (view === 'chase' && course.key !== 'braking') {
+              chaseInstrument = current.document.querySelector('.gt-instrument').getBoundingClientRect();
+            }
+            const instrument = view === 'hood' ? checkBonnetInstrument(current, chaseInstrument) : undefined;
+            results.push({course: course.key, ...await checkRails(current), instrument, passed: true});
           } catch (error) {
             results.push({course: course.key, view, size: [width, height], error: error.message, passed: false});
           }
@@ -66,7 +122,7 @@ run.onclick = async () => {
   } catch (error) {
     status.value = error.message;
   } finally {
-    report.textContent = JSON.stringify(results, null, 2);
+    report.textContent = JSON.stringify({roundTrips, results}, null, 2);
     run.disabled = false;
   }
 };

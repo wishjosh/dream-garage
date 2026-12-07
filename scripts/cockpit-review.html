@@ -262,7 +262,7 @@ async function oneCase(car,width,height){
     release();const paused=snap().mirrorStats.frames;await tick(240);assert(snap().mirrorStats.frames===paused,'일시정지 중 미러 재렌더');click('#resume');await tick(80);
     click('#camera');qa().advance(0,null);await tick(100);
     assert(snap().view==='chase'&&snap().carVisible&&!snap().cockpitVisible&&!snap().mirrorStats.active&&snap().originalCockpitVisible===false&&snap().proceduralCockpitVisible===false,'차 뒤 시점 전환 또는 실내 중복 표시 오류');
-    const chaseFrames=snap().mirrorStats.frames;await tick(130);assert(snap().mirrorStats.frames===chaseFrames,'차 뒤 시점에서 미러 렌더 지속');click('#camera');qa().advance(0,null);await tick(100);cameraCheck(car);layout('cockpitRestored');
+    const chaseFrames=snap().mirrorStats.frames;await tick(130);assert(snap().mirrorStats.frames===chaseFrames,'차 뒤 시점에서 미러 렌더 지속');click('#camera');assert(snap().view==='hood','보닛 시점 전환 오류');click('#camera');qa().advance(0,null);await tick(100);cameraCheck(car);layout('cockpitRestored');
     await drive(['left','brake'],.2);resize(height,width);await tick(140);win().dispatchEvent(new (win().Event)('resize'));qa().advance(0,null);
     assert(snap().touches===0&&Object.values(snap().input).every(value=>!value),'화면 회전 뒤 누른 조작이 남음');release('pointercancel');if(car==='tavaculo')gazeCleared('화면 회전');
     controlLayout();cameraCheck(car);layout('rotated');evidence.rotated={viewport:{width:height,height:width},camera:cameraCheck(car),bounds:snap().cockpitStats.projectedBounds};
@@ -405,7 +405,7 @@ $('capture').onclick=()=>{document.body.classList.add('capture-only');win().addE
  selected('#pause-steering-mode','buttons');assert(q('#thumb-steering').hidden&&!q('.steering').hidden,'버튼 복귀 실패');selected('#pause-steering-mode','slide');click('#resume');
  event('pointerdown');move(.4);resize(height,width);await tick(100);win().dispatchEvent(new (win().Event)('resize'));assert(!snap().steeringControl.active&&snap().touches===0,'회전 입력 해제 실패');
  resize(width,height);await tick(100);event('pointerdown');move(.4);win().dispatchEvent(new (win().Event)('blur'));assert(snap().mode==='paused'&&!snap().steeringControl.active,'창 전환 입력 해제 실패');click('#resume');
- const beforeView=snap().view;click('#camera');assert(snap().view!==beforeView&&snap().steeringControl.mode==='slide','시점 전환 중 방식 변경');click('#camera');
+ const beforeView=snap().view;click('#camera');assert(snap().view!==beforeView&&snap().steeringControl.mode==='slide','시점 전환 중 방식 변경');click('#camera');click('#camera');assert(snap().view===beforeView,'시점 순환 뒤 카메라 복원 오류');
  assert(win().localStorage.getItem('hojin-city-gp:save:v1')===saved,'검사 중 기존 저장 변경');
  const errors=win().__cockpitReviewErrors;assert(!errors.length,'실행 오류: '+errors.join('/'));
  return{car,width,height,passed:true,pad:{x:box.x,y:box.y,width:box.width,height:box.height},quarterAngle:quarter.player.steeringAngle,quarterTarget:quarter.steeringControl.value,rightPedalsUnchanged:true,sameGrid:true,saveUnchanged:true,multitouch:'synthetic only',runtimeErrors:errors};

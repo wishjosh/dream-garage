@@ -1,5 +1,6 @@
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
-import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=cup-cabin-1';
+import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=bonnet-view-1';
+import {normalizeRaceView} from './race-views.mjs';
 
 export const SAVE_KEY='hojin-city-gp:save:v1';
 export const BACKUP_KEY='hojin-city-gp:save:before-import:v1';
@@ -22,7 +23,6 @@ function checkSave(value,legacy=false){
  if(own(value,'coins')&&!integer(value.coins,1e9))invalid();
  if(own(value,'races')&&!integer(value.races))invalid();
  if(own(value,'car')&&!CARS.includes(value.car))invalid();
- if(own(value,'view')&&!['chase','cockpit'].includes(value.view))invalid();
  for(const key of ['assist','auto'])if(own(value,key)&&typeof value[key]!=='boolean')invalid();
  if(own(value,'best')){
   shape(value.best,CARS,[]);
@@ -49,7 +49,7 @@ function checkSave(value,legacy=false){
 }
 export function validateSave(value){
  checkSave(value);
- return {version:1,...(value.courseBest?{courseBest:JSON.parse(JSON.stringify(value.courseBest))}:{}),coins:value.coins,best:{...value.best},car:value.car,view:value.view,assist:value.assist,auto:value.auto,owned:[...value.owned],garage:Object.fromEntries(CARS.map(car=>[car,{...(value.garage[car]||DEFAULT_LOADOUT)}])),races:value.races};
+ return {version:1,...(value.courseBest?{courseBest:JSON.parse(JSON.stringify(value.courseBest))}:{}),coins:value.coins,best:{...value.best},car:value.car,view:normalizeRaceView(value.view),assist:value.assist,auto:value.auto,owned:[...value.owned],garage:Object.fromEntries(CARS.map(car=>[car,{...(value.garage[car]||DEFAULT_LOADOUT)}])),races:value.races};
 }
 function storedSave(value){checkSave(value,true);return validateSave(normalizeSave(value));}
 function timestamp(value){

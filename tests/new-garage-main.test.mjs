@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {DEFAULT_LOADOUT, normalizeSave, tuning} from '../dist/garage-core.mjs';
-import {createMainGarage, newGarageCourseURL, newGarageSavedView, garageStudyPreviewURL} from '../dist/new-garage-main-state.mjs';
+import {createMainGarage, newGarageCourseURL, garageStudyPreviewURL} from '../dist/new-garage-main-state.mjs';
 import {createRaceSettlement} from '../dist/race-settlement.mjs';
 import {SAVE_KEY, BACKUP_KEY, readSnapshot, createTransfer, parseTransfer, prepareImport, applyImport, prepareRestore, applyRestore} from '../dist/save-transfer.mjs';
 
@@ -99,13 +99,16 @@ test('insufficient funds and unequippable items leave the entire saved record al
   assert.equal(storage.getItem(SAVE_KEY), original);
 });
 
-test('the coastal hood camera does not write an unsupported view into the v1 save', () => {
-  for (const saved of ['chase', 'cockpit']) {
-    assert.equal(newGarageSavedView('hood', saved), saved);
-    assert.equal(newGarageSavedView(saved, 'chase'), saved);
-    const storage = memory({[SAVE_KEY]: JSON.stringify({...legacy, view: newGarageSavedView('hood', saved)})});
-    assert.equal(readSnapshot(storage).save.view, saved);
-  }
+test('v1 garage changes preserve the bonnet view when the record is reopened', () => {
+  const storage = memory({[SAVE_KEY]: JSON.stringify({...legacy, view: 'hood'})});
+  const {garage} = connect(storage);
+  assert.equal(garage.buy('paint-sunset').ok, true);
+  const reopened = connect(storage).garage.state.save;
+  assert.equal(reopened.view, 'hood');
+  assert.equal(reopened.version, 1);
+  assert.equal(reopened.coins, legacy.coins - 250);
+  assert.deepEqual(reopened.best, legacy.best);
+  assert.equal(reopened.races, legacy.races);
 });
 
 test('the race uses the mounted engine and settles into the same garage record once', () => {

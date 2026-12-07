@@ -1,4 +1,4 @@
-import {CARS, itemById, normalizeSave, transact} from './garage-core.mjs';
+import {CARS, itemById, normalizeSave, transact} from './garage-core.mjs?v=bonnet-view-1';
 import {LEVELS} from './opponent-difficulty.mjs';
 import {RACE_COURSES, courseURL} from './race-courses.mjs';
 
@@ -15,11 +15,6 @@ export function newGarageCourseURL(href, course) {
   const url = new URL(courseURL(href, course, {garage: false}));
   url.searchParams.set('screen', 'garage');
   return url.href;
-}
-
-export function newGarageSavedView(view, previous) {
-  // The coastal hood view is available for driving, but v1 accepts two saved views.
-  return view === 'hood' ? previous : view;
 }
 
 export function createMainGarage({getSave, commit, getCourse, getDifficulty, applySetup, getNotice, getStorageOK}) {

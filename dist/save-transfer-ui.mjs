@@ -1,6 +1,7 @@
 import {RACE_COURSES} from './race-courses.mjs?v=circuit-lineup-1';
 import {CARS,CATEGORIES,itemById} from './garage-core.mjs?v=cup-cabin-1';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=cup-cabin-1';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=bonnet-view-1';
+import {viewNames} from './race-views.mjs';
 
 import {CAR_NAMES as carNames,presentItem} from './vehicle-presentation.mjs?v=cup-cabin-1';
 const amount=value=>value.toLocaleString('ko-KR')+' C';
@@ -19,7 +20,7 @@ function saveCard(save,title){
   for(const [category,label] of Object.entries(CATEGORIES)){dl.append(el('dt',label),el('dd',presentItem(itemById(save.garage[car][category]),car)?.name||'알 수 없음'));}
   for(const course of RACE_COURSES)dl.append(el('dt',course.name+' 최고'),el('dd',time(save.courseBest?.[course.id]?.[car])));section.append(dl);card.append(section);
  }
- const settings=el('p','선택 차량 '+carNames[save.car]+' · '+(save.view==='cockpit'?'운전석 시점':'차 뒤 시점')+' · 운전 보조 '+(save.assist?'켜짐':'꺼짐')+' · 자동 가속 '+(save.auto?'켜짐':'꺼짐'),'transfer-small');card.append(settings);return card;
+ const settings=el('p','선택 차량 '+carNames[save.car]+' · '+viewNames[save.view]+' 시점 · 운전 보조 '+(save.assist?'켜짐':'꺼짐')+' · 자동 가속 '+(save.auto?'켜짐':'꺼짐'),'transfer-small');card.append(settings);return card;
 }
 
 export function installSaveTransfer({getSave,onSaveChanged=()=>{}}){

@@ -74,3 +74,12 @@ body[data-view=cockpit]:is([data-car=rally-hatch],[data-car=muscle-coupe]) #hud 
 body[data-view=cockpit]:is([data-car=rally-hatch],[data-car=muscle-coupe]) #hud :is(#speedometer,.gt-speed-group,.gt-gear-group,.gt-flat-rpm,.gt-tach) {
   position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;
 }
+/* Move the arc below the centre of the bonnet view without resizing it. */
+body.rail-controls[data-view=hood] #hud #gt-readout .gt-instrument {
+  margin-bottom: -8px;
+}
+@media (orientation: portrait) {
+  body.rail-controls[data-view=hood] #hud #gt-readout .gt-instrument {
+    margin-bottom: -18px;
+  }
+}

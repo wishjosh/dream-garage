@@ -13,9 +13,11 @@ import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './sele
 import {resetRetiredRecords} from './race-course-ids.mjs?v=circuit-lineup-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=coastal-motion-1';
-import {installSaveTransfer} from './save-transfer-ui.mjs?v=cup-cabin-1';
-import {SAVE_KEY,readSnapshot} from './save-transfer.mjs?v=cup-cabin-1';
-import {createMainGarage,newGarageCourseURL,newGarageSavedView,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=new-garage-default-2';
+import {installSaveTransfer} from './save-transfer-ui.mjs?v=bonnet-view-1';
+import {SAVE_KEY,readSnapshot} from './save-transfer.mjs?v=bonnet-view-1';
+import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=bonnet-view-1';
+import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=bonnet-view-1';
+import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs';
 import {createCockpit} from './cockpit-visual.mjs?v=gallardo-cockpit-1';
 import {createRearView} from './rear-view.mjs?v=traffic-1';
 import {createOriginalCockpit} from './studies/mixed-city/cockpit.mjs?v=racing-pedals-1';
@@ -27,7 +29,7 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=cup-cabin-1';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=city-tour-1';
 import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=cup-cabin-1';
-import {CARS,normalizeSave,tuning,itemById} from './garage-core.mjs?v=cup-cabin-1';
+import {CARS,normalizeSave,tuning,itemById} from './garage-core.mjs?v=bonnet-view-1';
 import {loadVehicles,dressCar,disposeDress,steerExterior,opponentCars} from './main-vehicles.mjs?v=cup-cabin-1';
 import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-city-3';
 
@@ -35,6 +37,7 @@ const $=id=>document.getElementById(id),canvas=$('world');
 const params=new URLSearchParams(location.search);
 const controlsStudy=params.get('study')==='controls-hud';
 const coastalCourse=!controlsStudy&&COURSE_META.key==='braking';
+const nextView=controlsStudy?(view=>view==='chase'?'cockpit':'chase'):nextRaceView;
 let difficulty,save,storageOK=true,saveWriteBlocked=false;
 let openGarageOnReady=false;
 let refreshTransferredSave=()=>{openGarageOnReady=true;};
@@ -102,8 +105,8 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=new-garage-default-1'):null;
- const coastalCamera=coast?.createCameraRig();
+ const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=bonnet-view-1'):null;
+ const raceCamera=createCameraRig({tunedHood:true});
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS});
  const groundHeight=courseScene.groundHeight;
  const gltf=new GLTFLoader(),models={};
@@ -121,8 +124,7 @@ async function boot(){
  const shadowGeometry=new T.PlaneGeometry(3.6,6.0);
  let wheelInspection=false;
  let selected=save.car,view=params.get('view')==='cockpit'?'cockpit':save.view,mode='menu',count=0,elapsed=0,player,racers=[],visuals=[],toastTime=0,pausedFrom='race',physics=null;
- if(coast)$('view-select').add(new Option('보닛에서 보기 · 이 탭에서만','hood'));
- function rememberView(){save.view=newGarageSavedView(view,save.view);}
+ if(controlsStudy)$('view-select').querySelector('option[value=hood]').remove();
  const impactSound=createImpactSound(),drivingSound=createDrivingSound();
  let settlement=createRaceSettlement(COURSE_ID),lastRace=null;
  const driveMeasure=createFrameMeasure();
@@ -189,8 +191,8 @@ async function boot(){
   cockpitVisual.update({car:selected,speed:player.speed,forwardSpeed:player.forwardSpeed,driveMode:player.driveMode,steeringAngle:player.steeringAngle,aspect:camera.aspect,paint:itemById(save.garage[selected].paint).color});
   visuals[0].body.visible=view!=='cockpit';
   visuals[0].wheels.forEach(w=>w.visible=view!=='cockpit');visuals[0].calipers.forEach(w=>w.visible=view!=='cockpit');
-  if(coast&&view!=='cockpit'){
-   coastalCamera({camera,racer:player,view,dt:snap?1/60:lastDt,snap,reduce:reducedRecoveryMotion.matches||!bodyMotion});
+  if(view==='hood'||(coast&&view==='chase')){
+   raceCamera({camera,racer:player,view,dt:snap?1/60:lastDt,snap,reduce:reducedRecoveryMotion.matches||!bodyMotion});
   }else if(view==='cockpit'&&selected!=='f2002'){
    originalCockpit.applyCamera();
    if(document.body.dataset.controlsDesign==='gt'&&selected==='tavaculo'){
@@ -211,8 +213,7 @@ async function boot(){
    camera.up.set(0,1,0);camera.fov=62+Math.min(player.speed/38*7,7);desired.set(player.x-direction.x*(6.5+player.speed*.018),2.9+(player.y||0),player.z-direction.z*(6.5+player.speed*.018));
    camera.position.lerp(desired,snap?1:1-Math.exp(-lastDt*6));cameraTarget.set(player.x+direction.x*6,(player.y||0)+.85,player.z+direction.z*6);lookTarget.lerp(cameraTarget,snap?1:1-Math.exp(-lastDt*9));camera.lookAt(lookTarget);if(document.body.dataset.controlsDesign==='gt')camera.lookAt(lookTarget.x,lookTarget.y-.9,lookTarget.z);
   }
-  if(coast){camera.updateProjectionMatrix();const label=coast.viewNames[coast.nextView(view)];$('camera').textContent=label;$('camera').setAttribute('aria-label',label+' 시점으로 전환');return;}
-  camera.updateProjectionMatrix();$('camera').textContent=view==='chase'?'운전석':'차 뒤';$('camera').setAttribute('aria-label',view==='chase'?'운전석 시점으로 전환':'차 뒤 시점으로 전환');
+  camera.updateProjectionMatrix();const label=viewNames[nextView(view)];$('camera').textContent=label;$('camera').setAttribute('aria-label',label+' 시점으로 전환');
  }
  const skidMesh=new T.InstancedMesh(unit,new T.MeshBasicMaterial({color:'#10202b',transparent:true,opacity:.52,depthWrite:false}),180);skidMesh.count=0;skidMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);skidMesh.frustumCulled=false;scene.add(skidMesh);let skidIndex=0,skidTime=0,previousSkids=null;const skidObject=new T.Object3D();
  function resetSkids(){skidMesh.count=0;skidIndex=0;skidTime=0;previousSkids=null;}
@@ -240,7 +241,7 @@ async function boot(){
  }
  function setPause(){if(!['race','countdown'].includes(mode))return;pausedFrom=mode;mode='paused';drivingSound.stop();clearInput();updateCamera(true);$('pause-menu').hidden=false;$('pause-menu').querySelector('.compact').scrollTop=0;$('countdown').hidden=true;}
  function resume(){mapOpen=false;$('course-map').hidden=true;mode=pausedFrom;$('pause-menu').hidden=true;$('countdown').hidden=mode!=='countdown';last=performance.now();}
- function switchView(){resetGaze();view=coast?coast.nextView(view):view==='chase'?'cockpit':'chase';rememberView();persist();updateCamera(true);}
+ function switchView(){resetGaze();save.view=view=nextView(view);persist();updateCamera(true);}
  function finish(){
   const result=settlement.finish(save,player,racers,elapsed);if(!result)return;
   mode='result';drivingSound.stop();clearInput();persist();lastRace={...result,car:selected};
@@ -295,11 +296,11 @@ async function boot(){
  syncBodyOptions();
  function startRace(){
   save.assist=$('assist').checked;save.auto=$('auto-throttle').checked;
-  save.car=selected;rememberView();resetRace();
+  save.car=selected;save.view=view;resetRace();
  }
  $('enter-garage').onclick=()=>toMenu();
  function showTitle(){newGarage.hide();$('welcome').hidden=false;}
- $('assist').onchange=e=>{save.assist=e.target.checked;persist();};$('auto-throttle').onchange=e=>{save.auto=e.target.checked;persist();};$('view-select').onchange=e=>{view=e.target.value;rememberView();persist();};$('camera').onclick=switchView;$('pause').onclick=setPause;$('resume').onclick=resume;
+ $('assist').onchange=e=>{save.assist=e.target.checked;persist();};$('auto-throttle').onchange=e=>{save.auto=e.target.checked;persist();};$('view-select').onchange=e=>{save.view=view=normalizeRaceView(e.target.value);persist();};$('camera').onclick=switchView;$('pause').onclick=setPause;$('resume').onclick=resume;
  for(const id of ['restart','again'])$(id).onclick=resetRace;for(const id of ['back-menu','result-menu'])$(id).onclick=()=>toMenu();
  $('rescue').onclick=()=>{if(mode==='race'){const recovered=physics.recover(player);clearInput();syncVisuals();updateCamera(true);showToast(recovered?'도로에서 다시 출발해요':'다른 차가 지나가면 다시 눌러요');}};
  installRaceTouchGuard({isPlaying:()=>['race','countdown'].includes(mode)});

@@ -59,6 +59,30 @@ test('legacy stored wallet and settings are read without discarding valid old fi
  const current=readSnapshot(storage);assert.equal(current.invalid,false);for(const key of Object.keys(old))assert.deepEqual(current.save[key],old[key]);
  assert.deepEqual(parseTransfer(exported(current.save)).save,current.save);assert.deepEqual(storage.writes,[]);
 });
+test('v1 files and backups round trip all race views and retain the rest of the record',()=>{
+ for(const view of ['chase','hood','cockpit']){
+  const value={...earned(),view},text=exported(value);
+  assert.equal(JSON.parse(text).formatVersion,1);
+  assert.deepEqual(parseTransfer(text).save,value);
+  const storage=new MemoryStorage(JSON.stringify(value));
+  const original=storage.getItem(SAVE_KEY);
+  applyImport(storage,prepareImport(storage,exported({...value,view:view==='hood'?'chase':'hood'})));
+  assert.equal(JSON.parse(storage.getItem(BACKUP_KEY)).raw,original);
+  assert.deepEqual(applyRestore(storage,prepareRestore(storage)).save,value);
+  assert.deepEqual(readSnapshot(storage).save,value);
+ }
+});
+test('a missing or unknown race view falls back to chase without resetting a v1 record',()=>{
+ const value=earned();
+ assert.equal(normalizeSave().view,'chase');
+ const missing={...value};delete missing.view;
+ assert.deepEqual(readSnapshot(new MemoryStorage(JSON.stringify(missing))).save,{...value,view:'chase'});
+ for(const view of ['unknown','constructor',null,{unexpected:true}]){
+  const future={...value,view},expected={...value,view:'chase'};
+  assert.deepEqual(readSnapshot(new MemoryStorage(JSON.stringify(future))).save,expected);
+  assert.deepEqual(parseTransfer(rewrite(exported(value),data=>data.save.view=view)).save,expected);
+ }
+});
 test('corrupted current raw is preserved before an import and never silently restored as defaults',()=>{
  const raw='{broken original wallet',storage=new MemoryStorage(raw);assert.equal(readSnapshot(storage).invalid,true);
  applyImport(storage,prepareImport(storage,exported(earned())));const backup=storage.getItem(BACKUP_KEY);assert.equal(JSON.parse(backup).raw,raw);

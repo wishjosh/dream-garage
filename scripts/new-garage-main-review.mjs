@@ -262,14 +262,14 @@ async function coastalView() {
   game('#new-garage-settings').close();
   action('start');
   click('#camera');
-  check('해안 코스 보닛 시점에서도 v1에는 마지막 저장 시점 유지', snapshot().view === 'hood' && read().view === 'chase');
+  check('브레이크 루프에서 보닛 시점을 v1에 저장', snapshot().view === 'hood' && read().view === 'hood');
   click('#pause');
   click('#back-menu');
   action('start');
-  check('보닛 시점으로 재출전해도 기록 형식 유지', mode() === 'countdown' && snapshot().view === 'hood' && read().view === 'chase');
+  check('보닛 시점으로 재출전해도 기록 형식 유지', mode() === 'countdown' && snapshot().view === 'hood' && read().view === 'hood');
   const before = read();
   await reload();
-  check('보닛 시점으로 달린 뒤 기록을 다시 읽을 수 있음', equals(read(), before) && snapshot().view === 'chase');
+  check('게임을 다시 열면 보닛 시점과 기록 복원', equals(read(), before) && snapshot().view === 'hood' && game('#view-select').value === 'hood');
 }
 
 function retry() {
