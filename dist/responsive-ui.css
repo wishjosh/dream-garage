@@ -20,6 +20,80 @@
 .compact button{min-height:44px;white-space:normal}
 .compact .steering-choice{flex-wrap:wrap}
 .compact .steering-choice select{flex:1;min-width:140px}
+#result .race-result{
+ flex-basis:540px;
+ max-width:540px;
+ padding:clamp(16px,4vw,24px);
+}
+.race-result h2{
+ font-size:clamp(23px,4vw,28px);
+ margin:0 0 12px;
+}
+.race-result .result-summary{
+ display:grid;
+ grid-template-columns:auto minmax(0,1fr);
+ align-items:center;
+ gap:8px 14px;
+}
+.race-result #result-rank{
+ font-size:clamp(36px,7vw,54px);
+ line-height:1.15;
+ white-space:nowrap;
+}
+.race-result .result-lap{
+ text-align:left;
+}
+.race-result #result-course-name,
+.race-result #result-time{
+ margin:0;
+}
+.race-result #result-time{
+ color:#edf7ff;
+ font-weight:700;
+}
+.race-result .prize{
+ grid-column:1 / -1;
+ margin:0;
+ padding:8px 12px;
+}
+.race-result .prize strong{
+ font-size:26px;
+}
+.race-result #total-prize,
+.race-result #record-note{
+ margin:6px 0;
+ font-size:13px;
+ line-height:1.4;
+}
+.race-result .result-actions{
+ display:grid;
+ gap:8px;
+ margin-top:14px;
+}
+.race-result .result-actions button,
+.race-result #result-course{
+ width:100%;
+ min-height:44px;
+ margin:0;
+ padding:8px;
+}
+.race-result .result-actions .primary{
+ margin-bottom:4px;
+}
+@media(orientation:landscape) and (min-width:540px){
+ .race-result .result-summary{
+  grid-template-columns:auto minmax(0,1fr) auto;
+ }
+ .race-result .prize{
+  grid-column:auto;
+ }
+ .race-result .result-actions{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+ }
+ .race-result .result-actions .primary{
+  margin-bottom:0;
+ }
+}
 .welcome-overlay{
  display:flex;align-items:flex-start;justify-content:flex-start;
  padding:var(--ui-top) max(4vw,var(--ui-right)) var(--ui-bottom) max(4vw,var(--ui-left));

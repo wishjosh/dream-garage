@@ -13,11 +13,11 @@
   <link rel="stylesheet" href="./style.css?v=perf-speed-1">
   <link rel="stylesheet" href="./design-v1.css?v=exterior-views-1">
   <link rel="stylesheet" href="./save-transfer.css?v=save-transfer-1">
-  <link rel="stylesheet" href="./responsive-ui.css?v=exterior-views-1">
+  <link rel="stylesheet" href="./responsive-ui.css?v=five-course-result-1">
   <link rel="stylesheet" href="./race-hud.css?v=exterior-views-1">
   <link rel="stylesheet" href="./drive-console.css?v=graphite-1">
   <link rel="stylesheet" href="./race-safety.css?v=race-safety-1">
-  <script type="module" src="./game.mjs?v=perf-speed-2"></script>
+  <script type="module" src="./game.mjs?v=five-course-result-1"></script>
   <link rel="stylesheet" href="./game-controls.css?v=game-controls-3">
   <link rel="stylesheet" href="./control-rails.css?v=portrait-controls-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
@@ -83,7 +83,24 @@
     <section class="panel course-panel"><div class="course-heading"><h2 id="course-title">클럽 서킷</h2><span>일시정지 · 전체 코스</span></div><canvas id="full-map" width="720" height="520" aria-label="전체 서킷과 내 차·상대 차량 위치"></canvas><div class="course-legend"><b>▲ 내 차 · 진행 방향</b><i>● 상대 차량</i><small>▣ 출발·결승선</small></div><button id="map-resume" class="primary">계속 달리기</button></section>
   </div>
   <div id="result" class="overlay" hidden>
-    <section class="panel compact"><div class="eyebrow">RACE COMPLETE</div><h2 id="result-title">완주했어요!</h2><div id="result-rank"></div><p id="result-course-name"></p><p id="result-time"></p><div class="prize"><small>이번 상금</small><strong id="prize"></strong></div><p id="total-prize"></p><p id="record-note"></p><p id="result-story">상금으로 우리 차를 더 멋지게 만들어 볼까?</p><button id="result-menu" class="primary">차고에서 꾸미기 →</button><button id="again" class="secondary">한 번 더 달리기</button><button id="result-course" class="text-button">다른 코스 고르기</button></section>
+    <section class="panel compact race-result" aria-labelledby="result-title">
+      <h2 id="result-title">완주했어요!</h2>
+      <div class="result-summary">
+        <div id="result-rank"></div>
+        <div class="result-lap">
+          <p id="result-course-name"></p>
+          <p id="result-time"></p>
+        </div>
+        <div class="prize"><small>이번 상금</small><strong id="prize"></strong></div>
+      </div>
+      <p id="total-prize"></p>
+      <p id="record-note"></p>
+      <div class="result-actions">
+        <button id="again" class="primary">한 번 더 달리기</button>
+        <button id="result-course" class="secondary">다른 코스 고르기</button>
+        <button id="result-menu" class="secondary">차고로 돌아가기</button>
+      </div>
+    </section>
   </div>
   <dialog id="save-transfer" aria-labelledby="transfer-title">
     <header class="transfer-header"><div><div class="eyebrow">MY GARAGE, ANYWHERE</div><h2 id="transfer-title">저장 기록 옮기기</h2></div><button id="transfer-close" type="button" autofocus>닫기</button></header>

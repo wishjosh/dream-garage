@@ -189,6 +189,31 @@ async function finish() {
   return {elapsed: state.elapsed, prize: lastPrize, coins: after.coins, races: after.races, course: state.courseId};
 }
 
+function checkResultLayout() {
+  const originalStyle = frame.style.cssText;
+  const panel = game('#result .compact');
+  const selectors = ['#result-title', '#result-rank', '#result-course-name', '#result-time',
+    '#prize', '#total-prize', '#record-note', '#again', '#result-course', '#result-menu'];
+  try {
+    for (const [width, height] of [[852, 393], [740, 360], [393, 852]]) {
+      frame.style.cssText = 'flex:none;width:' + width + 'px;height:' + height + 'px';
+      const bounds = panel.getBoundingClientRect();
+      const obscured = selectors.filter(selector => {
+        const element = game(selector);
+        const rect = element.getBoundingClientRect();
+        const target = doc().elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return rect.top < bounds.top || rect.bottom > bounds.bottom || !element.contains(target)
+          || (element.tagName === 'BUTTON' && rect.height < 44);
+      });
+      check('결과 화면 정보와 버튼이 스크롤 없이 표시됨 · ' + width + '×' + height,
+        w().innerWidth === width && w().innerHeight === height && panel.scrollHeight === panel.clientHeight
+          && obscured.length === 0, {obscured, height: panel.clientHeight, content: panel.scrollHeight});
+    }
+  } finally {
+    frame.style.cssText = originalStyle;
+  }
+}
+
 async function returnHome() {
   const after = read();
   click('#result-menu');
@@ -337,6 +362,7 @@ async function run({checkpoint = async () => {}} = {}) {
   settings();
   start();
   const firstRace = await finish();
+  checkResultLayout();
   await checkpoint('result');
   await returnHome();
   await checkpoint('reopened');
