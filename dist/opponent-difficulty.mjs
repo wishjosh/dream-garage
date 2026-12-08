@@ -1,7 +1,7 @@
 export const LEVELS = {
   rookie: {name:'입문', straight:31, corner:4.6, deceleration:4.3, margin:6, reaction:.47, look:.60, gridPace:[.86,.94,1]},
   club:   {name:'클럽', straight:40, corner:6.2, deceleration:5.9, margin:4, reaction:.32, look:.51, gridPace:[.81,.91,1]},
-  pro:    {name:'프로', straight:48, corner:7.8, deceleration:7.2, margin:3, reaction:.24, look:.46}
+  pro:    {name:'프로', straight:48, corner:7.8, deceleration:7.2, margin:3, reaction:.24, look:.46, gridPace:[.94,.97,1]}
 };
 export const DEFAULT_LEVEL = 'club';
 const preference = 'dream-garage:opponent-difficulty:v1';
