@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {itemById} from './garage-core.mjs?v=cups-1';
+import {itemById} from './garage-core.mjs?v=master-cup-1';
 
 // Only cloned materials are changed; the stock model and opponent cars stay intact.
 export function dressCar(model,car,loadout,rig){

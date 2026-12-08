@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {LINEUP} from './lineup-shapes.mjs';
 import {wheelAssembly,batchParts} from './lineup-wheels.mjs';
-import {itemById} from './garage-core.mjs?v=cups-1';
+import {itemById} from './garage-core.mjs?v=master-cup-1';
 
 const mix=T.MathUtils.lerp;
 const fractions=n=>Array.from({length:n+1},(_,i)=>i/n);

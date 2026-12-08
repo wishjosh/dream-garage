@@ -22,12 +22,26 @@ function memory(raw=null) {
   return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
 }
 
-test('all three cups use existing courses and difficulties with the requested lengths', () => {
-  assert.deepEqual(CUPS.map(cup=>cup.courses.length),[3,4,5]);
-  assert.deepEqual(CUPS.map(cup=>cup.difficulty),['rookie','club','pro']);
+test('all four cups use the requested courses, difficulties and first-win bonuses', () => {
+  assert.deepEqual(CUPS.map(cup=>cup.courses.length),[3,4,5,5]);
+  assert.deepEqual(CUPS.map(cup=>cup.difficulty),['rookie','club','pro','master']);
+  assert.deepEqual(CUPS.map(cup=>cup.bonus),[1200,2000,3000,0]);
+  assert.deepEqual(CUPS[3].courses,CUPS[2].courses);
   assert.deepEqual(CUPS[2].courses,['tour','rhythm','braking','circuit','marina']);
   assert.deepEqual(CUP_POINTS,[10,6,4,2]);
-  assert.deepEqual(CUPS.map(cup=>cupOpen(normalizeSave(null).cups,cup.id)),[true,false,false]);
+  assert.deepEqual(CUPS.map(cup=>cupOpen(normalizeSave(null).cups,cup.id)),[true,false,false,false]);
+});
+
+test('a v1 grand prix champion can resume a master cup after transfer and equip its reward',()=>{
+  const save=normalizeSave({version:1,coins:49,cups:{won:['grand-prix']}});
+  start(save,'master');lap(save,'master');
+  const resumed=parseTransfer(createTransfer(save)).save;
+  assert.equal(next(resumed,'master').index,1);
+  for(let i=1;i<5;i++)assert.equal(lap(resumed,'master').bonus,0);
+  assert.equal(transact(resumed,'porsche','paint-master-cup').ok,true);
+  const restored=parseTransfer(createTransfer(resumed)).save;
+  assert.equal(restored.coins,49);
+  assert.equal(restored.garage.porsche.paint,'paint-master-cup');
 });
 
 test('race order uses the player result, finished rivals, then distance; a point tie uses the last race', () => {

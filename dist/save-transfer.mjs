@@ -1,8 +1,8 @@
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
-import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=cups-1';
+import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=master-cup-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 
-import {CUPS, normalizeCups} from './race-cups.mjs?v=cups-1';
+import {CUPS, normalizeCups} from './race-cups.mjs?v=master-cup-1';
 import {normalizeMedals} from './course-medals.mjs?v=medals-1';
 
 export const SAVE_KEY='hojin-city-gp:save:v1';

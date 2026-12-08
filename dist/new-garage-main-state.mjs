@@ -1,4 +1,4 @@
-import {CARS, itemById, normalizeSave, transact} from './garage-core.mjs?v=cups-1';
+import {CARS, itemById, normalizeSave, transact} from './garage-core.mjs?v=master-cup-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=master-level-1';
 import {RACE_COURSES, courseURL} from './race-courses.mjs';
 

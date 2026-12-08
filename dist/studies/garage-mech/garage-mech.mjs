@@ -1,12 +1,12 @@
-import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=cups-1';
-import {CUPS, cupOpen, nextCupRound} from '../../race-cups.mjs?v=cups-1';
+import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=master-cup-1';
+import {CUPS, cupOpen, nextCupRound} from '../../race-cups.mjs?v=master-cup-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTime} from '../../course-medals.mjs?v=medals-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=master-level-1';
 import {RACE_COURSES} from '../../race-courses.mjs';
 import {courseDiagram} from '../../race-hud.mjs?v=new-garage-default-2';
 import {PRIZES} from '../../race-core.mjs';
 import {CAR_NAMES, presentItem, stockColor} from '../../vehicle-presentation.mjs?v=cups-1';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=cups-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=master-cup-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 import {createGarageStudy, REVIEW_BALANCES} from './garage-mech-state.mjs?v=master-level-1';
 
@@ -145,7 +145,8 @@ function tuningRoom(save, group, item, preview, notice, studyMode) {
       <nav class="category-strip" aria-label="튜닝 분류">${Object.entries(CATEGORIES).map(([key, label]) => `
         <button type="button" class="metal" data-action="category" data-value="${key}" ${pressed(key === group)}><i aria-hidden="true"></i>${label}</button>`).join('')}</nav>
       <section class="parts-inventory" aria-label="${CATEGORIES[group]} 상품">
-        <div class="part-grid">${CATALOG.filter(part => part.category === group && (!studyMode || !part.cup)).map(source => {
+        <div class="part-grid">${CATALOG.filter(part => part.category === group && (!studyMode || !part.cup) &&
+          (!part.earnedOnly || save.owned.includes(part.id))).map(source => {
           const option = presentItem(source, save.car);
           const design = group === 'paint' ? option.color || stockColor(save.car) : option.color || '#727c86';
           return `<button type="button" class="part panel" data-action="part" data-value="${option.id}" ${pressed(item.id === option.id)}>
@@ -208,7 +209,7 @@ function cupPage(save, storageOK) {
         <h2>${cup.name} ${won ? '<span>✓ 우승</span>' : ''}</h2>
         <p>${LEVELS[cup.difficulty].name} · ${cup.courses.length}경기</p>
         <p>${courseList.join(' → ')}</p>
-        <p>${won ? '받은 보상' : '첫 우승 보상'} · ${reward.name} + ${cash(cup.bonus)}</p>
+        <p>${won ? '받은 보상' : '첫 우승 보상'} · ${reward.name}${cup.bonus ? ' + '+cash(cup.bonus) : ''}</p>
         ${open ? `<p class="cup-next">${next.index+1}/${cup.courses.length}경기 · ${nextCourse}</p>` : `<p>${CUPS[index-1].name}에서 우승하면 열려요.</p>`}
         <button type="button" class="${open ? 'primary' : 'metal'}" data-action="launch-cup" data-value="${cup.id}" ${open && storageOK ? '' : 'disabled'} aria-label="${cup.name} ${action}">${action}</button>
       </article>`;

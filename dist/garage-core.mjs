@@ -1,6 +1,6 @@
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
-import {CUPS, normalizeCups} from './race-cups.mjs?v=cups-1';
+import {CUPS, normalizeCups} from './race-cups.mjs?v=master-cup-1';
 import {normalizeMedals} from './course-medals.mjs?v=medals-1';
 
 export const CARS=['tavaculo','f2002','porsche','rally-hatch','muscle-coupe'];
@@ -12,6 +12,7 @@ export const CATALOG=[
  {id:'paint-violet',category:'paint',name:'드림 바이올렛',price:300,description:'네온 야경과 어울리는 보랏빛',color:'#ae83ff'},
  {id:'paint-rookie-cup',category:'paint',name:'루키 레드',cup:'rookie',description:'루키 컵 우승으로 받는 체리빛 도색',color:'#e6335c'},
  {id:'paint-grand-prix',category:'paint',name:'트로피 골드',cup:'grand-prix',description:'그랑프리 우승으로 받는 금빛 도색',color:'#dca33d'},
+ {id:'paint-master-cup',category:'paint',name:'마스터 플래티넘',cup:'master',earnedOnly:true,description:'마스터 컵 우승으로 받는 푸른 은빛 도색',color:'#a1c9d8'},
  {id:'paint-blue',category:'paint',name:'일렉트릭 블루',price:250,description:'도시를 가르는 선명한 파랑',color:'#339cff'},
  {id:'wheels-stock',category:'wheels',name:'원래 휠',price:0,description:'차량 고유의 휠 디자인'},
  {id:'wheels-gold',category:'wheels',name:'골드 스타',price:400,description:'골드 링과 다섯 갈래 스포크',color:'#ffce64',spokes:5},

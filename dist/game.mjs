@@ -2,9 +2,9 @@ import {createSimpleOpponent,opponentDetail} from './opponent-detail.mjs?v=perf-
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
 import {loadCourseRuntime} from './course-runtime.mjs?v=master-level-1';
 import {DEFAULT_LEVEL,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=master-level-1';
-import {cupById, nextCupRound} from './race-cups.mjs?v=cups-1';
+import {cupById, nextCupRound} from './race-cups.mjs?v=master-cup-1';
 import {MEDAL_LEVELS} from './course-medals.mjs?v=medals-1';
-import {createRaceSettlement} from './race-settlement.mjs?v=cups-1';
+import {createRaceSettlement} from './race-settlement.mjs?v=master-cup-1';
 import {createDrivingSound} from './driving-sound.mjs?v=perf-speed-1';
 import {createSpeedFeel} from './speed-feel.mjs?v=perf-speed-1';
 import {presetLevels} from './speed-feel-effects.mjs?v=perf-speed-1';
@@ -18,9 +18,9 @@ import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './sele
 import {resetRetiredRecords} from './race-course-ids.mjs?v=circuit-lineup-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=coastal-motion-1';
-import {installSaveTransfer} from './save-transfer-ui.mjs?v=cups-1';
-import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=cups-1';
-import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=master-level-1';
+import {installSaveTransfer} from './save-transfer-ui.mjs?v=master-cup-1';
+import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=master-cup-1';
+import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=master-cup-1';
 import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=exterior-views-1';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import {splitWheelVisuals,syncWheelVisuals} from './wheel-visual.mjs?v=wheels-1';
@@ -29,8 +29,8 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=cups-1';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=city-tour-1';
 import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=cup-cabin-1';
-import {CARS,itemById,normalizeSave,tuning} from './garage-core.mjs?v=cups-1';
-import {loadVehicles,dressCar,disposeDress,steerExterior,opponentCars,vehicleAppearance} from './main-vehicles.mjs?v=cups-1';
+import {CARS,itemById,normalizeSave,tuning} from './garage-core.mjs?v=master-cup-1';
+import {loadVehicles,dressCar,disposeDress,steerExterior,opponentCars,vehicleAppearance} from './main-vehicles.mjs?v=master-cup-1';
 import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-city-3';
 
 const $=id=>document.getElementById(id),canvas=$('world');
@@ -316,7 +316,7 @@ async function boot(){
    return row;
   }));
   $('cup-reward').hidden=!(firstWin&&storageOK);
-  if(firstWin)$('cup-reward').textContent=[itemById(cup.reward).name+' 획득','우승 상금 +'+bonus.toLocaleString()+' C',unlocked?.name&&unlocked.name+' 열림'].filter(Boolean).join(' · ');
+  if(firstWin)$('cup-reward').textContent=[itemById(cup.reward).name+' 획득',bonus&&'우승 상금 +'+bonus.toLocaleString()+' C',unlocked?.name&&unlocked.name+' 열림'].filter(Boolean).join(' · ');
  }
  function step(dt,forcedInput=null){
   if(mode==='countdown'){count-=dt;$('countdown').textContent=count>.3?Math.ceil(count-.3):'GO!';if(count<=0){mode='race';$('countdown').hidden=true;}return;}
@@ -407,7 +407,7 @@ async function boot(){
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
  if(!speedStudy){
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=master-level-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=master-cup-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},

@@ -1,5 +1,5 @@
 import {rankOf,PRIZES} from './race-core.mjs';
-import {cupRaceOrder, settleCupRace} from './race-cups.mjs?v=cups-1';
+import {cupRaceOrder, settleCupRace} from './race-cups.mjs?v=master-cup-1';
 import {settleMedal} from './course-medals.mjs?v=medals-1';
 
 // A new settlement belongs to exactly one race. Pause/retry/return cannot award it twice.
