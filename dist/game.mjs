@@ -1,6 +1,6 @@
 import {createSimpleOpponent,opponentDetail} from './opponent-detail.mjs?v=perf-speed-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=five-course-pace-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=five-course-signs-1';
 import {DEFAULT_LEVEL,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=five-course-pace-1';
 import {createRaceSettlement} from './race-settlement.mjs?v=circuit-main-1';
 import {createDrivingSound} from './driving-sound.mjs?v=perf-speed-1';

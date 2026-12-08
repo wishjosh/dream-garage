@@ -1,7 +1,44 @@
 import * as T from './vendor/three.module.js';
-import {nearestTrack,trackFrame} from './race-core.mjs';
+import {angleDelta,nearestTrack,trackFrame} from './race-core.mjs';
 
 const asphaltURL=new URL('./assets/materials/asphalt-color.jpg',import.meta.url).href;
+
+export function flatCircuitTurns(track){
+ const turns=[];
+ let corner=null;
+ for(let s=0;s<=track.length;s+=4){
+  const a=trackFrame(track,s-6),b=trackFrame(track,s+6);
+  const angle=angleDelta(Math.atan2(b.tx,b.tz),Math.atan2(a.tx,a.tz));
+  const direction=Math.abs(angle)>.10?Math.sign(angle):0;
+  if(corner&&corner.direction!==direction){
+   if(s-corner.start>=16)turns.push(corner);
+   corner=null;
+  }
+  if(direction)corner??={start:s,direction};
+ }
+ if(corner&&track.length-corner.start>=16)turns.push(corner);
+ return turns;
+}
+
+function boardMaterial(label){
+ const canvas=document.createElement('canvas');
+ canvas.width=256;
+ canvas.height=112;
+ const ink=canvas.getContext('2d');
+ ink.fillStyle='#13212b';
+ ink.fillRect(0,0,256,112);
+ ink.strokeStyle='#f9d777';
+ ink.lineWidth=8;
+ ink.strokeRect(4,4,248,104);
+ ink.fillStyle='#fff8e3';
+ ink.textAlign='center';
+ ink.textBaseline='middle';
+ ink.font='bold 74px Arial, sans-serif';
+ ink.fillText(label,128,58);
+ const map=new T.CanvasTexture(canvas);
+ map.colorSpace=T.SRGBColorSpace;
+ return new T.MeshBasicMaterial({map,toneMapped:false});
+}
 
 function ribbon(scene,track,offset,width,y,material){
  const position=[],uv=[],index=[];
@@ -77,6 +114,17 @@ export async function buildFlatCircuit(scene,track,{renderer}){
   trackside(5+row*7,side*2.3,.057,1.8,.011,.10,white);
  }
 
+ const turns=flatCircuitTurns(track);
+ const boards={'50':[],'‹‹':[],'››':[]};
+ for(const {start,direction} of turns){
+  const outside=-direction*10.6;
+  for(const [s,label] of [[start-50,'50'],[start,direction>0?'‹‹':'››']]){
+   trackside(s,outside,1.35,.12,2.7,.13,steel);
+   const f=trackFrame(track,s);
+   boards[label].push({x:f.x+f.rx*outside,z:f.z+f.rz*outside,yaw:Math.atan2(-f.tx,-f.tz)});
+  }
+ }
+
  // Low pit garages and a stepped stand face the starting straight.
  for(let i=0;i<5;i++){
   const s=16+i*8;
@@ -107,6 +155,19 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  for(let x=-1.6;x<=1.61;x+=.8)trackside(.65,x,5.63,.35,.28,.26,steel);
 
  const o=new T.Object3D();
+ const boardFace=new T.PlaneGeometry(2.8,1.23);
+ for(const [label,positions] of Object.entries(boards)){
+  if(!positions.length)continue;
+  const signs=new T.InstancedMesh(boardFace,boardMaterial(label),positions.length);
+  positions.forEach(({x,z,yaw},i)=>{
+   o.position.set(x,2.65,z);
+   o.rotation.set(0,yaw,0);
+   o.updateMatrix();
+   signs.setMatrixAt(i,o.matrix);
+  });
+  signs.computeBoundingSphere();
+  scene.add(signs);
+ }
  for(const [material,items] of batches){
   const mesh=new T.InstancedMesh(unit,material,items.length);
   items.forEach(({x,y,z,w,h,d,yaw,color},i)=>{
@@ -119,5 +180,5 @@ export async function buildFlatCircuit(scene,track,{renderer}){
   });
   scene.add(mesh);
  }
- return {groundHeight:()=>0,tick(){},update(){},stats:()=>({kind:'flat-circuit'})};
+ return {groundHeight:()=>0,tick(){},update(){},stats:()=>({kind:'flat-circuit',turnBoards:turns.length*2})};
 }

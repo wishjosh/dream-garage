@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {RacePhysics} from '../dist/course-race-physics.mjs';
 import {makeRacer,finishRacer} from '../dist/race-core.mjs';
+import {flatCircuitTurns} from '../dist/flat-circuit-scene.mjs';
 import assert from 'node:assert/strict';
 import {RACE_COURSES,raceCourse,courseURL} from '../dist/race-courses.mjs';
 import {COURSE_IDS,ACTIVE_COURSE_IDS,resetRetiredRecords} from '../dist/race-course-ids.mjs';
@@ -15,6 +16,15 @@ test('known links keep the old tour; choices use stable, distinct record identit
  assert.deepEqual(RACE_COURSES.map(c=>c.id),ACTIVE_COURSE_IDS);for(const c of RACE_COURSES)assert.equal(c.create().id,c.id);
  const url=new URL(courseURL('https://example.test/dream-garage/?v=old&view=cockpit#garage','speed'));
  assert.equal(url.pathname,'/dream-garage/');assert.equal(url.searchParams.get('course'),'circuit');assert.equal(url.searchParams.get('view'),'cockpit');assert.equal(url.searchParams.get('garage'),'1');assert.equal(url.hash,'#garage');
+});
+test('flat circuits have signed turn approaches after the start and in course order',()=>{
+ for(const [key,count,firstDirection] of [['tour',6,-1],['rhythm',10,1]]){
+  const track=raceCourse(key).create(),turns=flatCircuitTurns(track);
+  assert.equal(turns.length,count);
+  assert.equal(turns[0].direction,firstDirection);
+  assert.ok(turns[0].start>50 && turns.at(-1).start<track.length);
+  assert.ok(turns.every((turn,i)=>i===0 || turn.start-turns[i-1].start>50));
+ }
 });
 test('normalizing and transferring all four course records preserves the old economy and cars',()=>{
  const base=old(),value=structuredClone(base);for(const id of COURSE_IDS.slice(1))value.courseBest[id]={tavaculo:65.123,porsche:62.1,f2002:58.25};
