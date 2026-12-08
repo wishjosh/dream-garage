@@ -15,7 +15,7 @@ test('the three difficulty settings change the driver at turn one and preserve p
     const race=new RacePhysics(track,racers,rigs,{difficulty});
     const frame=trackFrame(track,115);
     const driver=e=>{
-      Object.assign(e.s,{x:frame.x,z:frame.z,heading:Math.atan2(frame.tx,frame.tz),u:19});
+      Object.assign(e.s,{x:frame.x,z:frame.z,heading:Math.atan2(frame.tx,frame.tz),u:17});
       return race.route(e);
     };
     outputs.push({player:driver(race.entries[0]),bot:driver(race.entries[1]),physical:race.entries.map(e=>({...e.config}))});

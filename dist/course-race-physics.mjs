@@ -1,6 +1,6 @@
 import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=cup-cabin-1';
 import {trackFrame,nearestTrack,angleDelta,clamp} from './race-core.mjs';
-import {LEVELS} from './opponent-difficulty.mjs?v=five-course-pace-2';
+import {LEVELS} from './opponent-difficulty.mjs?v=five-course-pace-3';
 export {FIXED_DT};
 // Reviewed beginner-course pace: same engine/tyres/brakes for every car. Pace follows the road,
 // with earlier braking, not player distance, hidden power or catch-up boosts.
