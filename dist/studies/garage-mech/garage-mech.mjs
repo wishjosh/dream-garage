@@ -1,14 +1,14 @@
 import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=cups-1';
 import {CUPS, cupOpen, nextCupRound} from '../../race-cups.mjs?v=cups-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTime} from '../../course-medals.mjs?v=medals-1';
-import {LEVELS} from '../../opponent-difficulty.mjs';
+import {LEVELS} from '../../opponent-difficulty.mjs?v=master-level-1';
 import {RACE_COURSES} from '../../race-courses.mjs';
 import {courseDiagram} from '../../race-hud.mjs?v=new-garage-default-2';
 import {PRIZES} from '../../race-core.mjs';
 import {CAR_NAMES, presentItem, stockColor} from '../../vehicle-presentation.mjs?v=cups-1';
 import {createPreviewSession} from '../../garage-preview-core.mjs?v=cups-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
-import {createGarageStudy, REVIEW_BALANCES} from './garage-mech-state.mjs';
+import {createGarageStudy, REVIEW_BALANCES} from './garage-mech-state.mjs?v=master-level-1';
 
 const vehicleCopy = {
   tavaculo: ['미드십 스포츠카', '낮게 깔린 차체와 뒤쪽 엔진'],

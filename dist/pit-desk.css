@@ -73,7 +73,8 @@ body.pit-ui #menu[data-pit-page=lab]>.garage-stage:active{cursor:grabbing}
 #pit-track-type{font-size:12px;color:var(--muted)}
 #pit-track-description{margin:3px 0 0;color:var(--paper);font-size:14px;line-height:1.4;font-weight:450;word-break:keep-all;overflow-wrap:anywhere}
 #pit-sheet fieldset{border:0;padding:0;margin:4px 0 12px}#pit-sheet legend{margin:0 0 6px;padding:0;font-size:13px;color:var(--muted)}
-.pit-levels,.pit-extra{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.pit-levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.pit-extra{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 #pit-sheet button[aria-pressed=true]{background:var(--race-action);border-color:var(--paper);color:var(--paper)}
 #pit-sheet .pit-wide{width:100%}
 .pit-car-list{display:grid;gap:6px;margin-top:10px}

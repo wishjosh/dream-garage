@@ -4,10 +4,10 @@ import {prepareRaceVisual,createMirrorSchedule} from '../../race-rendering.mjs?v
 import {createStudyStore,freshStudySave,ART_STUDY_KEY} from '../../garage-flow-study.mjs?v=bonnet-1';
 import {installGarageFlow,itemMarkup} from '../../garage-flow.mjs?v=marina-city-1';
 import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs?v=garage-flow-1';
-import {loadCourseRuntime} from '../../course-runtime.mjs?v=cup-cabin-1';
+import {loadCourseRuntime} from '../../course-runtime.mjs?v=master-level-1';
 import {courseURL} from '../../race-courses.mjs?v=course-guide-1';
-import {DEFAULT_LEVEL,readDifficulty,rememberDifficulty} from '../../opponent-difficulty.mjs?v=pit-lab-1';
-import {installPitDesk} from '../../pit-desk.mjs?v=cup-cabin-1';
+import {DEFAULT_LEVEL,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=master-level-1';
+import {installPitDesk} from '../../pit-desk.mjs?v=master-level-1';
 import {buildTuningRoom,LIFT_HEIGHT} from '../../tuning-room.mjs?v=pit-lab-1';
 import {createRaceSettlement} from '../../race-settlement.mjs?v=circuit-main-1';
 import {createDrivingSound} from '../../driving-sound.mjs?v=circuit-main-1';

@@ -1,5 +1,5 @@
 import {CARS, itemById, normalizeSave, transact} from '../../garage-core.mjs';
-import {DEFAULT_LEVEL, LEVELS} from '../../opponent-difficulty.mjs';
+import {DEFAULT_LEVEL, LEVELS} from '../../opponent-difficulty.mjs?v=master-level-1';
 import {RACE_COURSES} from '../../race-courses.mjs';
 
 export const STUDY_KEY = 'dream-garage:garage-mech-study:v1';

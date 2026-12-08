@@ -1,7 +1,7 @@
 import {createSimpleOpponent,opponentDetail} from './opponent-detail.mjs?v=perf-speed-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=home-sweep-1';
-import {DEFAULT_LEVEL,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=five-course-pace-3';
+import {loadCourseRuntime} from './course-runtime.mjs?v=master-level-1';
+import {DEFAULT_LEVEL,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=master-level-1';
 import {cupById, nextCupRound} from './race-cups.mjs?v=cups-1';
 import {MEDAL_LEVELS} from './course-medals.mjs?v=medals-1';
 import {createRaceSettlement} from './race-settlement.mjs?v=cups-1';
@@ -20,7 +20,7 @@ import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=coastal-motion-1';
 import {installSaveTransfer} from './save-transfer-ui.mjs?v=cups-1';
 import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=cups-1';
-import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=cups-1';
+import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=master-level-1';
 import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=exterior-views-1';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import {splitWheelVisuals,syncWheelVisuals} from './wheel-visual.mjs?v=wheels-1';
@@ -407,7 +407,7 @@ async function boot(){
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
  if(!speedStudy){
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=cups-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=master-level-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},

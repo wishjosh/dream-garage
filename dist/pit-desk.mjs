@@ -2,7 +2,7 @@ import {CARS,CATEGORIES,CATALOG} from './garage-core.mjs?v=cup-cabin-1';
 import {CAR_NAMES,presentItem,stockColor} from './vehicle-presentation.mjs?v=cup-cabin-1';
 import {RACE_COURSES} from './race-courses.mjs?v=course-guide-1';
 import {courseDiagram} from './race-course-ui.mjs?v=course-guide-1';
-import {LEVELS} from './opponent-difficulty.mjs?v=pit-lab-1';
+import {LEVELS} from './opponent-difficulty.mjs?v=master-level-1';
 
 const paths={
  flag:'<path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0"/><path d="m9 5 1 7m4-6 1 7"/>',
@@ -33,7 +33,7 @@ function upgrade(item){
 
 export function installPitDesk({course,track,read,selectCar,applySetup,enterLab,exitLab,previewItem,applyItem,rotate}){
  const $=id=>document.getElementById(id),menu=$('menu'),stage=menu.querySelector('.garage-stage');
- const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('pit-desk.css?v=cup-cabin-1',import.meta.url);document.head.append(css);
+ const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('pit-desk.css?v=master-level-1',import.meta.url);document.head.append(css);
  document.body.classList.add('pit-ui');
  let page='home',sheet='',group='paint',itemIndex=0,courseIndex=0,level,settingsPage=0;
  const tracks=new Map([[course.key,track]]);

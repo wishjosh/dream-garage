@@ -485,7 +485,8 @@ h2 { font-size: 17px; line-height: 1.2; }
 .setup-controls { display: grid; align-content: start; gap: 9px; }
 .setup-controls fieldset { min-width: 0; margin: 0; padding: 6px 9px 9px; }
 .setup-controls legend { padding: 0 5px; color: var(--ink); font-size: 13px; font-weight: 800; }
-.level-strip { grid-template-columns: repeat(3, minmax(44px, 1fr)); }
+.level-strip { grid-template-columns: repeat(4, minmax(44px, 1fr)); }
+.level-strip button { padding-inline: 2px; white-space: nowrap; }
 .apply { display: flex; justify-content: space-between; align-items: center; padding-inline: 12px; min-height: 49px; }
 .start-dialog { width: min(calc(100% - 28px), 350px); color: var(--ink); padding: 18px; }
 .start-dialog::backdrop { background: #0d1118b5; }
@@ -505,7 +506,7 @@ h2 { font-size: 17px; line-height: 1.2; }
   .car-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .vehicle-card { min-height: 124px; grid-template-columns: minmax(0, 41%) minmax(0, 1fr); }
   .vehicle-copy .car-name { font-size: 22px; }
-  .setup-grid { grid-template-columns: minmax(0, 1fr) minmax(178px, 26%); }
+  .setup-grid { grid-template-columns: minmax(0, 1fr) minmax(268px, 32%); }
   .courses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .course { grid-template-columns: 60px minmax(0, 1fr) 11px; min-height: 92px; gap: 5px; }
   .course-map svg { width: 60px; height: 49px; }
