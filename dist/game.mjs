@@ -1,6 +1,6 @@
 import {createSimpleOpponent,opponentDetail} from './opponent-detail.mjs?v=perf-speed-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=five-course-pace-3';
+import {loadCourseRuntime} from './course-runtime.mjs?v=home-sweep-1';
 import {DEFAULT_LEVEL,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=five-course-pace-3';
 import {cupById, nextCupRound} from './race-cups.mjs?v=cups-1';
 import {MEDAL_LEVELS} from './course-medals.mjs?v=medals-1';

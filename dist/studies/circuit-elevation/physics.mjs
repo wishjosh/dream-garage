@@ -27,7 +27,20 @@ export class RacePhysics extends FlatPhysics{
  }
  surface(e){const n=nearestTrack(this.track,e.s.x,e.s.z),p=(this.pitRoute||DEFAULT_PIT).nearestPit(e.s.x,e.s.z);return n.distance<=8.2?'road':p.distance<=(this.layout?.halfWidth||6)?'pit':inRunoff(e.s.x,e.s.z)?'runoff':(withinYard(e.s.x,campusPoint(e.s.x,e.s.z)[0],this.facilities)||withinSpectatorPaving(e.s.x,campusPoint(e.s.x,e.s.z)[0],this.spectators))?'apron':'grass';}
  placeBody(e,rewind=0){super.placeBody(e,rewind);e.body.position.y=terrainHeight(e.s.x,e.s.z)+.6;e.body.aabbNeedsUpdate=true;}
- route(e){return e.pit?.active?(this.pitRoute||DEFAULT_PIT).pitGuide(e):super.route(e);}
+ route(e){
+  if(e.pit?.active)return (this.pitRoute||DEFAULT_PIT).pitGuide(e);
+  const command=super.route(e);
+  // Leave grip in reserve through the downhill home sweep. The outer runoff
+  // has less grip and a late correction there can spin a car across the exit.
+  const station=e.r.s;
+  if(e.index&&station>=2260&&station<2490){
+   const room=Math.max(0,2320-station);
+   const limit=Math.sqrt(27*27+2*6*room);
+   command.throttle=Math.min(command.throttle,clamp((limit-e.s.u)*.7,0,1));
+   command.brake=Math.max(command.brake,clamp((e.s.u-limit)*.3,0,.9));
+  }
+  return command;
+ }
  drive(e,input,assist){
   e.pit??={active:false,released:false,wait:0,merged:false};const cp=campusPoint(e.s.x,e.s.z),p=(this.pitRoute||DEFAULT_PIT).nearestPit(e.s.x,e.s.z);
   if(e.pit.merged){const lapS=nearestTrack(this.track,e.s.x,e.s.z).s;if(lapS>350&&lapS<this.track.length-350)e.pit={active:false,released:false,wait:0,merged:false};}
