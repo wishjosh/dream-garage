@@ -1,8 +1,8 @@
-import {loadFleet,dressCar as dressRoadCar,steerExterior} from './studies/mixed-city/asset.mjs?v=marina-city-1';
-import {dressCar as dressOriginal,disposeDress,buildGarage} from './studies/ferrari-city/asset.mjs?v=marina-city-1';
+import {loadFleet,dressCar as dressRoadCar,steerExterior} from './studies/mixed-city/asset.mjs?v=cups-1';
+import {dressCar as dressOriginal,disposeDress,buildGarage} from './studies/ferrari-city/asset.mjs?v=cups-1';
 export {disposeDress,buildGarage,steerExterior};
 import {LINEUP,lineupIds} from './lineup-shapes.mjs';
-import {loadLineupModel,dressLineup} from './lineup-models.mjs?v=exterior-views-1';
+import {loadLineupModel,dressLineup} from './lineup-models.mjs?v=cups-1';
 export async function loadVehicles({includeCockpitBonnet=true}={}){
  const [fleet,models]=await Promise.all([loadFleet(),Promise.all(lineupIds.map(id=>loadLineupModel(id,{includeCockpitBonnet})))]);
  return {...fleet,...Object.fromEntries(lineupIds.map((id,i)=>[id,models[i]]))};

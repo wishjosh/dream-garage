@@ -1,10 +1,11 @@
 import {RACE_COURSES} from './race-courses.mjs?v=circuit-lineup-1';
-import {CARS,CATEGORIES,itemById} from './garage-core.mjs?v=medals-1';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=medals-1';
+import {CARS,CATEGORIES,itemById} from './garage-core.mjs?v=cups-1';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=cups-1';
+import {CUPS, cupById} from './race-cups.mjs?v=cups-1';
 import {medalCount} from './course-medals.mjs?v=medals-1';
 import {viewNames} from './race-views.mjs?v=exterior-views-1';
 
-import {CAR_NAMES as carNames,presentItem} from './vehicle-presentation.mjs?v=cup-cabin-1';
+import {CAR_NAMES as carNames,presentItem} from './vehicle-presentation.mjs?v=cups-1';
 const amount=value=>value.toLocaleString('ko-KR')+' C';
 const time=value=>Number.isFinite(value)?Math.floor(value/60)+':'+(value%60).toFixed(2).padStart(5,'0'):'아직 없어요';
 function el(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;}
@@ -13,6 +14,12 @@ function saveCard(save,title){
  if(!save){card.append(el('p','현재 기록을 읽지 못했어요. 가져오기를 적용하면 원문을 자동 백업해 두고 파일의 기록으로 바꿉니다.'));return card;}
  card.append(el('strong',amount(save.coins),'transfer-coins'));
  card.append(el('p','코스 메달 '+medalCount(save.medals)+'/15개','transfer-small'));
+ const won=save.cups.won.map(id=>cupById(id).name);
+ const runs=CUPS.filter(cup=>save.cups.runs[cup.id]).map(cup=>cup.name+' '+save.cups.runs[cup.id].rounds.length+'/'+cup.courses.length);
+ const rewards=save.owned.map(itemById).filter(item=>item?.cup).map(item=>item.name);
+ if(won.length)card.append(el('p','우승 '+won.join(' · '),'transfer-small'));
+ if(runs.length)card.append(el('p','진행 중 '+runs.join(' · '),'transfer-small'));
+ if(rewards.length)card.append(el('p','컵 보상 '+rewards.join(' · '),'transfer-small'));
  const paid=save.owned.map(itemById).filter(item=>item?.price>0);
  card.append(el('p','완주 '+save.races.toLocaleString('ko-KR')+'회 · 구매한 물건 '+paid.length+'개','transfer-small'));
  card.append(el('p',paid.length?paid.map(item=>item.name).join(' · '):'구매한 물건이 아직 없어요.','transfer-owned'));

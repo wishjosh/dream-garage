@@ -1,17 +1,20 @@
 import {rankOf,PRIZES} from './race-core.mjs';
+import {cupRaceOrder, settleCupRace} from './race-cups.mjs?v=cups-1';
 import {settleMedal} from './course-medals.mjs?v=medals-1';
 
 // A new settlement belongs to exactly one race. Pause/retry/return cannot award it twice.
-export function createRaceSettlement(courseId,{medals=false}={}){
+export function createRaceSettlement(courseId,{medals=false,cupRound=null,courseKey}={}){
  let settled=false;
  return {finish(save,player,racers,elapsed){
   if(settled||!player?.finished||!Number.isFinite(elapsed)||elapsed<=0)return null;
   settled=true;const rank=rankOf(player,racers),basePrize=PRIZES[rank-1];
+  const cup=cupRound?settleCupRace(save,cupRound,courseKey,cupRaceOrder(player,racers,rank)):null;
+  if(cupRound&&!cup)return null;
   const medal=medals?settleMedal(save,courseId,elapsed):null;
-  const prize=basePrize+(medal?.bonus??0);
-  save.coins+=prize;save.races++;save.courseBest??={};save.courseBest[courseId]??={};
+  const prize=basePrize+(medal?.bonus??0)+(cup?.bonus??0);
+  save.coins=Math.min(1e9,save.coins+prize);save.races++;save.courseBest??={};save.courseBest[courseId]??={};
   const previousBest=save.courseBest[courseId][player.car],record=!Number.isFinite(previousBest)||elapsed<previousBest;
   if(record)save.courseBest[courseId][player.car]=elapsed;
-  return {rank,prize,basePrize,medal,record,previousBest,elapsed};
+  return {rank,prize,basePrize,medal,cup,record,previousBest,elapsed};
  }};
 }

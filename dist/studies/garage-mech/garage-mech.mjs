@@ -1,11 +1,12 @@
-import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs';
+import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=cups-1';
+import {CUPS, cupOpen, nextCupRound} from '../../race-cups.mjs?v=cups-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTime} from '../../course-medals.mjs?v=medals-1';
 import {LEVELS} from '../../opponent-difficulty.mjs';
 import {RACE_COURSES} from '../../race-courses.mjs';
 import {courseDiagram} from '../../race-hud.mjs?v=new-garage-default-2';
 import {PRIZES} from '../../race-core.mjs';
-import {CAR_NAMES, presentItem, stockColor} from '../../vehicle-presentation.mjs';
-import {createPreviewSession} from '../../garage-preview-core.mjs';
+import {CAR_NAMES, presentItem, stockColor} from '../../vehicle-presentation.mjs?v=cups-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=cups-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 import {createGarageStudy, REVIEW_BALANCES} from './garage-mech-state.mjs';
 
@@ -17,13 +18,13 @@ const vehicleCopy = {
   'muscle-coupe': ['클래식 머슬카', '긴 보닛과 넓은 차체'],
 };
 const statNames = {force: '엔진 힘', maxSpeed: '속도 한계', grip: '접지력', brake: '제동력'};
-const screens = {home: '차고', cars: '차량 선택', tuning: '튜닝실', setup: '경주 설정'};
+const screens = {home: '차고', cars: '차량 선택', tuning: '튜닝실', setup: '경주 설정', cups: '컵 대회'};
 const cash = value => value.toLocaleString('ko-KR') + ' C';
 const pressed = active => 'aria-pressed="' + active + '"';
 const carImage = (car, directory) => `<img src="${directory}${car}.webp" alt="" width="360" height="200">`;
 const partState = (save, item) => {
   if (save.garage[save.car][item.category] === item.id) return '✓ 보유 · 장착 중';
-  return save.owned.includes(item.id) ? '✓ 보유' : '미보유';
+  return save.owned.includes(item.id) ? '✓ 보유' : item.cup ? '잠김 · 컵 보상' : '미보유';
 };
 
 function dial(value, candidate) {
@@ -120,22 +121,22 @@ function comparison(save, preview, item) {
 export function workOrder(save, item, notice = '') {
   const owned = save.owned.includes(item.id);
   const equipped = save.garage[save.car][item.category] === item.id;
-  const missing = owned ? 0 : Math.max(0, item.price - save.coins);
-  const buyLabel = owned ? '보유 중' : missing ? '잔액 부족 · 구매 불가' : '구매 · ' + cash(item.price);
+  const missing = owned || item.cup ? 0 : Math.max(0, item.price - save.coins);
+  const buyLabel = owned ? '보유 중' : item.cup ? '컵 우승 보상' : missing ? '잔액 부족 · 구매 불가' : '구매 · ' + cash(item.price);
   return `<section class="work-order panel clipped" aria-label="구매와 장착">
     <div class="order-heading"><h2>${item.name}</h2><strong>${partState(save, item)}</strong></div>
     <p>${item.description}</p>
     ${missing ? `<div class="shortage"><strong>${cash(missing)} 부족</strong><span>경주에서 상금을 모아 보세요.</span>
       <ul aria-label="순위별 상금">${PRIZES.map((prize, index) => `<li>${index + 1}위 <b>${cash(prize)}</b></li>`).join('')}</ul></div>` : ''}
     <div class="part-actions">
-      <button type="button" class="metal" data-action="buy"${owned || missing ? ' disabled' : ''}>${buyLabel}</button>
-      <button type="button" class="primary" data-action="equip"${!owned || equipped ? ' disabled' : ''}>${equipped ? '✓ 장착 중' : owned ? '장착' : '장착 · 구매 후'}</button>
+      <button type="button" class="metal" data-action="buy"${owned || item.cup || missing ? ' disabled' : ''}>${buyLabel}</button>
+      <button type="button" class="primary" data-action="equip"${!owned || equipped ? ' disabled' : ''}>${equipped ? '✓ 장착 중' : owned ? '장착' : item.cup ? '장착 · 우승 후' : '장착 · 구매 후'}</button>
     </div>
     ${notice ? `<p class="notice">${notice}</p>` : ''}
   </section>`;
 }
 
-function tuningRoom(save, group, item, preview, notice) {
+function tuningRoom(save, group, item, preview, notice, studyMode) {
   return `<div class="tuning-grid">
     <div class="tuning-vehicle"><div data-stage-slot></div>
       <section class="compare panel riveted">${comparison(save, preview, item)}</section>
@@ -144,13 +145,13 @@ function tuningRoom(save, group, item, preview, notice) {
       <nav class="category-strip" aria-label="튜닝 분류">${Object.entries(CATEGORIES).map(([key, label]) => `
         <button type="button" class="metal" data-action="category" data-value="${key}" ${pressed(key === group)}><i aria-hidden="true"></i>${label}</button>`).join('')}</nav>
       <section class="parts-inventory" aria-label="${CATEGORIES[group]} 상품">
-        <div class="part-grid">${CATALOG.filter(part => part.category === group).map(source => {
+        <div class="part-grid">${CATALOG.filter(part => part.category === group && (!studyMode || !part.cup)).map(source => {
           const option = presentItem(source, save.car);
           const design = group === 'paint' ? option.color || stockColor(save.car) : option.color || '#727c86';
           return `<button type="button" class="part panel" data-action="part" data-value="${option.id}" ${pressed(item.id === option.id)}>
             <i class="sample" data-part="${group}" style="--sample:${design}" aria-hidden="true"></i>
             <span class="part-summary"><strong>${option.name}</strong><span class="part-status">${partState(save, option)}</span></span>
-            <span class="number">${cash(option.price)}</span>
+            <span class="number">${option.cup ? '컵 보상' : cash(option.price)}</span>
           </button>`;
         }).join('')}</div>
       </section>
@@ -188,8 +189,31 @@ function setupPage(draft, medals, studyMode) {
       <fieldset class="panel clipped"><legend>상대차 난이도</legend><div class="level-strip">${Object.entries(LEVELS).map(([key, level]) => `
         <button type="button" class="metal" data-action="difficulty" data-value="${key}" ${pressed(draft.difficulty === key)}>${draft.difficulty === key ? '✓ ' : ''}${level.name}</button>`).join('')}</div></fieldset>
       <button class="primary apply" type="button" data-action="apply">경주 설정 적용 <span aria-hidden="true">→</span></button>
+      ${studyMode ? '' : '<button type="button" class="metal" data-action="screen" data-value="cups">컵 대회 <span aria-hidden="true">→</span></button>'}
     </div>
   </div>`;
+}
+
+function cupPage(save, storageOK) {
+  return `<p class="cup-help">${storageOK ? '완주한 경기부터 저장돼요. 잠깐 나가도 이어 달릴 수 있어요.' : '기록을 저장할 수 없어요. 다시 열고 기록을 확인해 주세요.'}</p>
+    <section class="cup-cards" aria-label="대회 선택">${CUPS.map((cup, index) => {
+      const open = cupOpen(save.cups, cup.id);
+      const won = save.cups.won.includes(cup.id);
+      const next = nextCupRound(save.cups, cup.id);
+      const nextCourse = RACE_COURSES.find(course => course.key === next?.course)?.shortName;
+      const reward = itemById(cup.reward);
+      const action = !open ? '잠김' : next.token ? '이어 달리기' : won ? '다시 도전' : '컵 시작';
+      const courseList = cup.courses.map(key => RACE_COURSES.find(course => course.key === key).shortName);
+      return `<article class="cup-card panel riveted">
+        <h2>${cup.name} ${won ? '<span>✓ 우승</span>' : ''}</h2>
+        <p>${LEVELS[cup.difficulty].name} · ${cup.courses.length}경기</p>
+        <p>${courseList.join(' → ')}</p>
+        <p>${won ? '받은 보상' : '첫 우승 보상'} · ${reward.name} + ${cash(cup.bonus)}</p>
+        ${open ? `<p class="cup-next">${next.index+1}/${cup.courses.length}경기 · ${nextCourse}</p>` : `<p>${CUPS[index-1].name}에서 우승하면 열려요.</p>`}
+        <button type="button" class="${open ? 'primary' : 'metal'}" data-action="launch-cup" data-value="${cup.id}" ${open && storageOK ? '' : 'disabled'} aria-label="${cup.name} ${action}">${action}</button>
+      </article>`;
+    }).join('')}</section>
+    <p class="cup-help">1위 10점 · 2위 6점 · 3위 4점 · 4위 2점. 점수가 같으면 방금 경기에서 앞선 차가 먼저예요.</p>`;
 }
 
 function createStage() {
@@ -210,6 +234,7 @@ export function mountGarageStudy(root, storage) {
 export function mountMechanicalGarage(root, state, {
   assetDirectory = './assets/',
   start,
+  launchCup,
   onSettings,
   loadStage = canvas => import('./garage-mech-stage.mjs').then(module => module.createGarageStage(canvas)),
 } = {}) {
@@ -259,14 +284,15 @@ export function mountMechanicalGarage(root, state, {
     const {save} = state.state;
     root.dataset.screen = screen;
     header.innerHTML = `${screen === 'home' ? '<span class="brand-stripes" aria-hidden="true"></span>' :
-      '<button type="button" class="back" data-action="screen" data-value="home" aria-label="차고로 돌아가기">‹ 차고</button>'}
+      screen === 'cups' ? '<button type="button" class="back" data-action="screen" data-value="setup">‹ 경주 설정</button>' : '<button type="button" class="back" data-action="screen" data-value="home" aria-label="차고로 돌아가기">‹ 차고</button>'}
       <div class="title"><span lang="en">DREAM GARAGE</span><h1 tabindex="-1">${screens[screen]}</h1></div>
       <div class="head-balance riveted"><span>잔액</span><strong class="number">${cash(save.coins)}</strong></div>
       ${onSettings ? '<button type="button" class="metal settings" data-action="settings" aria-haspopup="dialog">설정·기록</button>' : ''}`;
     if (screen === 'home') main.innerHTML = home(state.state, assetDirectory, studyMode);
     if (screen === 'cars') main.innerHTML = vehiclePicker(save, assetDirectory);
     if (screen === 'setup') main.innerHTML = setupPage(draft, save.medals, studyMode);
-    if (screen === 'tuning') main.innerHTML = tuningRoom(save, group, presentItem(itemById(itemId), save.car), preview, notice);
+    if (screen === 'cups') main.innerHTML = cupPage(save, state.state.storageOK);
+    if (screen === 'tuning') main.innerHTML = tuningRoom(save, group, presentItem(itemById(itemId), save.car), preview, notice, studyMode);
     refreshStage();
     if (focus) {
       Array.from(root.querySelectorAll('button')).find(button => !button.disabled &&
@@ -323,6 +349,7 @@ export function mountMechanicalGarage(root, state, {
       case 'screen': open(value); break;
       case 'start': if (start) start(); else launchDialog.showModal(); break;
       case 'settings': onSettings(); break;
+      case 'launch-cup': launchCup(value); break;
       case 'car':
         state.selectCar(value);
         if (screen === 'cars') open('home');

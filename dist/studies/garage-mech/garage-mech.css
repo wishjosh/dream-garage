@@ -443,6 +443,18 @@ h2 { font-size: 17px; line-height: 1.2; }
 .work-order .notice { margin: 5px 0 0; color: var(--ink); font-weight: 700; }
 
 .setup-grid { display: grid; gap: 9px; }
+.cup-cards { display: grid; gap: 10px; }
+.cup-card { display: grid; align-content: start; gap: 7px; padding: 14px; }
+.cup-card h2, .cup-card p, .cup-help { margin: 0; }
+.cup-card h2 { font-size: 17px; }
+.cup-card h2 span { font-size: 12px; color: #ffe3a1; }
+.cup-card p, .cup-help { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.cup-card .cup-next { color: var(--ink); font-weight: 800; }
+.cup-card button { min-height: 44px; }
+.cup-help { margin: 10px 0; }
+@media(min-width:700px) {
+  .cup-cards { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
 .course {
   display: grid;
   grid-template-columns: 74px minmax(0, 1fr) 19px;

@@ -1,5 +1,6 @@
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
+import {CUPS, normalizeCups} from './race-cups.mjs?v=cups-1';
 import {normalizeMedals} from './course-medals.mjs?v=medals-1';
 
 export const CARS=['tavaculo','f2002','porsche','rally-hatch','muscle-coupe'];
@@ -9,9 +10,12 @@ export const CATALOG=[
  {id:'paint-mint',category:'paint',name:'아쿠아 민트',price:150,description:'수변 도시를 닮은 산뜻한 민트',color:'#42e6c5'},
  {id:'paint-sunset',category:'paint',name:'선셋 오렌지',price:250,description:'노을처럼 빛나는 나만의 색',color:'#ff8b3d'},
  {id:'paint-violet',category:'paint',name:'드림 바이올렛',price:300,description:'네온 야경과 어울리는 보랏빛',color:'#ae83ff'},
+ {id:'paint-rookie-cup',category:'paint',name:'루키 레드',cup:'rookie',description:'루키 컵 우승으로 받는 체리빛 도색',color:'#e6335c'},
+ {id:'paint-grand-prix',category:'paint',name:'트로피 골드',cup:'grand-prix',description:'그랑프리 우승으로 받는 금빛 도색',color:'#dca33d'},
  {id:'paint-blue',category:'paint',name:'일렉트릭 블루',price:250,description:'도시를 가르는 선명한 파랑',color:'#339cff'},
  {id:'wheels-stock',category:'wheels',name:'원래 휠',price:0,description:'차량 고유의 휠 디자인'},
  {id:'wheels-gold',category:'wheels',name:'골드 스타',price:400,description:'골드 링과 다섯 갈래 스포크',color:'#ffce64',spokes:5},
+ {id:'wheels-club-cup',category:'wheels',name:'클럽 챔피언 휠',cup:'club',description:'클럽 컵 우승으로 받는 은빛 휠',color:'#dadbed',spokes:8},
  {id:'wheels-neon',category:'wheels',name:'네온 터빈',price:550,description:'민트 링과 열 갈래 스포크',color:'#5ff5e9',spokes:10},
  {id:'engine-stock',category:'engine',name:'기본 엔진',price:0,description:'처음부터 편안하게 달리는 엔진',force:1,maxSpeed:1},
  {id:'engine-sprint',category:'engine',name:'스프린트 엔진',price:650,description:'출발과 코너 탈출이 더 힘차게',force:1.18,maxSpeed:1},
@@ -25,16 +29,19 @@ export const DEFAULT_LOADOUT=Object.fromEntries(Object.keys(CATEGORIES).map(c=>[
 export const itemById=id=>CATALOG.find(item=>item.id===id);
 export function normalizeSave(raw){
  const source=raw&&typeof raw==='object'&&raw.version===1?raw:{};
+ const cups=normalizeCups(source.cups);
  const owned=new Set(CATALOG.filter(i=>i.price===0).map(i=>i.id));
  if(Array.isArray(source.owned))for(const id of source.owned)if(itemById(id))owned.add(id);
+ for(const cup of CUPS)if(cups.won.includes(cup.id))owned.add(cup.reward);
  const garage={};for(const car of CARS){garage[car]={...DEFAULT_LOADOUT};for(const c of Object.keys(CATEGORIES)){const id=source.garage?.[car]?.[c];if(owned.has(id)&&itemById(id)?.category===c)garage[car][c]=id;}}
  const best={};for(const car of CARS)if(Number.isFinite(source.best?.[car])&&source.best[car]>=0)best[car]=source.best[car];
  const courseBest={};for(const id of COURSE_IDS)if(source.courseBest?.[id]){courseBest[id]={};for(const car of CARS)if(Number.isFinite(source.courseBest[id][car])&&source.courseBest[id][car]>=0)courseBest[id][car]=source.courseBest[id][car];}
- return {version:1,courseBest,medals:normalizeMedals(source.medals,courseBest),coins:Math.max(0,Math.min(1e9,Math.floor(Number(source.coins)||0))),best,car:CARS.includes(source.car)?source.car:'tavaculo',view:normalizeRaceView(source.view),assist:source.assist!==false,auto:!!source.auto,owned:[...owned],garage,races:Math.max(0,Math.floor(Number(source.races)||0))};
+ return {version:1,courseBest,medals:normalizeMedals(source.medals,courseBest),cups,coins:Math.max(0,Math.min(1e9,Math.floor(Number(source.coins)||0))),best,car:CARS.includes(source.car)?source.car:'tavaculo',view:normalizeRaceView(source.view),assist:source.assist!==false,auto:!!source.auto,owned:[...owned],garage,races:Math.max(0,Math.floor(Number(source.races)||0))};
 }
 export function transact(save,car,id){
  const item=itemById(id);if(!item||!CARS.includes(car))return {ok:false,reason:'invalid'};
- const owned=save.owned.includes(id);if(!owned&&save.coins<item.price)return {ok:false,reason:'funds',missing:item.price-save.coins};
+ const owned=save.owned.includes(id);if(!owned&&item.cup)return {ok:false,reason:'cup_locked'};
+ if(!owned&&save.coins<item.price)return {ok:false,reason:'funds',missing:item.price-save.coins};
  if(!owned){save.coins-=item.price;save.owned.push(id);}
  save.garage[car][item.category]=id;
  return {ok:true,purchased:!owned,item};

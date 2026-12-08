@@ -13,11 +13,11 @@
   <link rel="stylesheet" href="./style.css?v=perf-speed-1">
   <link rel="stylesheet" href="./design-v1.css?v=exterior-views-1">
   <link rel="stylesheet" href="./save-transfer.css?v=save-transfer-1">
-  <link rel="stylesheet" href="./responsive-ui.css?v=medals-1">
+  <link rel="stylesheet" href="./responsive-ui.css?v=cups-1">
   <link rel="stylesheet" href="./race-hud.css?v=exterior-views-1">
   <link rel="stylesheet" href="./drive-console.css?v=graphite-1">
   <link rel="stylesheet" href="./race-safety.css?v=race-safety-1">
-  <script type="module" src="./game.mjs?v=medals-1"></script>
+  <script type="module" src="./game.mjs?v=cups-1"></script>
   <link rel="stylesheet" href="./game-controls.css?v=game-controls-3">
   <link rel="stylesheet" href="./control-rails.css?v=portrait-controls-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
@@ -96,6 +96,11 @@
       <p id="total-prize"></p>
       <p id="record-note"></p>
       <p id="medal-note" hidden></p>
+      <section id="cup-result" aria-labelledby="cup-result-title" hidden>
+        <h3 id="cup-result-title"></h3>
+        <ol id="cup-standings"></ol>
+        <p id="cup-reward" hidden></p>
+      </section>
       <div class="result-actions">
         <button id="again" class="primary">한 번 더 달리기</button>
         <button id="result-course" class="secondary">다른 코스 고르기</button>

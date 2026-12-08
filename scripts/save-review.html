@@ -99,7 +99,13 @@ async function gameCheck(name,fn){status(name);const li=document.createElement('
 async function runGame(){
  if(running)return;running=true;stopped=false;for(const id of ['run','run-game','preview','export-scene'])$(id).disabled=true;$('stop').disabled=false;$('game-checks').replaceChildren();$('game-errors').textContent='';
  gameReport={startedAt:new Date().toISOString(),method:'Actual index.html and game.mjs execute WebGL and real garage code inside a same-origin iframe. localStorage is replaced before modules run with a parent-owned memory bank. The actual transfer UI receives a synthetic File. Reload reuses that memory bank. No real player storage, native file chooser, physical smartphone, or download-completion claim.',checks:[]};updateGameReport();
- const source=fixtureSave('source'),destination=fixtureSave('destination');for(const save of [source,destination]){save.courseBest={'city-geometry-1':save.best};save.best={};}let transfer='';resetBank('game-source',source);resetBank('game-destination',destination);
+ const sourceSeed=fixtureSave('source'),destinationSeed=fixtureSave('destination');
+ for(const seed of [sourceSeed,destinationSeed]){seed.courseBest={'city-geometry-1':seed.best};seed.best={};delete seed.medals;}
+ delete destinationSeed.cups;
+ sourceSeed.cups={won:['rookie'],runs:{club:{token:'save-review-run',rounds:[['player','bot0','bot1','bot2']]}}};
+ sourceSeed.owned.push('paint-rookie-cup');sourceSeed.garage.tavaculo.paint='paint-rookie-cup';
+ const source=normalizeSave(sourceSeed),destination=normalizeSave(destinationSeed);
+ let transfer='';resetBank('game-source',sourceSeed);resetBank('game-destination',destinationSeed);
  try{
   await gameCheck('실제 저장 UI 내보내기와 WebGL 차고 준비',async()=>{const file=await exported('game-source');transfer=file.text;await loadGame('game-destination');return {exportFile:file.name,garage:assertGarage(destination)};});
   await gameCheck('실제 게임 미리보기 취소는 650 C 보존',async()=>{garageUI.action('settings');click('#new-garage-settings [data-save-transfer-open]');await waitFor(dialogOpen,'실제 게임 저장 창 열기 실패');const before=bank('game-destination').values.get(SAVE),text=await preview(transfer);assert(text.includes('4,321')||text.includes('4321'),'가져올 상금 미리보기 누락');click('#transfer-cancel');await sleep(40);assert(bank('game-destination').values.get(SAVE)===before,'취소가 실제 게임 저장을 바꿈');assert(!pending(),'취소한 파일을 적용할 수 있음');return assertGarage(destination);});
