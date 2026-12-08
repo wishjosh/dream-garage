@@ -182,7 +182,7 @@ async function finish() {
   const state = snapshot();
   lastPrize = after.coins - beforeRace.coins;
   check('실제 물리 완주와 이번 경기 상금 1회', state.mode === 'result' && after.races === beforeRace.races + 1 &&
-    [1000, 650, 400, 150].includes(lastPrize) && Number.isFinite(after.courseBest[state.courseId]?.[state.car]),
+    [1000, 650, 400, 150].includes(lastPrize - state.medalBonus) && Number.isFinite(after.courseBest[state.courseId]?.[state.car]),
     {before: beforeRace.coins, after: after.coins, lastPrize, mode: state.mode, elapsed: state.elapsed, course: state.courseId});
   w().__raceQA.advanceDriver(5);
   check('결과에서 추가 주행 시 중복 지급 없음', equals(read(), after));
@@ -193,7 +193,7 @@ function checkResultLayout() {
   const originalStyle = frame.style.cssText;
   const panel = game('#result .compact');
   const selectors = ['#result-title', '#result-rank', '#result-course-name', '#result-time',
-    '#prize', '#total-prize', '#record-note', '#again', '#result-course', '#result-menu'];
+    '#prize', '#total-prize', '#record-note', '#medal-note', '#again', '#result-course', '#result-menu'];
   try {
     for (const [width, height] of [[852, 393], [740, 360], [393, 852]]) {
       frame.style.cssText = 'flex:none;width:' + width + 'px;height:' + height + 'px';

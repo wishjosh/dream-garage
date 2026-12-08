@@ -28,9 +28,10 @@ test('flat circuits have signed turn approaches after the start and in course or
 });
 test('normalizing and transferring all four course records preserves the old economy and cars',()=>{
  const base=old(),value=structuredClone(base);for(const id of COURSE_IDS.slice(1))value.courseBest[id]={tavaculo:65.123,porsche:62.1,f2002:58.25};
- const normalized=normalizeSave(value);assert.deepEqual(normalized,value);assert.deepEqual(parseTransfer(createTransfer(value)).save,value);
+ const expected={...value,medals:Object.fromEntries(ACTIVE_COURSE_IDS.map(id=>[id,3]))};
+ const normalized=normalizeSave(value);assert.deepEqual(normalized,expected);assert.deepEqual(parseTransfer(createTransfer(value)).save,expected);
  for(const k of ['coins','owned','garage','races','best'])assert.deepEqual(normalized[k],base[k]);
- const memory=new Memory(value);assert.equal(readSnapshot(memory).invalid,false);assert.deepEqual(readSnapshot(memory).save,value);assert.deepEqual(memory.writes,[]);
+ const memory=new Memory(value);assert.equal(readSnapshot(memory).invalid,false);assert.deepEqual(readSnapshot(memory).save,expected);assert.deepEqual(memory.writes,[]);
 });
 test('a change only to a new course record is imported, backed up and restored exactly',()=>{
  const first=old();first.courseBest['beginner-speed-1']={porsche:72};const next=structuredClone(first);next.courseBest['beginner-speed-1'].porsche=69;

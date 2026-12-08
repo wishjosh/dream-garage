@@ -60,11 +60,13 @@
  font-size:26px;
 }
 .race-result #total-prize,
-.race-result #record-note{
+.race-result #record-note,
+.race-result #medal-note{
  margin:6px 0;
  font-size:13px;
  line-height:1.4;
 }
+.race-result #medal-note{color:#ffe3a1;font-weight:700}
 .race-result .result-actions{
  display:grid;
  gap:8px;

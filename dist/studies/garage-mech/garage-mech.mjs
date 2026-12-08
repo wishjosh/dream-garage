@@ -1,4 +1,5 @@
 import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs';
+import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTime} from '../../course-medals.mjs?v=medals-1';
 import {LEVELS} from '../../opponent-difficulty.mjs';
 import {RACE_COURSES} from '../../race-courses.mjs';
 import {courseDiagram} from '../../race-hud.mjs?v=new-garage-default-2';
@@ -159,17 +160,27 @@ function tuningRoom(save, group, item, preview, notice) {
 }
 
 let courseOptions;
-function setupPage(draft) {
+function courseMedals(course, medals) {
+  return `<span class="course-medals">${MEDAL_TARGETS[course].map((target, index) => {
+    const {name, mark} = MEDAL_LEVELS[index];
+    const earned = (medals?.[course] ?? 0) > index;
+    return `<span class="medal-target" data-earned="${earned}"><span aria-hidden="true">${earned ? '✓ ' : ''}${mark}</span> ${name} ${medalTime(target)}<span class="visually-hidden">${earned ? ' 획득' : ' 목표'}</span></span>`;
+  }).join('')}</span>`;
+}
+
+function setupPage(draft, medals, studyMode) {
   courseOptions ??= RACE_COURSES.map(course => {
     const track = course.create();
     return {...course, diagram: courseDiagram(track), km: (track.length / 1000).toFixed(2)};
   });
   return `<div class="setup-grid">
-    <section class="courses" aria-label="경주 코스">${courseOptions.map(course => {
+    <section class="courses" aria-label="경주 코스">
+    ${studyMode ? '' : `<h2 class="medal-count">코스 메달 ${medalCount(medals)}/${courseOptions.length * MEDAL_LEVELS.length}개</h2>`}
+    ${courseOptions.map(course => {
       const selected = draft.course === course.key;
       return `<button type="button" class="course panel riveted" data-action="course" data-value="${course.key}" ${pressed(selected)}>
         <span class="course-map">${course.diagram}</span><span class="course-copy">
-        <strong>${course.shortName}<span class="track-length"> · ${course.km} km</span></strong><span>${course.description}</span></span>
+        <strong>${course.shortName}<span class="track-length"> · ${course.km} km</span></strong><span>${course.description}</span>${studyMode ? '' : courseMedals(course.id, medals)}</span>
         <span class="course-mark" aria-hidden="true">${selected ? '✓' : ''}</span>
       </button>`;
     }).join('')}</section>
@@ -254,7 +265,7 @@ export function mountMechanicalGarage(root, state, {
       ${onSettings ? '<button type="button" class="metal settings" data-action="settings" aria-haspopup="dialog">설정·기록</button>' : ''}`;
     if (screen === 'home') main.innerHTML = home(state.state, assetDirectory, studyMode);
     if (screen === 'cars') main.innerHTML = vehiclePicker(save, assetDirectory);
-    if (screen === 'setup') main.innerHTML = setupPage(draft);
+    if (screen === 'setup') main.innerHTML = setupPage(draft, save.medals, studyMode);
     if (screen === 'tuning') main.innerHTML = tuningRoom(save, group, presentItem(itemById(itemId), save.car), preview, notice);
     refreshStage();
     if (focus) {

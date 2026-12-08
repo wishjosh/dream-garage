@@ -17,7 +17,7 @@ const runtime=await loadCourseRuntime(raceCourse('circuit'));
 for(const car of ['tavaculo','porsche','f2002'])test(car+' circuit race → reward → purchase → reload → tuned next race',()=>{
  const save=normalizeSave({version:1,coins:4321,races:12,car,courseBest:{'geometry-speed-1':{tavaculo:111}},owned:['paint-mint'],garage:{tavaculo:{paint:'paint-mint'}}}),before=structuredClone(save),track=raceCourse('circuit').create();
  const racers=[makeRacer(track,{car,lane:-2.3}),...opponentCars(car).map((car,i)=>makeRacer(track,{car,id:'bot'+i,s:7+i*7,lane:i%2?-2.3:2.3}))],player=racers[0];
- const physics=runtime.createPhysics(track,racers,rigs,{autoRecovery:true,playerTuning:tuning(save,car)}),settle=createRaceSettlement(CIRCUIT_ID);
+ const physics=runtime.createPhysics(track,racers,rigs,{autoRecovery:true,playerTuning:tuning(save,car)}),settle=createRaceSettlement(CIRCUIT_ID,{medals:true});
  const baseEngine=physics.entries[0].config.engine;
  assert.equal(physics.layout.id,'compact');assert.equal(settle.finish(save,player,racers,0),null);assert.deepEqual(save,before);
  let elapsed=0,maxHeight=0;

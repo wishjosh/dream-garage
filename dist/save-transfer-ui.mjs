@@ -1,6 +1,7 @@
 import {RACE_COURSES} from './race-courses.mjs?v=circuit-lineup-1';
-import {CARS,CATEGORIES,itemById} from './garage-core.mjs?v=exterior-views-1';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=exterior-views-1';
+import {CARS,CATEGORIES,itemById} from './garage-core.mjs?v=medals-1';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=medals-1';
+import {medalCount} from './course-medals.mjs?v=medals-1';
 import {viewNames} from './race-views.mjs?v=exterior-views-1';
 
 import {CAR_NAMES as carNames,presentItem} from './vehicle-presentation.mjs?v=cup-cabin-1';
@@ -11,6 +12,7 @@ function saveCard(save,title){
  const card=el('section',undefined,'transfer-record');card.append(el('h4',title));
  if(!save){card.append(el('p','현재 기록을 읽지 못했어요. 가져오기를 적용하면 원문을 자동 백업해 두고 파일의 기록으로 바꿉니다.'));return card;}
  card.append(el('strong',amount(save.coins),'transfer-coins'));
+ card.append(el('p','코스 메달 '+medalCount(save.medals)+'/15개','transfer-small'));
  const paid=save.owned.map(itemById).filter(item=>item?.price>0);
  card.append(el('p','완주 '+save.races.toLocaleString('ko-KR')+'회 · 구매한 물건 '+paid.length+'개','transfer-small'));
  card.append(el('p',paid.length?paid.map(item=>item.name).join(' · '):'구매한 물건이 아직 없어요.','transfer-owned'));

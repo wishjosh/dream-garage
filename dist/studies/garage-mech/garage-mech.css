@@ -462,6 +462,10 @@ h2 { font-size: 17px; line-height: 1.2; }
 .course-map svg { display: block; width: 74px; height: 59px; }
 .course-map path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linejoin: round; }
 .course-map rect { fill: var(--ink); stroke: #1f262e; stroke-width: 1; }
+.medal-count { grid-column: 1 / -1; margin: 0; font-size: 15px; }
+.course-medals { display: flex; flex-wrap: wrap; gap: 2px 7px; font-variant-numeric: tabular-nums; }
+.medal-target { white-space: nowrap; }
+.medal-target[data-earned=true] { color: #ffe3a1; font-weight: 800; }
 .course-copy { display: grid; gap: 3px; color: var(--muted); font-size: 12px; }
 .course-copy > strong { color: var(--ink); font-size: 15px; }
 .track-length { font: 700 15px/1 var(--display); color: var(--silver); white-space: nowrap; }
