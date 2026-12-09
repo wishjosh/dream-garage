@@ -1,6 +1,6 @@
 import {bindPress} from '../../tap-feedback.mjs?v=tap-1';
-import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=master-cup-1';
-import {CUPS, nextCupRound} from '../../race-cups.mjs?v=master-cup-1';
+import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=race-lab-1';
+import {CUPS, nextCupRound} from '../../race-cups.mjs?v=race-lab-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=medals-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=master-level-1';
 import {RACE_COURSES} from '../../race-courses.mjs';

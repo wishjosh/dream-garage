@@ -170,5 +170,31 @@ dialog{
 }
 
 @media(orientation:landscape){.garage-stage{min-height:0}.garage-panel{min-height:0}}
+/* Leave the car and its braking lights visible in the two trial chase views. */
+body[data-near-chase] #hud #gt-readout .gt-instrument {
+ left: max(12px, env(safe-area-inset-left)); bottom: 82px;
+ transform: scale(.78); transform-origin: bottom left;
+}
+@media (orientation:portrait) {
+ body[data-near-chase] #hud #gt-readout .gt-instrument {
+  top: max(70px, env(safe-area-inset-top)); left: 50%; bottom: auto;
+  transform: translateX(-50%) scale(.66); transform-origin: top center;
+ }
+}
+#countdown[data-grid]:not([data-grid=""])::after {
+ content: attr(data-grid); position: absolute; top: calc(50% + 44px); left: 0; width: 100%; font: 700 14px/1.4 system-ui; text-align: center;
+}
+#race-order:not([hidden]) {
+ display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2px 8px;
+ list-style: none; margin: 6px 0; padding: 0; font: 500 14px/1.35 system-ui;
+}
+#race-order li { border-radius: 4px; background:#18263a; padding: 1px 6px; }
+#race-order [data-player=true] { background:#30486a; font-weight: 800; }
+#result.large-grid .race-result { padding: 10px 14px; }
+#result.large-grid h2 { margin-bottom: 4px; }
+#result.large-grid .result-actions { margin-top: 6px; gap: 4px; }
+@media (orientation:landscape) {
+ #race-order:not([hidden]) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
 /* Centre dialogs inside the safe rectangle, including asymmetric notches. */
 dialog{inset:var(--ui-top) var(--ui-right) var(--ui-bottom) var(--ui-left);margin:auto}

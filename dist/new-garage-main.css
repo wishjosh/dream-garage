@@ -39,5 +39,7 @@
 #new-garage-settings .menu-footer, .new-garage-settings-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .new-garage-settings-actions { justify-content:space-between; }
 
+#new-garage-settings .lab-title { color: var(--garage-mint); font-size: var(--garage-text); margin: 8px 0 0; }
+#new-garage-settings .lab-options { grid-template-columns: minmax(72px, 1fr) minmax(0, 2fr); }
 #pause-course-name, #result-course-name { font-size: 12px; color: #c3dacc; }
 #result-course { width: 100%; min-height: 44px; margin-top: 8px; }

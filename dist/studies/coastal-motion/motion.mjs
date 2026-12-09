@@ -20,7 +20,8 @@ export function shellPose(racer,limitMotion=false){
 export function prepareCar(body,kind,{player=false,garage=false,paint,wheels}={}){
   const bodyPaint=body.getObjectByName('body')?.material;
   if(kind==='tavaculo'&&bodyPaint&&body.userData.dreamOwned){
-    if(!player||paint==='paint-mint')bodyPaint.color.set(player?'#83c7b0':'#b13e2c');
+    if(!player && (!paint||paint==='paint-stock'))bodyPaint.color.set('#b13e2c');
+    if(player && paint==='paint-mint')bodyPaint.color.set('#83c7b0');
     bodyPaint.metalness=.65;
     bodyPaint.roughness=.25;
     bodyPaint.clearcoat=1;
@@ -87,7 +88,7 @@ const hoodMounts={
 export function createCameraRig({tunedHood=false}={}){
   let heading=null,previousView=null;
   const forward=new T.Vector3(),side=new T.Vector3(),target=new T.Vector3();
-  return function setView({camera,racer,view,dt,snap,reduce}){
+  return function setView({camera,racer,view,dt,snap,reduce,near=false,pull=0}){
     const {pitch,roll}=shellPose(racer,reduce);
     const speed=Math.min(Math.abs(racer.forwardSpeed||0),55);
     const blend=clamp(speed/31,0,1);
@@ -100,13 +101,15 @@ export function createCameraRig({tunedHood=false}={}){
     if(view==='chase'){
       // Follow in car space. Filtering an absolute position used to leave the car farther away at high speed.
       forward.set(Math.sin(heading),0,Math.cos(heading));side.set(forward.z,0,-forward.x);
-      const distance=(portrait?6.8:5.58)+speedRatio*.34;
+      const distance=near?(portrait?7.25:5.6)+speedRatio*.35:(portrait?6.8:5.58)+speedRatio*.34;
+      const carY=racer.y||0;
+      const height=near?carY+(portrait?2.05:1.9):carY+(portrait?2.03:1.83)+pitch*.85-speedRatio*.17;
       const cornerOffset=clamp(angleDelta(racer.heading,heading)*2.15,-.48,.48);
-      camera.position.set(racer.x,(racer.y||0)+(portrait?2.03:1.83)+pitch*.85-speedRatio*.17,racer.z)
-        .addScaledVector(forward,-distance).addScaledVector(side,reduce?0:-cornerOffset);
+      camera.position.set(racer.x,height+pull*.3,racer.z)
+        .addScaledVector(forward,-distance-pull*1.3).addScaledVector(side,reduce?0:-cornerOffset);
       target.set(racer.x,(racer.y||0)+(portrait?.84:.69),racer.z)
         .addScaledVector(forward,4.5).addScaledVector(side,cornerOffset*.85);
-      camera.fov=(portrait?49:48)+speedRatio*6.8;
+      camera.fov=near?50+speedRatio*7:(portrait?49:48)+speedRatio*6.8;
     }else if(view==='hood'){
       forward.set(Math.sin(racer.heading),0,Math.cos(racer.heading));side.set(forward.z,0,-forward.x);
       const mount=(tunedHood&&hoodMounts[racer.car])||originalHoodMount;
