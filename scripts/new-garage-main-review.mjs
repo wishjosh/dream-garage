@@ -115,6 +115,27 @@ function buy() {
   check('구매의 버전·완주 횟수·백업 유지', save.version === 1 && save.races === 12 && !store().has(BACKUP_KEY));
 }
 
+async function shortTuningStage() {
+  const originalStyle = frame.style.cssText;
+  try {
+    frame.style.cssText = 'flex:none;width:740px;height:360px';
+    action('category','engine');
+    action('part','engine-gt');
+    const canvas = stage().querySelector('canvas');
+    await waitFor(() => canvas.width > 0 && canvas.clientWidth / canvas.clientHeight > 5);
+    const pixels = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    // The mint fixture has a bright body against the dark stage. A clipped car left only its mirror.
+    let bright = 0;
+    for (let i=0;i<pixels.length;i+=4) {
+      if (pixels[i+1] > 120 && pixels[i+2] > 110) bright++;
+    }
+    const coverage = bright / (canvas.width*canvas.height);
+    check('740×360 성능 비교 중 차량 본체 렌더',coverage > .025,{coverage});
+  } finally {
+    frame.style.cssText = originalStyle;
+  }
+}
+
 async function reload() {
   await nextLoad(() => w().location.reload());
   click('#enter-garage');
@@ -379,6 +400,7 @@ async function run({checkpoint = async () => {}} = {}) {
   await open();
   await checkpoint('home');
   buy();
+  await shortTuningStage();
   await equip();
   await checkpoint('equipped');
   settings();
