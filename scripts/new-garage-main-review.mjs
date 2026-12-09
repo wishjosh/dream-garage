@@ -39,7 +39,7 @@ function waitFor(predicate) {
 async function ready() {
   await waitFor(() => w().__raceQA && game('#enter-garage') && !game('#enter-garage').disabled);
   if (!w().__cockpitReviewStorageIsolated) throw new Error('메모리 저장 격리가 필요해요.');
-  w().__cockpitReviewSetFrozen(true);
+  w().__cockpitReviewSetFrozen(!new URLSearchParams(location.search).has('play'));
 }
 
 async function nextLoad(action) {
