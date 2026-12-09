@@ -3,7 +3,7 @@
   --garage-mid: #121b29;
   --garage-light: #24364f;
   --garage-ink: #eef3f7;
-  --garage-muted: #a8b5c6;
+  --garage-muted: #bdc9d7;
   --garage-mint: #8ff4d1;
   --garage-on-mint: #09261e;
   --garage-glass: rgba(255,255,255,.07);
@@ -16,4 +16,3 @@
   --garage-radius: 16px;
   --garage-sky: radial-gradient(ellipse at 42% 62%, var(--garage-light), var(--garage-mid) 48%, var(--garage-deep));
 }
-
