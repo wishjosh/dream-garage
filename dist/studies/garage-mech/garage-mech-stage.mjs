@@ -3,6 +3,9 @@ import {GLTFLoader} from '../../vendor/GLTFLoader.js';
 import {loadVehicles, dressCar, disposeDress} from '../../main-vehicles.mjs?v=master-cup-1';
 import {parkCar} from '../coastal-motion/car-contact.mjs';
 
+import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs';
+import {CATALOG} from '../../garage-core.mjs?v=master-cup-1';
+
 const localAsset = path => new URL('../../assets/' + path, import.meta.url).href;
 const stockModels = async () => {
   const [fleet, f2002, rigs] = await Promise.all([
@@ -86,6 +89,7 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
   scene.environment = fleet.assets.environment;
   scene.environmentIntensity = 1.05;
   let current, model;
+  const wheels = new Map();
 
   function draw() {
     const {clientWidth: width, clientHeight: height} = canvas;
@@ -114,6 +118,17 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
   }
 
   return {
+    wheelImages(car, loadout) {
+      if (!wheels.has(car)) {
+        const {exterior, rig} = fleet[car];
+        wheels.set(car, wheelThumbnails({
+          items: CATALOG.filter(item => item.category === 'wheels'), rig, environment: scene.environment,
+          makeModel: item => dressCar(exterior.clone(true), car, {...loadout, wheels:item.id}, rig),
+          disposeModel: disposeDress,
+        }));
+      }
+      return wheels.get(car);
+    },
     show(car, loadout, raised) {
       const finish = loadout.paint + '/' + loadout.wheels;
       if (current?.car !== car || current.finish !== finish) {
