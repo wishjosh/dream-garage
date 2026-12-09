@@ -22,17 +22,42 @@ export function installCitySteering({canDrive,onChange,followRail=false}){
  const clear=()=>{const id=slide.id;releaseSlide(slide);if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id);paint();};
  const sync=()=>{document.body.dataset.steering=mode;pad.hidden=mode!=='slide';document.querySelector('.steering').hidden=mode==='slide';selectors.forEach(s=>s.value=mode);paint();};
  selectors.forEach(s=>s.onchange=()=>{clear();mode=s.value==='slide'?'slide':'buttons';onChange();sync();});
+ // A lost end event must never leave the wheel held: see the touch audit below.
+ let justBegan=false,adopt=false,touchOwned=false;
+ const begin=e=>{
+   if(!beginSlide(slide,e.pointerId,e.clientX,pad.clientWidth))return false;
+   if(followRail)slide.range=Math.max(1,rail.getBoundingClientRect().width/2);
+   touchOwned=e.pointerType==='touch';justBegan=touchOwned;adopt=false;
+   try{pad.setPointerCapture(e.pointerId);}catch{}
+   paint();return true;
+ };
  pad.onpointerdown=e=>{
    if(mode!=='slide'||!canDrive()||(e.pointerType==='mouse'&&e.button!==0))return;
-   e.preventDefault();
-   if(!beginSlide(slide,e.pointerId,e.clientX,pad.clientWidth))return;
-   if(followRail)slide.range=Math.max(1,rail.getBoundingClientRect().width/2);
-   pad.setPointerCapture(e.pointerId);paint();
+   e.preventDefault();begin(e);
  };
- pad.onpointermove=e=>{if(e.pointerId!==slide.id)return;e.preventDefault();moveSlide(slide,e.pointerId,e.clientX);paint();};
+ pad.onpointermove=e=>{
+   // The thumb that replaced a vanished owner takes the wheel from where it is.
+   if(adopt&&slide.id===null&&e.pointerType==='touch'&&mode==='slide'&&canDrive()){e.preventDefault();begin(e);justBegan=false;return;}
+   if(e.pointerId!==slide.id)return;e.preventDefault();moveSlide(slide,e.pointerId,e.clientX);paint();
+ };
  const release=e=>{if(e.pointerId!==slide.id)return;clear();};
  pad.onpointerup=release;pad.onpointercancel=release;pad.onlostpointercapture=release;pad.oncontextmenu=e=>e.preventDefault();
+ for(const type of ['pointerup','pointercancel'])addEventListener(type,release,true);
+ // iOS can take a touch for a system gesture (such as the edge swipe) without ending it for the page.
+ // The list of live touches then no longer contains the steering thumb, so release the wheel from it.
+ const onPad=touches=>Array.from(touches).filter(t=>t.target?.nodeType&&pad.contains(t.target));
+ const audit=e=>{
+   const began=justBegan;justBegan=false;
+   const live=onPad(e.touches);
+   if(!live.length)adopt=false;
+   if(slide.id===null||!touchOwned)return;
+   if(!live.length){clear();return;}
+   if(e.type==='touchstart'&&!began){const fresh=onPad(e.changedTouches);if(fresh.length===live.length){clear();adopt=true;}}
+ };
+ for(const type of ['touchstart','touchend','touchcancel'])document.addEventListener(type,audit,{capture:true,passive:true});
+ // Keep a drag that starts beside the screen edge from becoming the browser's back swipe.
+ pad.addEventListener('touchstart',e=>{if(mode==='slide'&&canDrive()&&e.cancelable)e.preventDefault();},{passive:false});
  // Keyboard steering remains available, with key-up clearing the command.
  pad.onkeydown=e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();};
- sync();return{clear,get mode(){return mode;},get active(){return slide.id!==null;},get value(){return slide.value;},snapshot:()=>({mode,active:slide.id!==null,value:slide.value})};
+ sync();return{clear,get mode(){return mode;},get active(){return slide.id!==null;},get touch(){return touchOwned;},get value(){return slide.value;},snapshot:()=>({mode,active:slide.id!==null,value:slide.value})};
 }

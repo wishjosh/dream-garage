@@ -17,7 +17,7 @@ import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=new-ga
 import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=speed-feel-1';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=circuit-lineup-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
-import {installCitySteering} from './city-steering.mjs?v=coastal-motion-1';
+import {installCitySteering} from './city-steering.mjs?v=steer-release-1';
 import {installSaveTransfer} from './save-transfer-ui.mjs?v=master-cup-1';
 import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=master-cup-1';
 import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=garage-c-1';
@@ -261,7 +261,7 @@ async function boot(){
    url.searchParams.delete('launch-cup');
    if(screen==='cups')url.searchParams.set('screen','cups');
    returnCourse=null;
-   if(url.searchParams.get('course')!==COURSE_META.key){location.assign(url);return;}
+   if(url.searchParams.get('course')!==COURSE_META.key){location.replace(url);return;}
    url.searchParams.delete('screen');url.searchParams.delete('launch-cup');history.replaceState(null,'',url);
   }
   racingCup=null;
@@ -373,7 +373,7 @@ async function boot(){
    const url=new URL(newGarageCourseURL(location.href,round.course));
    url.searchParams.set('cup-return',returnCourse??COURSE_META.key);
    url.searchParams.set('launch-cup',id);
-   location.assign(url);
+   location.replace(url);
    return;
   }
   racingCup={id,index:round.index,token:round.token};
@@ -399,7 +399,9 @@ async function boot(){
  pedalConsole=installDriveConsole({canDrive:()=>['race','countdown'].includes(mode),followRail:true,onPointer:(id,key,active)=>{if(active)held.set(id,key);else held.delete(id);paintControls();}});
  addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||document.querySelector('dialog[open]'))return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyW','KeyA','KeyS','KeyD','KeyX','ShiftLeft','ShiftRight'].includes(e.code)){if(['race','countdown'].includes(mode)){e.preventDefault();keys.add(e.code);}}if(e.repeat)return;if(e.code==='KeyC' && ['race','countdown','paused'].includes(mode))switchView();if(['KeyP','Escape'].includes(e.code)){if(mode==='paused')resume();else setPause();}if(e.code==='KeyR' && mode==='race')$('rescue').click();});
  addEventListener('pagehide',()=>drivingSound.stop());addEventListener('visibilitychange',()=>{if(document.hidden)drivingSound.stop();});
- addEventListener('keyup',e=>keys.delete(e.code));installPageActivity({onRelease:clearInput,onSuspend:setPause});
+ addEventListener('keyup',e=>keys.delete(e.code));
+ // With every finger off the glass no touch control can still be held, whatever events were lost.
+ for(const type of ['touchend','touchcancel'])addEventListener(type,e=>{if(e.touches.length)return;const stuck=held.size||pedalConsole?.activeCount||(steeringControl?.active&&steeringControl.touch);if(!stuck)return;steeringControl?.clear();pedalConsole?.clear();held.clear();pointerZones.clear();paintControls();},{capture:true,passive:true});installPageActivity({onRelease:clearInput,onSuspend:setPause});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();setPause();fail('화면 연결이 잠시 끊겼어요. 다시 열면 저장한 상금은 유지돼요.');});
  for(const name of ['help','credits']){$(name+'-open').onclick=()=>{const dialog=$(name);dialog.showModal();dialog.scrollTop=0;dialog.querySelector('h2').focus({preventScroll:true});};document.querySelector('[data-close="'+name+'"]').onclick=()=>$(name).close();}
  $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('fullscreen-status').hidden=false;}};
@@ -416,7 +418,7 @@ async function boot(){
   applySetup:(course,level)=>{
    difficulty=level;
    rememberDifficulty(level);
-   if(course!==COURSE_META.key){persist();location.assign(newGarageCourseURL(location.href,course,'setup'));}
+   if(course!==COURSE_META.key){persist();location.replace(newGarageCourseURL(location.href,course,'setup'));}
   },
   });
   const stageFleet=Object.fromEntries(CARS.map(car=>[car,{exterior:models[car],rig:rigs[car]}]));
