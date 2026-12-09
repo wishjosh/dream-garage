@@ -4,6 +4,7 @@ import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v
 import {LEVELS} from '../../opponent-difficulty.mjs?v=master-level-1';
 import {RACE_COURSES} from '../../race-courses.mjs';
 import {courseDiagram} from '../../race-hud.mjs?v=new-garage-default-2';
+import {partDrawing} from './part-drawings.mjs?v=tuning-side-1';
 import {icon} from './garage-icons.mjs?v=garage-c-1';
 import {CAR_NAMES, presentItem, stockColor} from '../../vehicle-presentation.mjs?v=cups-1';
 import {createPreviewSession} from '../../garage-preview-core.mjs?v=master-cup-1';
@@ -86,7 +87,7 @@ function tuningRoom(save, group, item, preview, notice, studyMode, wheelImages) 
   const status = item.cup && !save.owned.includes(item.id) ? '컵 보상 · 미리 보는 중' : preview.pending ? '미리 보는 중' : '장착 중';
   const picture = group === 'wheels' && wheelImages?.[item.id]
     ? `<img src="${wheelImages[item.id]}" alt="">`
-    : '';
+    : partDrawing(item.id);
   return `<div class="tuning-grid"><div class="tuning-vehicle"><div data-stage-slot></div>
     <nav class="category-strip" aria-label="튜닝 분류">${Object.entries(CATEGORIES).map(([key,label]) =>
       `<button data-action="category" data-value="${key}" ${pressed(key===group)}>${icon(categoryIcons[key])}${label}${key === group ? badge('check') : ''}</button>`).join('')}</nav></div>
