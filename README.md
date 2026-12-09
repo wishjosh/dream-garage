@@ -309,6 +309,7 @@ node scripts/verify-study-asset.mjs dist/assets/cockpit-study/gallardo/conversio
 - [Tavaculo](https://blendswap.com/blend/22872): 제작자 선언 CC0. GLB 변환·크기 정규화·바퀴 분리와 축 보정.
 - [Classic F2002 · som_natalino](https://som-natalino.itch.io/iconic-open-wheelers-low-poly-car-pack): 무료 제공 차량, CC0. 바퀴 분리.
 - [Kenney City Kit Commercial](https://kenney.nl/assets/city-kit-commercial), [Nature Kit](https://kenney.nl/assets/nature-kit): CC0. 건물·야자수와 기본 색상 사용.
+- 앱 아이콘(휠 그림): Gemini가 요청문에 따라 만든 SVG(2026-12-09, Antigravity 명령줄, 모델 `gemini-4-hydrogen-high`). 원본 [icon.svg](dist/assets/app-icon/icon.svg)를 512·192·180px PNG로 변환.
 - [ambientCG Asphalt012](https://ambientcg.com/view?id=Asphalt012): CC0. [재질 출처](dist/assets/materials/LICENSE.txt).
 - Three.js: MIT. [라이선스](dist/vendor/THREE-LICENSE.txt).
 - cannon-es: MIT. [라이선스](dist/vendor/CANNON-LICENSE.txt).

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <defs>
+    <linearGradient id="g3-bg" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#24364f"/>
+      <stop offset="55%" stop-color="#121b29"/>
+      <stop offset="100%" stop-color="#0a0f18"/>
+    </linearGradient>
+    <linearGradient id="g3-glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eef3f7" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#24364f" stop-opacity="0.02"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" fill="url(#g3-bg)"/>
+  <path d="M 30 74 A 62 62 0 0 1 106 30" fill="none" stroke="#8ff4d1" stroke-width="4.5" stroke-linecap="round" stroke-opacity="0.7"/>
+  <circle cx="90" cy="90" r="50" fill="url(#g3-glass)" stroke="#eef3f7" stroke-width="5"/>
+  <circle cx="90" cy="90" r="36" fill="#0a0f18" stroke="#bdc9d7" stroke-width="4"/>
+  <circle cx="90" cy="90" r="24" fill="none" stroke="#24364f" stroke-width="6"/>
+  <path d="M 111 72 A 28 28 0 0 1 111 108" fill="none" stroke="#8ff4d1" stroke-width="10" stroke-linecap="round"/>
+  <line x1="90" y1="90" x2="90" y2="55" stroke="#eef3f7" stroke-width="5" stroke-linecap="round"/>
+  <line x1="90" y1="90" x2="123" y2="79" stroke="#eef3f7" stroke-width="5" stroke-linecap="round"/>
+  <line x1="90" y1="90" x2="111" y2="118" stroke="#eef3f7" stroke-width="5" stroke-linecap="round"/>
+  <line x1="90" y1="90" x2="69" y2="118" stroke="#eef3f7" stroke-width="5" stroke-linecap="round"/>
+  <line x1="90" y1="90" x2="57" y2="79" stroke="#eef3f7" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="90" cy="90" r="9" fill="#121b29" stroke="#eef3f7" stroke-width="4.5"/>
+  <circle cx="90" cy="90" r="3.5" fill="#8ff4d1"/>
+</svg>
