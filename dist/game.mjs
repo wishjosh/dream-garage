@@ -91,11 +91,12 @@ function startGame(){
    save=resetRetiredRecords(next);storageOK=true;saveWriteBlocked=false;saveConflict=false;
    persist();refreshTransferredSave();
   }});
-  const welcomeTransfer = $('welcome').querySelector('[data-save-transfer-open]');
-  welcomeTransfer.addEventListener('click', event => {
-   event.stopImmediatePropagation();
-   progress.run('기록 불러오는 중', () => transfer.open({currentTarget:welcomeTransfer}), {button:welcomeTransfer});
-  }, true);
+  for (const button of document.querySelectorAll('#welcome [data-save-transfer-open], #new-garage-settings [data-save-transfer-open]')) {
+   button.addEventListener('click', event => {
+    event.stopImmediatePropagation();
+    progress.run('기록 불러오는 중', () => transfer.open({currentTarget:button}), {button});
+   }, true);
+  }
  }
  try{
   const attributes={antialias:true,alpha:false,powerPreference:'high-performance'};
@@ -150,7 +151,11 @@ async function boot(){
  let settlement,lastRace=null,racingCup=null;
  let returnCourse=params.get('cup-return');
  const driveMeasure=createFrameMeasure();
- for(const kind of ['pointerdown','keydown'])addEventListener(kind,()=>{impactSound.unlock();drivingSound.unlock();},{passive:true});
+ const unlockAudio = () => { impactSound.unlock();drivingSound.unlock(); };
+ // Menu touches paint on contact. The trusted click still grants Safari audio activation.
+ addEventListener('pointerdown',()=>{if(mode!=='menu')unlockAudio();},{passive:true});
+ addEventListener('click',event=>{if(mode==='menu' && event.isTrusted)unlockAudio();},{passive:true});
+ addEventListener('keydown',unlockAudio,{passive:true});
  for(const id of ['impact-audio','pause-impact-audio'])$(id).onchange=e=>{impactSound.enabled=e.target.checked;drivingSound.enabled=e.target.checked;if(e.target.checked)drivingSound.unlock();for(const name of ['impact-audio','pause-impact-audio'])$(name).checked=e.target.checked;};
  let steeringControl=null,pedalConsole=null,recentImpact=null,raceHud=null;
  const input={left:false,right:false,throttle:false,brake:false,reverse:false,drift:false};const held=new Map(),pointerZones=new Map(),keys=new Set();
@@ -435,7 +440,7 @@ async function boot(){
  // With every finger off the glass no touch control can still be held, whatever events were lost.
  for(const type of ['touchend','touchcancel'])addEventListener(type,e=>{if(e.touches.length)return;const stuck=held.size||pedalConsole?.activeCount||(steeringControl?.active&&steeringControl.touch);if(!stuck)return;steeringControl?.clear();pedalConsole?.clear();held.clear();pointerZones.clear();paintControls();},{capture:true,passive:true});installPageActivity({onRelease:clearInput,onSuspend:setPause});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();setPause();fail('화면 연결이 잠시 끊겼어요. 다시 열면 저장한 상금은 유지돼요.');});
- for(const name of ['help','credits']){$(name+'-open').onclick=()=>{const dialog=$(name);dialog.showModal();dialog.scrollTop=0;dialog.querySelector('h2').focus({preventScroll:true});};document.querySelector('[data-close="'+name+'"]').onclick=()=>$(name).close();}
+ for(const name of ['help','credits']){onPress(name+'-open',()=>'불러오는 중',()=>{const dialog=$(name);dialog.showModal();dialog.scrollTop=0;dialog.querySelector('h2').focus({preventScroll:true});});document.querySelector('[data-close="'+name+'"]').onclick=()=>$(name).close();}
  $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('fullscreen-status').hidden=false;}};
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();

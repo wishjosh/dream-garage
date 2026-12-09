@@ -26,10 +26,12 @@ export function bindPress(scope, selector) {
 
 export function createProgress(layer, onError) {
   let active, timer;
+  const home = layer.parentNode;
   function clear() {
     clearTimeout(timer);
     active?.button?.removeAttribute('aria-busy');
     layer.hidden = true;
+    if (home && layer.parentNode !== home) home.append(layer);
     layer.removeAttribute('aria-busy');
     layer.removeAttribute('data-local');
     active = null;
@@ -48,6 +50,9 @@ export function createProgress(layer, onError) {
   async function run(label, work, {button, region} = {}) {
     if (active) return;
     const token = active = {button};
+    // A modal lives above all body overlays. Keep its pending feedback in that top layer.
+    const dialog = button?.closest?.('dialog[open]');
+    if (dialog?.open) dialog.append(layer);
     button?.setAttribute('aria-busy','true');
     layer.setAttribute('aria-busy','true');
     if (region) {
