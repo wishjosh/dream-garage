@@ -15,13 +15,13 @@ function start(car,view='hood'){garage();garageUI.action('car',car);change('#vie
 async function run(){checks.length=0;$('#status').textContent='검사 중';window.__dreamGarageReviewMemory?.clear();await load();baseline=stored();
  check('old save resumes with Ferrari identity',snap().vehicleName==='Ferrari 458'&&baseline.coins===4321&&baseline.races===12&&w().__citySaveFixture.best.tavaculo===29.5&&Object.keys(baseline.best).length===0,baseline);
  check('old paint and wheel retained',snap().loadout.paint==='paint-mint'&&snap().loadout.wheels==='wheels-gold');
- garage();check('five vehicles and transfer remain available',garageUI.root().querySelectorAll('[data-action=car]').length===5&&!q('#new-garage-settings [data-save-transfer-open]').hidden);
+ garage();garageUI.action('screen','cars');check('five vehicles and transfer remain available',garageUI.root().querySelectorAll('[data-action=car]').length===5&&!q('#new-garage-settings [data-save-transfer-open]').hidden);garageUI.action('screen','home');
  const action=garageUI.action;
- action('screen','tuning');action('category','wheels');check('Ferrari wheel offer describes actual rim',garageUI.root().querySelector('.parts').textContent.includes('골드 림')&&garageUI.root().querySelector('.parts').textContent.includes('원본 휠'));
+ action('screen','tuning');action('category','wheels');action('part','wheels-gold');check('Ferrari wheel offer shows the rim name and render',garageUI.root().querySelector('.part-heading').textContent.includes('골드 림')&&!!garageUI.root().querySelector('[data-value=wheels-gold] img'));
  action('category','paint');const untouched=w().localStorage.getItem(KEY);
- action('part','paint-blue');check('preview leaves persisted wallet and equipment byte-for-byte unchanged',w().localStorage.getItem(KEY)===untouched&&!garageUI.root().querySelector('.stage-tag').hidden&&snap().loadout.paint==='paint-mint');
- action('screen','home');check('leaving tuning clears preview without changing save',garageUI.root().querySelector('.stage-tag').hidden&&w().localStorage.getItem(KEY)===untouched);
- action('screen','tuning');action('part','paint-blue');action('category','wheels');check('category change discards the unpaid paint',!garageUI.root().querySelector('.stage-tag').textContent.includes('블루')&&w().localStorage.getItem(KEY)===untouched);
+ action('part','paint-blue');check('preview leaves persisted wallet and equipment byte-for-byte unchanged',w().localStorage.getItem(KEY)===untouched&&garageUI.root().querySelector('.part-heading').textContent.includes('미리 보는 중')&&snap().loadout.paint==='paint-mint');
+ action('screen','home');check('leaving tuning clears preview without changing save',!garageUI.root().querySelector('.part-heading')&&w().localStorage.getItem(KEY)===untouched);
+ action('screen','tuning');action('part','paint-blue');action('category','wheels');check('category change discards the unpaid paint',!garageUI.root().querySelector('.part-heading').textContent.includes('블루')&&w().localStorage.getItem(KEY)===untouched);
  action('screen','home');action('start');check('departure discards unconfirmed purchase',stored().coins===baseline.coins&&stored().garage.tavaculo.paint==='paint-mint');qa().advance(3.6,{});garage();
  action('screen','tuning');action('part','paint-blue');action('buy');const bought=stored();check('purchase charges existing balance once without equipping',bought.coins===baseline.coins-250&&bought.owned.includes('paint-blue')&&bought.garage.tavaculo.paint==='paint-mint');
  action('equip');action('part','paint-stock');action('equip');action('part','paint-blue');action('equip');check('owned item re-equips without charging',stored().coins===bought.coins);

@@ -84,7 +84,7 @@ async function loadGame(id,w=844,h=390){
 }
 function garageEvidence(){
  const root=garageUI.root(),canvas=root.querySelector('.stage canvas');
- const selected=root.querySelector('[data-action=car][aria-pressed=true]')?.dataset.value;
+ const selected=root.querySelector('.name-link')?.dataset.car;
  const name=root.querySelector('.stage').getAttribute('aria-label').split(' · ')[0];
  const wallet=root.querySelector('.head-balance strong').textContent;
  garageUI.action('screen','tuning');

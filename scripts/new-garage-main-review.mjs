@@ -13,7 +13,7 @@ const read = () => JSON.parse(store().get(SAVE_KEY));
 const equals = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const checks = [];
 const earlierErrors = [];
-let beforeRace, lastPrize;
+let beforeRace, lastPrize, lastStage;
 
 function check(label, passed, detail) {
   checks.push({label, passed, detail});
@@ -95,13 +95,18 @@ async function open() {
 }
 
 function buy() {
+  action('cycle','prev');
+  action('cycle','next');
+  check('차량 좌우 순환과 원래 차량 복귀', read().car === 'tavaculo');
   action('screen', 'cars');
   check('차량 선택 화면에 다섯 대', garage('.car-grid').children.length === 5);
   action('car', 'porsche');
   check('차량 선택은 기존 car 필드 사용', read().car === 'porsche');
+  action('screen','cars');
   action('car', 'tavaculo');
   action('screen', 'tuning');
   action('part', 'paint-sunset');
+  check('미리보기는 장착을 저장하지 않음', garage('.part-heading').textContent.includes('미리 보는 중') && read().garage.tavaculo.paint === 'paint-mint');
   action('buy');
   const save = read();
   check('구매만 하고 기존 도색·휠·엔진 유지',
@@ -121,7 +126,7 @@ async function equip() {
   action('screen', 'tuning');
   action('part', 'paint-sunset');
   check('재접속 시 보유와 장착이 구분됨',
-    garage('[data-action=buy]').disabled && !garage('[data-action=equip]').disabled && read().garage.tavaculo.paint === 'paint-mint');
+    !garage('[data-action=buy]') && !garage('[data-action=equip]').disabled && read().garage.tavaculo.paint === 'paint-mint');
   action('equip');
   check('무료 장착 후 장착값만 변경', read().garage.tavaculo.paint === 'paint-sunset' && read().coins === 4071);
 }
@@ -141,21 +146,22 @@ function settings() {
   click('[data-close=credits]');
   game('#new-garage-settings').close();
   action('screen', 'home');
+  lastStage = stage().querySelector('canvas');
   action('screen', 'setup');
   action('difficulty', 'rookie');
-  action('apply');
+  check('선택 후 경주 설정에서 바로 출전 가능', screen()==='setup' && !garage('[data-action=start]').disabled);
   check('기존 난이도 키로 선택 기억', store().get('dream-garage:opponent-difficulty:v1') === 'rookie');
 }
 
 function start(testTouch = true) {
   beforeRace = read();
-  const canvas = stage().querySelector('canvas');
+  const canvas = stage()?.querySelector('canvas') ?? lastStage;
   action('start');
   const state = snapshot();
   check('새 차고 출전, 같은 차량·장착·난이도·시점으로 실제 경주 시작',
     state.mode === 'countdown' && state.car === beforeRace.car && state.difficulty === 'rookie' &&
     state.view === beforeRace.view && equals(state.loadout, beforeRace.garage[state.car]));
-  check('출전 시 회전판 정지 및 이미지 버퍼 해제', host().hidden && canvas.width === 0 && canvas.height === 0);
+  check('출전 시 회전판 정지 및 이미지 버퍼 해제', host().hidden && canvas?.width === 0 && canvas.height === 0);
   w().__raceQA.advance(3.6, {});
   if (!testTouch) return;
   const pedal = game('[data-control=throttle]');
@@ -218,9 +224,9 @@ async function returnHome() {
   const after = read();
   click('#result-menu');
   mainGarage('결과의 차고에서 꾸미기는 새 차고 홈');
-  check('차고에서 수령한 상금과 다음 목표 즉시 반영',
+  check('차고에서 수령한 상금과 메달 즉시 반영',
     garage('.race-notice').textContent.includes(lastPrize.toLocaleString('ko-KR') + ' C') &&
-    garage('.head-balance').textContent.includes(after.coins.toLocaleString('ko-KR')) && !!garage('.goal'));
+    garage('.head-balance').textContent.includes(after.coins.toLocaleString('ko-KR')) && garage('[data-value=records]').textContent.includes('/ 15'));
   await reload();
   check('재접속 후 장착·상금·기록 유지', equals(read(), after));
   const file = createTransfer(after);
@@ -271,9 +277,8 @@ async function switchCourse(key = 'rhythm') {
   const before = read();
   const difficulty = snapshot().difficulty;
   if (screen() !== 'setup') action('screen', 'setup');
-  action('course', key);
-  await nextLoad(() => action('apply'));
-  mainGarage('다른 코스를 적용해도 새 차고 유지');
+  await nextLoad(() => action('course', key));
+  mainGarage('다른 코스를 즉시 적용하고 경주 설정 유지','setup');
   check('코스와 기존 난이도 및 기록 유지', snapshot().courseId === 'geometry-' + key + '-1' &&
     snapshot().difficulty === difficulty && equals(read(), before));
 }
@@ -330,9 +335,26 @@ async function shortage() {
     action('category', 'engine');
     action('part', 'engine-gt');
     const order = garage('.work-order');
-    check('1,000 C 부족액과 순위별 4개 상금, 두 버튼 비활성',
-      order.querySelector('.shortage').textContent.includes('1,000 C 부족') && order.querySelectorAll('.shortage li').length === 4 &&
-      order.querySelector('[data-action=buy]').disabled && order.querySelector('[data-action=equip]').disabled && read().coins === 100);
+    check('1,000 C 부족액과 구매 불가', order.querySelector('[data-action=buy]').disabled &&
+      order.querySelector('[data-action=buy]').textContent.includes('1,000 C 부족') && !order.querySelector('[data-action=equip]') && read().coins === 100);
+    action('category','wheels');
+    action('part','wheels-club-cup');
+    check('컵 보상 잠금',garage('[data-action=buy]').disabled && garage('[data-action=buy]').textContent.includes('클럽 컵'));
+    action('screen','home');
+    action('screen','records');
+    check('코스 기록 다섯 줄과 컵 네 개',garage('.records').children.length===5 && garage('.honours').children.length===4);
+    action('screen','home');
+    action('screen','cups');
+    check('컵 네 개와 잠긴 컵',garage('.cup-cards').children.length===4 && garage('[data-value=club]').disabled);
+    action('launch-cup','rookie');
+    const token = read().cups.runs.rookie.token;
+    check('루키 컵 첫 경기 시작',mode()==='countdown' && snapshot().cupRound.token===token);
+    click('#pause');
+    click('#back-menu');
+    if (screen()!=='cups') action('screen','cups');
+    check('컵 이어 달리기 버튼',garage('[data-value=rookie]').textContent.includes('이어 달리기'));
+    action('launch-cup','rookie');
+    check('저장된 컵 경기 이어 달리기',snapshot().cupRound.token===token && read().cups.runs.rookie.rounds.length===0);
   } finally {
     store().set(SAVE_KEY, saved);
   }

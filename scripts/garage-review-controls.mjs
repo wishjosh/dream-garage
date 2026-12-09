@@ -3,6 +3,10 @@ export function garageControls(frame) {
   const find = (name, value) => root()?.querySelector('[data-action="' + name + '"]' +
     (value === undefined ? '' : '[data-value="' + value + '"]'));
   function action(name, value) {
+    if (name === 'car' && !find(name,value)) {
+      if (!find('screen','cars')) action('screen','home');
+      action('screen','cars');
+    }
     const button = find(name, value);
     if (!button || button.disabled) throw new Error('Garage control unavailable: ' + [name, value].filter(Boolean).join(' '));
     button.click();
