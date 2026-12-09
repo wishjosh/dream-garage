@@ -152,9 +152,12 @@ async function boot(){
  let returnCourse=params.get('cup-return');
  const driveMeasure=createFrameMeasure();
  const unlockAudio = () => { impactSound.unlock();drivingSound.unlock(); };
- // Menu touches paint on contact. The trusted click still grants Safari audio activation.
+ // The garage is silent. Unlock race audio on the trusted launch click, after contact feedback.
  addEventListener('pointerdown',()=>{if(mode!=='menu')unlockAudio();},{passive:true});
- addEventListener('click',event=>{if(mode==='menu' && event.isTrusted)unlockAudio();},{passive:true});
+ addEventListener('click',event=>{
+  if(mode==='menu' && event.isTrusted && event.composedPath().some(el=>
+   el.dataset?.action==='start' || el.dataset?.action==='launch-cup' || (speedStudy && el.id==='enter-garage')))unlockAudio();
+ },{passive:true});
  addEventListener('keydown',unlockAudio,{passive:true});
  for(const id of ['impact-audio','pause-impact-audio'])$(id).onchange=e=>{impactSound.enabled=e.target.checked;drivingSound.enabled=e.target.checked;if(e.target.checked)drivingSound.unlock();for(const name of ['impact-audio','pause-impact-audio'])$(name).checked=e.target.checked;};
  let steeringControl=null,pedalConsole=null,recentImpact=null,raceHud=null;
