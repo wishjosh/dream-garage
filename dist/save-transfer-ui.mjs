@@ -1,7 +1,7 @@
 import {RACE_COURSES} from './race-courses.mjs?v=circuit-lineup-1';
-import {CARS,CATEGORIES,itemById} from './garage-core.mjs?v=master-cup-1';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=master-cup-1';
-import {CUPS, cupById} from './race-cups.mjs?v=master-cup-1';
+import {CARS,CATEGORIES,itemById} from './garage-core.mjs?v=race-lab-1';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=race-lab-1';
+import {CUPS, cupById} from './race-cups.mjs?v=race-lab-1';
 import {medalCount} from './course-medals.mjs?v=medals-1';
 import {viewNames} from './race-views.mjs?v=exterior-views-1';
 

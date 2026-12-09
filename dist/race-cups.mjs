@@ -5,8 +5,17 @@ export const CUPS = Object.freeze([
   {id: 'grand-prix', name: '그랑프리', courses: [...shortCourses, 'circuit', 'marina'], difficulty: 'pro', reward: 'paint-grand-prix', bonus: 3000},
   {id: 'master', name: '마스터 컵', courses: [...shortCourses, 'circuit', 'marina'], difficulty: 'master', reward: 'paint-master-cup', bonus: 0},
 ]);
-export const CUP_POINTS = Object.freeze([10, 6, 4, 2]);
-const entrantIds = ['player', 'bot0', 'bot1', 'bot2'];
+export const CUP_POINTS = Object.freeze([10, 6, 4, 2, 1, 0, 0, 0]);
+// Existing v1 tokens have no prefix and keep their original four entrants.
+export function cupGridSize(token) {
+  return token?.startsWith('grid8-') ? 8 : token?.startsWith('grid6-') ? 6 : 4;
+}
+
+export function cupToken(random, count) {
+  return count === 6 || count === 8 ? 'grid' + count + '-' + random : random;
+}
+
+const entrants = count => Array.from({length:count}, (_,i) => i ? 'bot'+(i-1) : 'player');
 
 export const cupById = id => CUPS.find(cup => cup.id === id);
 
@@ -24,7 +33,7 @@ export function normalizeCups(raw) {
         typeof run.token !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(run.token)) continue;
     const rounds = [];
     for (const order of run.rounds.slice(0, cup.courses.length - 1)) {
-      if (!validOrder(order)) break;
+      if (!validOrder(order, run.token)) break;
       rounds.push([...order]);
     }
     cups.runs[cup.id] = {token: run.token, rounds};
@@ -32,7 +41,8 @@ export function normalizeCups(raw) {
   return cups;
 }
 
-function validOrder(order) {
+function validOrder(order, token) {
+  const entrantIds = entrants(cupGridSize(token));
   return Array.isArray(order) && order.length === entrantIds.length &&
     entrantIds.every(id => order.includes(id));
 }
@@ -48,8 +58,8 @@ export function cupRaceOrder(player, racers, rank) {
 }
 
 export function cupStandings(rounds) {
-  const latest = rounds.at(-1) ?? entrantIds;
-  return entrantIds.map(id => ({id, points: rounds.reduce((sum, order) => sum + CUP_POINTS[order.indexOf(id)], 0)}))
+  const latest = rounds.at(-1) ?? entrants(4);
+  return entrants(latest.length).map(id => ({id, points: rounds.reduce((sum, order) => sum + CUP_POINTS[order.indexOf(id)], 0)}))
     .sort((a, b) => b.points - a.points || latest.indexOf(a.id) - latest.indexOf(b.id));
 }
 
@@ -64,7 +74,7 @@ export function nextCupRound(cups, id) {
 export function settleCupRace(save, round, course, order) {
   const next = nextCupRound(save.cups, round.id);
   if (!next?.token || next.token !== round.token || next.index !== round.index ||
-      next.course !== course || !validOrder(order)) return null;
+      next.course !== course || !validOrder(order, next.token)) return null;
   const run = save.cups.runs[round.id];
   run.rounds.push([...order]);
   const {cup} = next;

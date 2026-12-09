@@ -27,5 +27,5 @@ export function recordProgress(r,track,nextS){
  while(r.gate<4 && r.distance>=(r.gate+1)*track.length/4)r.gate++;
 }
 export function rankOf(player,racers){return 1+racers.filter(r=>r!==player && (r.finished || r.distance>player.distance)).length;}
-export const PRIZES=[1000,650,400,150];
+export const PRIZES=[1000,650,400,150,100,50,0,0];
 export function finishRacer(r,track,time){if(!r.finished && r.distance>=track.length && r.gate===4){r.finished=true;r.finishTime=time;return true;}return false;}

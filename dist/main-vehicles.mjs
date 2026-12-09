@@ -9,5 +9,9 @@ export async function loadVehicles({includeCockpitBonnet=true}={}){
  return {...fleet,...Object.fromEntries(lineupIds.map((id,i)=>[id,models[i]]))};
 }
 export function dressCar(root,kind,loadout,rig){if(LINEUP[kind])return dressLineup(root,loadout);return kind==='porsche'?dressRoadCar(root,kind,loadout,rig,itemById):dressOriginal(root,kind,loadout,rig);}
-export function opponentCars(selected){if(LINEUP[selected])return [selected==='rally-hatch'?'muscle-coupe':'rally-hatch','tavaculo','porsche'];return selected==='f2002'?['f2002','f2002','f2002']:selected==='porsche'?['tavaculo','porsche','tavaculo']:['porsche','tavaculo','porsche'];}
+function firstRivals(selected){if(LINEUP[selected])return [selected==='rally-hatch'?'muscle-coupe':'rally-hatch','tavaculo','porsche'];return selected==='f2002'?['f2002','f2002','f2002']:selected==='porsche'?['tavaculo','porsche','tavaculo']:['porsche','tavaculo','porsche'];}
+export function opponentCars(selected, count=4){
+ const trio=firstRivals(selected);
+ return Array.from({length:count-1},(_,i)=>trio[i%trio.length]);
+}
 export function vehicleAppearance(root){let paint=null,rim=null;root?.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!paint&&(o.name==='body'||m.name==='study-body'||m.name==='CarSurface'||m.name==='Body finish'))paint=m.color.getHexString();if(!rim&&(o.name==='rim_fl'||m.userData.studyRim||m.name==='Wheel finish'))rim=m.color.getHexString();});return{paint,rim};}
