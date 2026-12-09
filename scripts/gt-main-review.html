@@ -56,7 +56,7 @@ document.querySelector('#run').onclick=async()=>{
    check(name+' 실제 본게임·저장 연결',!qa.snapshot().controlsStudy&&!w.__controlsHudStudy&&before.coins===4321);
    check(name+' GT 디자인',d.body.dataset.controlsDesign==='gt'&&q('#gt-readout'));
    check(name+' 코스',qa.snapshot().courseId===id,{actual:qa.snapshot().courseId});
-   garageUI.action('start');qa.advance(3.6,{});
+   await garageUI.action('start');qa.advance(3.6,{});
    check(name+' 차 뒤에서 시작',qa.snapshot().view==='chase');
 
    check(name+' 출전',qa.snapshot().mode==='race');
@@ -89,7 +89,7 @@ document.querySelector('#run').onclick=async()=>{
     const r=q(selector).getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=403&&r.bottom<=875;
    }));
    frame.width=844;frame.height=390;await sleep(150);qa.advance(0,{});
-   q('#pause').click();q('#back-menu').click();
+   q('#pause').click();await garageUI.settled();q('#back-menu').click();await garageUI.settled();
    check(name+' 차고 복귀',qa.snapshot().screen==='garage'&&qa.snapshot().mode==='menu');
    const after=JSON.parse(w.localStorage.getItem(key));
    check(name+' 기록 보존',JSON.stringify({...before,view:after.view})===JSON.stringify(after));
@@ -100,7 +100,7 @@ document.querySelector('#run').onclick=async()=>{
    const w=frame.contentWindow,d=frame.contentDocument,q=s=>d.querySelector(s),qa=w.__raceQA;
    for (const car of ['tavaculo','porsche','f2002']) {
     // Car buttons are shared by the garage and its race preparation panel.
-    garageUI.action('car',car);q('#view-select').value='hood';q('#view-select').dispatchEvent(new w.Event('change',{bubbles:true}));garageUI.action('start');qa.advance(3.6,{});
+    await garageUI.action('car',car);q('#view-select').value='hood';q('#view-select').dispatchEvent(new w.Event('change',{bubbles:true}));await garageUI.action('start');qa.advance(3.6,{});
     for(const view of ['hood','chase']) {
      if(qa.snapshot().view!==view)q('#camera').click();
      qa.advance(0,{});
@@ -119,7 +119,7 @@ document.querySelector('#run').onclick=async()=>{
      check(car+' '+width+'×'+height+' '+view+' 세 자리 속도', ['#gt-speed','#gt-gear'].every(selector=>{const r=q(selector).getBoundingClientRect();return r.left>=instrument.left&&r.right<=instrument.right+.5;}));
      check(car+' '+view+' 터치 영역',controls.every(r=>r.width>=44&&r.height>=44));
     }
-    q('#pause').click();q('#back-menu').click();
+    q('#pause').click();await garageUI.settled();q('#back-menu').click();await garageUI.settled();
    }
   }
   check('실제 저장 보존',localStorage.getItem(key)===original);
@@ -158,7 +158,7 @@ document.querySelector('#preview').onclick=async()=>{
   await sleep(50);
  }
  frame.contentWindow.__cockpitReviewSetFrozen(true);
- garageUI.action('start');qa().advance(3.6,{});
+ await garageUI.action('start');qa().advance(3.6,{});
  document.querySelector('#status').textContent='디자인 확인';
 };
 document.querySelector('#preview-gas').onclick=()=>{if(qa().snapshot().mode==='paused')q('#resume').click();emit(q('[data-control=brake]'),'pointerup',2);emit(q('[data-control=throttle]'),'pointerdown',1);qa().advance(1/60,null);};

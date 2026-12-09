@@ -1,3 +1,4 @@
+import {garageControls} from '/__qa__/garage-review-controls.mjs';
 import {BACKUP_KEY, SAVE_KEY, createTransfer, parseTransfer} from '/save-transfer.mjs';
 
 const frame = document.getElementById('game');
@@ -12,6 +13,7 @@ const store = () => window.__dreamGarageReviewMemory;
 const read = () => JSON.parse(store().get(SAVE_KEY));
 const equals = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const checks = [];
+const {settled} = garageControls(frame);
 const earlierErrors = [];
 let beforeRace, lastPrize, lastStage;
 
@@ -40,10 +42,10 @@ async function ready() {
   w().__cockpitReviewSetFrozen(true);
 }
 
-function nextLoad(action) {
+async function nextLoad(action) {
   earlierErrors.push(...(w().__cockpitReviewErrors || []));
   const loaded = new Promise(resolve => frame.addEventListener('load', resolve, {once: true}));
-  action();
+  await action();
   return loaded.then(ready);
 }
 
@@ -54,15 +56,31 @@ function load(marked = false) {
   return nextLoad(() => { frame.src = url.href; });
 }
 
-function activate(element) {
+async function activate(element) {
   if (!element || element.disabled) throw new Error('활성화된 검사 버튼을 찾지 못했어요.');
   element.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  const action = element.dataset.action;
+  const probe = ['start','launch-cup','course'].includes(action) && element.getAttribute('aria-pressed') !== 'true';
+  let calls = 0;
+  const count = () => { calls++; };
+  if (probe) element.addEventListener('click', count);
   element.click();
+  if (probe) {
+    const layer = game('#tap-progress');
+    check('누른 즉시 진행 표시 · ' + action, !layer.hidden && element.getAttribute('aria-busy') === 'true');
+    element.click();
+    const other = garage('[data-action=settings]');
+    other?.click();
+    check('진행 중 중복·다른 버튼 차단 · ' + action, calls === 1 && !game('#new-garage-settings').open);
+    element.removeEventListener('click', count);
+  }
+  await settled();
+  if (probe && element.ownerDocument === doc()) check('동작 후 진행 표시 해제 · ' + action, game('#tap-progress').hidden);
 }
 const click = selector => activate(game(selector));
 function action(name, value) {
   const selector = '[data-action=' + name + ']' + (value === undefined ? '' : '[data-value=' + value + ']');
-  activate(garage(selector));
+  return activate(garage(selector));
 }
 const screen = () => garage('#garage-study').dataset.screen;
 const stage = () => garage('.stage');
@@ -76,7 +94,7 @@ function mainGarage(label, expected = 'home') {
 async function open() {
   await initial;
   check('오프닝에서 차고 열기', !game('#welcome').hidden && host().hidden);
-  click('#enter-garage');
+  await click('#enter-garage');
   check('기본 주소에 차고 표시 없음', !marked());
   mainGarage('표시가 없어도 새 차고');
   const save = read();
@@ -94,20 +112,20 @@ async function open() {
   check('회전판과 차량 3D 표시 및 회전', canvas.dataset.angle !== beforeAngle && color[3] > 0);
 }
 
-function buy() {
-  action('cycle','prev');
-  action('cycle','next');
+async function buy() {
+  await action('cycle','prev');
+  await action('cycle','next');
   check('차량 좌우 순환과 원래 차량 복귀', read().car === 'tavaculo');
-  action('screen', 'cars');
+  await action('screen', 'cars');
   check('차량 선택 화면에 다섯 대', garage('.car-grid').children.length === 5);
-  action('car', 'porsche');
+  await action('car', 'porsche');
   check('차량 선택은 기존 car 필드 사용', read().car === 'porsche');
-  action('screen','cars');
-  action('car', 'tavaculo');
-  action('screen', 'tuning');
-  action('part', 'paint-sunset');
+  await action('screen','cars');
+  await action('car', 'tavaculo');
+  await action('screen', 'tuning');
+  await action('part', 'paint-sunset');
   check('미리보기는 장착을 저장하지 않음', garage('.part-heading').textContent.includes('미리 보는 중') && read().garage.tavaculo.paint === 'paint-mint');
-  action('buy');
+  await action('buy');
   const save = read();
   check('구매만 하고 기존 도색·휠·엔진 유지',
     save.owned.includes('paint-sunset') && save.coins === 4071 && save.garage.tavaculo.paint === 'paint-mint' &&
@@ -119,8 +137,8 @@ async function shortTuningStage() {
   const originalStyle = frame.style.cssText;
   try {
     frame.style.cssText = 'flex:none;width:740px;height:360px';
-    action('category','engine');
-    action('part','engine-gt');
+    await action('category','engine');
+    await action('part','engine-gt');
     const canvas = stage().querySelector('canvas');
     const details = garage('.work-order');
     await waitFor(() => canvas.width > 0 && canvas.getBoundingClientRect().right <= details.getBoundingClientRect().left);
@@ -147,46 +165,46 @@ async function shortTuningStage() {
 
 async function reload() {
   await nextLoad(() => w().location.reload());
-  click('#enter-garage');
+  await click('#enter-garage');
 }
 
 async function equip() {
   await reload();
   mainGarage('다시 열면 새 차고');
-  action('screen', 'tuning');
-  action('part', 'paint-sunset');
+  await action('screen', 'tuning');
+  await action('part', 'paint-sunset');
   check('재접속 시 보유와 장착이 구분됨',
     !garage('[data-action=buy]') && !garage('[data-action=equip]').disabled && read().garage.tavaculo.paint === 'paint-mint');
-  action('equip');
+  await action('equip');
   check('무료 장착 후 장착값만 변경', read().garage.tavaculo.paint === 'paint-sunset' && read().coins === 4071);
 }
 
-function settings() {
-  action('settings');
+async function settings() {
+  await action('settings');
   check('설정·기록에 8개 옵션 제공', game('#new-garage-settings').open &&
     ['steering-mode', 'view-select', 'assist', 'auto-throttle', 'body-motion', 'impact-audio', 'best'].every(id => game('#new-garage-settings #' + id)));
-  click('#new-garage-settings [data-save-transfer-open]');
+  await click('#new-garage-settings [data-save-transfer-open]');
   check('같은 기록의 이동 화면', game('#save-transfer').open && game('#transfer-current').textContent.includes('4,071 C'));
-  click('#transfer-close');
-  click('#help-open');
+  await click('#transfer-close');
+  await click('#help-open');
   check('조작 방법 접근', game('#help').open);
-  click('[data-close=help]');
-  click('#credits-open');
+  await click('[data-close=help]');
+  await click('#credits-open');
   check('만든 자료 접근', game('#credits').open);
-  click('[data-close=credits]');
+  await click('[data-close=credits]');
   game('#new-garage-settings').close();
-  action('screen', 'home');
+  await action('screen', 'home');
   lastStage = stage().querySelector('canvas');
-  action('screen', 'setup');
-  action('difficulty', 'rookie');
+  await action('screen', 'setup');
+  await action('difficulty', 'rookie');
   check('선택 후 경주 설정에서 바로 출전 가능', screen()==='setup' && !garage('[data-action=start]').disabled);
   check('기존 난이도 키로 선택 기억', store().get('dream-garage:opponent-difficulty:v1') === 'rookie');
 }
 
-function start(testTouch = true) {
+async function start(testTouch = true) {
   beforeRace = read();
   const canvas = stage()?.querySelector('canvas') ?? lastStage;
-  action('start');
+  await action('start');
   const state = snapshot();
   check('새 차고 출전, 같은 차량·장착·난이도·시점으로 실제 경주 시작',
     state.mode === 'countdown' && state.car === beforeRace.car && state.difficulty === 'rookie' &&
@@ -252,7 +270,7 @@ function checkResultLayout() {
 
 async function returnHome() {
   const after = read();
-  click('#result-menu');
+  await click('#result-menu');
   mainGarage('결과의 차고에서 꾸미기는 새 차고 홈');
   check('차고에서 수령한 상금과 메달 즉시 반영',
     garage('.race-notice').textContent.includes(lastPrize.toLocaleString('ko-KR') + ' C') &&
@@ -271,8 +289,8 @@ async function transferLegacySave() {
   }};
   const file = JSON.parse(createTransfer(before));
   file.save = legacy;
-  action('settings');
-  click('#new-garage-settings [data-save-transfer-open]');
+  await action('settings');
+  await click('#new-garage-settings [data-save-transfer-open]');
   const input = game('#transfer-file');
   const data = new (w().DataTransfer)();
   data.items.add(new (w().File)([JSON.stringify(file)], 'legacy-garage.json', {type: 'application/json'}));
@@ -280,8 +298,8 @@ async function transferLegacySave() {
   input.dispatchEvent(new (w().Event)('change', {bubbles: true}));
   await waitFor(() => !game('#transfer-apply').disabled);
   check('구형 기록 미리보기는 현재 기록을 바꾸지 않음', equals(read(), before));
-  click('#transfer-apply');
-  click('#transfer-close');
+  await click('#transfer-apply');
+  await click('#transfer-close');
   mainGarage('구형 기록을 옮기고 닫으면 새 차고 홈');
   const imported = read();
   check('구형 v1 상금·완주·보유품·장착·기록 복원', imported.version === 1 && imported.coins === 4321 &&
@@ -293,12 +311,12 @@ async function transferLegacySave() {
   check('옮긴 구형 기록도 다시 열면 유지', equals(read(), imported));
 }
 
-function pauseReturn() {
+async function pauseReturn() {
   const before = read();
-  action('start');
-  click('#pause');
+  await action('start');
+  await click('#pause');
   check('실제 일시정지 화면', mode() === 'paused');
-  click('#back-menu');
+  await click('#back-menu');
   mainGarage('일시정지에서 새 차고 복귀');
   check('미완주 복귀 시 잔액·기록 그대로', equals(read(), before));
 }
@@ -306,7 +324,7 @@ function pauseReturn() {
 async function switchCourse(key = 'rhythm') {
   const before = read();
   const difficulty = snapshot().difficulty;
-  if (screen() !== 'setup') action('screen', 'setup');
+  if (screen() !== 'setup') await action('screen', 'setup');
   await nextLoad(() => action('course', key));
   mainGarage('다른 코스를 즉시 적용하고 경주 설정 유지','setup');
   check('코스와 기존 난이도 및 기록 유지', snapshot().courseId === 'geometry-' + key + '-1' &&
@@ -315,34 +333,34 @@ async function switchCourse(key = 'rhythm') {
 
 async function coastalView() {
   await switchCourse('braking');
-  action('settings');
+  await action('settings');
   const view = game('#view-select');
   view.value = 'chase';
   view.dispatchEvent(new (w().Event)('change', {bubbles: true}));
   game('#new-garage-settings').close();
-  action('start');
-  click('#camera');
+  await action('start');
+  await click('#camera');
   check('브레이크 루프에서 보닛 시점을 v1에 저장', snapshot().view === 'hood' && read().view === 'hood');
-  click('#pause');
-  click('#back-menu');
-  action('start');
+  await click('#pause');
+  await click('#back-menu');
+  await action('start');
   check('보닛 시점으로 재출전해도 기록 형식 유지', mode() === 'countdown' && snapshot().view === 'hood' && read().view === 'hood');
   const before = read();
   await reload();
   check('게임을 다시 열면 보닛 시점과 기록 복원', equals(read(), before) && snapshot().view === 'hood' && game('#view-select').value === 'hood');
 }
 
-function retry() {
+async function retry() {
   beforeRace = read();
-  click('#again');
+  await click('#again');
   check('결과에서 재도전하면 상금 중복 없이 그대로 출전',
     mode() === 'countdown' && host().hidden && equals(read(), beforeRace));
   w().__raceQA.advance(3.6, {});
 }
 
-function chooseFromResult() {
+async function chooseFromResult() {
   const after = read();
-  click('#result-course');
+  await click('#result-course');
   mainGarage('결과의 다른 코스 고르기는 새 차고의 경주 설정', 'setup');
   check('경주 설정으로 돌아오면 상금·기록 유지', equals(read(), after));
 }
@@ -350,7 +368,7 @@ function chooseFromResult() {
 async function sharedLink() {
   const previous = read();
   await load(true);
-  click('#enter-garage');
+  await click('#enter-garage');
   mainGarage('공유된 ?garage=new 주소에도 같은 차고');
   check('공유 주소에서도 같은 저장을 읽음', marked() && equals(read(), previous));
 }
@@ -360,30 +378,30 @@ async function shortage() {
   try {
     store().set(SAVE_KEY, JSON.stringify({...read(), coins: 100}));
     await load();
-    click('#enter-garage');
-    action('screen', 'tuning');
-    action('category', 'engine');
-    action('part', 'engine-gt');
+    await click('#enter-garage');
+    await action('screen', 'tuning');
+    await action('category', 'engine');
+    await action('part', 'engine-gt');
     const order = garage('.work-order');
     check('1,000 C 부족액과 구매 불가', order.querySelector('[data-action=buy]').disabled &&
       order.querySelector('[data-action=buy]').textContent.includes('1,000 C 부족') && !order.querySelector('[data-action=equip]') && read().coins === 100);
-    action('category','wheels');
-    action('part','wheels-club-cup');
+    await action('category','wheels');
+    await action('part','wheels-club-cup');
     check('컵 보상 잠금',garage('[data-action=buy]').disabled && garage('[data-action=buy]').textContent.includes('클럽 컵'));
-    action('screen','home');
-    action('screen','records');
+    await action('screen','home');
+    await action('screen','records');
     check('코스 기록 다섯 줄과 컵 네 개',garage('.records').children.length===5 && garage('.honours').children.length===4);
-    action('screen','home');
-    action('screen','cups');
+    await action('screen','home');
+    await action('screen','cups');
     check('컵 네 개와 잠긴 컵',garage('.cup-cards').children.length===4 && garage('[data-value=club]').disabled);
-    action('launch-cup','rookie');
+    await action('launch-cup','rookie');
     const token = read().cups.runs.rookie.token;
     check('루키 컵 첫 경기 시작',mode()==='countdown' && snapshot().cupRound.token===token);
-    click('#pause');
-    click('#back-menu');
-    if (screen()!=='cups') action('screen','cups');
+    await click('#pause');
+    await click('#back-menu');
+    if (screen()!=='cups') await action('screen','cups');
     check('컵 이어 달리기 버튼',garage('[data-value=rookie]').textContent.includes('이어 달리기'));
-    action('launch-cup','rookie');
+    await action('launch-cup','rookie');
     check('저장된 컵 경기 이어 달리기',snapshot().cupRound.token===token && read().cups.runs.rookie.rounds.length===0);
   } finally {
     store().set(SAVE_KEY, saved);
@@ -408,24 +426,24 @@ async function run({checkpoint = async () => {}} = {}) {
   await load();
   await open();
   await checkpoint('home');
-  buy();
+  await buy();
   await shortTuningStage();
   await equip();
   await checkpoint('equipped');
-  settings();
-  start();
+  await settings();
+  await start();
   const firstRace = await finish();
   checkResultLayout();
   await checkpoint('result');
   await returnHome();
   await checkpoint('reopened');
-  start(false);
+  await start(false);
   await finish();
-  retry();
+  await retry();
   await finish();
-  chooseFromResult();
+  await chooseFromResult();
   await transferLegacySave();
-  pauseReturn();
+  await pauseReturn();
   await switchCourse();
   await coastalView();
   await sharedLink();

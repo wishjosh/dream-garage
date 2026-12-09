@@ -51,7 +51,8 @@ const reviewBootstrap=`<script>
   };
  }
  const request=requestAnimationFrame.bind(window),waiting=new Set();let frozen=false;
- function schedule(callback){return request(time=>{if(frozen)waiting.add(callback);else callback(time);});}
+ function schedule(callback){return request(time=>{// In the main game freeze simulation only. Menu paint and transition frames must still run.
+  if(frozen&&(!document.getElementById('tap-progress')||callback.name==='frame'))waiting.add(callback);else callback(time);});}
  window.requestAnimationFrame=schedule;
  window.__cockpitReviewSetFrozen=value=>{frozen=!!value;if(!frozen){const queued=[...waiting];waiting.clear();queued.forEach(schedule);}};
 })();

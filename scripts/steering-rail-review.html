@@ -41,8 +41,8 @@ async function load(course, navigate) {
 }
 
 const save = gameWindow => JSON.parse(gameWindow.localStorage.getItem(SAVE_KEY));
-function start(current) {
-  garageControls(game).action('start');
+async function start(current) {
+  await garageControls(game).action('start');
   current.__raceQA.advance(3.6, null);
 }
 
@@ -54,7 +54,7 @@ async function checkViewRoundTrip(course) {
   if (settings.value !== 'chase' || [...settings.options].map(option => option.value).join() !== views.join()) {
     throw new Error('기본 시점 또는 설정의 시점 선택지가 다릅니다');
   }
-  start(current);
+  await start(current);
   if (current.__raceQA.snapshot().view !== 'chase') throw new Error('차 뒤에서 출전하지 못했습니다');
   const camera = current.document.getElementById('camera');
   for (const view of ['hood', 'chase', 'hood']) {
@@ -77,7 +77,7 @@ async function checkViewRoundTrip(course) {
     reopenedSettings.dispatchEvent(new reopened.Event('change', {bubbles: true}));
     if (save(reopened).view !== view) throw new Error('설정에서 선택한 시점 저장 실패 · ' + view);
   }
-  start(reopened);
+  await start(reopened);
   if (reopened.document.body.dataset.view !== 'hood') throw new Error('보닛 시점으로 다시 시작하지 못했습니다');
   const speed = reopened.document.getElementById('gt-speed');
   const stopped = Number(speed.textContent);
@@ -102,7 +102,7 @@ async function checkLoadingRotation(course) {
       game.width = 393;
       game.height = 852;
       const ready = await pending;
-      start(ready);
+      await start(ready);
       const snapshot = ready.__raceQA.snapshot();
       const canvas = ready.document.getElementById('world').getBoundingClientRect();
       if (canvas.width !== 393 || canvas.height !== 852 || Math.abs(snapshot.cameraAspect - 393 / 852) > 1e-6 ||
