@@ -38,7 +38,10 @@ export function createProgress(layer, onError) {
   function navigate(url, label) {
     message(label);
     layer.removeAttribute('data-local');
-    if (active) active.leaving = true;
+    if (!active) active = {};
+    active.leaving = true;
+    layer.hidden = false;
+    layer.setAttribute('aria-busy','true');
     timer = setTimeout(() => { clear(); onError(); }, 60000);
     location.replace(url);
   }
@@ -66,9 +69,11 @@ export function createProgress(layer, onError) {
     }
   }
   // The overlay handles touch. Also guard focused buttons and programmatic clicks.
-  layer.ownerDocument.addEventListener('click', event => {
+  function guard(event) {
     if (active) { event.preventDefault(); event.stopImmediatePropagation(); }
-  }, true);
+  }
+  layer.ownerDocument.addEventListener('click', guard, true);
+  layer.ownerDocument.addEventListener('keydown', guard, true);
   window.addEventListener('pageshow', e => { if (e.persisted) clear(); });
   return {run, navigate, clear};
 }

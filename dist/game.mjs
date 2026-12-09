@@ -86,11 +86,16 @@ function startGame(){
   }catch{storageOK=false;saveWriteBlocked=true;}
   persist();
   // Save transfer is available while the 3D assets are loading.
-  installSaveTransfer({getSave:()=>save,onSaveChanged:next=>{
+  const transfer = installSaveTransfer({getSave:()=>save,onSaveChanged:next=>{
    saveRaw=localStorage.getItem(SAVE_KEY);
    save=resetRetiredRecords(next);storageOK=true;saveWriteBlocked=false;saveConflict=false;
    persist();refreshTransferredSave();
   }});
+  const welcomeTransfer = $('welcome').querySelector('[data-save-transfer-open]');
+  welcomeTransfer.addEventListener('click', event => {
+   event.stopImmediatePropagation();
+   progress.run('기록 불러오는 중', () => transfer.open({currentTarget:welcomeTransfer}), {button:welcomeTransfer});
+  }, true);
  }
  try{
   const attributes={antialias:true,alpha:false,powerPreference:'high-performance'};
@@ -273,7 +278,7 @@ async function boot(){
    url.searchParams.delete('launch-cup');
    if(screen==='cups')url.searchParams.set('screen','cups');
    returnCourse=null;
-   if(url.searchParams.get('course')!==COURSE_META.key){progress.navigate(url,courseLoading(url.searchParams.get('course')));return;}
+   if(url.searchParams.get('course')!==COURSE_META.key){progress.navigate(url,courseLoading(url.searchParams.get('course')));return true;}
    url.searchParams.delete('screen');url.searchParams.delete('launch-cup');history.replaceState(null,'',url);
   }
   racingCup=null;
@@ -283,7 +288,16 @@ async function boot(){
   disposeVisuals();
   syncOptions();newGarage.open(screen);
  }
- function setPause(){if(!['race','countdown'].includes(mode))return;pausedFrom=mode;mode='paused';drivingSound.stop();clearInput();updateCamera(true);speedFeel?.interrupt?.();speedFeel?.updateBoard?.();$('pause-menu').hidden=false;$('pause-menu').querySelector('.compact').scrollTop=0;$('countdown').hidden=true;}
+ function setPause(feedback = false){
+  if(!['race','countdown'].includes(mode))return;
+  pausedFrom=mode;mode='paused';drivingSound.stop();clearInput();
+  function showPause(){
+   updateCamera(true);speedFeel?.interrupt?.();speedFeel?.updateBoard?.();
+   $('pause-menu').hidden=false;$('pause-menu').querySelector('.compact').scrollTop=0;$('countdown').hidden=true;
+  }
+  if(feedback === true) progress.run('일시정지 중',showPause,{button:$('pause')});
+  else showPause();
+ }
  function resume(){mapOpen=false;$('course-map').hidden=true;mode=pausedFrom;$('pause-menu').hidden=true;$('countdown').hidden=mode!=='countdown';last=performance.now();}
  function switchView(){save.view=view=nextRaceView(view);persist();updateCamera(true);speedFeel?.interrupt?.();speedFeel?.updateBoard?.();}
  function finish(){
@@ -399,7 +413,7 @@ async function boot(){
  const onPress = (id, label, work) => { $(id).onclick = () => progress.run(label(), work, {button:$(id)}); };
  onPress('enter-garage',menuLabel,()=>toMenu());
  function showTitle(){newGarage.hide();$('welcome').hidden=false;}
- $('assist').onchange=e=>{save.assist=e.target.checked;persist();};$('auto-throttle').onchange=e=>{save.auto=e.target.checked;persist();};$('view-select').onchange=e=>{save.view=view=normalizeRaceView(e.target.value);persist();};$('camera').onclick=switchView;$('pause').onclick=setPause;$('resume').onclick=resume;
+ $('assist').onchange=e=>{save.assist=e.target.checked;persist();};$('auto-throttle').onchange=e=>{save.auto=e.target.checked;persist();};$('view-select').onchange=e=>{save.view=view=normalizeRaceView(e.target.value);persist();};$('camera').onclick=switchView;$('pause').onclick=()=>setPause(true);$('resume').onclick=resume;
  onPress('restart',()=>'출발 준비 중',resetRace);
  onPress('again',()=>racingCup?cupLabel(racingCup.id):'출발 준비 중',()=>racingCup?launchCup(racingCup.id):resetRace());
  for(const id of ['back-menu','result-menu'])onPress(id,menuLabel,()=>toMenu());
@@ -519,7 +533,9 @@ async function boot(){
  }
  if(openGarageOnReady)refreshTransferredSave();
  else if(linkedCup&&nextCupRound(save.cups,linkedCup)?.course===COURSE_META.key&&storageOK)launchCup(linkedCup);
- else if(returnCourse||linkedGarage||linkedScreen||params.get('launch')==='garage')toMenu(returnCourse||screen==='cups'?'cups':screen==='setup'?'setup':'home');
+ else if(returnCourse||linkedGarage||linkedScreen||params.get('launch')==='garage'){
+  if(toMenu(returnCourse||screen==='cups'?'cups':screen==='setup'?'setup':'home'))return;
+ }
  finishEntry();
 }
 function formatTime(seconds){const minutes=Math.floor(seconds/60);return minutes+':'+(seconds%60).toFixed(2).padStart(5,'0');}
