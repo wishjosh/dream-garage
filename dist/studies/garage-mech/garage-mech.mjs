@@ -63,7 +63,7 @@ function comparison(save, preview, item) {
   const selected = tuning({...save, garage:{...save.garage, [save.car]:preview.loadout(save,save.car)}}, save.car);
   return Object.entries(statNames).filter(([key]) => key in item && current[key] !== selected[key]).map(([key, name]) => {
     const from = Math.round(current[key]*100), to = Math.round(selected[key]*100);
-    return `<span class="stat">${name} <b aria-label="현재 ${from}, 선택 ${to}">${from} ${icon('arrow')} ${to}</b>${bar(to,125)}</span>`;
+    return `<span class="stat">${name} <b aria-label="현재 ${from}, 선택 ${to}">현재 ${from} ${icon('arrow')} 선택 ${to}</b>${bar(to,125)}</span>`;
   }).join('');
 }
 export function workOrder(save, item) {
@@ -82,7 +82,7 @@ function tuningRoom(save, group, item, preview, notice, studyMode, wheelImages) 
   const parts = CATALOG.filter(part => part.category === group && (!studyMode || !part.cup) && (!part.earnedOnly || save.owned.includes(part.id)));
   return `<div class="tuning-grid"><div data-stage-slot></div><section class="parts panel work-order">
     <nav class="category-strip" aria-label="튜닝 분류">${Object.entries(CATEGORIES).map(([key,label]) =>
-      `<button data-action="category" data-value="${key}" ${pressed(key===group)}>${icon(categoryIcons[key])}${label}</button>`).join('')}</nav>
+      `<button data-action="category" data-value="${key}" ${pressed(key===group)}>${icon(categoryIcons[key])}${label}${key === group ? badge('check') : ''}</button>`).join('')}</nav>
     <div class="part-heading"><h2>${item.name}</h2><small>${preview.pending ? '미리 보는 중' : '장착 중'}</small></div>
     <div class="part-grid" aria-label="${CATEGORIES[group]} 상품">${parts.map(source => {
       const option = presentItem(source,save.car);
@@ -92,7 +92,7 @@ function tuningRoom(save, group, item, preview, notice, studyMode, wheelImages) 
       if (group==='paint') sample = `<i class="swatch" style="--sample:${option.color || stockColor(save.car)}"></i>`;
       if (group==='wheels') sample = wheelImages?.[option.id] ? `<img class="wheel" alt="" src="${wheelImages[option.id]}">` : icon('wheel',true);
       return `<button class="part ${appearance?'visual-part':''}" data-action="part" data-value="${option.id}" ${pressed(selected)} aria-label="${option.name}${owned?' · 보유':option.cup?' · 잠김':''}">
-        ${sample}${owned || option.cup ? badge(owned?'check':'lock') : selected ? badge('check') : ''}</button>`;
+        ${sample}${owned || option.cup ? badge(owned?'check':'lock') : ''}${selected ? '<span class="selection-mark">'+icon('check')+'</span>' : ''}</button>`;
     }).join('')}</div>
     ${workOrder(save,item)}<div class="stat-row">${comparison(save,preview,item)}</div>
     ${notice ? `<small class="notice">${notice}</small>` : ''}</section></div>`;
@@ -176,7 +176,7 @@ export function mountMechanicalGarage(root, state, {
   let suspended = false;
   root.innerHTML = `<header class="topbar"></header><main id="study-body"></main>
     <p class="announcement visually-hidden" role="status"></p>
-    ${studyMode ? `<dialog class="start-dialog panel clipped" aria-labelledby="start-title">
+    ${studyMode ? `<dialog class="start-dialog panel" aria-labelledby="start-title">
       <h2 id="start-title">출전 준비 완료</h2><p>시안에서는 출전하지 않아요.</p>
       <form method="dialog"><button type="submit" class="primary">차고로 돌아가기</button></form>
     </dialog>` : ''}`;
@@ -308,7 +308,13 @@ export function mountMechanicalGarage(root, state, {
         const difficulty = action === 'difficulty' ? value : state.state.difficulty;
         if (course !== state.state.course || difficulty !== state.state.difficulty) {
           state.applySetup(course, difficulty);
-          render();
+          if (course !== state.state.course) {
+            // The main game loads another course document. Prevent racing the outgoing course.
+            root.inert = true;
+            window.addEventListener('pageshow', () => { root.inert = false; }, {once:true});
+          } else {
+            render();
+          }
           announce('경주 설정을 적용했어요.');
         }
         break;
@@ -330,7 +336,8 @@ export function mountMechanicalGarage(root, state, {
     .then(scene => {
       view = scene;
       stage.dataset.ready = 'true';
-      refreshStage();
+      if (screen === 'tuning' && group === 'wheels') render();
+      else refreshStage();
     })
     .catch(() => {
       stage.querySelector('.stage-error').hidden = false;

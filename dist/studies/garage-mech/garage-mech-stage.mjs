@@ -31,12 +31,12 @@ const stockModels = async () => {
 export function createTurntable() {
   const turntable = new T.Group();
   const deck = new T.MeshStandardMaterial({color: '#101b29', metalness: .08, roughness: 1});
-  const radius = 3.05;
+  const radius = 2.85;
   const body = new T.Mesh(new T.CylinderGeometry(radius, radius, .025, 96), deck);
   body.position.y = -.0125;
   turntable.add(body);
-  const ring = new T.Mesh(new T.TorusGeometry(radius, .016, 8, 96),
-    new T.MeshBasicMaterial({color: '#8ff4d1', transparent: true, opacity: .5}));
+  const ring = new T.Mesh(new T.TorusGeometry(radius, .011, 8, 96),
+    new T.MeshBasicMaterial({color: '#8ff4d1', transparent: true, opacity: .43}));
   ring.rotation.x = -Math.PI / 2;
   turntable.add(ring);
 
@@ -78,11 +78,11 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
     const {raised} = current;
     camera.aspect = width / height;
     const distance = Math.max(7.4, 8.5 * camera.aspect / 1.55);
-    const eye = new T.Vector3(-.76, .43, .65).normalize().multiplyScalar(distance);
+    const eye = new T.Vector3(-.76, .31, .65).normalize().multiplyScalar(distance);
     const target = raised ? .53 : .35;
     camera.position.set(eye.x, eye.y + target, eye.z);
     camera.lookAt(0, target, 0);
-    const vertical = Math.max(3.0, 6.9 / camera.aspect);
+    const vertical = Math.max(raised ? 2.8 : 3.2, 6.8 / camera.aspect);
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(vertical / (2 * distance)));
     camera.updateProjectionMatrix();
     canvas.dataset.angle = String(turntable.rotation.y);

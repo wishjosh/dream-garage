@@ -39,11 +39,7 @@ function stageBackdrop(canvas) {
     for (const [stop, tone] of [[0,'light'],[.48,'mid'],[1,'deep']]) {
       gradient.addColorStop(stop, css.getPropertyValue('--garage-'+tone).trim());
     }
-    context.resetTransform();
     context.fillStyle = gradient;
-    // Canvas gradients live in the drawing transform, so paint in normalized coordinates.
-    context.setTransform(area.width*.58*Math.SQRT2*image.width/box.width, 0, 0,
-      area.height*.62*Math.SQRT2*image.height/box.height, x, y);
     context.fillRect(-3,-3,6,6);
     texture.needsUpdate = true;
     return texture;
