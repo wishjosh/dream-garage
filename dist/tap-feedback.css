@@ -1,5 +1,5 @@
 [data-pressed]:not(:disabled) { scale:.97; opacity:.78; }
-button[aria-busy=true] { position:relative; }
+:where(button[aria-busy=true]) { position:relative; }
 button[aria-busy=true]::after, .tap-pill::before {
   content:""; display:inline-block; flex:none; width:18px; height:18px;
   box-sizing:border-box; border:1.75px solid currentColor; border-right-color:transparent;
