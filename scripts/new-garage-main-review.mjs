@@ -122,7 +122,16 @@ async function shortTuningStage() {
     action('category','engine');
     action('part','engine-gt');
     const canvas = stage().querySelector('canvas');
-    await waitFor(() => canvas.width > 0 && canvas.clientWidth / canvas.clientHeight > 5);
+    const details = garage('.work-order');
+    await waitFor(() => canvas.width > 0 && canvas.getBoundingClientRect().right <= details.getBoundingClientRect().left);
+    const chooser = garage('.category-strip').getBoundingClientRect();
+    const stageRect = canvas.getBoundingClientRect();
+    check('튜닝은 차 아래 분류 다섯 칸과 오른쪽 부품 판', chooser.top >= stageRect.bottom &&
+      garage('.category-strip').children.length === 5 && garage('.category-strip .badge') === null);
+    check('GT 엔진 선 그림과 바뀐 성능 두 항목', !!garage('.part-picture svg') &&
+      garage('.stat-row').children.length === 2 && garage('.stat-track').children.length === 2);
+    check('미보유 선택 상품에 보유 체크 없음', !garage('[data-value=engine-gt] .badge') &&
+      !!garage('[data-value=engine-stock] .badge'));
     const pixels = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
     // The mint fixture has a bright body against the dark stage. A clipped car left only its mirror.
     let bright = 0;
