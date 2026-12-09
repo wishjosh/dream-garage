@@ -11,9 +11,9 @@ export function garageStudyPreviewURL(href) {
   return preview.href;
 }
 
-export function newGarageCourseURL(href, course) {
+export function newGarageCourseURL(href, course, screen = 'garage') {
   const url = new URL(courseURL(href, course, {garage: false}));
-  url.searchParams.set('screen', 'garage');
+  url.searchParams.set('screen', screen);
   return url.href;
 }
 

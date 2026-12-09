@@ -20,7 +20,7 @@ import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=coastal-motion-1';
 import {installSaveTransfer} from './save-transfer-ui.mjs?v=master-cup-1';
 import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=master-cup-1';
-import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=master-cup-1';
+import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=garage-c-1';
 import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=exterior-views-1';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import {splitWheelVisuals,syncWheelVisuals} from './wheel-visual.mjs?v=wheels-1';
@@ -407,7 +407,7 @@ async function boot(){
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
  if(!speedStudy){
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=master-cup-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=garage-c-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},
@@ -416,7 +416,7 @@ async function boot(){
   applySetup:(course,level)=>{
    difficulty=level;
    rememberDifficulty(level);
-   if(course!==COURSE_META.key){persist();location.assign(newGarageCourseURL(location.href,course));}
+   if(course!==COURSE_META.key){persist();location.assign(newGarageCourseURL(location.href,course,'setup'));}
   },
   });
   const stageFleet=Object.fromEntries(CARS.map(car=>[car,{exterior:models[car],rig:rigs[car]}]));
@@ -490,7 +490,7 @@ async function boot(){
  }
  const linkedGarage=params.get('garage')==='1';
  const screen=params.get('screen');
- const linkedScreen=screen==='garage'||screen==='cups';
+ const linkedScreen=screen==='garage'||screen==='cups'||screen==='setup';
  const linkedCup=params.get('launch-cup');
  if(linkedGarage||linkedScreen||linkedCup){
   const url=new URL(location.href);
@@ -499,6 +499,6 @@ async function boot(){
  }
  if(openGarageOnReady)refreshTransferredSave();
  else if(linkedCup&&nextCupRound(save.cups,linkedCup)?.course===COURSE_META.key&&storageOK)launchCup(linkedCup);
- else if(returnCourse||linkedGarage||linkedScreen||params.get('launch')==='garage')toMenu(returnCourse||screen==='cups'?'cups':'home');
+ else if(returnCourse||linkedGarage||linkedScreen||params.get('launch')==='garage')toMenu(returnCourse||screen==='cups'?'cups':screen==='setup'?'setup':'home');
 }
 function formatTime(seconds){const minutes=Math.floor(seconds/60);return minutes+':'+(seconds%60).toFixed(2).padStart(5,'0');}
