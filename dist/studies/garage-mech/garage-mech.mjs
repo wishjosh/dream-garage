@@ -90,7 +90,7 @@ function tuningRoom(save, group, item, preview, notice, studyMode, wheelImages) 
     : partDrawing(item.id);
   return `<div class="tuning-grid"><div class="tuning-vehicle"><div data-stage-slot></div>
     <nav class="category-strip" aria-label="튜닝 분류">${Object.entries(CATEGORIES).map(([key,label]) =>
-      `<button data-action="category" data-value="${key}" ${pressed(key===group)}>${icon(categoryIcons[key])}${label}${key === group ? badge('check') : ''}</button>`).join('')}</nav></div>
+      `<button data-action="category" data-value="${key}" ${pressed(key===group)}>${icon(categoryIcons[key])}${label}</button>`).join('')}</nav></div>
     <section class="parts panel work-order" data-group="${group}">
     <div class="part-heading">${picture ? `<div class="part-picture">${picture}</div>` : ''}<div><h2>${item.name}</h2><small>${status}</small></div></div>
     <div class="stat-row">${comparison(save,preview,item)}</div>
@@ -102,7 +102,7 @@ function tuningRoom(save, group, item, preview, notice, studyMode, wheelImages) 
       if (group==='paint') sample = `<i class="swatch" style="--sample:${option.color || stockColor(save.car)}"></i>`;
       if (group==='wheels') sample = wheelImages?.[option.id] ? `<img class="wheel" alt="" src="${wheelImages[option.id]}">` : icon('wheel',true);
       return `<button class="part ${appearance?'visual-part':''}" data-action="part" data-value="${option.id}" ${pressed(selected)} aria-label="${option.name}${owned?' · 보유':option.cup?' · 잠김':''}">
-        ${sample}${owned || option.cup ? badge(owned?'check':'lock') : ''}${selected ? '<span class="selection-mark">'+icon('check')+'</span>' : ''}</button>`;
+        ${sample}${owned || option.cup ? badge(owned?'check':'lock') : ''}</button>`;
     }).join('')}</div>
     <div class="order-footer">${notice ? `<small class="notice">${notice}</small>` : ''}${workOrder(save,item)}</div></section></div>`;
 }
