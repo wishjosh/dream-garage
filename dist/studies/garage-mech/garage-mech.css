@@ -23,7 +23,7 @@ button,.panel,.head-balance,.tabs,.level-strip,.race-notice {
 }
 button { min-height: 44px; min-width: 44px; font: inherit; font-weight: 650; padding: 6px 12px; cursor: pointer; touch-action: manipulation; }
 button:disabled { color: var(--garage-muted); cursor: default; }
-button:not(:disabled):active { filter: brightness(.9); }
+button:not(:disabled):active { scale:.97; opacity:.78; }
 :focus-visible { outline: 2px solid var(--garage-mint); outline-offset: 2px; }
 h1:focus { outline: none; }
 button[aria-pressed=true] { border-color: var(--garage-mint); }
