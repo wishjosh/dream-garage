@@ -1,0 +1,19 @@
+:root, :host {
+  --garage-deep: #0a0f18;
+  --garage-mid: #121b29;
+  --garage-light: #24364f;
+  --garage-ink: #eef3f7;
+  --garage-muted: #a8b5c6;
+  --garage-mint: #8ff4d1;
+  --garage-on-mint: #09261e;
+  --garage-glass: rgba(255,255,255,.07);
+  --garage-line: rgba(255,255,255,.18);
+  --garage-font: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --garage-small: 12px;
+  --garage-text: 14px;
+  --garage-heading: 18px;
+  --garage-title: 28px;
+  --garage-radius: 16px;
+  --garage-sky: radial-gradient(ellipse at 42% 62%, var(--garage-light), var(--garage-mid) 48%, var(--garage-deep));
+}
+

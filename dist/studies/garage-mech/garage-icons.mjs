@@ -1,0 +1,27 @@
+// Original line drawings from the C garage mockup, December 2026.
+const paths = {
+  "flag": "<path d=\"M5 21V4\"/><path d=\"M5 4h13l-2.5 4 2.5 4H5\"/>",
+  "trophy": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 3.5\"/><path d=\"M16 6h3a3 3 0 0 1-3 3.5\"/><path d=\"M12 13v4\"/><path d=\"M8 20h8\"/>",
+  "medal": "<circle cx=\"12\" cy=\"15\" r=\"5\"/><path d=\"M8.5 3l3.5 7 3.5-7\"/>",
+  "coin": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M14.5 9.5a3.5 3.5 0 1 0 0 5\"/>",
+  "menu": "<path d=\"M4 7h16\"/><path d=\"M4 12h16\"/><path d=\"M4 17h16\"/>",
+  "tune": "<path d=\"M4 7h9\"/><path d=\"M17 7h3\"/><circle cx=\"15\" cy=\"7\" r=\"2\"/><path d=\"M4 17h3\"/><path d=\"M11 17h9\"/><circle cx=\"9\" cy=\"17\" r=\"2\"/>",
+  "car": "<path d=\"M4 16v-3l2-5h12l2 5v3\"/><path d=\"M3 16h18\"/><circle cx=\"7.5\" cy=\"17.5\" r=\"1.6\"/><circle cx=\"16.5\" cy=\"17.5\" r=\"1.6\"/>",
+  "chart": "<path d=\"M5 20V11\"/><path d=\"M12 20V4\"/><path d=\"M19 20v-6\"/>",
+  "paint": "<path d=\"M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z\"/>",
+  "wheel": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"2.2\"/><path d=\"M12 3v6.800\"/><path d=\"M12 14.200V21\"/><path d=\"M3 12h6.800\"/><path d=\"M14.200 12H21\"/>",
+  "engine": "<path d=\"M13 2L5 13h6l-1 9 8-11h-6z\"/>",
+  "tire": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/>",
+  "brake": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\"/><path d=\"M12 5.500v1\"/><path d=\"M12 17.500v1\"/><path d=\"M5.500 12h1\"/><path d=\"M17.500 12h1\"/>",
+  "lock": "<rect x=\"5.500\" y=\"11\" width=\"13\" height=\"9\" rx=\"2\"/><path d=\"M8.500 11V8a3.500 3.500 0 0 1 7 0v3\"/>",
+  "check": "<path d=\"M5 12.500l4.500 4.500L19 7\"/>",
+  "next": "<path d=\"M9 5l7 7-7 7\"/>",
+  "prev": "<path d=\"M15 5l-7 7 7 7\"/>",
+  "arrow": "<path d=\"M5 12h14\"/><path d=\"M13 6l6 6-6 6\"/>",
+  "home": "<path d=\"M4 11l8-7 8 7\"/><path d=\"M6 10v10h12V10\"/>",
+  "alert": "<path d=\"m12 3 10 17H2zM12 9v5m0 2v1\"/>"
+};
+
+export function icon(name, large = false) {
+  return `<svg class="icon${large ? ' large' : ''}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
+}
