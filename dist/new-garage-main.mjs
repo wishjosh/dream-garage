@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=master-cup-1';
-import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=master-cup-1';
+import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=garage-c-1';
+import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=garage-c-1';
 
 function stylesheet(path, parent) {
   const link = document.createElement('link');
@@ -14,31 +14,45 @@ function stylesheet(path, parent) {
   return ready;
 }
 
-function stageBackdrop() {
-  // Match the stage's CSS gradient in normalized coordinates, independent of aspect ratio.
+function stageBackdrop(canvas) {
+  // Sample the garage gradient at this canvas's actual coordinates in the page.
   const image = document.createElement('canvas');
   image.width = image.height = 256;
   const context = image.getContext('2d');
-  const centerY = .58;
-  const radius = Math.SQRT2;
-  context.setTransform(image.width * .5 * radius, 0, 0, image.height * centerY * radius,
-    image.width / 2, image.height * centerY);
-  const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
-  gradient.addColorStop(0, '#414a53');
-  gradient.addColorStop(.74, '#20272e');
-  gradient.addColorStop(1, '#1a2026');
-  context.fillStyle = gradient;
-  context.fillRect(-1, -1, 2, 2);
   const texture = new T.CanvasTexture(image);
   texture.colorSpace = T.SRGBColorSpace;
   texture.generateMipmaps = false;
   texture.minFilter = T.LinearFilter;
-  return texture;
+  let lastGeometry;
+  return () => {
+    const root = canvas.closest('#garage-study');
+    const area = root.getBoundingClientRect(), box = canvas.getBoundingClientRect();
+    const geometry = [area.width, area.height, box.width, box.height, box.x-area.x, box.y-area.y].join('/');
+    if (geometry === lastGeometry) return texture;
+    lastGeometry = geometry;
+    const css = getComputedStyle(root);
+    const x = (area.x-box.x+area.width*.42)*image.width/box.width;
+    const y = (area.y-box.y+area.height*.62)*image.height/box.height;
+    context.setTransform(area.width*.58*Math.SQRT2*image.width/box.width, 0, 0,
+      area.height*.62*Math.SQRT2*image.height/box.height, x, y);
+    const gradient = context.createRadialGradient(0,0,0,0,0,1);
+    for (const [stop, tone] of [[0,'light'],[.48,'mid'],[1,'deep']]) {
+      gradient.addColorStop(stop, css.getPropertyValue('--garage-'+tone).trim());
+    }
+    context.resetTransform();
+    context.fillStyle = gradient;
+    // Canvas gradients live in the drawing transform, so paint in normalized coordinates.
+    context.setTransform(area.width*.58*Math.SQRT2*image.width/box.width, 0, 0,
+      area.height*.62*Math.SQRT2*image.height/box.height, x, y);
+    context.fillRect(-3,-3,6,6);
+    texture.needsUpdate = true;
+    return texture;
+  };
 }
 
 function sharedStageRenderer(renderer, canvas) {
   const context = canvas.getContext('2d');
-  const backdrop = stageBackdrop();
+  const backdrop = stageBackdrop(canvas);
   const size = new T.Vector2();
   const viewport = new T.Vector4();
   const scissor = new T.Vector4();
@@ -59,7 +73,7 @@ function sharedStageRenderer(renderer, canvas) {
       renderer.setViewport(0, top - height, width, height);
       renderer.setScissor(0, top - height, width, height);
       renderer.setScissorTest(true);
-      scene.background = backdrop;
+      scene.background = backdrop();
       renderer.toneMappingExposure = .94;
       renderer.render(scene, camera);
       context.drawImage(renderer.domElement, 0, 0, w, h, 0, 0, w, h);
@@ -99,8 +113,8 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
     loadStage: canvas => createGarageStage(canvas, {fleet, renderFrame: sharedStageRenderer(renderer, canvas)}),
   });
   await Promise.all([
-    stylesheet('./new-garage-main.css?v=new-garage-default-2', document.head),
-    stylesheet('./studies/garage-mech/garage-mech.css?v=master-level-1', shadow),
+    stylesheet('./new-garage-main.css?v=garage-c-1', document.head),
+    stylesheet('./studies/garage-mech/garage-mech.css?v=garage-c-1', shadow),
   ]);
 
   return {

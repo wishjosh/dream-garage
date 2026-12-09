@@ -30,34 +30,15 @@ const stockModels = async () => {
 
 export function createTurntable() {
   const turntable = new T.Group();
-  const deck = new T.MeshStandardMaterial({color: '#555f69', metalness: .48, roughness: .6});
-  const trim = new T.MeshStandardMaterial({color: '#bec9d1', metalness: .52, roughness: .32});
-  const groove = new T.MeshStandardMaterial({color: '#242c34', metalness: .45, roughness: .64});
+  const deck = new T.MeshStandardMaterial({color: '#101b29', metalness: .08, roughness: 1});
   const radius = 3.05;
-  const body = new T.Mesh(new T.CylinderGeometry(radius, radius - .07, .16, 96), deck);
-  body.position.y = -.08;
+  const body = new T.Mesh(new T.CylinderGeometry(radius, radius, .025, 96), deck);
+  body.position.y = -.0125;
   turntable.add(body);
-
-  for (const [width, y, thickness, material] of [
-    [radius - .02, -.049, .024, trim],
-    [radius - .15, .001, .012, groove],
-    [radius - .31, .002, .008, trim],
-  ]) {
-    const ring = new T.Mesh(new T.TorusGeometry(width, thickness, 8, 96), material);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = y;
-    turntable.add(ring);
-  }
-  // Moving index marks make the rotation of the circular deck visible.
-  const inlay = new T.BoxGeometry(.05, .009, .43);
-  for (const x of [-.33, -.22, -.11, 0, .11, .22, .33]) {
-    const mark = new T.Mesh(inlay, trim);
-    mark.position.set(x, .004, 2.52);
-    turntable.add(mark);
-  }
-  const notch = new T.Mesh(new T.BoxGeometry(.42, .009, .09), trim);
-  notch.position.set(0, .004, -2.53);
-  turntable.add(notch);
+  const ring = new T.Mesh(new T.TorusGeometry(radius, .016, 8, 96),
+    new T.MeshBasicMaterial({color: '#8ff4d1', transparent: true, opacity: .5}));
+  ring.rotation.x = -Math.PI / 2;
+  turntable.add(ring);
 
   const vehicleMount = new T.Group();
   turntable.add(vehicleMount);
@@ -101,7 +82,7 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
     const target = raised ? .53 : .35;
     camera.position.set(eye.x, eye.y + target, eye.z);
     camera.lookAt(0, target, 0);
-    const vertical = Math.max(4.15, 6.85 / camera.aspect);
+    const vertical = Math.max(3.0, 6.9 / camera.aspect);
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(vertical / (2 * distance)));
     camera.updateProjectionMatrix();
     canvas.dataset.angle = String(turntable.rotation.y);
