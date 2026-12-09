@@ -17,12 +17,29 @@
   <link rel="stylesheet" href="./race-hud.css?v=exterior-views-1">
   <link rel="stylesheet" href="./drive-console.css?v=graphite-1">
   <link rel="stylesheet" href="./race-safety.css?v=race-safety-1">
-  <script type="module" src="./game.mjs?v=steer-release-1"></script>
+  <link rel="stylesheet" href="./tap-feedback.css?v=tap-1">
+  <script>
+    const entryParams = new URLSearchParams(location.search);
+    if (['garage','setup','cups'].includes(entryParams.get('screen')) || entryParams.has('launch-cup') || entryParams.has('cup-return')) {
+      document.documentElement.setAttribute('data-course-entry','');
+    }
+  </script>
+  <script type="module" src="./game.mjs?v=tap-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=game-controls-3">
   <link rel="stylesheet" href="./control-rails.css?v=portrait-controls-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
 </head>
 <body>
+  <div id="tap-progress" hidden><div class="tap-pill" role="status"><span>코스 불러오는 중</span></div></div>
+  <script>
+    if (document.documentElement.hasAttribute('data-course-entry')) {
+      const progress = document.getElementById('tap-progress');
+      progress.hidden = false;
+      progress.setAttribute('aria-busy','true');
+      const courseNames = {tour:'클럽 서킷', rhythm:'리듬 링크', braking:'브레이크 루프', circuit:'스피드 링', marina:'마리나 시티'};
+      progress.querySelector('span').textContent += ' · ' + (courseNames[entryParams.get('course')] || courseNames.tour);
+    }
+  </script>
   <canvas id="world" aria-label="드림 개러지 경주 코스"></canvas>
   <div id="recovery-effect" role="status" aria-live="polite" hidden><span class="recovery-notice">도로로 복귀했어요</span></div>
   <div id="hud" hidden>

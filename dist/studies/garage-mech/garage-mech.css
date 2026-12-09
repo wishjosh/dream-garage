@@ -1,3 +1,4 @@
+@import url("../../tap-feedback.css?v=tap-1");
 
 @import url("./garage-theme.css?v=garage-c-1");
 :root, :host { color-scheme: dark; }
@@ -175,3 +176,5 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-mint); border:1px
 @media (min-aspect-ratio: 1/1) and (min-width:601px) and (max-width:760px) {
   .course { padding-inline:6px; }
 }
+
+.stage-loading { position:absolute; left:50%; top:50%; translate:-50% -50%; white-space:nowrap; }

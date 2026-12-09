@@ -1,0 +1,74 @@
+// Menu input only. Driving controls keep their own pointer ownership.
+export function bindPress(scope, selector) {
+  const held = new Map();
+  function release(id) {
+    const el = held.get(id);
+    held.delete(id);
+    if (el && ![...held.values()].includes(el)) el.removeAttribute('data-pressed');
+  }
+  function clear() { for (const id of held.keys()) release(id); }
+  scope.addEventListener('pointerdown', event => {
+    const el = event.target.closest?.(selector);
+    if (!el || el.disabled || event.button !== 0) return;
+    held.set(event.pointerId, el);
+    el.setAttribute('data-pressed', '');
+  }, {passive:true});
+  scope.addEventListener('pointerout', event => {
+    const el = held.get(event.pointerId);
+    if (el && !el.contains(event.relatedTarget)) release(event.pointerId);
+  }, {passive:true});
+  for (const type of ['pointerup','pointercancel']) {
+    window.addEventListener(type, event => release(event.pointerId), {passive:true,capture:true});
+  }
+  window.addEventListener('blur', clear);
+  window.addEventListener('pagehide', clear);
+}
+
+export function createProgress(layer, onError) {
+  let active, timer;
+  function clear() {
+    clearTimeout(timer);
+    active?.button?.removeAttribute('aria-busy');
+    layer.hidden = true;
+    layer.removeAttribute('aria-busy');
+    layer.removeAttribute('data-local');
+    active = null;
+  }
+  function message(label) { layer.querySelector('span').textContent = label; }
+  function navigate(url, label) {
+    message(label);
+    layer.removeAttribute('data-local');
+    if (active) active.leaving = true;
+    timer = setTimeout(() => { clear(); onError(); }, 60000);
+    location.replace(url);
+  }
+  async function run(label, work, {button, region} = {}) {
+    if (active) return;
+    const token = active = {button};
+    button?.setAttribute('aria-busy','true');
+    layer.setAttribute('aria-busy','true');
+    if (region) {
+      const box = region.getBoundingClientRect();
+      layer.style.setProperty('--tap-x',(box.left + box.width / 2)+'px');
+      layer.style.setProperty('--tap-y',(box.top + box.height / 2)+'px');
+      layer.setAttribute('data-local','');
+    }
+    message(label);
+    layer.hidden = false;
+    try {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (active === token) await work();
+    } catch (error) {
+      clear();
+      onError(error);
+    } finally {
+      if (active === token && !token.leaving) clear();
+    }
+  }
+  // The overlay handles touch. Also guard focused buttons and programmatic clicks.
+  layer.ownerDocument.addEventListener('click', event => {
+    if (active) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener('pageshow', e => { if (e.persisted) clear(); });
+  return {run, navigate, clear};
+}

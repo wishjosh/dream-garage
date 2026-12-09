@@ -1,3 +1,4 @@
+import {bindPress} from '../../tap-feedback.mjs?v=tap-1';
 import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=master-cup-1';
 import {CUPS, nextCupRound} from '../../race-cups.mjs?v=master-cup-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=medals-1';
@@ -161,7 +162,9 @@ function createStage() {
   section.className = 'stage';
   section.innerHTML = `<img class="stage-fallback" alt="">
     <canvas aria-hidden="true"></canvas>
+    <div class="stage-loading tap-pill" role="status">차량 불러오는 중</div>
     <p class="stage-error" hidden>이 브라우저에서 3D 차량을 불러오지 못했어요.</p>`;
+  section.setAttribute('aria-busy','true');
   section.tabIndex = 0;
   return section;
 }
@@ -175,9 +178,12 @@ export function mountMechanicalGarage(root, state, {
   start,
   launchCup,
   onSettings,
+  progress, cupLabel,
   loadStage = canvas => import('./garage-mech-stage.mjs?v=tuning-side-1').then(module => module.createGarageStage(canvas)),
 } = {}) {
   const studyMode = !start;
+  bindPress(root, 'button');
+  const wheelReady = new Set();
   const preview = createPreviewSession({categories: Object.keys(CATEGORIES)});
   const stage = createStage();
   const canvas = stage.querySelector('canvas');
@@ -224,7 +230,11 @@ export function mountMechanicalGarage(root, state, {
     if (screen === 'setup') main.innerHTML = setupPage(state.state, studyMode);
     if (screen === 'records') main.innerHTML = recordsPage(save);
     if (screen === 'cups') main.innerHTML = cupPage(save, state.state.storageOK);
-    if (screen === 'tuning') main.innerHTML = tuningRoom(save, group, presentItem(itemById(itemId), save.car), preview, notice, studyMode, group === 'wheels' && view?.wheelImages(save.car, save.garage[save.car]));
+    if (screen === 'tuning') {
+      const wheels = group === 'wheels' && view?.wheelImages(save.car, save.garage[save.car]);
+      if (wheels) wheelReady.add(save.car);
+      main.innerHTML = tuningRoom(save, group, presentItem(itemById(itemId), save.car), preview, notice, studyMode, wheels);
+    }
     const messages = [state.state.storageOK === false && '기록 저장 실패', screen === 'home' && state.state.notice].filter(Boolean);
     if (messages.length) {
       const alert = document.createElement('p');
@@ -281,9 +291,7 @@ export function mountMechanicalGarage(root, state, {
     announce(notice);
   }
 
-  root.addEventListener('click', event => {
-    const button = event.target.closest('button[data-action]');
-    if (!button) return;
+  function activate(button) {
     const {action, value} = button.dataset;
     switch (action) {
       case 'screen': open(value); break;
@@ -317,13 +325,7 @@ export function mountMechanicalGarage(root, state, {
         const difficulty = action === 'difficulty' ? value : state.state.difficulty;
         if (course !== state.state.course || difficulty !== state.state.difficulty) {
           state.applySetup(course, difficulty);
-          if (course !== state.state.course) {
-            // The main game loads another course document. Prevent racing the outgoing course.
-            root.inert = true;
-            window.addEventListener('pageshow', () => { root.inert = false; }, {once:true});
-          } else {
-            render();
-          }
+          if (course === state.state.course) render();
           announce('경주 설정을 적용했어요.');
         }
         break;
@@ -339,16 +341,41 @@ export function mountMechanicalGarage(root, state, {
         announce('시안을 초기화했어요.');
         break;
     }
+  }
+  root.addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button || button.disabled) return;
+    const {action, value} = button.dataset;
+    const {save, course} = state.state;
+    const options = {button};
+    let label;
+    if (action === 'course' && value !== course) label = '코스 불러오는 중 · ' + RACE_COURSES.find(c => c.key === value).shortName;
+    else if (action === 'launch-cup') label = cupLabel?.(value);
+    else if (action === 'start') label = '출발 준비 중';
+    else if (action === 'category' && value === 'wheels' && !wheelReady.has(save.car)) {
+      label = '휠 불러오는 중';
+      options.region = main.querySelector('.parts');
+    } else if (action === 'car' || action === 'cycle' || action === 'screen' && ['home','tuning'].includes(value) ||
+      screen === 'tuning' && ['part','equip','category'].includes(action) && (['paint','wheels'].includes(group) || ['paint','wheels'].includes(value))) {
+      label = '차량 불러오는 중';
+      options.region = main.contains(stage) ? stage : button;
+    }
+    if (label && progress) progress.run(label, () => activate(button), options);
+    else activate(button);
   });
   render();
   loadStage(canvas)
     .then(scene => {
       view = scene;
       stage.dataset.ready = 'true';
+      stage.removeAttribute('aria-busy');
+      stage.querySelector('.stage-loading').remove();
       if (screen === 'tuning' && group === 'wheels') render();
       else refreshStage();
     })
     .catch(() => {
+      stage.removeAttribute('aria-busy');
+      stage.querySelector('.stage-loading')?.remove();
       stage.querySelector('.stage-error').hidden = false;
 
     });

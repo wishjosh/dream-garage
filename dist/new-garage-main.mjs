@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=tuning-side-1';
+import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=tap-1';
 import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=tuning-side-1';
 
 function stylesheet(path, parent) {
@@ -82,7 +82,7 @@ function sharedStageRenderer(renderer, canvas) {
   };
 }
 
-export async function installNewGarage({renderer, fleet, state, start, launchCup, onTitle}) {
+export async function installNewGarage({renderer, fleet, state, start, launchCup, cupLabel, progress, onTitle}) {
   const host = document.createElement('div');
   host.id = 'new-garage';
   host.hidden = true;
@@ -101,7 +101,7 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
   const ui = mountMechanicalGarage(root, state, {
     assetDirectory: new URL('./studies/garage-mech/assets/', import.meta.url).href,
     start,
-    launchCup,
+    launchCup, cupLabel, progress,
     onSettings: () => {
       settings.showModal();
       settings.scrollTop = 0;
@@ -110,7 +110,7 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
   });
   await Promise.all([
     stylesheet('./new-garage-main.css?v=garage-c-1', document.head),
-    stylesheet('./studies/garage-mech/garage-mech.css?v=tuning-side-1', shadow),
+    stylesheet('./studies/garage-mech/garage-mech.css?v=tap-1', shadow),
   ]);
 
   return {

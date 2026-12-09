@@ -33,6 +33,9 @@ import {CARS,itemById,normalizeSave,tuning} from './garage-core.mjs?v=master-cup
 import {loadVehicles,dressCar,disposeDress,steerExterior,opponentCars,vehicleAppearance} from './main-vehicles.mjs?v=master-cup-1';
 import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-city-3';
 
+import {bindPress, createProgress} from './tap-feedback.mjs?v=tap-1';
+import {raceCourse} from './race-courses.mjs';
+
 const $=id=>document.getElementById(id),canvas=$('world');
 const params=new URLSearchParams(location.search);
 const speedStudy=params.get('study')==='speed-feel';
@@ -41,6 +44,14 @@ let difficulty,save,saveRaw,storageOK=true,saveWriteBlocked=false,saveConflict=f
 let openGarageOnReady=false;
 let refreshTransferredSave=()=>{openGarageOnReady=true;};
 let renderer;
+
+const progress = createProgress($('tap-progress'), () => fail('불러오지 못했어요. 연결을 확인하고 다시 열어 주세요.'));
+bindPress(document, '#welcome button, dialog button, #result button, #pause-menu button, #course-map button, #pause');
+const courseLoading = key => '코스 불러오는 중 · ' + raceCourse(key).shortName;
+function finishEntry() {
+ document.documentElement.removeAttribute('data-course-entry');
+ progress.clear();
+}
 
 function persist(){
  if(speedStudy)return true;
@@ -53,6 +64,7 @@ function persist(){
  }
 }
 function fail(message){
+ finishEntry();
  $('welcome').hidden=true;
  const garage=$('new-garage');if(garage)garage.hidden=true;
  $('fatal-message').textContent=message;$('fatal').hidden=false;
@@ -261,7 +273,7 @@ async function boot(){
    url.searchParams.delete('launch-cup');
    if(screen==='cups')url.searchParams.set('screen','cups');
    returnCourse=null;
-   if(url.searchParams.get('course')!==COURSE_META.key){location.replace(url);return;}
+   if(url.searchParams.get('course')!==COURSE_META.key){progress.navigate(url,courseLoading(url.searchParams.get('course')));return;}
    url.searchParams.delete('screen');url.searchParams.delete('launch-cup');history.replaceState(null,'',url);
   }
   racingCup=null;
@@ -373,18 +385,24 @@ async function boot(){
    const url=new URL(newGarageCourseURL(location.href,round.course));
    url.searchParams.set('cup-return',returnCourse??COURSE_META.key);
    url.searchParams.set('launch-cup',id);
-   location.replace(url);
+   progress.navigate(url,courseLoading(round.course));
    return;
   }
   racingCup={id,index:round.index,token:round.token};
   resetRace();
  }
- $('enter-garage').onclick=()=>toMenu();
+ const menuLabel = () => returnCourse && returnCourse!==COURSE_META.key ? courseLoading(returnCourse) : '차고 불러오는 중';
+ const cupLabel = id => {
+  const round = nextCupRound(save.cups,id);
+  return round && round.course!==COURSE_META.key ? courseLoading(round.course) : '출발 준비 중';
+ };
+ const onPress = (id, label, work) => { $(id).onclick = () => progress.run(label(), work, {button:$(id)}); };
+ onPress('enter-garage',menuLabel,()=>toMenu());
  function showTitle(){newGarage.hide();$('welcome').hidden=false;}
  $('assist').onchange=e=>{save.assist=e.target.checked;persist();};$('auto-throttle').onchange=e=>{save.auto=e.target.checked;persist();};$('view-select').onchange=e=>{save.view=view=normalizeRaceView(e.target.value);persist();};$('camera').onclick=switchView;$('pause').onclick=setPause;$('resume').onclick=resume;
- $('restart').onclick=resetRace;
- $('again').onclick=()=>racingCup?launchCup(racingCup.id):resetRace();
- for(const id of ['back-menu','result-menu'])$(id).onclick=()=>toMenu();
+ onPress('restart',()=>'출발 준비 중',resetRace);
+ onPress('again',()=>racingCup?cupLabel(racingCup.id):'출발 준비 중',()=>racingCup?launchCup(racingCup.id):resetRace());
+ for(const id of ['back-menu','result-menu'])onPress(id,menuLabel,()=>toMenu());
  $('rescue').onclick=()=>{if(mode==='race'){const recovered=physics.recover(player);clearInput();speedFeel?.reset(player);syncVisuals();updateCamera(true);showToast(recovered?'도로에서 다시 출발해요':'다른 차가 지나가면 다시 눌러요');}};
  installRaceTouchGuard({isPlaying:()=>['race','countdown'].includes(mode)});
  document.body.classList.add('rail-controls');
@@ -409,7 +427,7 @@ async function boot(){
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
  if(!speedStudy){
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=tuning-side-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=tap-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},
@@ -418,11 +436,11 @@ async function boot(){
   applySetup:(course,level)=>{
    difficulty=level;
    rememberDifficulty(level);
-   if(course!==COURSE_META.key){persist();location.replace(newGarageCourseURL(location.href,course,'setup'));}
+   if(course!==COURSE_META.key){persist();progress.navigate(newGarageCourseURL(location.href,course,'setup'),courseLoading(course));}
   },
   });
   const stageFleet=Object.fromEntries(CARS.map(car=>[car,{exterior:models[car],rig:rigs[car]}]));
-  newGarage=await installNewGarage({renderer,fleet:{...stageFleet,assets:fleet.assets},state,start:startRace,launchCup,onTitle:showTitle});
+  newGarage=await installNewGarage({renderer,fleet:{...stageFleet,assets:fleet.assets},state,start:startRace,launchCup,cupLabel,progress,onTitle:showTitle});
  }
  refreshTransferredSave=()=>{
   selected=save.car;view=save.view;lastRace=null;
@@ -485,7 +503,7 @@ async function boot(){
  $('course-title').textContent=COURSE_NAME;
  $('pause-course-name').textContent=COURSE_NAME+' · 한 바퀴';
  $('race-course-info').textContent=COURSE_NAME+' · '+COURSE_META.focus;
- $('result-course').onclick=()=>toMenu(racingCup?'cups':'setup');
+ onPress('result-course',menuLabel,()=>toMenu(racingCup?'cups':'setup'));
  if(speedStudy){
   $('result-menu').hidden=$('result-course').hidden=true;
   return;
@@ -502,5 +520,6 @@ async function boot(){
  if(openGarageOnReady)refreshTransferredSave();
  else if(linkedCup&&nextCupRound(save.cups,linkedCup)?.course===COURSE_META.key&&storageOK)launchCup(linkedCup);
  else if(returnCourse||linkedGarage||linkedScreen||params.get('launch')==='garage')toMenu(returnCourse||screen==='cups'?'cups':screen==='setup'?'setup':'home');
+ finishEntry();
 }
 function formatTime(seconds){const minutes=Math.floor(seconds/60);return minutes+':'+(seconds%60).toFixed(2).padStart(5,'0');}
