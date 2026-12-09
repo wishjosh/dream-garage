@@ -126,7 +126,10 @@ async function boot(){
    const url=new URL(location.href);
    url.searchParams.delete(name);
    if(url.href!==location.href)history.replaceState(null,'',url);
-   if(name==='chase'&&player&&mode!=='menu')updateCamera(true);
+   if(name==='chase'&&player&&mode!=='menu'){
+    if(field.value==='adaptive')chaseDistance.reset(nearbyTraffic(player,racers,length));
+    updateCamera(true);
+   }
   };
  }
  const trafficOptimized=params.get('traffic')!=='original';

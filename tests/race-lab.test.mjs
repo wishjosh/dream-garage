@@ -77,4 +77,3 @@ test('chase follows nearby cars across the finish line and holds before easing b
  for(let i=0;i<14;i++)chase.update(1,.1,false);
  assert.ok(chase.update(1,0,false)>.95);
 });
-
