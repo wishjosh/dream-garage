@@ -48,6 +48,7 @@ let renderer;
 const progress = createProgress($('tap-progress'), () => fail('불러오지 못했어요. 연결을 확인하고 다시 열어 주세요.'));
 bindPress(document, '#welcome button, dialog button, #result button, #pause-menu button, #course-map button, #pause');
 const courseLoading = key => '코스 불러오는 중 · ' + raceCourse(key).shortName;
+if (document.documentElement.hasAttribute('data-course-entry')) $('tap-progress').querySelector('span').textContent = courseLoading(COURSE_META.key);
 function finishEntry() {
  document.documentElement.removeAttribute('data-course-entry');
  progress.clear();
