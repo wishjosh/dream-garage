@@ -63,7 +63,10 @@ function comparison(save, preview, item) {
   const selected = tuning({...save, garage:{...save.garage, [save.car]:preview.loadout(save,save.car)}}, save.car);
   return Object.entries(statNames).filter(([key]) => key in item && current[key] !== selected[key]).map(([key, name]) => {
     const from = Math.round(current[key]*100), to = Math.round(selected[key]*100);
-    return `<span class="stat">${name} <b aria-label="현재 ${from}, 선택 ${to}">현재 ${from} ${icon('arrow')} 선택 ${to}</b>${bar(to,125)}</span>`;
+    return `<div class="stat"><span>${name}</span><span class="stat-track" aria-hidden="true">
+      <i class="installed" style="width:${from/1.25}%;z-index:${from < to ? 1 : 0}"></i>
+      <i class="candidate" style="width:${to/1.25}%;z-index:${to < from ? 1 : 0}"></i></span>
+      <b aria-label="현재 ${from}, 선택 ${to}">${from} ${icon('arrow')} ${to}</b></div>`;
   }).join('');
 }
 export function workOrder(save, item) {
@@ -80,22 +83,27 @@ export function workOrder(save, item) {
 function tuningRoom(save, group, item, preview, notice, studyMode, wheelImages) {
   const appearance = group === 'paint' || group === 'wheels';
   const parts = CATALOG.filter(part => part.category === group && (!studyMode || !part.cup) && (!part.earnedOnly || save.owned.includes(part.id)));
-  return `<div class="tuning-grid"><div data-stage-slot></div><section class="parts panel work-order">
+  const status = item.cup && !save.owned.includes(item.id) ? '컵 보상 · 미리 보는 중' : preview.pending ? '미리 보는 중' : '장착 중';
+  const picture = group === 'wheels' && wheelImages?.[item.id]
+    ? `<img src="${wheelImages[item.id]}" alt="">`
+    : '';
+  return `<div class="tuning-grid"><div class="tuning-vehicle"><div data-stage-slot></div>
     <nav class="category-strip" aria-label="튜닝 분류">${Object.entries(CATEGORIES).map(([key,label]) =>
-      `<button data-action="category" data-value="${key}" ${pressed(key===group)}>${icon(categoryIcons[key])}${label}${key === group ? badge('check') : ''}</button>`).join('')}</nav>
-    <div class="part-heading"><h2>${item.name}</h2><small>${preview.pending ? '미리 보는 중' : '장착 중'}</small></div>
+      `<button data-action="category" data-value="${key}" ${pressed(key===group)}>${icon(categoryIcons[key])}${label}${key === group ? badge('check') : ''}</button>`).join('')}</nav></div>
+    <section class="parts panel work-order" data-group="${group}">
+    <div class="part-heading">${picture ? `<div class="part-picture">${picture}</div>` : ''}<div><h2>${item.name}</h2><small>${status}</small></div></div>
+    <div class="stat-row">${comparison(save,preview,item)}</div>
     <div class="part-grid" aria-label="${CATEGORIES[group]} 상품">${parts.map(source => {
       const option = presentItem(source,save.car);
       const owned = save.owned.includes(option.id);
       const selected = item.id===option.id;
-      let sample = option.name;
+      let sample = option.name.replace(/ (엔진|타이어|브레이크)$/, '');
       if (group==='paint') sample = `<i class="swatch" style="--sample:${option.color || stockColor(save.car)}"></i>`;
       if (group==='wheels') sample = wheelImages?.[option.id] ? `<img class="wheel" alt="" src="${wheelImages[option.id]}">` : icon('wheel',true);
       return `<button class="part ${appearance?'visual-part':''}" data-action="part" data-value="${option.id}" ${pressed(selected)} aria-label="${option.name}${owned?' · 보유':option.cup?' · 잠김':''}">
         ${sample}${owned || option.cup ? badge(owned?'check':'lock') : ''}${selected ? '<span class="selection-mark">'+icon('check')+'</span>' : ''}</button>`;
     }).join('')}</div>
-    ${workOrder(save,item)}<div class="stat-row">${comparison(save,preview,item)}</div>
-    ${notice ? `<small class="notice">${notice}</small>` : ''}</section></div>`;
+    <div class="order-footer">${notice ? `<small class="notice">${notice}</small>` : ''}${workOrder(save,item)}</div></section></div>`;
 }
 
 function medals(save, id) {
@@ -166,7 +174,7 @@ export function mountMechanicalGarage(root, state, {
   start,
   launchCup,
   onSettings,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=garage-c-1').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=tuning-side-1').then(module => module.createGarageStage(canvas)),
 } = {}) {
   const studyMode = !start;
   const preview = createPreviewSession({categories: Object.keys(CATEGORIES)});

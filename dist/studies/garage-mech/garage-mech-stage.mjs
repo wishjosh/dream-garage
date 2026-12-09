@@ -82,7 +82,7 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
     const target = raised ? .53 : .35;
     camera.position.set(eye.x, eye.y + target, eye.z);
     camera.lookAt(0, target, 0);
-    const vertical = Math.max(raised ? 2.8 : 3.2, 6.8 / camera.aspect);
+    const vertical = Math.max(raised ? 2.8 : 3.2, (raised ? 6.05 : 6.8) / camera.aspect);
     // Wide, shallow tuning views move the eye farther away to preserve framing.
     camera.far = distance + 10;
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(vertical / (2 * distance)));

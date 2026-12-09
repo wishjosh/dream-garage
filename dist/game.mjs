@@ -407,7 +407,7 @@ async function boot(){
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
  if(!speedStudy){
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=garage-c-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=tuning-side-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},
