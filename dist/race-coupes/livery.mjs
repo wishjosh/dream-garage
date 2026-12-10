@@ -91,4 +91,3 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,tailSize=[.35,.
   material.customProgramCacheKey=()=>'race-coupe-team-1';
   return material;
 }
-

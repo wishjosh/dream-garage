@@ -42,14 +42,14 @@ function distantWheel(bin,prim,scale){
     const i=bin.pos.length/3;bin.pos.push(x,r*Math.cos(angle),r*Math.sin(angle));
     bin.normal.push(...n);bin.color.push(color,color,color);return i;
   }
-  for(let j=0;j<18;j++){
-    const a=j*Math.PI/9,b=(j+1)*Math.PI/9,n=[0,Math.cos((a+b)/2),Math.sin((a+b)/2)];
+  for(let j=0;j<10;j++){
+    const a=j*Math.PI/5,b=(j+1)*Math.PI/5,n=[0,Math.cos((a+b)/2),Math.sin((a+b)/2)];
     const t=[vertex(left,radius,a,n,4),vertex(left,radius,b,n,4),vertex(right,radius,b,n,4),vertex(right,radius,a,n,4)];
     bin.idx.push(t[0],t[1],t[2],t[0],t[2],t[3]);
     for(const [x,sign] of [[left,-1],[right,1]]){
       const face=[sign,0,0],rim=radius*.71;
       const p=[vertex(x,radius,a,face,4),vertex(x,radius,b,face,4),vertex(x,rim,b,face,5),vertex(x,rim,a,face,5)];
-      const spoke=j%3===0?40:12;
+      const spoke=j%2===0?40:12;
       const cap=[vertex(x,0,a,face,spoke),vertex(x,rim,a,face,spoke),vertex(x,rim,b,face,spoke)];
       const triangles=[p[0],p[1],p[2],p[0],p[2],p[3],...cap];
       if(sign<0)triangles.reverse();

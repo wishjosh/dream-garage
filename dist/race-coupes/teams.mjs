@@ -14,5 +14,3 @@ teams.forEach((team,i)=>{team.name=names[i]+' 팀';});
 export function raceEntry(choice,index) {
   return {family:index===0 ? choice : (index%2 ? 'c':'d'),team:teams[index]};
 }
-
-
