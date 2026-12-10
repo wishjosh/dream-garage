@@ -88,7 +88,7 @@ const hoodMounts={
 export function createCameraRig({tunedHood=false}={}){
   let heading=null,previousView=null;
   const forward=new T.Vector3(),side=new T.Vector3(),target=new T.Vector3();
-  return function setView({camera,racer,view,dt,snap,reduce,near=false,pull=0}){
+  return function setView({camera,racer,view,dt,snap,reduce,near=false,pull=0,hoodMount=null}){
     const {pitch,roll}=shellPose(racer,reduce);
     const speed=Math.min(Math.abs(racer.forwardSpeed||0),55);
     const blend=clamp(speed/31,0,1);
@@ -112,7 +112,7 @@ export function createCameraRig({tunedHood=false}={}){
       camera.fov=near?50+speedRatio*7:(portrait?49:48)+speedRatio*6.8;
     }else if(view==='hood'){
       forward.set(Math.sin(racer.heading),0,Math.cos(racer.heading));side.set(forward.z,0,-forward.x);
-      const mount=(tunedHood&&hoodMounts[racer.car])||originalHoodMount;
+      const mount=hoodMount||(tunedHood&&hoodMounts[racer.car])||originalHoodMount;
       const grade=tunedHood?-(racer.terrainPitch||0):0;
       camera.position.set(racer.x,(racer.y||0)+mount.height+mount.forward*Math.sin(grade)-pitch*.27,racer.z)
         .addScaledVector(forward,mount.forward).addScaledVector(side,mount.lateral);

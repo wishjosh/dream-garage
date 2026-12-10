@@ -306,6 +306,9 @@ node scripts/verify-study-asset.mjs dist/assets/cockpit-study/gallardo/conversio
 
 ## 사용한 자료
 
+- "Track Day Coupe" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, 수정함(면 수 줄임·도색·번호·부품)
+- "V12 Grand Coupe" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, 수정함(면 수 줄임·도색·번호·부품)
+
 - [Tavaculo](https://blendswap.com/blend/22872): 제작자 선언 CC0. GLB 변환·크기 정규화·바퀴 분리와 축 보정.
 - [Classic F2002 · som_natalino](https://som-natalino.itch.io/iconic-open-wheelers-low-poly-car-pack): 무료 제공 차량, CC0. 바퀴 분리.
 - [Kenney City Kit Commercial](https://kenney.nl/assets/city-kit-commercial), [Nature Kit](https://kenney.nl/assets/nature-kit): CC0. 건물·야자수와 기본 색상 사용.

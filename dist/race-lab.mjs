@@ -1,4 +1,5 @@
 const settings = {
+  fleet: ['current', 'c', 'd'],
   cars: ['4', '6', '8'],
   chase: ['current', 'near', 'adaptive'],
 };
@@ -16,6 +17,12 @@ export function rememberRaceSetting(name, value) {
   if (settings[name].includes(value)) {
     try { localStorage.setItem(key(name), value); } catch {}
   }
+}
+
+// A failed optional download affects this start only. Leave the saved choice available for retry.
+export async function loadTrialFleet(load, notify) {
+  try { return await load(); }
+  catch { notify('새 쿠페를 불러오지 못해 지금 차량으로 출발해요'); return null; }
 }
 
 export function raceGridPace(profile, cars) {

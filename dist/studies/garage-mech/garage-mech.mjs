@@ -295,9 +295,9 @@ export function mountMechanicalGarage(root, state, {
     const {action, value} = button.dataset;
     switch (action) {
       case 'screen': open(value); break;
-      case 'start': if (start) start(); else launchDialog.showModal(); break;
+      case 'start': if (start) return start(); launchDialog.showModal(); break;
       case 'settings': onSettings(); break;
-      case 'launch-cup': launchCup(value); break;
+      case 'launch-cup': return launchCup(value);
       case 'cycle': {
         const current = CARS.indexOf(state.state.save.car);
         const car = CARS[(current + (value === 'next' ? 1 : -1) + CARS.length) % CARS.length];

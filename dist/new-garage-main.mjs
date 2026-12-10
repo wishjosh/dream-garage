@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=race-lab-1';
+import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=coupes-1';
 import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=tuning-side-1';
 
 function stylesheet(path, parent) {

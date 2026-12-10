@@ -3,7 +3,7 @@ import {trackFrame,nearestTrack,angleDelta,clamp} from './race-core.mjs';
 import {vehicleConfig} from './race-handling.mjs?v=cup-cabin-1';
 import {itemById} from './garage-core.mjs?v=cups-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=master-level-1';
-import {raceGridPace} from './race-lab.mjs?v=race-lab-1';
+import {raceGridPace} from './race-lab.mjs?v=coupes-1';
 export {FIXED_DT};
 // Rivals use the same tyre, brake and engine simulation as the player.
 export class RacePhysics extends CityPhysics{
