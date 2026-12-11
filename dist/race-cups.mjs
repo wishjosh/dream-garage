@@ -57,8 +57,8 @@ export function cupRaceOrder(player, racers, rank) {
   return order;
 }
 
-export function cupStandings(rounds) {
-  const latest = rounds.at(-1) ?? entrants(4);
+export function cupStandings(rounds, token) {
+  const latest = rounds.at(-1) ?? entrants(cupGridSize(token));
   return entrants(latest.length).map(id => ({id, points: rounds.reduce((sum, order) => sum + CUP_POINTS[order.indexOf(id)], 0)}))
     .sort((a, b) => b.points - a.points || latest.indexOf(a.id) - latest.indexOf(b.id));
 }
@@ -78,7 +78,7 @@ export function settleCupRace(save, round, course, order) {
   const run = save.cups.runs[round.id];
   run.rounds.push([...order]);
   const {cup} = next;
-  const standings = cupStandings(run.rounds);
+  const standings = cupStandings(run.rounds,run.token);
   const place = standings.findIndex(row => row.id === 'player') + 1;
   const complete = run.rounds.length === cup.courses.length;
   const firstWin = complete && place === 1 && !save.cups.won.includes(cup.id);

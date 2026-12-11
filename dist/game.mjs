@@ -1,9 +1,9 @@
-import {readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=garage-coupes-1';
+import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=six-1';
 import {opponentDetail} from './opponent-detail.mjs?v=perf-speed-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
 import {loadCourseRuntime} from './course-runtime.mjs?v=coupes-1';
 import {DEFAULT_LEVEL,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=master-level-1';
-import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=race-lab-1';
+import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=six-1';
 import {MEDAL_LEVELS} from './course-medals.mjs?v=medals-1';
 import {createRaceSettlement} from './race-settlement.mjs?v=race-lab-1';
 import {createDrivingSound} from './driving-sound.mjs?v=perf-speed-1';
@@ -118,22 +118,19 @@ if(studyPreview)location.replace(studyPreview);
 else startGame();
 
 async function boot(){
- const carSetting=$('lab-cars'), chaseSetting=$('lab-chase');
+ const chaseSetting=$('lab-chase');
  const chaseDistance=createChaseDistance();
- for(const [name,field] of [['cars',carSetting],['chase',chaseSetting]]){
-  if(!field)continue;
-  field.value=readRaceSetting(name,params);
-  field.onchange=()=>{
-   rememberRaceSetting(name,field.value);
-   const url=new URL(location.href);
-   url.searchParams.delete(name);
-   if(url.href!==location.href)history.replaceState(null,'',url);
-   if(name==='chase'&&player&&mode!=='menu'){
-    if(field.value==='adaptive')chaseDistance.reset(nearbyTraffic(player,racers,length));
-    updateCamera(true);
-   }
-  };
- }
+ chaseSetting.value=readRaceSetting('chase',params);
+ chaseSetting.onchange=()=>{
+  rememberRaceSetting('chase',chaseSetting.value);
+  const url=new URL(location.href);
+  url.searchParams.delete('chase');
+  if(url.href!==location.href)history.replaceState(null,'',url);
+  if(player&&mode!=='menu'){
+   if(chaseSetting.value==='adaptive')chaseDistance.reset(nearbyTraffic(player,racers,length));
+   updateCamera(true);
+  }
+ };
  const trafficOptimized=params.get('traffic')!=='original';
  const opponentLod=trafficOptimized&&!speedStudy;
  const reducedRecoveryMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -261,7 +258,7 @@ async function boot(){
   const buildCoupe=await loadRaceCoupes();
   newGarage?.hide();lastRace=null;
   const cup=racingCup&&cupById(racingCup.id);
-  const cars=cup?cupGridSize(racingCup.token):Number(carSetting?.value||4);
+  const cars=cup?cupGridSize(racingCup.token):singleRaceCars(params);
   const context=cup?cup.name+' · '+(racingCup.index+1)+'/'+cup.courses.length+'경기':COURSE_NAME+' · 한 바퀴';
   $('pause-course-name').textContent=(cup?context+' · '+COURSE_NAME:context)+(cars>4?' · '+cars+'대':'');
   $('countdown').dataset.grid=cars>4?cars+'대 출발':'';
@@ -452,7 +449,7 @@ async function boot(){
   if(!round||!storageOK)return;
   if(!round.token){
    const random=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
-   round.token=cupToken(random, Number(carSetting.value));
+   round.token=cupToken(random,6);
    save.cups.runs[id]={token:round.token,rounds:[]};
    if(!persist()){delete save.cups.runs[id];toMenu('cups');return;}
   }

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readRaceSetting,rememberRaceSetting,raceGridPace,nearbyTraffic,createChaseDistance} from '../dist/race-lab.mjs';
+import {singleRaceCars,readRaceSetting,rememberRaceSetting,raceGridPace,nearbyTraffic,createChaseDistance} from '../dist/race-lab.mjs';
 import {LEVELS} from '../dist/opponent-difficulty.mjs';
 import {opponentCars} from '../dist/main-vehicles.mjs';
 import {CARS,normalizeSave} from '../dist/garage-core.mjs';
-import {cupToken,cupGridSize,nextCupRound,settleCupRace,CUP_POINTS} from '../dist/race-cups.mjs';
+import {cupStandings,cupToken,cupGridSize,nextCupRound,settleCupRace,CUP_POINTS} from '../dist/race-cups.mjs';
 import {PRIZES} from '../dist/race-core.mjs';
 
 test('grid endpoints and the production trio survive every supported field size',()=>{
@@ -29,6 +29,7 @@ test('v1 cup rounds retain the starting roster through a save and reject size ch
  for(const n of [4,6,8]){
   const token=cupToken('f0'.repeat(16),n);
   assert.equal(cupGridSize(token),n);
+  assert.deepEqual(cupStandings([],token),Array.from({length:n},(_,i)=>({id:i?'bot'+(i-1):'player',points:0})));
   let save=normalizeSave({});
   save.cups.runs.rookie={token,rounds:[]};
   const ids=Array.from({length:n},(_,i)=>i?'bot'+(i-1):'player');
@@ -51,15 +52,15 @@ test('preferences are independent of the save and URL overrides are read only',t
  const storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
  Object.defineProperty(globalThis,'localStorage',{value:storage,configurable:true});
  const read=(name,query='')=>readRaceSetting(name,new URLSearchParams(query));
- assert.equal(read('cars'),'4');assert.equal(read('chase'),'current');
- rememberRaceSetting('cars','8');rememberRaceSetting('chase','near');
- assert.equal(read('cars','cars=6'),'6');assert.equal(read('cars'),'8');
+ assert.equal(read('chase'),'current');
+ map.set('dream-garage:race-lab:cars:v1','8');rememberRaceSetting('chase','near');
+ for(const q of ['', 'cars=4','cars=8','qa=1&cars=99'])assert.equal(singleRaceCars(new URLSearchParams(q)),6);
+ for(const n of [4,6,8])assert.equal(singleRaceCars(new URLSearchParams('qa=1&cars='+n)),n);
  assert.equal(read('chase','chase=adaptive'),'adaptive');assert.equal(read('chase'),'near');
- assert.equal(read('cars','cars=999'),'4');
  assert.equal(read('chase','chase=invalid'),'current');
  assert.ok(!map.has('hojin-city-gp:save:v1'));
  storage.getItem=()=>{throw Error('denied');};
- assert.equal(read('cars'),'4');assert.equal(read('chase'),'current');
+ assert.equal(read('chase'),'current');
 });
 
 test('chase follows nearby cars across the finish line and holds before easing back',()=>{

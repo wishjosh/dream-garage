@@ -1,8 +1,13 @@
 const settings = {
-  cars: ['4', '6', '8'],
+
   chase: ['current', 'near', 'adaptive'],
 };
 const key = name => 'dream-garage:race-lab:' + name + ':v1';
+
+export function singleRaceCars(params) {
+  const count=params.get('qa')==='1'?params.get('cars'):null;
+  return count==='4'||count==='8'?Number(count):6;
+}
 
 export function readRaceSetting(name, params) {
   const choices = settings[name];

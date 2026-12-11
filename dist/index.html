@@ -24,7 +24,7 @@
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=garage-wing-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=six-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=game-controls-3">
   <link rel="stylesheet" href="./control-rails.css?v=portrait-controls-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
@@ -86,7 +86,6 @@
     <div class="race-setup"><label class="steering-choice">조향 방식<select id="steering-mode"><option value="buttons">좌우 버튼</option><option value="slide">엄지 슬라이드</option></select></label><label>시점<select id="view-select"><option value="chase">차 뒤에서 보기</option><option value="hood">보닛에서 보기</option></select></label><label>속도 효과<select id="speed-feel-select"><option value="off">끔</option><option value="weak" selected>약</option><option value="strong">강</option></select></label><div class="options"><label><input type="checkbox" id="assist" checked> 운전 보조</label><label><input type="checkbox" id="auto-throttle"> 자동 가속</label><label><input type="checkbox" id="body-motion" checked> 차체 움직임</label><label><input type="checkbox" id="impact-audio" checked> 주행·충돌 소리</label></div></div><p class="steering-hint">운전 보조는 조향과 접지 회복을 도와요.</p>
     <h3 class="lab-title">시험 중</h3>
     <div class="race-setup lab-options">
-      <label>경주 대수<select id="lab-cars"><option value="4">4대 (기본)</option><option value="6">6대</option><option value="8">8대</option></select></label>
       <label>뒤 시점 거리<select id="lab-chase"><option value="current">지금 (기본)</option><option value="near">가까이</option><option value="adaptive">가까이 + 차가 많으면 뒤로</option></select></label>
     </div>
     <p id="race-course-info" hidden class="steering-hint"></p>
