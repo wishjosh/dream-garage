@@ -9,7 +9,7 @@ import {raceEntry} from './teams.mjs?v=garage-coupes-1';
 
 const specs={
   c:{mount:{noseY:.145,noseZ:1.96,width:.91},hood:{height:.98,forward:.88,lateral:.07},
-     ink:{doorY:.52,hoodZ:1.54,roofZ:-.26,roofY:.98,tailY:.656,tailSize:[.34,.095]}},
+     ink:{doorY:.52,hoodZ:1.54,roofZ:-.26,roofY:.98,tailY:.656,stickerY:.48,tailSize:[.34,.095]}},
   d:{mount:{tailY:.79,tailZ:-1.84,noseY:.16,noseZ:2.015,width:.89},hood:{height:1.05,forward:.84,lateral:.07},
      ink:{doorY:.595,hoodZ:1.31,roofZ:-.33,roofY:1.10,tailY:.57,tailSize:[.36,.13]}},
 };

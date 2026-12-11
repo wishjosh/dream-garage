@@ -234,6 +234,11 @@ async function finish() {
   }
   const after = read();
   const state = snapshot();
+  const models=w().performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname)
+    .filter(path=>/\.glb(?:\.gz)?$/i.test(path));
+  check('쿠페 네 모델을 받고 이전 차체는 요청하지 않음',
+    ['c-near','d-near','c-far','d-far'].every(id=>models.some(p=>p.endsWith('/race-coupes/'+id+'.glb'))) &&
+    !models.some(p=>/f2002|tavaculo|porsche|ferrari|rally-hatch|muscle-coupe/i.test(p)),models);
   lastPrize = after.coins - beforeRace.coins;
   check('실제 물리 완주와 이번 경기 상금 1회', state.mode === 'result' && after.races === beforeRace.races + 1 &&
     [1000, 650, 400, 150].includes(lastPrize - state.medalBonus) && Number.isFinite(after.cups.garageCoupes.courseBest[state.courseId]?.[state.car]),

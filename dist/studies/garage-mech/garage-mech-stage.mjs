@@ -1,6 +1,5 @@
 import * as T from '../../vendor/three.module.js';
-import {GLTFLoader} from '../../vendor/GLTFLoader.js';
-import {loadVehicles, dressCar, disposeDress} from '../../main-vehicles.mjs?v=master-cup-1';
+import {disposeDress} from '../../garage-visual.mjs?v=master-cup-1';
 import {parkCar} from '../coastal-motion/car-contact.mjs?v=garage-coupes-1';
 
 import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs';
@@ -8,6 +7,9 @@ import {CATALOG} from '../../garage-core.mjs?v=garage-coupes-1';
 
 const localAsset = path => new URL('../../assets/' + path, import.meta.url).href;
 const stockModels = async () => {
+  const [{loadVehicles,dressCar},{GLTFLoader}]=await Promise.all([
+    import('../../main-vehicles.mjs?v=master-cup-1'),import('../../vendor/GLTFLoader.js'),
+  ]);
   const [fleet, f2002, rigs] = await Promise.all([
     loadVehicles(),
     new GLTFLoader().loadAsync(localAsset('f2002-rigged.glb')),
@@ -25,7 +27,7 @@ const stockModels = async () => {
   racer.position.sub(new T.Vector3(center.x, scaled.min.y, center.z));
   const exterior = new T.Group();
   exterior.add(racer);
-  return {...fleet, tavaculo: fleet, f2002: {exterior, rig: rigs.f2002}};
+  return {...fleet, dressCar, tavaculo: fleet, f2002: {exterior, rig: rigs.f2002}};
 };
 
 export function createTurntable() {
@@ -96,7 +98,7 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
   function makeModel(car,loadout){
     if(fleet.makeModel)return fleet.makeModel(car,loadout);
     const {exterior,rig}=fleet[car];
-    return dressCar(exterior.clone(true),car,loadout,rig);
+    return fleet.dressCar(exterior.clone(true),car,loadout,rig);
   }
   function release(model){
     model.dispatchEvent({type:'release'});

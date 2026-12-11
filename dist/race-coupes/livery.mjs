@@ -35,13 +35,13 @@ export function doorPlate(team){
 
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the plates inherit the underlying door and deck curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,tailSize=[.35,.205]},texture=doorPlate(team)){
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,stickerY=tailY,tailSize=[.35,.205]},texture=doorPlate(team)){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.21,roughness:.38,side:T.DoubleSide});
   const uniforms={
     stockPaint:{value:Boolean(team.stock)}, stickerMap:{value:stickerTexture(team.sticker??'none')},
     baseInk:{value:new T.Color(team.base)}, secondInk:{value:new T.Color(team.accent)},
     keyline:{value:new T.Color(team.trim)}, plate:{value:texture}, rearSize:{value:new T.Vector2(...tailSize)},
-    tailHeight:{value:tailY}, design:{value:patterns.indexOf(team.pattern)}, placements:{value:new T.Vector4(doorY,hoodZ,roofZ,roofY)},
+    stickerHeight:{value:stickerY}, tailHeight:{value:tailY}, design:{value:patterns.indexOf(team.pattern)}, placements:{value:new T.Vector4(doorY,hoodZ,roofZ,roofY)},
   };
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
@@ -52,7 +52,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,tailSize=[.35,.
       varying vec3 carPoint; varying vec3 carNormal;
       varying vec3 originalPaint; uniform bool stockPaint; uniform sampler2D stickerMap;
       uniform vec3 baseInk,secondInk,keyline;
-      uniform vec2 rearSize; uniform float tailHeight; uniform sampler2D plate; uniform int design; uniform vec4 placements;
+      uniform vec2 rearSize; uniform float tailHeight,stickerHeight; uniform sampler2D plate; uniform int design; uniform vec4 placements;
       float edge(float distance) {
         float aa=max(fwidth(distance),.001);
         return 1.0-smoothstep(-aa,aa,distance);
@@ -101,7 +101,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,tailSize=[.35,.
           vec2 size=mix(vec2(.67,.43),vec2(.81,.49),roof);
           c=applyPlate(c,vec2(-p.x,p.z-z)*mix(-1.,1.,roof)/size);
         }
-        vec2 decal=(p.z < -1.6 && n.z < -.4) ? vec2((.51-p.x)/.32,(p.y-tailHeight)/.23) :
+        vec2 decal=(p.z < -1.6 && n.z < -.4) ? vec2((.51-p.x)/.32,(p.y-stickerHeight)/.20) :
           (abs(n.x)>.45 ? vec2(-sign(p.x)*(p.z+.78)/.38,(p.y-placements.x)/.29) : vec2(2.));
         if(max(abs(decal.x),abs(decal.y))<.5){
           vec4 mark=texture2D(stickerMap,decal+.5);

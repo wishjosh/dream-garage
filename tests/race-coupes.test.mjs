@@ -28,7 +28,11 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   assert.match(g.asset.copyright,/vinish\.dev.*CC BY 4\.0/);
   assert.deepEqual(g.nodes.slice(1).map(n=>n.name),['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR']);
   assert.ok(g.nodes[1].translation[2]>1&&g.nodes[3].translation[2]<-1);
-  assert.ok(g.materials.some(m=>m.name==='Paint'));
+  const paint=g.materials.findIndex(m=>m.name==='Paint');
+  assert.ok(paint>=0);
+  for(const mesh of g.meshes)for(const part of mesh.primitives.filter(p=>p.material===paint)){
+   assert.ok(g.accessors[part.attributes.COLOR_0]?.normalized,'original paint colors available to the shader');
+  }
   const triangles=g.nodes.reduce((a,n)=>a+g.meshes[n.mesh].primitives.reduce((s,p)=>s+g.accessors[p.indices].count/3,0),0);
   assert.ok(Number.isInteger(triangles));
   assert.ok(triangles>0 && triangles<=(detail==='near'?40000:3000));

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeSave,CARS} from '../dist/garage-core.mjs';
+import {vehicleConfig} from '../dist/race-handling.mjs';
+import {normalizeSave,CARS,tuning} from '../dist/garage-core.mjs';
 import {COUPES} from '../dist/race-coupes/customization.mjs';
 import {packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {createTransfer,parseTransfer,readSnapshot} from '../dist/save-transfer.mjs';
@@ -37,4 +38,14 @@ test('a lap on a new course belongs only to its coupe and survives file transfer
  const disk=packCoupeGarage(garage);
  assert.deepEqual(disk.courseBest,old.courseBest);
  assert.deepEqual(readCoupeGarage(parseTransfer(createTransfer(disk)).save).courseBest,garage.courseBest);
+});
+
+test('both coupes use the road-car chassis and inherited engine, tyre and brake factors',()=>{
+ const parts={engine:'engine-gt',tires:'tires-grip',brakes:'brakes-sport'};
+ const old=normalizeSave({version:1,owned:Object.values(parts),garage:{tavaculo:parts}});
+ const garage=readCoupeGarage(old);
+ for(const id of COUPES){
+  assert.deepEqual(vehicleConfig(id),vehicleConfig('tavaculo'));
+  assert.deepEqual(vehicleConfig(id,tuning(garage,id)),vehicleConfig('tavaculo',tuning(old,'tavaculo')));
+ }
 });
