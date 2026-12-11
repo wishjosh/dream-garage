@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {angleDelta,nearestTrack,trackFrame} from './race-core.mjs';
+import {DAYLIGHT,createSky,grassTexture,plantTrees,seeded,seedOf,sponsorBoards} from './course-scenery.mjs?v=scenery-1';
 
 const asphaltURL=new URL('./assets/materials/asphalt-color.jpg',import.meta.url).href;
 
@@ -40,14 +41,15 @@ function boardMaterial(label){
  return new T.MeshBasicMaterial({map,toneMapped:false});
 }
 
-function ribbon(scene,track,offset,width,y,material){
+// across: stretch the texture once over the width instead of repeating it in metres.
+function ribbon(scene,track,offset,width,y,material,across=false){
  const position=[],uv=[],index=[];
  for(let i=0;i<=track.frames.length;i++){
   const frame=track.frames[i%track.frames.length];
   for(const side of [-1,1]){
    const lateral=offset+side*width/2;
    position.push(frame.x+frame.rx*lateral,y,frame.z+frame.rz*lateral);
-   uv.push(lateral/7,i/track.frames.length*track.length/7);
+   uv.push(across?(side+1)/2:lateral/7,i/track.frames.length*track.length/7);
   }
   if(i<track.frames.length){
    const a=i*2;
@@ -59,25 +61,41 @@ function ribbon(scene,track,offset,width,y,material){
  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  geometry.setIndex(index);
  geometry.computeVertexNormals();
- scene.add(new T.Mesh(geometry,material));
+ const mesh=new T.Mesh(geometry,material);
+ scene.add(mesh);
+ return mesh;
+}
+
+// Dark rubber laid down along the middle of the road, fading out toward both edges.
+function rubberMaterial(){
+ const canvas=document.createElement('canvas');
+ canvas.width=64;canvas.height=4;
+ const ink=canvas.getContext('2d'),fade=ink.createLinearGradient(0,0,64,0);
+ fade.addColorStop(0,'rgba(0,0,0,0)');fade.addColorStop(.3,'rgba(0,0,0,.75)');fade.addColorStop(.5,'rgba(0,0,0,1)');
+ fade.addColorStop(.7,'rgba(0,0,0,.75)');fade.addColorStop(1,'rgba(0,0,0,0)');
+ ink.fillStyle=fade;ink.fillRect(0,0,64,4);
+ return new T.MeshBasicMaterial({color:'#14161a',alphaMap:new T.CanvasTexture(canvas),transparent:true,opacity:.34,depthWrite:false,
+  polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 }
 
 export async function buildFlatCircuit(scene,track,{renderer}){
- const sky='#d0d9de';
- scene.background=new T.Color(sky);
- scene.fog=new T.Fog(sky,180,670);
- scene.environmentIntensity=.55;
- scene.add(new T.HemisphereLight('#eaf2ff','#6c7154',1.8));
- const sun=new T.DirectionalLight('#fff1dc',2.4);
+ // Distance haze and the sky's horizon share one colour, so far ground melts into the skyline.
+ scene.background=new T.Color(DAYLIGHT.haze);
+ scene.fog=new T.Fog(DAYLIGHT.haze,150,690);
+ scene.environmentIntensity=.6;
+ scene.add(new T.HemisphereLight('#e6f1ff','#7b8a55',1.7));
+ const sun=new T.DirectionalLight('#fff0d6',2.7);
  sun.position.set(-65,100,-110);
  scene.add(sun);
+ scene.add(createSky({sun:sun.position,seed:seedOf(track.id)}));
 
  const mat=(color,options={})=>new T.MeshStandardMaterial({color,roughness:.88,...options});
  const asphalt=await new T.TextureLoader().loadAsync(asphaltURL);
  asphalt.colorSpace=T.SRGBColorSpace;
  asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;
  asphalt.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
- const ground=mat('#667b4a'),shoulder=mat('#969183'),road=mat('#b7b9bb',{map:asphalt});
+ const grass=grassTexture(renderer);
+ const ground=mat('#ffffff',{map:grass,roughness:1}),shoulder=mat('#969183'),road=mat('#b7b9bb',{map:asphalt});
  const white=mat('#f2eee1'),concrete=mat('#bdbcb3'),steel=mat('#46545b'),glass=mat('#536e75');
  const unit=new T.BoxGeometry();
  const batches=new Map();
@@ -91,9 +109,16 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  }
 
  const {xmin,xmax,zmin,zmax}=track.bounds;
- box(ground,(xmin+xmax)/2,-.2,(zmin+zmax)/2,xmax-xmin+850,.4,zmax-zmin+850);
+ // Wide enough that its edge is always beyond the haze.
+ const span=Math.max(xmax-xmin,zmax-zmin)+1500;
+ grass.repeat.setScalar(span/32);
+ const field=new T.Mesh(new T.PlaneGeometry(span,span),ground);
+ field.rotation.x=-Math.PI/2;
+ field.position.set((xmin+xmax)/2,0,(zmin+zmax)/2);
+ scene.add(field);
  ribbon(scene,track,0,17.6,.024,shoulder);
  ribbon(scene,track,0,16.4,.045,road);
+ ribbon(scene,track,0,6.4,.047,rubberMaterial(),true).renderOrder=1;
  for(const side of [-1,1])ribbon(scene,track,side*7.95,.13,.052,white);
 
  // Match the visible wall to the existing collision boxes.
@@ -115,6 +140,8 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  }
 
  const turns=flatCircuitTurns(track);
+ const crowd=seeded(seedOf(track.id)+5);
+ const shirts=['#e8483f','#f3c537','#3d8fe0','#f4f1e8','#46b98a','#e77fb1','#30343c','#f08a3c'];
  const boards={'50':[],'‹‹':[],'››':[]};
  for(const {start,direction} of turns){
   const outside=-direction*10.6;
@@ -143,6 +170,12 @@ export async function buildFlatCircuit(scene,track,{renderer}){
      const rise=.48+step*.49;
      trackside(s,side*(15.1+step*1.02),rise/2,1.1,rise,7.98,concrete);
      trackside(s,side*(15.1+step*1.02),rise+.10,.66,.20,7.48,steel);
+     // Spectators: small seated figures in mixed colours, a few seats left empty.
+     for(let seat=0;seat<12;seat++){
+      if(crowd()<.22)continue;
+      const along=s-3.5+seat*.62+crowd()*.2;
+      trackside(along,side*(15.1+step*1.02),rise+.52,.40,.64,.34,white,shirts[Math.floor(crowd()*shirts.length)]);
+     }
     }
     trackside(s,side*19.8,2.4,.2,4.8,.2,steel);
     trackside(s,side*17.6,4.83,6.4,.18,7.98,steel);
@@ -180,5 +213,8 @@ export async function buildFlatCircuit(scene,track,{renderer}){
   });
   scene.add(mesh);
  }
- return {groundHeight:()=>0,tick(){},update(){},stats:()=>({kind:'flat-circuit',turnBoards:turns.length*2})};
+ // The pit buildings and the stand line the first 60 m; boards and trees stay clear of them.
+ const sponsors=sponsorBoards(scene,track,{renderer,skip:s=>s<64||s>track.length-10});
+ const trees=plantTrees(scene,track);
+ return {groundHeight:()=>0,tick(){},update(){},stats:()=>({kind:'flat-circuit',turnBoards:turns.length*2,sponsors,trees})};
 }
