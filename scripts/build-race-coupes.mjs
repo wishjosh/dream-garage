@@ -58,19 +58,27 @@ function distantWheel(bin,prim,scale){
   }
 }
 
-function appendSurface(bin, prim, transform, far, wheel) {
+// The donor's carbon blade/endplates and piano-black uprights are disjoint from
+// the painted deck and grilles. Split whole triangles before either LOD is simplified.
+function splitTrackWing(prim) {
+  const name=prim.getMaterial().getName(), xyz=prim.getAttribute('POSITION').getArray();
+  const indices=prim.getIndices().getArray(), body=[], wing=[];
+  function onWing(i) {
+    const x=Math.abs(xyz[3*i]), y=xyz[3*i+1], z=xyz[3*i+2];
+    return name==='Carbon' ? y>1.05 && z<-1.75 : x>.44 && x<.48 && y>.85 && z<-1.65;
+  }
+  for(let i=0;i<indices.length;i+=3){
+    const [a,b,c]=indices.subarray(i,i+3);
+    const part=onWing(a);
+    if(part!==onWing(b)||part!==onWing(c)) throw Error('Wing boundary crosses '+name+' triangle');
+    (part?wing:body).push(a,b,c);
+  }
+  return {body,wing};
+}
+function appendSurface(bin, prim, transform, far, wheel, indices=prim.getIndices().getArray()) {
   const mat = prim.getMaterial(), name = mat.getName();
   const xyz = prim.getAttribute('POSITION').getArray(), normals = prim.getAttribute('NORMAL').getArray();
-  let indices = prim.getIndices().getArray();
   if (far && wheel){if(name==='Tyre')distantWheel(bin,prim,transform.scale);return;}
-  if (far && name==='Carbon' && transform.wingPart!==undefined){
-    const selected=[];
-    for(let i=0;i<indices.length;i+=3){
-      const wing=xyz[indices[i]*3+1]>.94 && xyz[indices[i]*3+2]<-1.35;
-      if(wing===transform.wingPart) selected.push(indices[i],indices[i+1],indices[i+2]);
-    }
-    indices=selected;
-  }
   if(!indices.length)return;
   // Weld coincident CAD vertices before simplification, retaining near hard-edge normals.
   const weld = new Map(), pos = [], norm = [];
@@ -82,7 +90,7 @@ function appendSurface(bin, prim, transform, far, wheel) {
   });
   let target = 3*triangleBudget(name,wheel,far,ids.length/3);
   if(far && (red.test(name)||name==='LED'||name==='Exhaust')) target=Math.max(target,96);
-  if(transform.wingPart) target=Math.max(target,270);
+  if(far && transform.wingPart) target=Math.min(ids.length,Math.max(target,270));
   const points = new Float32Array(pos);
   function simplify(index, budget){
     let [result]=MeshoptSimplifier.simplify(index,points,3,budget,far?.18:.025,['Prune']);
@@ -168,6 +176,7 @@ for (const [family,file] of [['c','track-day-coupe'],['d','v12-grand-coupe']]) {
   for (const far of [false,true]) {
     const doc = new Document(), buffer = doc.createBuffer(), scene=doc.createScene();
     const material = new Map(), meshes = new Map();
+    let stockWing;
     function convertMesh(original,wheel) {
       if (meshes.has(original)) return meshes.get(original);
       const mesh = doc.createMesh(original.getName()), groups = new Map();
@@ -177,9 +186,12 @@ for (const [family,file] of [['c','track-day-coupe'],['d','v12-grand-coupe']]) {
         const kind = paint.test(name) ? 'Paint' : red.test(name) ? 'Tail' : 'Finish';
         if (!groups.has(kind)) groups.set(kind,{pos:[],normal:[],color:[],idx:[]});
         const transform={scale,center:wheel?[0,0,0]:center};
-        if(far && family==='c' && name==='Carbon'){
-          appendSurface(groups.get(kind),prim,{...transform,wingPart:true},far,wheel);
-          transform.wingPart=false;
+        if(!wheel && family==='c' && (name==='Carbon'||name==='Piano')){
+          const {body,wing}=splitTrackWing(prim);
+          if(!groups.has('StockWing'))groups.set('StockWing',{pos:[],normal:[],color:[],idx:[]});
+          appendSurface(groups.get('StockWing'),prim,{...transform,wingPart:true},far,false,wing);
+          appendSurface(groups.get(kind),prim,transform,far,false,body);
+          continue;
         }
         appendSurface(groups.get(kind),prim,transform,far,wheel);
       }
@@ -187,27 +199,31 @@ for (const [family,file] of [['c','track-day-coupe'],['d','v12-grand-coupe']]) {
       for (const [kind,g] of groups) {
         if (!g.idx.length) continue;
         if (g.pos.length/3>65535) throw Error('16-bit index overflow');
-        if (!material.has(kind)) material.set(kind,doc.createMaterial(kind).setMetallicFactor(.32).setRoughnessFactor(.38));
-        const prim = doc.createPrimitive().setMaterial(material.get(kind))
+        const finish=kind==='StockWing'?'Finish':kind;
+        if (!material.has(finish)) material.set(finish,doc.createMaterial(finish).setMetallicFactor(.32).setRoughnessFactor(.38));
+        const prim = doc.createPrimitive().setMaterial(material.get(finish))
           .setAttribute('POSITION',attribute(Float32Array.from(g.pos),'VEC3'))
           .setAttribute('NORMAL',attribute(Float32Array.from(g.normal),'VEC3'))
           .setIndices(attribute(Uint16Array.from(g.idx),'SCALAR'));
-        if(kind==='Finish'||kind==='Paint') prim.setAttribute('COLOR_0',attribute(Uint8Array.from(g.color),'VEC3').setNormalized(true));
-        mesh.addPrimitive(prim);
+        if(finish==='Finish'||finish==='Paint') prim.setAttribute('COLOR_0',attribute(Uint8Array.from(g.color),'VEC3').setNormalized(true));
+        if(kind==='StockWing')stockWing=doc.createMesh('StockWing').addPrimitive(prim);
+        else mesh.addPrimitive(prim);
       }
       meshes.set(original,mesh);
       return mesh;
     }
-    scene.addChild(doc.createNode('Body').setMesh(convertMesh(source.getMesh(),false)));
+    const body=doc.createNode('Body').setMesh(convertMesh(source.getMesh(),false));
+    scene.addChild(body);
     for (const wheel of source.listChildren().filter(n=>n.getName().startsWith('Wheel_'))) {
       const origin=wheel.getTranslation().map((v,j)=>(v-center[j])*scale);
       scene.addChild(doc.createNode(wheel.getName()).setTranslation(origin).setRotation(wheel.getRotation())
         .setMesh(convertMesh(wheel.getMesh(),true)));
     }
+    if(stockWing)body.addChild(doc.createNode('StockWing').setMesh(stockWing));
     Object.assign(doc.getRoot().getAsset(),{copyright:sourceAsset.copyright,extras:sourceAsset.extras});
     const output=path.join(dest,family+'-'+(far?'far':'near')+'.glb');
     await io.write(output,doc);
-    const triangles=scene.listChildren().reduce((a,n)=>a+n.getMesh().listPrimitives().reduce((s,p)=>s+p.getIndices().getCount()/3,0),0);
+    const triangles=doc.getRoot().listNodes().reduce((a,n)=>a+n.getMesh().listPrimitives().reduce((s,p)=>s+p.getIndices().getCount()/3,0),0);
     console.log(path.basename(output),triangles,'triangles,',(await readFile(output)).length,'bytes');
   }
 }

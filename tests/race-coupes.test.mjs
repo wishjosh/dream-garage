@@ -26,8 +26,13 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   const b=await readFile(new URL('../dist/assets/race-coupes/'+family+'-'+detail+'.glb',import.meta.url));
   const g=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
   assert.match(g.asset.copyright,/vinish\.dev.*CC BY 4\.0/);
-  assert.deepEqual(g.nodes.slice(1).map(n=>n.name),['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR']);
+  assert.deepEqual(g.nodes.filter(n=>n.name.startsWith('Wheel_')).map(n=>n.name),['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR']);
   assert.ok(g.nodes[1].translation[2]>1&&g.nodes[3].translation[2]<-1);
+  if(family==='c'){
+   const wing=g.nodes.findIndex(n=>n.name==='StockWing');
+   assert.ok(g.nodes[0].children.includes(wing));
+   assert.equal(g.meshes[g.nodes[wing].mesh].primitives.length,1);
+  }
   const paint=g.materials.findIndex(m=>m.name==='Paint');
   assert.ok(paint>=0);
   for(const mesh of g.meshes)for(const part of mesh.primitives.filter(p=>p.material===paint)){
