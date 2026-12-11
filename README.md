@@ -1,5 +1,9 @@
 # 드림 개러지: 스피드 그랑프리
 
+## 두 쿠페와 내 차 꾸미기 · 2026-12-11
+
+차고에서 **트랙 쿠페**와 **그랜드 쿠페**를 고른다. 두 차는 같은 기본 성능으로 달린다. **꾸밈**에서 가진 바탕색, 무늬 8종, 무늬 색 9종, 차 번호(0~99), 스티커 8종 또는 없음을 고르면 회전판에서 바로 보인다. 차마다 따로 저장되며 같은 모습으로 출전한다. 새 도색과 휠은 튜닝실에서 살 수 있고, 컵 보상도 장착할 수 있다.
+
 ## 새 차고 기본 적용 · 2026-12-07
 
 아이폰에서 검토한 리프트 정비소 차고를 본게임의 기본 화면으로 적용했다. 오프닝에서 **차고 열기**를 누르면 차량 선택, 튜닝실, 경주 설정을 이용할 수 있다. 공유한 `?garage=new` 주소에서도 같은 차고가 열린다. 완주 결과와 일시정지에서 차고로 돌아올 수 있고, **다른 코스 고르기**는 경주 설정을 연다.
@@ -306,8 +310,8 @@ node scripts/verify-study-asset.mjs dist/assets/cockpit-study/gallardo/conversio
 
 ## 사용한 자료
 
-- "Track Day Coupe" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, 수정함(면 수 줄임·도색·번호·부품)
-- "V12 Grand Coupe" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, 수정함(면 수 줄임·도색·번호·부품)
+- "Track Day Coupe" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, 수정함(면 수 줄임·원본 도장색 보존·무늬·번호·스티커·휠 색·부품)
+- "V12 Grand Coupe" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, 수정함(면 수 줄임·원본 도장색 보존·무늬·번호·스티커·휠 색·부품)
 
 - [Tavaculo](https://blendswap.com/blend/22872): 제작자 선언 CC0. GLB 변환·크기 정규화·바퀴 분리와 축 보정.
 - [Classic F2002 · som_natalino](https://som-natalino.itch.io/iconic-open-wheelers-low-poly-car-pack): 무료 제공 차량, CC0. 바퀴 분리.
