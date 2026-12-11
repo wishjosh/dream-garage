@@ -12,8 +12,8 @@ import {createPreviewSession} from '../../garage-preview-core.mjs?v=garage-coupe
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 import {createGarageStudy, REVIEW_BALANCES} from './garage-mech-state.mjs?v=master-level-1';
 
-import {COUPES} from '../../race-coupes/customization.mjs?v=garage-coupes-1';
-import {customRoom} from '../../race-coupes/garage-controls.mjs?v=garage-coupes-1';
+import {COUPES} from '../../race-coupes/customization.mjs?v=garage-wing-1';
+import {customRoom} from '../../race-coupes/garage-controls.mjs?v=garage-wing-1';
 const carsFor=save=>save.legacy?COUPES:CARS;
 const kinds = {'coupe-c':'쿠페 C','coupe-d':'쿠페 D',tavaculo: '스포츠카', f2002: '오픈휠', porsche: '쿠페', 'rally-hatch': '해치백', 'muscle-coupe': '머슬카'};
 const screens = {home: '차고', cars: '내 차', tuning: '튜닝', custom:'꾸밈', setup: '경주 설정', cups: '컵 대회', records: '기록'};

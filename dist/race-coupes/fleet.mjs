@@ -3,12 +3,12 @@ import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {frontSplitter,rearWing} from './parts.mjs?v=coupes-1';
 import {teamMaterial,doorPlate} from './livery.mjs?v=garage-coupes-1';
 import {CAR_NAMES} from '../vehicle-presentation.mjs?v=garage-coupes-1';
-import {STOCK} from './customization.mjs?v=garage-coupes-1';
+import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=garage-wing-1';
 import {itemById} from '../garage-core.mjs?v=garage-coupes-1';
 import {raceEntry} from './teams.mjs?v=garage-coupes-1';
 
 const specs={
-  c:{mount:{noseY:.145,noseZ:1.96,width:.91},hood:{height:.98,forward:.88,lateral:.07},
+  c:{mount:{tailY:.85,tailZ:-1.83,noseY:.145,noseZ:1.96,width:.91},hood:{height:.98,forward:.88,lateral:.07},
      ink:{doorY:.52,hoodZ:1.54,roofZ:-.26,roofY:.98,tailY:.656,stickerY:.48,tailSize:[.34,.095]}},
   d:{mount:{tailY:.79,tailZ:-1.84,noseY:.16,noseZ:2.015,width:.89},hood:{height:1.05,forward:.84,lateral:.07},
      ink:{doorY:.595,hoodZ:1.31,roofZ:-.33,roofY:1.10,tailY:.57,tailSize:[.36,.13]}},
@@ -30,7 +30,7 @@ function roofNumber(body,z) {
 }
 function load(family,detail) {
   const key=family+'-'+detail;
-  if(!cache.has(key)) cache.set(key,loader.loadAsync(new URL('../assets/race-coupes/'+key+'.glb?v=original-paint-1',import.meta.url).href)
+  if(!cache.has(key)) cache.set(key,loader.loadAsync(new URL('../assets/race-coupes/'+key+'.glb?v=garage-wing-1',import.meta.url).href)
     .then(({scene})=>{
       scene.updateMatrixWorld(true);
       const body=scene.getObjectByName('Body');
@@ -48,11 +48,15 @@ export async function loadRaceCoupes({distant=true}={}) {
     models[family]={near,far};
     if(!parts.has(family)) {
       const spec=specs[family], mount={...spec.mount};
-      if(family==='d') mount.tailY=heightAt(near.body,.47,mount.tailZ+.13)??mount.tailY;
+      const mountRay=new T.Raycaster(new T.Vector3(.47,3,mount.tailZ+.13),down);
+      const deck=mountRay.intersectObject(near.body,true).find(hit=>hit.object.name!=='StockWing');
+      mount.tailY=deck?.point.y??mount.tailY;
       const back=new T.Raycaster(new T.Vector3(0,spec.ink.tailY,-4),new T.Vector3(0,0,1)).intersectObject(near.body,true)[0];
       const pieces={rearZ:(back?.point.z??-2.18)-.014,roof:family==='c'?roofNumber(near.body,spec.ink.roofZ):null};
       for(const style of ['extended','short']) pieces[style]=frontSplitter(style,mount);
-      if(family==='d') for(const style of ['low','high','lip']) pieces[style]=rearWing(style,mount);
+      for(const style of Object.keys(WINGS['coupe-'+family])){
+        if(style!=='none' && style!=='stock') pieces[style]=rearWing(style,mount);
+      }
       parts.set(family,pieces);
     }
   }));
@@ -60,7 +64,7 @@ export async function loadRaceCoupes({distant=true}={}) {
     const choice=car.slice(-1), color=itemById(loadout.paint)?.color;
     const base=color??STOCK[car], rgb=new T.Color(base);
     const tone=.2126*rgb.r+.7152*rgb.g+.0722*rgb.b;
-    const player={...loadout,number:String(loadout.number).padStart(2,'0'),stock:!color,base,
+    const player={...loadout,wing:normalizeWing(loadout.wing,car),number:String(loadout.number).padStart(2,'0'),stock:!color,base,
       trim:tone>.37?'#172937':'#f7efd8',name:CAR_NAMES[car]};
     const {family,team}=raceEntry(choice,index,player), spec=specs[family],pieces=parts.get(family);
     if(index && !plates.has(team.number)) plates.set(team.number,doorPlate(team));
@@ -86,7 +90,14 @@ export async function loadRaceCoupes({distant=true}={}) {
       });
       const rear=new T.Mesh(rearPlate,plaque);rear.position.set(0,spec.ink.tailY,pieces.rearZ);body.add(rear);
       if(pieces.roof) body.add(new T.Mesh(pieces.roof,plaque));
-      if(pieces[team.wing]) body.add(pieces[team.wing].clone(true));
+      const wing=index && family==='c'?'stock':normalizeWing(team.wing,'coupe-'+family);
+      const original=body.getObjectByName('StockWing');
+      if(original)original.visible=wing==='stock';
+      if(pieces[wing]){
+        const fitted=pieces[wing].clone(true);
+        fitted.name='Wing_'+wing;
+        body.add(fitted);
+      }
       body.add(pieces[team.splitter].clone(true));
       const spinCorrection=master.wheels.map(w=>1-rig.radius/w.position.y);
       const offsets=master.wheels.map((w,i)=>w.position.clone().sub(new T.Vector3(...rig.wheels[i].position)));

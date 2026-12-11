@@ -19,18 +19,18 @@ import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './sele
 import {resetRetiredRecords} from './race-course-ids.mjs?v=circuit-lineup-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=steer-release-1';
-import {installSaveTransfer} from './save-transfer-ui.mjs?v=garage-coupes-1';
-import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=garage-coupes-1';
-import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=garage-coupes-1';
+import {installSaveTransfer} from './save-transfer-ui.mjs?v=garage-wing-1';
+import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=garage-wing-1';
+import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=garage-wing-1';
 import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=coupes-1';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import * as T from './vendor/three.module.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=garage-coupes-1';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=race-lab-1';
 import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=cup-cabin-1';
-import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=garage-coupes-1';
-import {COUPES} from './race-coupes/customization.mjs?v=garage-coupes-1';
-import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=garage-coupes-1';
+import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=garage-wing-1';
+import {COUPES} from './race-coupes/customization.mjs?v=garage-wing-1';
+import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=garage-wing-1';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
 import {HDRLoader} from './studies/vehicle-compare/HDRLoader.js';
 import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=garage-coupes-1';
@@ -511,7 +511,7 @@ async function boot(){
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
  if(!speedStudy){
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=garage-coupes-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=garage-wing-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},

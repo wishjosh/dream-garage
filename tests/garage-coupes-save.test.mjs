@@ -49,3 +49,22 @@ test('both coupes use the road-car chassis and inherited engine, tyre and brake 
   assert.deepEqual(vehicleConfig(id,tuning(garage,id)),vehicleConfig('tavaculo',tuning(old,'tavaculo')));
  }
 });
+
+test('per-car wing choices preserve the published silhouette and round-trip with the outfit',()=>{
+ const previous=packCoupeGarage(readCoupeGarage(normalizeSave(null)));
+ const looks=previous.cups.garageCoupes.livery;
+ delete looks['coupe-c'].wing;
+ delete looks['coupe-d'].wing;
+ assert.equal(readCoupeGarage(previous).livery['coupe-c'].wing,'stock');
+ assert.equal(readCoupeGarage(previous).livery['coupe-d'].wing,'high');
+ for(const [car,allowed,fallback] of [
+  ['coupe-c',['none','stock','low','lip'],'stock'],
+  ['coupe-d',['none','low','high','lip'],'high'],
+ ]){
+  for(const wing of [...allowed,'invalid',car==='coupe-c'?'high':'stock',null,12,'constructor']){
+   looks[car].wing=wing;
+   const imported=readCoupeGarage(parseTransfer(createTransfer(previous)).save);
+   assert.equal(imported.livery[car].wing,allowed.includes(wing)?wing:fallback);
+  }
+ }
+});

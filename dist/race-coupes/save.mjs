@@ -1,6 +1,6 @@
 import {ACTIVE_COURSE_IDS} from '../race-course-ids.mjs?v=circuit-lineup-1';
 import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=garage-coupes-1';
-import {COUPES, normalizeLivery} from './customization.mjs?v=garage-coupes-1';
+import {COUPES, normalizeLivery} from './customization.mjs?v=garage-wing-1';
 
 const compatible = CARS.filter(car=>car!=='f2002');
 function loadout(raw, fallback, owned) {

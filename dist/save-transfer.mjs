@@ -1,4 +1,4 @@
-import {normalizedExtension} from './race-coupes/save.mjs?v=garage-coupes-1';
+import {normalizedExtension} from './race-coupes/save.mjs?v=garage-wing-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
 import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=garage-coupes-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
