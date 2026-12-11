@@ -1,3 +1,4 @@
+import {normalizedExtension} from './race-coupes/save.mjs?v=garage-coupes-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
 import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=race-lab-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
@@ -55,9 +56,9 @@ export function validateSave(value){
  checkSave(value);
  const cups=normalizeCups(value.cups);
  const owned=[...new Set([...value.owned,...CUPS.filter(cup=>cups.won.includes(cup.id)).map(cup=>cup.reward)])];
- return {version:1,...(value.courseBest?{courseBest:JSON.parse(JSON.stringify(value.courseBest))}:{}),medals:normalizeMedals(value.medals,value.courseBest),cups,coins:value.coins,best:{...value.best},car:value.car,view:normalizeRaceView(value.view),assist:value.assist,auto:value.auto,owned,garage:Object.fromEntries(CARS.map(car=>[car,{...(value.garage[car]||DEFAULT_LOADOUT)}])),races:value.races};
+ return normalizedExtension({version:1,...(value.courseBest?{courseBest:JSON.parse(JSON.stringify(value.courseBest))}:{}),medals:normalizeMedals(value.medals,value.courseBest),cups,coins:value.coins,best:{...value.best},car:value.car,view:normalizeRaceView(value.view),assist:value.assist,auto:value.auto,owned,garage:Object.fromEntries(CARS.map(car=>[car,{...(value.garage[car]||DEFAULT_LOADOUT)}])),races:value.races},value);
 }
-function storedSave(value){checkSave(value,true);return validateSave(normalizeSave(value));}
+function storedSave(value){checkSave(value,true);return validateSave(normalizedExtension(normalizeSave(value),value));}
 function timestamp(value){
  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)||!Number.isFinite(Date.parse(value))||new Date(value).toISOString()!==value)invalid();
  return value;

@@ -40,7 +40,7 @@ export function normalizeSave(raw){
  return {version:1,courseBest,medals:normalizeMedals(source.medals,courseBest),cups,coins:Math.max(0,Math.min(1e9,Math.floor(Number(source.coins)||0))),best,car:CARS.includes(source.car)?source.car:'tavaculo',view:normalizeRaceView(source.view),assist:source.assist!==false,auto:!!source.auto,owned:[...owned],garage,races:Math.max(0,Math.floor(Number(source.races)||0))};
 }
 export function transact(save,car,id){
- const item=itemById(id);if(!item||!CARS.includes(car))return {ok:false,reason:'invalid'};
+ const item=itemById(id);if(!item||!CARS.includes(car)&&!['coupe-c','coupe-d'].includes(car))return {ok:false,reason:'invalid'};
  const owned=save.owned.includes(id);if(!owned&&item.cup)return {ok:false,reason:'cup_locked'};
  if(!owned&&save.coins<item.price)return {ok:false,reason:'funds',missing:item.price-save.coins};
  if(!owned){save.coins-=item.price;save.owned.push(id);}
