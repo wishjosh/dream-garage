@@ -1,4 +1,4 @@
-Circuit material study - isolated comparison and driving
+Circuit environment
 Downloaded 2026-11-02. All models/textures below are CC0-1.0.
 Asset license: https://polyhaven.com/license
 Legal text: https://creativecommons.org/publicdomain/zero/1.0/
@@ -6,7 +6,7 @@ Downloaded files are self-hosted: the game makes no live Poly Haven API calls.
 
 Concrete Road Barrier - Amal Kumar / Poly Haven
 https://polyhaven.com/a/concrete_road_barrier
-Original glTF + 1K textures retained unchanged. Runtime uses barrier-study.gltf/bin.
+The game uses the original 1K textures with barrier-study.gltf/bin.
 Derived mesh: spatial clustering, 60,928 -> 7,573 triangles; maximum source vertex
 movement 0.03925 m. UV/normal seams retained by clustering keys; topology is approximate.
 Scaled to fit the existing separator footprint (1.50 x 0.96 x 0.60 m per segment).
@@ -31,11 +31,7 @@ https://polyhaven.com/a/grass_ground
 Concrete Wall 001 - Dimitrios Savva (photography), Rico Cilliers (processing) / Poly Haven
 https://polyhaven.com/a/concrete_wall_001
 1K diffuse, normal, roughness; metric projection at 1.5 m tile.
-Used on existing facility geometry; the pit building itself is still study geometry.
-
-Concrete Wall 003 - Dimitrios Savva (photography), Rico Cilliers (processing) / Poly Haven
-https://polyhaven.com/a/concrete_wall_003
-Inspected alternative retained as source evidence; NOT loaded in the game.
+Used on existing facility geometry; the pit building is project-authored.
 
 Asphalt012 - ambientCG (previously present in project)
 https://ambientcg.com/view?id=Asphalt012
@@ -44,12 +40,6 @@ CC0. Existing color, OpenGL normal and roughness now all connected in this study
 
 Per-asset provenance.json records exact source URLs, authors, download dates,
 byte sizes and verified MD5 hashes. Runtime paths and placement are in art.mjs.
-Original driving UI, vehicle art, save isolation and course layout are retained.
-
-2026-11-02 layout comparison: the compact variant repositions the same barrier/fence instances to separator x=11m and tyres beside the smaller pit building. Asset geometry and source files are unchanged; the spacious variant retains the earlier placement.
-
-
-Daylight scene comparison - added 2026-11-03
 Kloofendal 48d Partly Cloudy - Greg Zaal / Poly Haven, CC0-1.0
 https://polyhaven.com/a/kloofendal_48d_partly_cloudy
 https://polyhaven.com/license
@@ -60,4 +50,3 @@ MD5 matches official files API: ee096fe9e26ce29d8f110b5ba0579011
 Runtime: same HDR used for sky and reflections; directional sun sampled from brightest sky pixel.
 Existing Asphalt012 and Grass Ground textures reused with color variation and metric-scale verges.
 Pit frames/canopy/roof details and starting gantry are project-authored geometry, not downloaded models.
-Only look=daylight comparison uses this environment. Main game remains unchanged.

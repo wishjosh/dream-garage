@@ -78,7 +78,7 @@ document.querySelector('#run').onclick=async()=>{
    check(name+' 제동',qa.snapshot().input.brake===true&&qa.snapshot().player.speed<speed);
    emit(brake,'pointercancel');qa.advance(1/60,null);
    check(name+' 입력 해제',!qa.snapshot().input.throttle&&!qa.snapshot().input.brake);
-   check(name+' 계기·지도',q('#gt-course').textContent===name&&q('#gt-speed').textContent===q('#speed').textContent&&q('#gt-map-cars').children.length===4);
+   check(name+' 계기·지도',q('#gt-course').textContent===name&&q('#gt-speed').textContent===q('#speed').textContent&&q('#gt-map-cars').children.length===6);
    q('#gt-map').click();check(name+' 지도',qa.snapshot().mode==='paused'&&!q('#course-map').hidden);
    q('#map-resume').click();
    q('#camera').click();qa.advance(0,{});

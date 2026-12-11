@@ -1,7 +1,10 @@
 import fs from 'node:fs/promises';
+import path from 'node:path';
 const dir='dist/studies/circuit-elevation/assets/concrete_road_barrier/';
-const g=JSON.parse(await fs.readFile(dir+'concrete_road_barrier.gltf','utf8'));
-const source=await fs.readFile(dir+g.buffers[0].uri);
+const sourcePath=process.argv[2];
+if(!sourcePath)throw Error('Pass the original Concrete Road Barrier .gltf path (see assets/NOTICE.txt).');
+const g=JSON.parse(await fs.readFile(sourcePath,'utf8'));
+const source=await fs.readFile(path.resolve(path.dirname(sourcePath),g.buffers[0].uri));
 function read(i){const a=g.accessors[i],v=g.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3}[a.type],size={5123:2,5125:4,5126:4}[a.componentType],start=(v.byteOffset||0)+(a.byteOffset||0);const values=[];for(let j=0;j<a.count;j++){const row=[];for(let k=0;k<n;k++){const p=start+j*(v.byteStride||size*n)+k*size;row.push(a.componentType===5126?source.readFloatLE(p):a.componentType===5123?source.readUInt16LE(p):source.readUInt32LE(p));}values.push(row);}return values;}
 const p=g.meshes[0].primitives[0],pos=read(p.attributes.POSITION),norm=read(p.attributes.NORMAL),uv=read(p.attributes.TEXCOORD_0),oldIndices=read(p.indices).flat();
 // Spatial clustering retains UV seams and sharp normals. Original files remain untouched.

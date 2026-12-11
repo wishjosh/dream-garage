@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=garage-wing-1';
-import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=garage-coupes-1';
+import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=cleanup-six-1';
+import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=cleanup-six-1';
 
 function stylesheet(path, parent) {
   const link = document.createElement('link');

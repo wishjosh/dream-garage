@@ -5,7 +5,7 @@ import * as T from '../dist/vendor/three.module.js';
 import {RacePhysics,vehicleConfig} from '../dist/race-handling.mjs';
 import {createCar,stepCar,DT,CAR} from '../dist/handling-physics.mjs';
 import {makeRacer,finishRacer,nearestTrack} from '../dist/race-core.mjs';
-const rigs=JSON.parse(fs.readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
+const rigs=JSON.parse(fs.readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
 const points=[[0,0],[0,85],[-10,125],[-65,145],[-130,125],[-175,85],[-180,20],[-145,-30],[-75,-55],[-15,-30]];
 const curve=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)),true,'catmullrom',.35);
 const track={length:curve.getLength(),frames:Array.from({length:420},(_,i)=>{const p=curve.getPointAt(i/420),d=curve.getTangentAt(i/420).normalize();return{x:p.x,z:p.z,tx:d.x,tz:d.z,rx:d.z,rz:-d.x};})};

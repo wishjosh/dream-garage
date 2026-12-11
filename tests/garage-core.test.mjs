@@ -23,7 +23,7 @@ test('malformed and unowned loadouts fall back safely to stock',()=>{
  const save=normalizeSave({version:1,coins:-30,owned:['nonsense'],garage:{tavaculo:{engine:'engine-gt',paint:'engine-stock'}}});assert.equal(save.coins,0);assert.equal(save.garage.tavaculo.engine,'engine-stock');assert.equal(save.garage.tavaculo.paint,'paint-stock');assert.ok(!save.owned.includes('nonsense'));assert.equal(new Set(CATALOG.map(i=>i.id)).size,CATALOG.length);
 });
 test('equipped parts change real physics and leave opponents at stock settings',()=>{
- const rigs=JSON.parse(fs.readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
+ const rigs=JSON.parse(fs.readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
  const frames=Array.from({length:360},(_,i)=>{const a=i/360*Math.PI*2;return{x:60*Math.cos(a),z:60*Math.sin(a),tx:-Math.sin(a),tz:Math.cos(a),rx:Math.cos(a),rz:Math.sin(a)};});const track={length:Math.PI*120,frames};
  const p=new RacePhysics(track,[makeRacer(track),makeRacer(track,{id:'bot0',s:10})],rigs,{barriers:false,playerTuning:{force:1.18,maxSpeed:1.08,grip:1.18,brake:1.2}});
  assert.equal(p.entries[0].config.force,VEHICLES.tavaculo.force*1.18);assert.equal(p.entries[0].config.maxSpeed,VEHICLES.tavaculo.maxSpeed*1.08);assert.equal(p.entries[0].car.wheelInfos[0].frictionSlip,VEHICLES.tavaculo.grip*1.18);assert.equal(p.entries[0].config.brake,VEHICLES.tavaculo.brake*1.2);assert.equal(p.entries[1].config.force,VEHICLES.tavaculo.force);assert.equal(VEHICLES.tavaculo.force,5900);p.dispose();

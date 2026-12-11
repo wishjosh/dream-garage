@@ -1,13 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createCityCourse,courseSector,SECTORS,COURSE_ID} from '../dist/city-course.mjs';
+import {createCityCourse,courseSector,SECTORS,COURSE_ID} from './fixtures/city-course.mjs';
 import {RacePhysics} from '../dist/race-handling.mjs';
 import {makeRacer,finishRacer,nearestTrack,angleDelta} from '../dist/race-core.mjs';
 import {recoverImpact,contactClosing} from '../dist/collision-feel.mjs';
 import {normalizeSave} from '../dist/garage-core.mjs';
 import {createTransfer,parseTransfer,prepareImport,applyImport,SAVE_KEY} from '../dist/save-transfer.mjs';
-const track=createCityCourse(),rigs=JSON.parse(fs.readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
+const track=createCityCourse(),rigs=JSON.parse(fs.readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
 test('extended course has six sectors, opposite turns and safely separated road edges',()=>{
  assert.ok(track.length>1500&&track.length<2000);assert.equal(SECTORS.length,6);let positive=0,negative=0;
  for(let i=0;i<track.frames.length;i++){const a=track.frames[i],b=track.frames[(i+1)%track.frames.length],delta=angleDelta(Math.atan2(b.tx,b.tz),Math.atan2(a.tx,a.tz));if(delta>.002)positive++;if(delta<-.002)negative++;

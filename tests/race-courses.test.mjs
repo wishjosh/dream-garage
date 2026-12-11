@@ -53,7 +53,7 @@ test('pre-Porsche two-slot exports still import after adding new course support'
 });
 
 for(const key of ['tour','rhythm','braking'])test('formula field can complete '+key+' without mixing road cars',()=>{
- const track=raceCourse(key).create(),rigs=JSON.parse(readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url))),racers=Array.from({length:4},(_,i)=>makeRacer(track,{id:i?'bot'+i:'player',car:'f2002',s:i?7+(i-1)*7:0,lane:i%2?2.3:-2.3}));
+ const track=raceCourse(key).create(),rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url))),racers=Array.from({length:4},(_,i)=>makeRacer(track,{id:i?'bot'+i:'player',car:'f2002',s:i?7+(i-1)*7:0,lane:i%2?2.3:-2.3}));
  const physics=new RacePhysics(track,racers,rigs);for(let ticks=0;ticks<180*60&&!racers.every(r=>r.finished);ticks++){const e=physics.entries[0];physics.step(1/60,e.r.finished?{brake:1}:{...physics.route(e),wheelCommand:true},false);racers.forEach(r=>finishRacer(r,track,ticks/60));}
  assert.ok(racers.every(r=>r.finished));assert.equal(physics.aiRecoveryCount,0);physics.dispose();
 });

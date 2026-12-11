@@ -8,15 +8,12 @@ import {normalizeSave,tuning,CATEGORIES} from '../dist/garage-core.mjs';
 import {createTransfer,parseTransfer,readSnapshot,SAVE_KEY} from '../dist/save-transfer.mjs';
 import {createPreviewSession} from '../dist/garage-preview-core.mjs';
 import {createRaceSettlement} from '../dist/race-settlement.mjs';
-import {makeRacer,finishRacer} from '../dist/race-core.mjs';
-import {opponentCars} from '../dist/main-vehicles.mjs';
-const rigs=JSON.parse(readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
-const manifest=JSON.parse(readFileSync(new URL('../dist/assets/vehicle-compare/porsche-911/manifest.json',import.meta.url)));
-rigs.porsche={radius:manifest.wheelCenters.fl[1],wheels:Object.entries(manifest.wheelCenters).map(([id,[x,y,z]])=>({name:'wheel_'+id,position:[-x,y,-z],front:id[0]==='f'}))};
+import {makeRacer,finishRacer,PRIZES} from '../dist/race-core.mjs';
+const rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
 const runtime=await loadCourseRuntime(raceCourse('circuit'));
-for(const car of ['tavaculo','porsche','f2002'])test(car+' circuit race → reward → purchase → reload → tuned next race',()=>{
+for(const car of ['tavaculo','f2002'])test(car+' circuit race → reward → purchase → reload → tuned next race',()=>{
  const save=normalizeSave({version:1,coins:4321,races:12,car,courseBest:{'geometry-speed-1':{tavaculo:111}},owned:['paint-mint'],garage:{tavaculo:{paint:'paint-mint'}}}),before=structuredClone(save),track=raceCourse('circuit').create();
- const racers=[makeRacer(track,{car,lane:-2.3}),...opponentCars(car).map((car,i)=>makeRacer(track,{car,id:'bot'+i,s:7+i*7,lane:i%2?-2.3:2.3}))],player=racers[0];
+ const racers=[makeRacer(track,{car,lane:-2.3}),...Array(5).fill("tavaculo").map((car,i)=>makeRacer(track,{car,id:'bot'+i,s:7+i*7,lane:i%2?-2.3:2.3}))],player=racers[0];
  const physics=runtime.createPhysics(track,racers,rigs,{autoRecovery:true,playerTuning:tuning(save,car)}),settle=createRaceSettlement(CIRCUIT_ID,{medals:true});
  const baseEngine=physics.entries[0].config.engine;
  assert.equal(physics.layout.id,'compact');assert.equal(settle.finish(save,player,racers,0),null);assert.deepEqual(save,before);
@@ -27,7 +24,7 @@ for(const car of ['tavaculo','porsche','f2002'])test(car+' circuit race → rewa
    racers.slice(1).forEach(r=>finishRacer(r,track,elapsed));finishRacer(player,track,elapsed);maxHeight=Math.max(maxHeight,player.y);
   }
   assert.equal(player.finished,true);assert.ok(maxHeight>7.5);assert.equal(physics.recoveryStats().count,0);
-  const award=settle.finish(save,player,racers,elapsed);assert.ok(award.prize>=150);assert.equal(save.coins,before.coins+award.prize);assert.equal(save.races,13);assert.equal(save.courseBest[CIRCUIT_ID][car],elapsed);
+  const award=settle.finish(save,player,racers,elapsed);assert.equal(award.basePrize,PRIZES[award.rank-1]);assert.equal(save.coins,before.coins+award.prize);assert.equal(save.races,13);assert.equal(save.courseBest[CIRCUIT_ID][car],elapsed);
   const once=structuredClone(save);assert.equal(settle.finish(save,player,racers,elapsed),null);assert.deepEqual(save,once);
   const preview=createPreviewSession({categories:Object.keys(CATEGORIES)});preview.begin(save,car,'engine-sprint');assert.equal(tuning(save,car).force,1);preview.cancel();assert.deepEqual(save,once);
   preview.begin(save,car,'engine-sprint');assert.equal(preview.confirm(save,car).ok,true);assert.equal(save.coins,once.coins-650);assert.equal(preview.confirm(save,car).ok,false);

@@ -1,9 +1,9 @@
-import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=cup-cabin-1';
+import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=cleanup-six-1';
 import {trackFrame,nearestTrack,angleDelta,clamp} from './race-core.mjs';
-import {vehicleConfig} from './race-handling.mjs?v=cup-cabin-1';
-import {itemById} from './garage-core.mjs?v=cups-1';
+import {vehicleConfig} from './race-handling.mjs?v=cleanup-six-1';
+import {itemById} from './garage-core.mjs?v=cleanup-six-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=master-level-1';
-import {raceGridPace} from './race-lab.mjs?v=coupes-1';
+import {raceGridPace} from './race-lab.mjs?v=cleanup-six-1';
 export {FIXED_DT};
 // Rivals use the same tyre, brake and engine simulation as the player.
 export class RacePhysics extends CityPhysics{

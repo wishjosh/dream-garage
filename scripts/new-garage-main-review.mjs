@@ -241,7 +241,7 @@ async function finish() {
     !models.some(p=>/f2002|tavaculo|porsche|ferrari|rally-hatch|muscle-coupe/i.test(p)),models);
   lastPrize = after.coins - beforeRace.coins;
   check('실제 물리 완주와 이번 경기 상금 1회', state.mode === 'result' && after.races === beforeRace.races + 1 &&
-    [1000, 650, 400, 150].includes(lastPrize - state.medalBonus) && Number.isFinite(after.cups.garageCoupes.courseBest[state.courseId]?.[state.car]),
+    [1000, 650, 400, 150, 100, 50].includes(lastPrize - state.medalBonus) && Number.isFinite(after.cups.garageCoupes.courseBest[state.courseId]?.[state.car]),
     {before: beforeRace.coins, after: after.coins, lastPrize, mode: state.mode, elapsed: state.elapsed, course: state.courseId});
   w().__raceQA.advanceDriver(5);
   check('결과에서 추가 주행 시 중복 지급 없음', equals(read(), after));

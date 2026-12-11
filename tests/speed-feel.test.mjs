@@ -8,7 +8,6 @@ import {
   createMotionCue, EDGE_WIDTH, EFFECTS, markerPass, passingCar, presetLevels, presetOf,
   speedPresentation,
 } from '../dist/speed-feel-effects.mjs';
-import {SCENES} from '../dist/studies/speed-feel/scenes.mjs';
 import {createRoadsideMarkers} from '../dist/speed-feel-visuals.mjs';
 
 import {SPEED_FEEL_KEY, readSpeedFeel, rememberSpeedFeel} from '../dist/speed-feel-preference.mjs';
@@ -92,15 +91,6 @@ test('roadside markers stay in one rendering mesh and never modify course geomet
   }
 });
 
-test('study scenes use the start line, a long straight and the exit of the first turn', () => {
-  const track = raceCourse('braking').create();
-  const heading = s => { const frame = trackFrame(track, s); return Math.atan2(frame.tx, frame.tz); };
-  assert.equal(SCENES.start.metres, 0);
-  assert.equal(SCENES.start.speed, 0);
-  assert.ok(Math.abs(angleDelta(heading(SCENES.straight.metres), heading(SCENES.straight.metres + 350))) < .06);
-  assert.ok(Math.abs(angleDelta(heading(75), heading(SCENES.exit.metres))) > 1.4);
-  assert.ok(Math.abs(angleDelta(heading(SCENES.exit.metres), heading(210))) < .02);
-});
 
 test('the sound profile expands pitch and activates wind and short passing cues independently', () => {
   const baseline = drivingSoundState({player: {speed: 42, forwardSpeed: 42}, throttle: true, active: true});

@@ -1,34 +1,9 @@
 import * as T from '../../vendor/three.module.js';
-import {disposeDress} from '../../garage-visual.mjs?v=master-cup-1';
+import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {parkCar} from '../coastal-motion/car-contact.mjs?v=garage-coupes-1';
 
 import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs';
-import {CATALOG} from '../../garage-core.mjs?v=garage-coupes-1';
-
-const localAsset = path => new URL('../../assets/' + path, import.meta.url).href;
-const stockModels = async () => {
-  const [{loadVehicles,dressCar},{GLTFLoader}]=await Promise.all([
-    import('../../main-vehicles.mjs?v=master-cup-1'),import('../../vendor/GLTFLoader.js'),
-  ]);
-  const [fleet, f2002, rigs] = await Promise.all([
-    loadVehicles(),
-    new GLTFLoader().loadAsync(localAsset('f2002-rigged.glb')),
-    fetch(localAsset('vehicle-rigs.json')).then(response => {
-      if (!response.ok) throw new Error('Missing wheel rig');
-      return response.json();
-    }),
-  ]);
-  const racer = f2002.scene;
-  const bounds = new T.Box3().setFromObject(racer);
-  const size = bounds.getSize(new T.Vector3());
-  racer.scale.multiplyScalar(5.2 / Math.max(size.x, size.z));
-  const scaled = bounds.setFromObject(racer);
-  const center = scaled.getCenter(new T.Vector3());
-  racer.position.sub(new T.Vector3(center.x, scaled.min.y, center.z));
-  const exterior = new T.Group();
-  exterior.add(racer);
-  return {...fleet, dressCar, tavaculo: fleet, f2002: {exterior, rig: rigs.f2002}};
-};
+import {CATALOG} from '../../garage-core.mjs?v=cleanup-six-1';
 
 export function createTurntable() {
   const turntable = new T.Group();
@@ -68,7 +43,6 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
   fill.position.set(5, 3, -2);
   scene.add(keyLight, fill);
 
-  fleet ??= await stockModels();
   scene.environment = fleet.assets.environment;
   scene.environmentIntensity = 1.05;
   let current, model;
@@ -96,9 +70,7 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
   new ResizeObserver(draw).observe(canvas);
 
   function makeModel(car,loadout){
-    if(fleet.makeModel)return fleet.makeModel(car,loadout);
-    const {exterior,rig}=fleet[car];
-    return fleet.dressCar(exterior.clone(true),car,loadout,rig);
+    return fleet.makeModel(car,loadout);
   }
   function release(model){
     model.dispatchEvent({type:'release'});
@@ -114,7 +86,7 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
   return {
     wheelImages(car, loadout) {
       if (!wheels.has(car)) {
-        const rig = fleet.rig ?? fleet[car].rig;
+        const rig = fleet.rig;
         wheels.set(car, wheelThumbnails({
           items: CATALOG.filter(item => item.category === 'wheels'), rig, environment: scene.environment,
           makeModel: item => makeModel(car,{...loadout,wheels:item.id}),

@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-import {RacePhysics} from '../dist/race-handling.mjs';import {createCityCourse} from '../dist/city-course.mjs';import {makeRacer,trackFrame,nearestTrack} from '../dist/race-core.mjs';
+import {RacePhysics} from '../dist/race-handling.mjs';import {createCityCourse} from './fixtures/city-course.mjs';import {makeRacer,trackFrame,nearestTrack} from '../dist/race-core.mjs';
 import {createRecovery,sampleRecovery,recoveryCause,recoveryVisual,isCityWater} from '../dist/course-recovery.mjs';import {installRaceTouchGuard} from '../dist/race-touch-guard.mjs';
-const track=createCityCourse(),rigs=JSON.parse(fs.readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
+const track=createCityCourse(),rigs=JSON.parse(fs.readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
 function setup(car='tavaculo',s=track.length*.04,others=[]){const r=makeRacer(track,{car,s}),p=new RacePhysics(track,[r,...others],rigs,{barriers:false,autoRecovery:true});return{r,p,e:p.entries[0]};}
 function advance(p,seconds,dt=1/60){for(let t=0;t<seconds-1e-9;t+=dt)p.step(dt,{brake:true},false);}
 function offset(p,s,lateral){const e=p.entries[0],f=trackFrame(track,s);Object.assign(e.s,{x:f.x+f.rx*lateral,z:f.z+f.rz*lateral,heading:Math.atan2(f.tx,f.tz),u:0,v:0,yawRate:0});p.placeBody(e);p.sync(e,false);}

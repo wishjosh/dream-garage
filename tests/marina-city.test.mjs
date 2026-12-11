@@ -21,7 +21,7 @@ test('Marina original facade package is self-contained and contains actual windo
  const base=new URL('../dist/assets/marina-city/facade/',import.meta.url),doc=JSON.parse(readFileSync(new URL('facade.gltf',base)));for(const file of [...doc.buffers,...doc.images])assert.ok(existsSync(new URL(file.uri,base)),file.uri);assert.ok(doc.nodes.some(n=>n.name==='window_centered_double_01'));assert.ok(doc.buffers[0].byteLength<400000);
 });
 for(const car of ['tavaculo','porsche','f2002'])test(`Marina ${car}: four vehicles complete the street course without off-road recovery`,context=>{
- const rigs=JSON.parse(readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));rigs.porsche=rigs.tavaculo;
+ const rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));rigs.porsche=rigs.tavaculo;
  const racers=Array.from({length:4},(_,i)=>makeRacer(track,{car,id:i?'bot'+i:'player',s:i?7+(i-1)*7:0,lane:i%2?2.3:-2.3}));const physics=new RacePhysics(track,racers,rigs,{raceRecovery:true,finishDriveThrough:true});physics.presentationEnabled=false;let ticks=0,maxLateral=0;
  for(;ticks<240*60&&!racers.every(r=>r.finished);ticks++){physics.step(1/60,{...physics.route(physics.entries[0]),wheelCommand:true},false);for(const r of racers){finishRacer(r,track,ticks/60);if(!r.finished)maxLateral=Math.max(maxLateral,Math.abs(nearestTrack(track,r.x,r.z).lateral));}}
  context.diagnostic(JSON.stringify({car,seconds:ticks/60,maxLateral,recoveries:physics.aiRecoveryCount,finished:racers.map(r=>r.finished)}));assert.ok(racers.every(r=>r.finished));assert.ok(maxLateral<8.2);assert.equal(physics.aiRecoveryCount,0);physics.dispose();

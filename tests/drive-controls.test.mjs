@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {RacePhysics,VEHICLES} from '../dist/vehicle-physics.mjs';
 import {makeRacer,finishRacer} from '../dist/race-core.mjs';
-const rigs=JSON.parse(fs.readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
+const rigs=JSON.parse(fs.readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
 const frames=Array.from({length:360},(_,i)=>{const a=i/360*Math.PI*2;return{x:60*Math.cos(a),z:60*Math.sin(a),tx:-Math.sin(a),tz:Math.cos(a),rx:Math.cos(a),rz:Math.sin(a)};});const track={length:Math.PI*120,frames};
 function setup(car='tavaculo'){const r=makeRacer(track,{car}),p=new RacePhysics(track,[r],rigs,{barriers:false});const adv=(s,input={},dt=1/60)=>{for(let i=0;i<Math.round(s/dt);i++)p.step(dt,input,false);};return{r,p,adv};}
 test('dedicated reverse starts at rest, stays slow, and subtracts race progress',()=>{for(const car of ['tavaculo','f2002']){const{r,p,adv}=setup(car);adv(4,{reverse:true});assert.ok(r.forwardSpeed< -1);assert.ok(r.forwardSpeed>=-4.05);assert.equal(r.driveMode,'reverse');assert.ok(r.distance< -3);assert.equal(finishRacer(r,track,4),false);p.dispose();}});

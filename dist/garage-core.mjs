@@ -1,7 +1,7 @@
 import {COUPES} from './race-coupes/customization.mjs?v=garage-coupes-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
-import {CUPS, normalizeCups} from './race-cups.mjs?v=race-lab-1';
+import {CUPS, normalizeCups} from './race-cups.mjs?v=cleanup-six-1';
 import {normalizeMedals} from './course-medals.mjs?v=medals-1';
 
 export const CARS=['tavaculo','f2002','porsche','rally-hatch','muscle-coupe'];

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import * as current from '../dist/handling-physics.mjs';
-import * as before from '../dist/handling-baseline.mjs';
-import {benchmark,run} from '../dist/handling-bench.mjs';
+import * as before from './fixtures/handling-baseline.mjs';
+import {benchmark,run} from './fixtures/handling-bench.mjs';
 const measured=benchmark(current),baseline=benchmark(before);
 for(const check of measured.checks)test('source audit: '+check.name,()=>assert.ok(check.pass,JSON.stringify(measured[check.id]??check)));
 test('baseline reproduces the diagnosed low-speed and integration defects',()=>{
@@ -56,9 +56,9 @@ test('large frame steps are internally subdivided, without amplifying a slow cor
  assert.ok(Math.hypot(a.state.x-b.state.x,a.state.z-b.state.z)<1e-10);
 });
 test('saved comparison matches the executable model and frozen baseline hashes',async()=>{
- const data=JSON.parse(await fs.readFile(new URL('../dist/handling-results.json',import.meta.url)));
+ const data=JSON.parse(await fs.readFile(new URL('./fixtures/handling-results.json',import.meta.url)));
  for(const [key,name] of [['before','handling-baseline.mjs'],['after','handling-physics.mjs']]){
-  const bytes=(await fs.readFile(new URL('../dist/'+name,import.meta.url),'utf8')).replace(/\r\n/g,'\n');
+  const bytes=(await fs.readFile(new URL((key==='before'?'./fixtures/':'../dist/')+name,import.meta.url),'utf8')).replace(/\r\n/g,'\n');
   assert.equal(createHash('sha256').update(bytes).digest('hex'),data.hashes[key]);
  }
  assert.deepEqual(data.after.checks,measured.checks);

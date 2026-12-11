@@ -1,67 +1,22 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
-import {CARS, itemById, tuning} from '../dist/garage-core.mjs';
-import {createGarageStudy, STUDY_KEY} from '../dist/studies/garage-mech/garage-mech-state.mjs';
+import {itemById, normalizeSave, tuning} from '../dist/garage-core.mjs';
+import {createMainGarage} from '../dist/new-garage-main-state.mjs';
+import {readCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {vehiclePicker, workOrder} from '../dist/studies/garage-mech/garage-mech.mjs';
 import {createTurntable} from '../dist/studies/garage-mech/garage-mech-stage.mjs';
 
-function storageProbe() {
-  const calls = [];
-  let value;
-  return {
-    calls,
-    getItem(key) {
-      calls.push(['get', key]);
-      return value;
-    },
-    setItem(key, next) {
-      calls.push(['set', key]);
-      value = next;
-    },
-  };
+function garage(coins=500) {
+  let save=readCoupeGarage(normalizeSave({version:1,coins}));
+  return createMainGarage({getSave:()=>save,commit:next=>{save=next},getDifficulty:()=> 'club',getCourse:()=> 'tour',getNotice:()=>'',getStorageOK:()=>true});
 }
 
-test('mechanical garage study uses only its isolated session key', async () => {
-  const storage = storageProbe();
-  const app = createGarageStudy(storage);
-  assert.equal(app.state.save.coins, 500);
-  app.selectCar('f2002');
-  app.buy('paint-mint');
-  app.equip('paint-mint');
-  app.applySetup('marina', 'pro');
-  assert.equal(createGarageStudy(storage).state.save.car, 'f2002');
-  app.reset();
-  assert.equal(createGarageStudy(storage).state.save.coins, 500);
-  assert.deepEqual(new Set(storage.calls.map(([, key]) => key)), new Set([STUDY_KEY]));
-
-  const sources = await Promise.all(['index.html', 'garage-mech.mjs', 'garage-mech-state.mjs', 'garage-mech-stage.mjs']
-    .map(file => readFile(new URL('../dist/studies/garage-mech/' + file, import.meta.url), 'utf8')));
-  assert.match(sources[1], /window\.sessionStorage/);
-  for (const source of sources) assert.doesNotMatch(source, /localStorage|hojin-city-gp|save-transfer|['"]\.\.\/\.\.\/game\.mjs/);
-});
-
-test('buying a catalog item charges it once and keeps the previously equipped item', () => {
-  const storage = storageProbe();
-  const app = createGarageStudy(storage);
-  const id = 'paint-mint';
-  assert.deepEqual(app.equip(id), {ok: false, reason: 'unowned'});
-  assert.equal(app.buy(id).ok, true);
-  assert.equal(app.state.save.coins, 500 - itemById(id).price);
-  assert.equal(app.state.save.garage.tavaculo.paint, 'paint-stock');
-  assert.equal(app.buy(id).ok, false);
-  assert.equal(app.equip(id).ok, true);
-  const persisted = createGarageStudy(storage).state.save;
-  assert.equal(persisted.garage.tavaculo.paint, id);
-  assert.equal(persisted.garage.f2002.paint, 'paint-stock');
-  assert.equal(persisted.coins, 350);
-});
-
 test('funds failure preserves state and reports the shortage with a single inactive action', () => {
-  const app = createGarageStudy();
-  const before = app.state;
+  const app = garage();
+  const before = app.state.save;
   assert.deepEqual(app.buy('engine-sprint'), {ok: false, reason: 'funds', missing: 150});
-  assert.equal(app.state, before);
+  assert.equal(app.state.save, before);
   const sheet = workOrder(app.state.save, itemById('engine-sprint'));
   assert.match(sheet, /150 C 부족/);
   assert.equal((sheet.match(/<button/g) || []).length, 1);
@@ -69,20 +24,19 @@ test('funds failure preserves state and reports the shortage with a single inact
 });
 
 test('the work order shows separately when an engine is owned and fitted', () => {
-  const app = createGarageStudy();
-  app.setReviewBalance(1200);
+  const app = garage(1200);
   const item = itemById('engine-sprint');
   assert.match(workOrder(app.state.save, item), /data-action="buy">650 C · 구매/);
   assert.equal(app.buy(item.id).ok, true);
   assert.match(workOrder(app.state.save, item), /data-action="equip">장착</);
-  assert.equal(tuning(app.state.save, 'tavaculo').force, 1);
+  assert.equal(tuning(app.state.save, 'coupe-c').force, 1);
   assert.equal(app.equip(item.id).ok, true);
   assert.match(workOrder(app.state.save, item), /data-action="equip" disabled>[\s\S]*장착 중/);
-  assert.equal(tuning(app.state.save, 'tavaculo').force, item.force);
+  assert.equal(tuning(app.state.save, 'coupe-c').force, item.force);
 });
 
 test('cup rewards show their cup requirement before ownership', () => {
-  const sheet = workOrder(createGarageStudy().state.save, itemById('wheels-club-cup'));
+  const sheet = workOrder(garage().state.save, itemById('wheels-club-cup'));
   assert.match(sheet, /data-action="buy" disabled/);
   assert.match(sheet, /클럽 컵/);
 });
@@ -102,30 +56,18 @@ test('the turntable carries the vehicle and deck in the same local coordinates',
 });
 
 test('the study stage uses a gradient and has no workshop backdrop or lift posts', async () => {
-  const [css, ui, stage, notice] = await Promise.all(['garage-mech.css', 'garage-mech.mjs', 'garage-mech-stage.mjs', 'NOTICE.txt']
+  const [css, ui, stage] = await Promise.all(['garage-mech.css', 'garage-mech.mjs', 'garage-mech-stage.mjs']
     .map(file => readFile(new URL('../dist/studies/garage-mech/' + file, import.meta.url), 'utf8')));
   assert.match(css, /background: var\(--garage-sky\)/);
-  for (const source of [css, ui, stage, notice]) assert.doesNotMatch(source, /service-bay|lift-post|해안 정비소/);
+  for (const source of [css, ui, stage]) assert.doesNotMatch(source, /service-bay|lift-post|해안 정비소/);
 });
 
-test('vehicle selection shows five car renders and selection states without performance bars', () => {
-  const app = createGarageStudy();
-  app.selectCar('porsche');
+test('vehicle selection shows two coupe renders and selection states without performance bars', () => {
+  const app = garage();
+  app.selectCar('coupe-d');
   const markup = vehiclePicker(app.state.save);
-  for (const car of CARS) assert.match(markup, new RegExp('src="\\./assets/' + car + '\\.webp"'));
-  assert.match(markup, /data-value="porsche" aria-pressed="true"/);
+  for (const car of ['coupe-c','coupe-d']) assert.match(markup, new RegExp('src="\\./assets/' + car + '\\.webp"'));
+  assert.match(markup, /data-value="coupe-d" aria-pressed="true"/);
   assert.equal((markup.match(/aria-pressed="true"/g) || []).length, 1);
   assert.doesNotMatch(markup, /<(progress|meter)|progressbar|class="[^"]*(meter|stat|performance|gauge)[- "]/i);
-});
-
-test('selected course and difficulty persist together, and reset returns to default', () => {
-  const storage = storageProbe();
-  const app = createGarageStudy(storage);
-  app.applySetup('marina', 'pro');
-  app.selectCar('porsche');
-  app.applySetup('unknown', 'rookie');
-  const restored = createGarageStudy(storage);
-  assert.deepEqual([restored.state.course, restored.state.difficulty], ['marina', 'pro']);
-  restored.reset();
-  assert.deepEqual([restored.state.course, restored.state.difficulty], ['tour', 'club']);
 });

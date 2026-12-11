@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {RacePhysics} from '../dist/vehicle-physics.mjs';
 import {makeRacer,finishRacer} from '../dist/race-core.mjs';
-const rigs=JSON.parse(fs.readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url),'utf8'));
+const rigs=JSON.parse(fs.readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url),'utf8'));
 const frames=Array.from({length:360},(_,i)=>{const a=i/360*Math.PI*2;return{x:60*Math.cos(a),z:60*Math.sin(a),tx:-Math.sin(a),tz:Math.cos(a),rx:Math.cos(a),rz:Math.sin(a)};});
 const track={length:Math.PI*120,frames};
 const setup=(car='tavaculo',barriers=false)=>{const r=makeRacer(track,{car});return {r,p:new RacePhysics(track,[r],rigs,{barriers})};};

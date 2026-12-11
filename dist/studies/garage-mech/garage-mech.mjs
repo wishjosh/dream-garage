@@ -1,21 +1,20 @@
 import {bindPress} from '../../tap-feedback.mjs?v=tap-1';
-import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=garage-coupes-1';
-import {CUPS, nextCupRound} from '../../race-cups.mjs?v=race-lab-1';
+import {CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=cleanup-six-1';
+import {CUPS, nextCupRound} from '../../race-cups.mjs?v=cleanup-six-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=medals-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=master-level-1';
 import {RACE_COURSES} from '../../race-courses.mjs';
 import {courseDiagram} from '../../race-hud.mjs?v=new-garage-default-2';
 import {partDrawing} from './part-drawings.mjs?v=tuning-side-1';
 import {icon} from './garage-icons.mjs?v=garage-c-1';
-import {CAR_NAMES, presentItem, stockColor} from '../../vehicle-presentation.mjs?v=garage-coupes-1';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=garage-coupes-1';
+import {CAR_NAMES, stockColor} from '../../vehicle-presentation.mjs?v=cleanup-six-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=cleanup-six-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
-import {createGarageStudy, REVIEW_BALANCES} from './garage-mech-state.mjs?v=master-level-1';
 
 import {COUPES} from '../../race-coupes/customization.mjs?v=garage-wing-1';
-import {customRoom} from '../../race-coupes/garage-controls.mjs?v=garage-wing-1';
-const carsFor=save=>save.legacy?COUPES:CARS;
-const kinds = {'coupe-c':'쿠페 C','coupe-d':'쿠페 D',tavaculo: '스포츠카', f2002: '오픈휠', porsche: '쿠페', 'rally-hatch': '해치백', 'muscle-coupe': '머슬카'};
+import {customRoom} from '../../race-coupes/garage-controls.mjs?v=cleanup-six-1';
+
+const kinds = {'coupe-c':'쿠페 C','coupe-d':'쿠페 D'};
 const screens = {home: '차고', cars: '내 차', tuning: '튜닝', custom:'꾸밈', setup: '경주 설정', cups: '컵 대회', records: '기록'};
 const cash = value => value.toLocaleString('ko-KR') + ' C';
 const pressed = active => `aria-pressed="${active}"`;
@@ -36,13 +35,13 @@ function cupProgress(save, cup) {
 function topbar(screen, save, settings) {
   const home = screen === 'home';
   const title = home
-    ? go('cars', `<small>내 차 · ${carsFor(save).indexOf(save.car)+1} / ${carsFor(save).length}</small><strong class="car-name">${CAR_NAMES[save.car]}</strong>`, 'name-link', `aria-label="차량 목록, ${CAR_NAMES[save.car]}" data-car="${save.car}"`)
+    ? go('cars', `<small>내 차 · ${COUPES.indexOf(save.car)+1} / ${COUPES.length}</small><strong class="car-name">${CAR_NAMES[save.car]}</strong>`, 'name-link', `aria-label="차량 목록, ${CAR_NAMES[save.car]}" data-car="${save.car}"`)
     : screens[screen];
   return `${home ? '' : go(screen === 'cups' ? 'setup' : 'home', icon('prev'), 'round', 'aria-label="뒤로 가기"')}
     <h1 tabindex="-1">${title}</h1><span class="head-balance" aria-label="잔액 ${cash(save.coins)}">${icon('coin')}<strong>${cash(save.coins)}</strong></span>
     ${settings ? `<button class="round" data-action="settings" aria-haspopup="dialog" aria-label="설정">${icon('menu',true)}</button>` : ''}`;
 }
-function home({save, course, difficulty}, studyMode) {
+function home({save, course, difficulty}) {
   const race = courses().find(c => c.key === course);
   const cup = CUPS.find(c => save.cups.runs[c.id]) ?? CUPS.find(c => !save.cups.won.includes(c.id)) ?? CUPS.at(-1);
   const n = cupProgress(save, cup);
@@ -52,13 +51,12 @@ function home({save, course, difficulty}, studyMode) {
   if(save.legacy)tabs.splice(1,0,['custom','paint','꾸밈']);
   return `<div class="home-grid"><section class="showroom"><div data-stage-slot></div><div class="cycle">${cycle('prev','이전')}${cycle('next','다음')}</div></section>
     <div class="overview">${go('setup', `<span class="map">${race.diagram}</span><span><small>다음 경주</small><strong>${race.shortName}</strong><em>${LEVELS[difficulty].name}</em></span>${icon('next')}`, 'card next-race')}
-    ${studyMode ? '' : go('cups', `${icon('trophy',true)}<span><small>컵</small><strong>${cup.name}</strong>${bar(n,cup.courses.length)}</span><small>${n} / ${cup.courses.length}</small>`, 'card progress-card')}
+    ${go('cups', `${icon('trophy',true)}<span><small>컵</small><strong>${cup.name}</strong>${bar(n,cup.courses.length)}</span><small>${n} / ${cup.courses.length}</small>`, 'card progress-card')}
     ${go('records', `${icon('medal',true)}<span><strong>메달</strong>${bar(medals,15)}</span><small>${medals} / 15</small>`, 'card progress-card')}</div>
-    <nav class="tabs" aria-label="차고 메뉴">${tabs.map(([page,symbol,label])=>go(page,icon(symbol)+label,'',page==='home'?'aria-current="page"':'')).join('')}</nav>${startButton()}</div>
-    ${studyMode ? `<aside class="review" aria-label="시안 검토">${REVIEW_BALANCES.map(n=>`<button data-action="balance" data-value="${n}">${cash(n)}</button>`).join('')}<button data-action="reset">시안 초기화</button></aside>` : ''}`;
+    <nav class="tabs" aria-label="차고 메뉴">${tabs.map(([page,symbol,label])=>go(page,icon(symbol)+label,'',page==='home'?'aria-current="page"':'')).join('')}</nav>${startButton()}</div>`;
 }
 export function vehiclePicker(save, directory = './assets/') {
-  return `<section class="car-grid" aria-label="차량 목록">${carsFor(save).map(car => `<button class="vehicle-card panel" data-action="car" data-value="${car}" ${pressed(car === save.car)}>
+  return `<section class="car-grid" aria-label="차량 목록">${COUPES.map(car => `<button class="vehicle-card panel" data-action="car" data-value="${car}" ${pressed(car === save.car)}>
     <img src="${directory}${car}.webp" alt="" width="360" height="200"><strong>${CAR_NAMES[car]}</strong><small>${kinds[car]}</small>${car === save.car ? badge('check') : ''}</button>`).join('')}</section>`;
 }
 
@@ -86,9 +84,9 @@ export function workOrder(save, item) {
   else if (cup || missing > 0) label = `${icon('lock')} ${cup?.name ?? cash(missing)+' 부족'}`;
   return `<button class="primary order-action" data-action="${owned ? 'equip' : 'buy'}"${equipped || (!owned && (cup || missing > 0)) ? ' disabled' : ''}>${label}</button>`;
 }
-function tuningRoom(save, group, item, preview, notice, studyMode, wheelImages) {
+function tuningRoom(save, group, item, preview, notice, wheelImages) {
   const appearance = group === 'paint' || group === 'wheels';
-  const parts = CATALOG.filter(part => part.category === group && (!studyMode || !part.cup) && (!part.earnedOnly || save.owned.includes(part.id)));
+  const parts = CATALOG.filter(part => part.category === group && (!part.earnedOnly || save.owned.includes(part.id)));
   const status = item.cup && !save.owned.includes(item.id) ? '컵 보상 · 미리 보는 중' : preview.pending ? '미리 보는 중' : '장착 중';
   const picture = group === 'wheels' && wheelImages?.[item.id]
     ? `<img src="${wheelImages[item.id]}" alt="">`
@@ -100,7 +98,7 @@ function tuningRoom(save, group, item, preview, notice, studyMode, wheelImages) 
     <div class="part-heading">${picture ? `<div class="part-picture">${picture}</div>` : ''}<div><h2>${item.name}</h2><small>${status}</small></div></div>
     <div class="stat-row">${comparison(save,preview,item)}</div>
     <div class="part-grid" aria-label="${CATEGORIES[group]} 상품">${parts.map(source => {
-      const option = presentItem(source,save.car);
+      const option = source;
       const owned = save.owned.includes(option.id);
       const selected = item.id===option.id;
       let sample = option.name.replace(/ (엔진|타이어|브레이크)$/, '');
@@ -133,7 +131,7 @@ function targetLine(save, id) {
   if (time === null) return `${next.name}메달 ${clock(target)}`;
   return `${record} · ${next.name}메달까지 ${Math.max(0,time-target).toFixed(2).replace(/0$/,'')}초`;
 }
-function setupPage({save, course, difficulty}, studyMode) {
+function setupPage({save, course, difficulty}) {
   const selected = courses().find(c => c.key === course);
   return `<div class="setup-grid"><section class="courses" aria-label="경주 코스">${courses().map(c =>
     `<button class="course panel" data-action="course" data-value="${c.key}" ${pressed(c.key===course)}>
@@ -141,7 +139,7 @@ function setupPage({save, course, difficulty}, studyMode) {
     <p class="target">${icon('medal')}${targetLine(save,selected.id)}</p>
     <div class="race-actions"><div class="level-strip" role="group" aria-label="상대차 난이도">${Object.entries(LEVELS).map(([key,level])=>
       `<button data-action="difficulty" data-value="${key}" ${pressed(key===difficulty)}>${key===difficulty?icon('check'):''}${level.name}</button>`).join('')}</div>
-    ${studyMode?'':go('cups',icon('trophy')+'컵 대회','cup-link')}${startButton()}</div></div>`;
+    ${go('cups',icon('trophy')+'컵 대회','cup-link')}${startButton()}</div></div>`;
 }
 function cupPage(save, storageOK) {
   return `<section class="cup-cards" aria-label="대회 선택">${CUPS.map((cup,i) => {
@@ -173,19 +171,14 @@ function createStage() {
   return section;
 }
 
-export function mountGarageStudy(root, storage) {
-  return mountMechanicalGarage(root, createGarageStudy(storage));
-}
-
 export function mountMechanicalGarage(root, state, {
   assetDirectory = './assets/',
   start,
   launchCup,
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=garage-coupes-1').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=cleanup-six-1').then(module => module.createGarageStage(canvas)),
 } = {}) {
-  const studyMode = !start;
   bindPress(root, 'button');
   const wheelReady = new Set();
   const preview = createPreviewSession({categories: Object.keys(CATEGORIES)});
@@ -195,14 +188,9 @@ export function mountMechanicalGarage(root, state, {
   let decalGroup='paint';
   let suspended = false;
   root.innerHTML = `<header class="topbar"></header><main id="study-body"></main>
-    <p class="announcement visually-hidden" role="status"></p>
-    ${studyMode ? `<dialog class="start-dialog panel" aria-labelledby="start-title">
-      <h2 id="start-title">출전 준비 완료</h2><p>시안에서는 출전하지 않아요.</p>
-      <form method="dialog"><button type="submit" class="primary">차고로 돌아가기</button></form>
-    </dialog>` : ''}`;
+    <p class="announcement visually-hidden" role="status"></p>`;
   const header = root.querySelector('header');
   const main = root.querySelector('main');
-  const launchDialog = root.querySelector('dialog');
   const announce = message => { root.querySelector('.announcement').textContent = message; };
   const drag = bindDragRotation(stage, delta => view.rotate(delta), {enabled: () => Boolean(view)});
   stage.addEventListener('keydown', event => {
@@ -230,16 +218,16 @@ export function mountMechanicalGarage(root, state, {
     const {save} = state.state;
     root.dataset.screen = screen;
     header.innerHTML = topbar(screen, save, onSettings);
-    if (screen === 'home') main.innerHTML = home(state.state, studyMode);
+    if (screen === 'home') main.innerHTML = home(state.state);
     if (screen === 'custom') main.innerHTML=customRoom(save,decalGroup);
     if (screen === 'cars') main.innerHTML = vehiclePicker(save, assetDirectory);
-    if (screen === 'setup') main.innerHTML = setupPage(state.state, studyMode);
+    if (screen === 'setup') main.innerHTML = setupPage(state.state);
     if (screen === 'records') main.innerHTML = recordsPage(save);
     if (screen === 'cups') main.innerHTML = cupPage(save, state.state.storageOK);
     if (screen === 'tuning') {
       const wheels = group === 'wheels' && view?.wheelImages(save.car, {...save.garage[save.car],...save.livery?.[save.car]});
       if (wheels) wheelReady.add(save.car);
-      main.innerHTML = tuningRoom(save, group, presentItem(itemById(itemId), save.car), preview, notice, studyMode, wheels);
+      main.innerHTML = tuningRoom(save, group, itemById(itemId), preview, notice, wheels);
     }
     const messages = [state.state.storageOK === false && '기록 저장 실패', screen === 'home' && state.state.notice].filter(Boolean);
     if (messages.length) {
@@ -301,7 +289,7 @@ export function mountMechanicalGarage(root, state, {
     const {action, value} = button.dataset;
     switch (action) {
       case 'screen': open(value); break;
-      case 'start': if (start) return start(); launchDialog.showModal(); break;
+      case 'start': return start();
       case 'settings': onSettings(); break;
       case 'launch-cup': return launchCup(value);
       case 'decal-group': decalGroup=value;render();break;
@@ -313,7 +301,7 @@ export function mountMechanicalGarage(root, state, {
         render();break;
       }
       case 'cycle': {
-        const cars=carsFor(state.state.save);
+        const cars=COUPES;
         const current = cars.indexOf(state.state.save.car);
         const car = cars[(current + (value === 'next' ? 1 : -1) + cars.length) % cars.length];
         state.selectCar(car);
@@ -323,8 +311,7 @@ export function mountMechanicalGarage(root, state, {
       }
       case 'car':
         state.selectCar(value);
-        if (screen === 'custom') main.innerHTML=customRoom(save,decalGroup);
-    if (screen === 'cars') open('home');
+        if (screen === 'cars') open('home');
         else render();
         announce(CAR_NAMES[value] + ' 선택');
         break;
@@ -346,16 +333,7 @@ export function mountMechanicalGarage(root, state, {
         }
         break;
       }
-      case 'balance':
-        state.setReviewBalance(Number(value));
-        render();
-        announce('검토 잔액 ' + cash(state.state.save.coins));
-        break;
-      case 'reset':
-        state.reset();
-        open('home');
-        announce('시안을 초기화했어요.');
-        break;
+
     }
   }
   root.addEventListener('input',event=>{
@@ -409,15 +387,4 @@ export function mountMechanicalGarage(root, state, {
     drag.cancel();
     view?.suspend();
   }};
-}
-
-const root = globalThis.document?.getElementById('garage-study');
-if (root) {
-  let storage;
-  try {
-    storage = window.sessionStorage;
-  } catch {
-    // Private or restricted browsing may deny access.
-  }
-  mountGarageStudy(root, storage);
 }

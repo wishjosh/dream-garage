@@ -1,5 +1,5 @@
 // Shared by both control variants. SI units; positive steering/yaw is driver left.
-// A planar two-axle model, not a calibrated reconstruction of a real Gallardo.
+// A planar two-axle model for the game.
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DT=1/120;
 export const CAR=Object.freeze({mass:1320,a:1.45,b:1.15,height:.46,inertia:2350,

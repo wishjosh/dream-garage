@@ -6,7 +6,7 @@ import {createBodyMotion,stepBodyMotion,BODY_FEEL} from '../dist/body-motion.mjs
 import {RacePhysics} from '../dist/race-handling.mjs';
 import {makeRacer} from '../dist/race-core.mjs';
 import {createSlide,beginSlide,moveSlide} from '../dist/city-steering.mjs';
-const rigs=JSON.parse(fs.readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
+const rigs=JSON.parse(fs.readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
 const track={length:2000,frames:Array.from({length:360},(_,i)=>{const a=i/360*Math.PI*2;return{x:320*Math.cos(a),z:320*Math.sin(a),tx:-Math.sin(a),tz:Math.cos(a),rx:Math.cos(a),rz:Math.sin(a)};})};
 function setup(car='tavaculo'){const r=makeRacer(track,{car}),p=new RacePhysics(track,[r],rigs,{barriers:false});return{r,p};}
 function advance(p,time,input,assist=true,hz=120){for(let i=0;i<Math.round(time*hz);i++)p.step(1/hz,input,assist);}

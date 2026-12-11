@@ -1,6 +1,6 @@
 import {COLORS,PATTERNS,STICKERS,STOCK,WINGS} from './customization.mjs?v=garage-wing-1';
 import {drawing,patternPaths,stickerPaths} from './graphics.mjs?v=garage-coupes-1';
-import {CATALOG} from '../garage-core.mjs?v=garage-coupes-1';
+import {CATALOG} from '../garage-core.mjs?v=cleanup-six-1';
 
 const groups={paint:'바탕색',pattern:'무늬',accent:'무늬 색',number:'번호',sticker:'스티커',wing:'날개'};
 // Front silhouettes show the blade height above a common rear-deck line.

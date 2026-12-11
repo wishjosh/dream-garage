@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {cornerMarkers,pitSignal,SURFACE} from '../dist/studies/circuit-elevation/trackside.mjs';
-import {createCityCourse} from '../dist/studies/circuit-elevation/course.mjs';
+import {createCircuitCourse as createCityCourse} from '../dist/circuit-course.mjs';
 import {nearestTrack} from '../dist/race-core.mjs';
 import {HOLD_Z} from '../dist/studies/circuit-elevation/pit.mjs';
 test('nine corner boards distinguish the two left bends and stay outside the driving surface',()=>{

@@ -1,13 +1,13 @@
 import {RACE_COURSES} from './race-courses.mjs?v=circuit-lineup-1';
-import {CATEGORIES,itemById} from './garage-core.mjs?v=garage-coupes-1';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=garage-wing-1';
-import {CUPS, cupById} from './race-cups.mjs?v=race-lab-1';
+import {CATEGORIES,itemById} from './garage-core.mjs?v=cleanup-six-1';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=cleanup-six-1';
+import {CUPS, cupById} from './race-cups.mjs?v=cleanup-six-1';
 import {medalCount} from './course-medals.mjs?v=medals-1';
 import {viewNames} from './race-views.mjs?v=exterior-views-1';
 
-import {readCoupeGarage} from './race-coupes/save.mjs?v=garage-wing-1';
+import {readCoupeGarage} from './race-coupes/save.mjs?v=cleanup-six-1';
 import {COUPES} from './race-coupes/customization.mjs?v=garage-wing-1';
-import {CAR_NAMES as carNames,presentItem} from './vehicle-presentation.mjs?v=garage-coupes-1';
+import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=cleanup-six-1';
 const amount=value=>value.toLocaleString('ko-KR')+' C';
 const time=value=>Number.isFinite(value)?Math.floor(value/60)+':'+(value%60).toFixed(2).padStart(5,'0'):'아직 없어요';
 function el(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;}
@@ -29,7 +29,7 @@ function saveCard(save,title){
  for(const car of COUPES){
   const section=el('div',undefined,'transfer-car');section.append(el('h5',carNames[car]));
   const dl=el('dl');
-  for(const [category,label] of Object.entries(CATEGORIES)){dl.append(el('dt',label),el('dd',presentItem(itemById(save.garage[car][category]),car)?.name||'알 수 없음'));}
+  for(const [category,label] of Object.entries(CATEGORIES)){dl.append(el('dt',label),el('dd',itemById(save.garage[car][category])?.name||'알 수 없음'));}
   for(const course of RACE_COURSES)dl.append(el('dt',course.name+' 최고'),el('dd',time(save.courseBest?.[course.id]?.[car])));section.append(dl);card.append(section);
  }
  const settings=el('p','선택 차량 '+carNames[save.car]+' · '+viewNames[save.view]+' 시점 · 운전 보조 '+(save.assist?'켜짐':'꺼짐')+' · 자동 가속 '+(save.auto?'켜짐':'꺼짐'),'transfer-small');card.append(settings);return card;

@@ -5,13 +5,13 @@ import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=city-feel-1';
 // Flat city adapter. Tyres/integration are shared with the measured study.
 // Cannon solves wall/car impulses only; it does not add a second tyre model.
 import * as C from './vendor/cannon-es.js';
-import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=city-config-1';
+import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=cleanup-six-1';
 import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=city-tour-1';
 import {wheelVisualPose} from './vehicle-physics.mjs?v=wheels-1';
 export const FIXED_DT=DT;
 export const VEHICLES=Object.freeze({
  tavaculo:CAR,
- // Game configuration, not measured F2002 telemetry or aerodynamic simulation.
+ // Legacy open-wheel game configuration.
  f2002:Object.freeze({...CAR,mass:650,a:1.95,b:1.60,height:.28,inertia:1550,frontMu:1.16,rearMu:1.32,frontStiffness:47000,rearStiffness:80000,engine:6000,brake:7400,maxSpeed:53})
 });
 export function vehicleConfig(car,tuning={}){

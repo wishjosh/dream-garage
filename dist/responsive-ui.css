@@ -198,3 +198,9 @@ body[data-near-chase] #hud #gt-readout .gt-instrument {
 }
 /* Centre dialogs inside the safe rectangle, including asymmetric notches. */
 dialog{inset:var(--ui-top) var(--ui-right) var(--ui-bottom) var(--ui-left);margin:auto}
+
+@media (orientation:landscape) and (max-height:380px) {
+ #result.large-grid .race-result { padding-block: 6px; }
+ #result.large-grid #total-prize, #result.large-grid #record-note,
+ #result.large-grid #medal-note { margin-block: 2px; line-height: 1.25; }
+}

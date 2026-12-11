@@ -1,16 +1,7 @@
 import {COUPES, normalizeLivery} from './race-coupes/customization.mjs?v=garage-wing-1';
-import {CARS, itemById, transact} from './garage-core.mjs?v=garage-coupes-1';
+import {CARS, itemById, transact} from './garage-core.mjs?v=cleanup-six-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=master-level-1';
 import {RACE_COURSES, courseURL} from './race-courses.mjs';
-
-export function garageStudyPreviewURL(href) {
-  const url = new URL(href);
-  if (!['garage-flow', 'garage-art', 'coastal-motion', 'controls-hud'].includes(url.searchParams.get('study'))) return null;
-  const preview = new URL('./previews/hood-view/', url);
-  preview.search = url.search;
-  preview.hash = url.hash;
-  return preview.href;
-}
 
 export function newGarageCourseURL(href, course, screen = 'garage') {
   const url = new URL(courseURL(href, course, {garage: false}));

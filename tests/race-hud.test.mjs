@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mapProjection,drivingReadout,nearbyCar} from '../dist/race-hud.mjs';
-import {createCityCourse} from '../dist/city-course.mjs';
+import {createCircuitCourse as createCityCourse} from '../dist/circuit-course.mjs';
 test('the actual circuit keeps one scale on both axes and heading follows world direction',()=>{
  const track=createCityCourse();
  for(const [width,height]of [[240,200],[720,520]]){

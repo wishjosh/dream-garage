@@ -2,10 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {COURSES,createCourse} from '../dist/studies/course-geometry/courses.mjs';
-import {RacePhysics} from '../dist/studies/course-geometry/physics.mjs';
+import {RacePhysics} from '../dist/course-race-physics.mjs';
 import {vehicleConfig} from '../dist/race-handling.mjs';
 import {makeRacer,finishRacer,nearestTrack} from '../dist/race-core.mjs';
-const rigs=JSON.parse(readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
+const rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
 rigs.porsche=rigs.tavaculo; // Only the tyre/wheel geometry contract is used by this CPU test.
 const cross=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
 for(const course of COURSES){
@@ -36,11 +36,3 @@ for(const course of COURSES){
   assert.ok(racers.every(r=>r.finished),JSON.stringify(report));assert.ok(maxLateral<8.2,JSON.stringify(report));assert.equal(physics.aiRecoveryCount,0,JSON.stringify(report));physics.dispose();
  });
 }
-test('study never touches main persistence and does not grant rewards',()=>{
- const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
- const game=read('dist/studies/course-geometry/game.mjs');
- assert.doesNotMatch(game,/localStorage|sessionStorage|SAVE_KEY|readSnapshot|installSaveTransfer|save\.coins\s*\+=/);
- assert.match(game,/function persist\(\)\{\}/);assert.match(game,/auto:false/);
- assert.deepEqual(vehicleConfig('porsche'),vehicleConfig('tavaculo'));
- assert.match(read('dist/studies/course-geometry/app.mjs'),/token===loadToken/);
-});

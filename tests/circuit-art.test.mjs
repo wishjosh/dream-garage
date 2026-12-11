@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {artReviewPose,backdropHeight,groundTint,DAYLIGHT} from '../dist/studies/circuit-elevation/daylight.mjs';
-import {createCityCourse} from '../dist/studies/circuit-elevation/course.mjs';
+import {createCircuitCourse as createCityCourse} from '../dist/circuit-course.mjs';
 import {nearestTrack} from '../dist/race-core.mjs';
 
 test('art comparison poses keep the car on the original course and use a fixed camera',()=>{

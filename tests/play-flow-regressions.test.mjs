@@ -6,7 +6,7 @@ import {loadCourseRuntime} from '../dist/course-runtime.mjs';
 import {makeRacer,trackFrame,nearestTrack,finishRacer} from '../dist/race-core.mjs';
 import {surfaceHeight,surfaceTriangles} from '../dist/studies/circuit-elevation/surface-mesh.mjs';
 import {terrainHeight} from '../dist/studies/circuit-elevation/terrain.mjs';
-const rigs=JSON.parse(readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
+const rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
 for(const key of ['circuit','tour'])test(key+' recovery preserves the last raced point and the physical finish line',async()=>{
  const course=raceCourse(key),track=course.create(),runtime=await loadCourseRuntime(course),r=makeRacer(track),p=runtime.createPhysics(track,[r],rigs,{}),e=p.entries[0];
  const at=(s,lateral=0)=>{const f=trackFrame(track,s);Object.assign(e.s,{x:f.x+f.rx*lateral,z:f.z+f.rz*lateral});p.sync(e,true);};

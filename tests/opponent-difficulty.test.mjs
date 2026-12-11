@@ -9,7 +9,7 @@ import {normalizeSave,tuning} from '../dist/garage-core.mjs';
 
 test('the difficulty settings change the driver at turn one and preserve player handling',()=>{
   const track=raceCourse('braking').create();
-  const rigs=JSON.parse(readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
+  const rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
   const outputs=[];
   for(const difficulty of Object.keys(LEVELS)){
     const racers=[makeRacer(track),makeRacer(track,{id:'rival',s:7})];
@@ -52,7 +52,7 @@ test('master follows pro, uses the existing preference and defaults unknown valu
 
 test('master opponents use exactly the player GT kit and physically attainable speed targets',()=>{
   const track=raceCourse('tour').create();
-  const rigs=JSON.parse(readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
+  const rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
   for(const car of ['tavaculo','f2002']){
     const parts={engine:'engine-gt',tires:'tires-grip',brakes:'brakes-sport'};
     const save=normalizeSave({version:1,owned:Object.values(parts),garage:{[car]:parts}});
@@ -77,7 +77,7 @@ test('master opponents use exactly the player GT kit and physically attainable s
 
 test('master drivers yield to occupied road without a boost when the player is far ahead',()=>{
   const track=raceCourse('tour').create();
-  const rigs=JSON.parse(readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
+  const rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
   const race=new RacePhysics(track,[makeRacer(track),makeRacer(track,{id:'bot0',s:7})],rigs,{difficulty:'master'});
   try {
     const [player,bot]=race.entries;
@@ -94,7 +94,7 @@ test('master drivers yield to occupied road without a boost when the player is f
 for (const difficulty of Object.keys(LEVELS)) {
   test(difficulty+' sets a range of rival speeds in grid order on straights and corners', () => {
     const track=raceCourse('braking').create();
-    const rigs=JSON.parse(readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));
+    const rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
     const racers=[makeRacer(track), ...[0,1,2].map(i=>makeRacer(track,{id:'rival'+i,s:7+i*7}))];
     const race=new RacePhysics(track,racers,rigs,{difficulty});
     try {

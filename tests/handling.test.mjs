@@ -1,7 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createCar,stepCar,DT,CAR,cornerPoint,nearestCorner} from '../dist/handling-physics.mjs';
-import {createControls,readControls,pressControl,moveSlide,releaseControl,clearControls,setControlMode,slideValue} from '../dist/handling-input.mjs';
 const advance=(s,seconds,input,options={walls:false})=>{for(let i=0;i<Math.round(seconds/DT);i++)stepCar(s,typeof input==='function'?input(s):input,DT,options);return s;};
 test('higher speed at the same wheel angle produces a wider path and front saturation',()=>{
  const slow=advance(createCar(40),1.5,{steer:.25}),fast=advance(createCar(100),1.5,{steer:.25});
@@ -59,10 +58,6 @@ test('fixed integration yields identical paths at 30, 60 and 120 display frames'
  const results=[];for(const fps of [30,60,120]){const s=createCar(60);let acc=0;for(let i=0;i<fps*2;i++){acc+=1/fps;while(acc>=DT-1e-10){stepCar(s,{steer:.18,throttle:.3},DT,{walls:false});acc-=DT;}}results.push(s);}
  for(const s of results.slice(1))for(const key of ['x','z','u','v','heading'])assert.ok(Math.abs(s[key]-results[0][key])<1e-8);
 });
-test('button steering ramps up, can be trimmed, and unwinds after release',()=>{const c=createControls();pressControl(c,1,'left');for(let i=0;i<24;i++)readControls(c,DT);assert.ok(c.value>.2&&c.value<.5);releaseControl(c,1);for(let i=0;i<60;i++)readControls(c,DT);assert.equal(c.value,0);});
-test('thumb position holds an intermediate angle and ignores a second steering finger',()=>{const c=createControls('slide');assert.ok(pressControl(c,1,'slide',.32));assert.equal(pressControl(c,2,'slide',-1),false);for(let i=0;i<120;i++)readControls(c,DT);assert.equal(c.value,.32);moveSlide(c,2,-1);assert.equal(c.target,.32);moveSlide(c,1,.38);for(let i=0;i<30;i++)readControls(c,DT);assert.equal(c.value,.38);releaseControl(c,1);for(let i=0;i<120;i++)readControls(c,DT);assert.equal(c.value,0);});
-test('steering and pedals work together; cancelling one finger keeps the other',()=>{const c=createControls('slide');pressControl(c,1,'slide',.3);pressControl(c,2,'gas');assert.equal(readControls(c,.1).throttle,1);releaseControl(c,2);assert.equal(readControls(c,.1).throttle,0);assert.equal(c.target,.3);assert.equal(c.sliderId,1);clearControls(c);const r=readControls(c,.1);assert.equal(r.steer,0);assert.equal(r.throttle,0);assert.equal(c.sliderId,null);});
-test('switching control modes clears keys and touches and maps slider edges correctly',()=>{const c=createControls();pressControl(c,1,'gas');c.keys.add('ArrowLeft');setControlMode(c,'slide');assert.equal(c.held.size,0);assert.equal(c.keys.size,0);assert.equal(c.value,0);assert.equal(slideValue(10,10,100),1);assert.equal(slideValue(60,10,100),0);assert.equal(slideValue(110,10,100),-1);assert.equal(slideValue(-100,10,100),1);});
 
 test('braking and steering together turn toward the input on both sides at every start speed',()=>{
  for(const speed of [10,40,60,100])for(const brake of [.3,1])for(const amount of [.25,1]){

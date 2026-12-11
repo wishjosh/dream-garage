@@ -1,4 +1,4 @@
-import {createFrameMeasure as createBaseMeasure,formatMeasure as formatBase} from '../course-geometry/performance.mjs';
+import {createFrameMeasure as createBaseMeasure,formatMeasure as formatBase} from '../course-geometry/performance.mjs?v=cleanup-six-1';
 // Keep loss of page focus separate without dropping stalls in an active sample.
 export function createFrameMeasure(){
  const buckets=new Map();let previous=null;

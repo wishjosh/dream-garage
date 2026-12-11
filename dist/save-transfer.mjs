@@ -1,9 +1,9 @@
-import {normalizedExtension} from './race-coupes/save.mjs?v=garage-wing-1';
+import {normalizedExtension} from './race-coupes/save.mjs?v=cleanup-six-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
-import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=garage-coupes-1';
+import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=cleanup-six-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 
-import {CUPS, normalizeCups} from './race-cups.mjs?v=race-lab-1';
+import {CUPS, normalizeCups} from './race-cups.mjs?v=cleanup-six-1';
 import {normalizeMedals} from './course-medals.mjs?v=medals-1';
 
 export const SAVE_KEY='hojin-city-gp:save:v1';

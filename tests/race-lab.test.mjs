@@ -2,12 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,raceGridPace,nearbyTraffic,createChaseDistance} from '../dist/race-lab.mjs';
 import {LEVELS} from '../dist/opponent-difficulty.mjs';
-import {opponentCars} from '../dist/main-vehicles.mjs';
-import {CARS,normalizeSave} from '../dist/garage-core.mjs';
+import {normalizeSave} from '../dist/garage-core.mjs';
 import {cupStandings,cupToken,cupGridSize,nextCupRound,settleCupRace,CUP_POINTS} from '../dist/race-cups.mjs';
 import {PRIZES} from '../dist/race-core.mjs';
 
-test('grid endpoints and the production trio survive every supported field size',()=>{
+test('grid endpoints survive every supported field size',()=>{
  for(const {gridPace} of Object.values(LEVELS)){
   assert.deepEqual(raceGridPace(gridPace,4),gridPace);
   for(const n of [6,8]){
@@ -16,11 +15,7 @@ test('grid endpoints and the production trio survive every supported field size'
    for(let i=2;i<pace.length;i++)assert.ok(Math.abs(pace[i]-2*pace[i-1]+pace[i-2])<1e-12);
   }
  }
- for(const car of CARS)for(const n of [4,6,8]){
-  const field=opponentCars(car,n),trio=opponentCars(car);
-  assert.equal(field.length,n-1);
-  field.forEach((c,i)=>assert.equal(c,trio[i%3]));
- }
+
 });
 
 test('v1 cup rounds retain the starting roster through a save and reject size changes',()=>{

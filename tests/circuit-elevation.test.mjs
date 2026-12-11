@@ -4,13 +4,13 @@ import {pitLayout,campusFacilities,layoutMeasurements} from '../dist/studies/cir
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createCityCourse} from '../dist/studies/circuit-elevation/course.mjs';
+import {createCircuitCourse as createCityCourse} from '../dist/circuit-course.mjs';
 import {RacePhysics} from '../dist/studies/circuit-elevation/physics.mjs';
 import {terrainHeight,terrainGradient,ROAD_Y,inRunoff} from '../dist/studies/circuit-elevation/terrain.mjs';
 import {predictMerge,nearestPit,HOLD_Z,HOLD_S,PIT_SPEED} from '../dist/studies/circuit-elevation/pit.mjs';
 import {DATA} from '../dist/studies/circuit-elevation/data.mjs';
 import {makeRacer,nearestTrack,trackFrame} from '../dist/race-core.mjs';
-const rigs=JSON.parse(readFileSync(new URL('../dist/assets/vehicle-rigs.json',import.meta.url)));rigs.porsche=rigs.tavaculo;
+const rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));rigs.porsche=rigs.tavaculo;
 function make(car='tavaculo',count=1,layout='spacious',facilities='before',spectators='before'){const t=createCityCourse(),r=Array.from({length:count},(_,i)=>makeRacer(t,{car:i%2?'porsche':car,id:i?'bot'+i:'player',s:i*50,lane:i%2?2.3:-2.3}));return new RacePhysics(t,r,rigs,{autoRecovery:true,layout,facilities,spectators});}
 function run(p,seconds,input){for(let i=0;i<seconds*60;i++)p.step(1/60,typeof input==='function'?input():input,false);}
 test('height field reproduces reviewed profile and analytic gradient',()=>{
@@ -54,11 +54,6 @@ for(const traffic of ['pack','clear'])test('pit '+traffic+' obeys cap, stops at 
  }
  wait=e.pit.wait;ctx.diagnostic(JSON.stringify({traffic,maxPit,stopped,released,merged:e.pit.merged,wait,hits,minGap,z:e.s.z,x:e.s.x,merge:p.merge}));
  assert.ok(maxPit<=PIT_SPEED+.01);assert.ok(stopped);assert.ok(released&&e.pit.merged);assert.equal(hits,0);if(traffic==='pack')assert.ok(wait>1);else assert.ok(wait<.6);p.dispose();
-});
-test('study cannot read/write main storage or award main-game money',()=>{
- const game=readFileSync(new URL('../dist/studies/circuit-elevation/game.mjs',import.meta.url),'utf8');
- assert.doesNotMatch(game,/localStorage|sessionStorage|SAVE_KEY|readSnapshot|installSaveTransfer|save\.coins\s*\+=/);assert.match(game,/function persist\(\)\{\}/);assert.match(game,/auto:false/);
- const scene=readFileSync(new URL('../dist/studies/circuit-elevation/scene.mjs',import.meta.url),'utf8');assert.match(scene,/DATA.corners/);
 });
 
 test('airborne suspension loses contact then settles back onto terrain',()=>{
