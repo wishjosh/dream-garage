@@ -1,31 +1,35 @@
-import {COUPES} from './race-coupes/customization.mjs?v=garage-coupes-1';
+import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
-import {CUPS, normalizeCups} from './race-cups.mjs?v=cleanup-six-1';
-import {normalizeMedals} from './course-medals.mjs?v=medals-1';
+import {CUPS, normalizeCups} from './race-cups.mjs?v=economy-2';
+import {normalizeMedals} from './course-medals.mjs?v=economy-2';
 
 export const CARS=['tavaculo','f2002','porsche','rally-hatch','muscle-coupe'];
 export const CATEGORIES={paint:'도색',wheels:'휠',engine:'엔진',tires:'타이어',brakes:'브레이크'};
 export const CATALOG=[
  {id:'paint-stock',category:'paint',name:'원래 도색',price:0,description:'처음 만난 모습 그대로',color:null},
- {id:'paint-mint',category:'paint',name:'아쿠아 민트',price:150,description:'수변 도시를 닮은 산뜻한 민트',color:'#42e6c5'},
- {id:'paint-sunset',category:'paint',name:'선셋 오렌지',price:250,description:'노을처럼 빛나는 나만의 색',color:'#ff8b3d'},
- {id:'paint-violet',category:'paint',name:'드림 바이올렛',price:300,description:'네온 야경과 어울리는 보랏빛',color:'#ae83ff'},
+ {id:'paint-mint',category:'paint',name:'아쿠아 민트',price:300,description:'수변 도시를 닮은 산뜻한 민트',color:'#42e6c5'},
+ {id:'paint-sunset',category:'paint',name:'선셋 오렌지',price:400,description:'노을처럼 빛나는 나만의 색',color:'#ff8b3d'},
+ {id:'paint-violet',category:'paint',name:'드림 바이올렛',price:500,description:'네온 야경과 어울리는 보랏빛',color:'#ae83ff'},
  {id:'paint-rookie-cup',category:'paint',name:'루키 레드',cup:'rookie',description:'루키 컵 우승으로 받는 체리빛 도색',color:'#e6335c'},
  {id:'paint-grand-prix',category:'paint',name:'트로피 골드',cup:'grand-prix',description:'그랑프리 우승으로 받는 금빛 도색',color:'#dca33d'},
  {id:'paint-master-cup',category:'paint',name:'마스터 플래티넘',cup:'master',earnedOnly:true,description:'마스터 컵 우승으로 받는 푸른 은빛 도색',color:'#a1c9d8'},
- {id:'paint-blue',category:'paint',name:'일렉트릭 블루',price:250,description:'도시를 가르는 선명한 파랑',color:'#339cff'},
+ {id:'paint-blue',category:'paint',name:'일렉트릭 블루',price:400,description:'도시를 가르는 선명한 파랑',color:'#339cff'},
+ {id:'paint-lemon',category:'paint',name:'레몬 옐로',price:400,description:'멀리서도 눈에 띄는 밝은 노랑',color:'#ffd633'},
+ {id:'paint-lime',category:'paint',name:'라임 그린',price:400,description:'풀빛처럼 싱그러운 연두',color:'#9fd62f'},
+ {id:'paint-pink',category:'paint',name:'핫 핑크',price:500,description:'한눈에 알아보는 선명한 분홍',color:'#ff5c9d'},
+ {id:'paint-black',category:'paint',name:'스텔스 블랙',price:600,description:'밤의 도로를 닮은 깊은 검정',color:'#1d2026'},
  {id:'wheels-stock',category:'wheels',name:'원래 휠',price:0,description:'차량 고유의 휠 디자인'},
- {id:'wheels-gold',category:'wheels',name:'골드 스타',price:400,description:'골드 링과 다섯 갈래 스포크',color:'#ffce64',spokes:5},
+ {id:'wheels-gold',category:'wheels',name:'골드 스타',price:600,description:'골드 링과 다섯 갈래 스포크',color:'#ffce64',spokes:5},
  {id:'wheels-club-cup',category:'wheels',name:'클럽 챔피언 휠',cup:'club',description:'클럽 컵 우승으로 받는 은빛 휠',color:'#dadbed',spokes:8},
- {id:'wheels-neon',category:'wheels',name:'네온 터빈',price:550,description:'민트 링과 열 갈래 스포크',color:'#5ff5e9',spokes:10},
+ {id:'wheels-neon',category:'wheels',name:'네온 터빈',price:800,description:'민트 링과 열 갈래 스포크',color:'#5ff5e9',spokes:10},
  {id:'engine-stock',category:'engine',name:'기본 엔진',price:0,description:'처음부터 편안하게 달리는 엔진',force:1,maxSpeed:1},
- {id:'engine-sprint',category:'engine',name:'스프린트 엔진',price:650,description:'출발과 코너 탈출이 더 힘차게',force:1.18,maxSpeed:1},
- {id:'engine-gt',category:'engine',name:'GT 엔진',price:1100,description:'엔진 힘 +10% · 속도 한계 +8%',force:1.1,maxSpeed:1.08},
+ {id:'engine-sprint',category:'engine',name:'스프린트 엔진',price:800,description:'출발과 코너 탈출이 더 힘차게',force:1.18,maxSpeed:1},
+ {id:'engine-gt',category:'engine',name:'GT 엔진',price:2000,description:'엔진 힘 +10% · 속도 한계 +8%',force:1.1,maxSpeed:1.08},
  {id:'tires-stock',category:'tires',name:'기본 타이어',price:0,description:'도심 코스를 위한 기본 접지',grip:1},
- {id:'tires-grip',category:'tires',name:'그립 타이어',price:500,description:'접지 +18% · 코너에서 더 든든하게',grip:1.18},
+ {id:'tires-grip',category:'tires',name:'그립 타이어',price:1200,description:'접지 +18% · 코너에서 더 든든하게',grip:1.18},
  {id:'brakes-stock',category:'brakes',name:'기본 브레이크',price:0,description:'속도를 줄이는 기본 제동 장치',brake:1},
- {id:'brakes-sport',category:'brakes',name:'스포츠 브레이크',price:400,description:'제동력 +20% · 코너 진입을 준비해요',brake:1.2}
+ {id:'brakes-sport',category:'brakes',name:'스포츠 브레이크',price:900,description:'제동력 +20% · 코너 진입을 준비해요',brake:1.2}
 ];
 export const DEFAULT_LOADOUT=Object.fromEntries(Object.keys(CATEGORIES).map(c=>[c,c+'-stock']));
 export const itemById=id=>CATALOG.find(item=>item.id===id);
@@ -48,6 +52,12 @@ export function transact(save,car,id){
  save.garage[car][item.category]=id;
  return {ok:true,purchased:!owned,item};
 }
+// Each car's character. Parts multiply these, and opponents keep the shared base car.
+export const CAR_TRAITS=Object.freeze({
+ 'coupe-c':Object.freeze({force:1,maxSpeed:1,grip:1,brake:1}),
+ 'coupe-d':Object.freeze({force:1.05,maxSpeed:1.05,grip:.97,brake:1}),
+});
 export function tuning(save,car){
- const loadout=save.garage[car];return {force:itemById(loadout.engine).force,maxSpeed:itemById(loadout.engine).maxSpeed,grip:itemById(loadout.tires).grip,brake:itemById(loadout.brakes).brake};
+ const loadout=save.garage[car],trait=CAR_TRAITS[car]??CAR_TRAITS['coupe-c'],engine=itemById(loadout.engine);
+ return {force:engine.force*trait.force,maxSpeed:engine.maxSpeed*trait.maxSpeed,grip:itemById(loadout.tires).grip*trait.grip,brake:itemById(loadout.brakes).brake*trait.brake};
 }

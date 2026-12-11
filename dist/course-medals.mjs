@@ -1,7 +1,7 @@
 export const MEDAL_LEVELS = Object.freeze([
-  Object.freeze({name: '동', mark: '▲', bonus: 200}),
-  Object.freeze({name: '은', mark: '◆', bonus: 400}),
-  Object.freeze({name: '금', mark: '★', bonus: 800}),
+  Object.freeze({name: '동', mark: '▲', bonus: 100}),
+  Object.freeze({name: '은', mark: '◆', bonus: 200}),
+  Object.freeze({name: '금', mark: '★', bonus: 400}),
 ]);
 
 // Seconds for bronze, silver and gold. Gold stays near the pro pace and within the stock car trial times.

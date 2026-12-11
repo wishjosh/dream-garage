@@ -57,10 +57,10 @@ test('a purchase survives reload as owned, then equipment is saved separately wi
   assert.equal(garage.buy('paint-sunset').ok, true);
   assert.equal(garage.buy('paint-sunset').ok, false);
   const save = JSON.parse(storage.getItem(SAVE_KEY));
-  assert.equal(SAVE_KEY, 'hojin-city-gp:save:v1');
+  assert.equal(SAVE_KEY, 'hojin-city-gp:save:v2');
   assert.equal(save.version, 1);
   assert.deepEqual(Object.keys(save).sort(), Object.keys(normalizeSave(null)).sort());
-  assert.equal(save.coins, 4071);
+  assert.equal(save.coins, 3921);
   assert.deepEqual(save.best, legacy.best);
   assert.equal(save.races, legacy.races);
   assert.equal(save.assist, legacy.assist);
@@ -69,7 +69,7 @@ test('a purchase survives reload as owned, then equipment is saved separately wi
   const reopened = connect(storage).garage;
   assert.ok(reopened.state.save.owned.includes('paint-sunset'));
   assert.equal(reopened.equip('paint-sunset').ok, true);
-  assert.equal(reopened.state.save.coins, 4071);
+  assert.equal(reopened.state.save.coins, 3921);
   reopened.selectCar('porsche');
   assert.equal(reopened.equip('paint-sunset').ok, true);
   assert.equal(connect(storage).garage.state.save.car, 'porsche');
@@ -82,7 +82,7 @@ test('insufficient funds and unequippable items leave the entire saved record al
   const original = JSON.stringify({...legacy, coins: 100});
   const storage = memory({[SAVE_KEY]: original});
   const {garage} = connect(storage);
-  assert.deepEqual(garage.buy('engine-gt'), {ok: false, reason: 'funds', missing: 1000});
+  assert.deepEqual(garage.buy('engine-gt'), {ok: false, reason: 'funds', missing: 1900});
   assert.deepEqual(garage.equip('engine-gt'), {ok: false, reason: 'unowned'});
   assert.deepEqual(garage.buy('missing'), {ok: false, reason: 'invalid'});
   assert.equal(storage.getItem(SAVE_KEY), original);
@@ -95,7 +95,7 @@ test('v1 garage changes preserve the bonnet view when the record is reopened', (
   const reopened = connect(storage).garage.state.save;
   assert.equal(reopened.view, 'hood');
   assert.equal(reopened.version, 1);
-  assert.equal(reopened.coins, legacy.coins - 250);
+  assert.equal(reopened.coins, legacy.coins - 400);
   assert.deepEqual(reopened.best, legacy.best);
   assert.equal(reopened.races, legacy.races);
 });
@@ -116,11 +116,11 @@ test('the race uses the mounted engine and settles into the same garage record o
   const player = {id: 'player', car: 'tavaculo', finished: true, finishTime: 83};
   const {save} = garage.state;
   const result = settlement.finish(save, player, [player], 83);
-  assert.equal(result.prize, 1000);
+  assert.equal(result.prize, 400);
   commit(save);
   assert.equal(settlement.finish(save, player, [player], 83), null);
   const returned = connect(storage).garage.state.save;
-  assert.equal(returned.coins, 4221);
+  assert.equal(returned.coins, 2721);
   assert.equal(returned.races, 13);
   assert.equal(returned.courseBest['speed-ring-circuit-1'].tavaculo, 83);
   assert.equal(returned.garage.tavaculo.engine, 'engine-gt');
@@ -141,7 +141,7 @@ test('an old record and backup round trip through the regular transfer file with
   const storage = memory({[SAVE_KEY]: original});
   const result = applyImport(storage, prepareImport(storage, file));
   assert.equal(result.unchanged, false);
-  assert.equal(BACKUP_KEY, 'hojin-city-gp:save:before-import:v1');
+  assert.equal(BACKUP_KEY, 'hojin-city-gp:save:before-import:v2');
   assert.equal(JSON.parse(storage.getItem(BACKUP_KEY)).raw, original);
   assert.equal(connect(storage).garage.state.save.garage.tavaculo.paint, 'paint-mint');
   assert.ok(connect(storage).garage.state.save.owned.includes('paint-sunset'));

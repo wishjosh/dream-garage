@@ -1,5 +1,5 @@
-import {COUPES, normalizeLivery} from './race-coupes/customization.mjs?v=garage-wing-1';
-import {CARS, itemById, transact} from './garage-core.mjs?v=cleanup-six-1';
+import {CAR_PRICES, COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=economy-2';
+import {CARS, itemById, transact} from './garage-core.mjs?v=economy-2';
 import {LEVELS} from './opponent-difficulty.mjs?v=master-level-1';
 import {RACE_COURSES, courseURL} from './race-courses.mjs';
 
@@ -31,11 +31,33 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, app
       return {save: getSave(), course: getCourse(), difficulty: getDifficulty(), notice: getNotice(), storageOK: getStorageOK()};
     },
     selectCar(car) {
-      if ((getSave().legacy ? COUPES : CARS).includes(car)) commit({...getSave(), car});
+      const save=getSave();
+      if ((save.legacy ? COUPES : CARS).includes(car) && hasCar(save,car)) commit({...save, car});
     },
     customize(change) {
       const save=getSave(), car=save.car;
-      commit({...save,livery:{...save.livery,[car]:normalizeLivery({...save.livery[car],...change},car)}});
+      if (Object.entries(change).some(([group,id])=>!hasCosmetic(save,group,id))) return;
+      commit({...save,livery:{...save.livery,[car]:normalizeLivery({...save.livery[car],...change},car,save.unlocked)}});
+    },
+    // Buying a look also puts it on the current car: the player has just previewed it there.
+    buyCosmetic(group, id) {
+      const save=getSave(), car=save.car, price=cosmeticPrice(group,id);
+      const options={pattern:PATTERNS,sticker:STICKERS,wing:WINGS[car]}[group];
+      if (!price || !options || !Object.hasOwn(options,id)) return {ok:false,reason:'invalid'};
+      if (hasCosmetic(save,group,id)) return {ok:false,reason:'owned'};
+      if (save.coins<price) return {ok:false,reason:'funds',missing:price-save.coins};
+      const unlocked=[...save.unlocked,unlockKey(group,id)];
+      commit({...save,coins:save.coins-price,unlocked,
+        livery:{...save.livery,[car]:normalizeLivery({...save.livery[car],[group]:id},car,unlocked)}});
+      return {ok:true,price};
+    },
+    buyCar(car) {
+      const save=getSave(), price=CAR_PRICES[car];
+      if (!price || !COUPES.includes(car)) return {ok:false,reason:'invalid'};
+      if (hasCar(save,car)) return {ok:false,reason:'owned'};
+      if (save.coins<price) return {ok:false,reason:'funds',missing:price-save.coins};
+      commit({...save,coins:save.coins-price,unlocked:[...save.unlocked,unlockKey('car',car)],car});
+      return {ok:true,price};
     },
     applySetup(course, difficulty) {
       if (RACE_COURSES.some(candidate => candidate.key === course) && Object.hasOwn(LEVELS, difficulty)) {

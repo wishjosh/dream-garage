@@ -1,9 +1,9 @@
 const shortCourses = ['tour', 'rhythm', 'braking'];
 export const CUPS = Object.freeze([
-  {id: 'rookie', name: '루키 컵', courses: shortCourses, difficulty: 'rookie', reward: 'paint-rookie-cup', bonus: 1200},
-  {id: 'club', name: '클럽 컵', courses: [...shortCourses, 'circuit'], difficulty: 'club', reward: 'wheels-club-cup', bonus: 2000},
-  {id: 'grand-prix', name: '그랑프리', courses: [...shortCourses, 'circuit', 'marina'], difficulty: 'pro', reward: 'paint-grand-prix', bonus: 3000},
-  {id: 'master', name: '마스터 컵', courses: [...shortCourses, 'circuit', 'marina'], difficulty: 'master', reward: 'paint-master-cup', bonus: 0},
+  {id: 'rookie', name: '루키 컵', courses: shortCourses, difficulty: 'rookie', reward: 'paint-rookie-cup', bonus: 500},
+  {id: 'club', name: '클럽 컵', courses: [...shortCourses, 'circuit'], difficulty: 'club', reward: 'wheels-club-cup', bonus: 800},
+  {id: 'grand-prix', name: '그랑프리', courses: [...shortCourses, 'circuit', 'marina'], difficulty: 'pro', reward: 'paint-grand-prix', bonus: 1200},
+  {id: 'master', name: '마스터 컵', courses: [...shortCourses, 'circuit', 'marina'], difficulty: 'master', reward: 'paint-master-cup', bonus: 2000},
 ]);
 export const CUP_POINTS = Object.freeze([10, 6, 4, 2, 1, 0, 0, 0]);
 // Existing v1 tokens have no prefix and keep their original four entrants.

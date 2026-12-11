@@ -48,7 +48,7 @@ test('unknown or broken new course times never overwrite an existing save',()=>{
  }
 });
 test('pre-Porsche two-slot exports still import after adding new course support',()=>{
- const value=old();delete value.garage.porsche;delete value.courseBest;const envelope={app:'dream-garage-save',formatVersion:1,exportedAt:'2026-10-30T00:00:00.000Z',save:value};
+ const value=old();delete value.garage.porsche;delete value.courseBest;const envelope={app:'dream-garage-save',formatVersion:2,exportedAt:'2026-10-30T00:00:00.000Z',save:value};
  const restored=parseTransfer(JSON.stringify(envelope)).save;assert.equal(restored.coins,4321);assert.equal(restored.garage.tavaculo.paint,'paint-mint');assert.equal(restored.best.tavaculo,29.5);assert.equal(restored.garage.porsche.engine,'engine-stock');
 });
 

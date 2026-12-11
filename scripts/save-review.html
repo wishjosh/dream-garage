@@ -16,7 +16,7 @@
 import {packCoupeGarage,readCoupeGarage} from '/race-coupes/save.mjs';
 import {garageControls} from '/__qa__/garage-review-controls.mjs';
 import {normalizeSave,CATALOG} from '/garage-core.mjs';
-const $=id=>document.getElementById(id),frame=$('fixture'),SAVE='hojin-city-gp:save:v1';
+const $=id=>document.getElementById(id),frame=$('fixture'),SAVE='hojin-city-gp:save:v2';
 let width=844,height=390,stopped=false,running=false,report=null,fixtureTemplate=null,currentBank='source';
 const banks=new Map(),sleep=ms=>new Promise(r=>setTimeout(r,ms)),clone=value=>JSON.parse(JSON.stringify(value));
 const assert=(condition,message)=>{if(!condition)throw Error(message);};

@@ -1,6 +1,6 @@
 import {ACTIVE_COURSE_IDS} from '../race-course-ids.mjs?v=circuit-lineup-1';
-import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=cleanup-six-1';
-import {COUPES, normalizeLivery} from './customization.mjs?v=garage-wing-1';
+import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=economy-2';
+import {COUPES, hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=economy-2';
 
 const compatible = CARS.filter(car=>car!=='f2002');
 function loadout(raw, fallback, owned) {
@@ -13,10 +13,10 @@ function loadout(raw, fallback, owned) {
 }
 export function readCoupeGarage(save) {
   const ext=save.cups?.garageCoupes;
-  const garage={}, livery={}, courseBest={};
+  const garage={}, livery={}, courseBest={}, unlocked=normalizeUnlocked(ext?.unlocked);
   for(const car of COUPES){
     garage[car]=loadout(ext?.garage?.[car],save.garage[save.car]??DEFAULT_LOADOUT,save.owned);
-    livery[car]=normalizeLivery(ext?.livery?.[car],car);
+    livery[car]=normalizeLivery(ext?.livery?.[car],car,unlocked);
   }
   const courses=new Set(Object.keys(save.courseBest??{}));
   for(const course of ACTIVE_COURSE_IDS)if(ext?.courseBest?.[course])courses.add(course);
@@ -34,13 +34,13 @@ export function readCoupeGarage(save) {
   // b46703a rejects unknown top-level fields, but accepts and skips optional fields in cups.
   const {garageCoupes,...cups}=save.cups;
   return {...save,legacy:{car:save.car,garage:save.garage,best:save.best,courseBest:save.courseBest??{}},
-    car:COUPES.includes(ext?.car)?ext.car:COUPES[0],garage,livery,courseBest,best:{},cups};
+    car:COUPES.includes(ext?.car)&&hasCar({unlocked},ext.car)?ext.car:COUPES[0],garage,livery,unlocked,courseBest,best:{},cups};
 }
 export function packCoupeGarage(save) {
-  const {legacy,livery,...current}=save;
+  const {legacy,livery,unlocked,...current}=save;
   if(!legacy) return save;
   return {...current,...legacy,cups:{...current.cups,garageCoupes:{
-    car:current.car,garage:current.garage,livery,courseBest:current.courseBest,
+    car:current.car,garage:current.garage,livery,unlocked,courseBest:current.courseBest,
   }}};
 }
 export function normalizedExtension(save, raw) {

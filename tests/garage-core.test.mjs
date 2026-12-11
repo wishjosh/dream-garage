@@ -9,15 +9,15 @@ test('old wallet, records, settings survive garage migration',()=>{
  const save=normalizeSave(old);for(const key of Object.keys(old))assert.deepEqual(save[key],key==='view'?'chase':old[key]);assert.equal(save.garage.tavaculo.engine,'engine-stock');assert.equal(save.garage.f2002.paint,'paint-stock');
 });
 test('purchase deducts once, persists ownership, and equips freely on either car',()=>{
- const save=normalizeSave({version:1,coins:650});assert.equal(transact(save,'tavaculo','engine-sprint').purchased,true);assert.equal(save.coins,0);
+ const save=normalizeSave({version:1,coins:800});assert.equal(transact(save,'tavaculo','engine-sprint').purchased,true);assert.equal(save.coins,0);
  assert.equal(transact(save,'tavaculo','engine-stock').ok,true);assert.equal(transact(save,'tavaculo','engine-sprint').purchased,false);
  assert.equal(transact(save,'f2002','engine-sprint').ok,true);assert.equal(save.coins,0);const reloaded=normalizeSave(JSON.parse(JSON.stringify(save)));assert.deepEqual(reloaded,save);assert.equal(tuning(reloaded,'f2002').force,1.18);
 });
 test('insufficient funds and unknown products leave wallet and equipment intact',()=>{
  const save=normalizeSave({version:1,coins:149}),before=JSON.stringify(save);assert.equal(transact(save,'tavaculo','paint-mint').reason,'funds');assert.equal(transact(save,'bad','paint-mint').reason,'invalid');assert.equal(transact(save,'tavaculo','bad').reason,'invalid');assert.equal(JSON.stringify(save),before);
 });
-test('a last-place 150 C prize buys first paint without a second currency',()=>{
- const save=normalizeSave({version:1,coins:150});assert.equal(transact(save,'tavaculo','paint-mint').ok,true);assert.equal(save.coins,0);assert.equal(save.garage.tavaculo.paint,'paint-mint');assert.equal(save.garage.f2002.paint,'paint-stock');
+test('300 C buys the first paint without a second currency',()=>{
+ const save=normalizeSave({version:1,coins:300});assert.equal(transact(save,'tavaculo','paint-mint').ok,true);assert.equal(save.coins,0);assert.equal(save.garage.tavaculo.paint,'paint-mint');assert.equal(save.garage.f2002.paint,'paint-stock');
 });
 test('malformed and unowned loadouts fall back safely to stock',()=>{
  const save=normalizeSave({version:1,coins:-30,owned:['nonsense'],garage:{tavaculo:{engine:'engine-gt',paint:'engine-stock'}}});assert.equal(save.coins,0);assert.equal(save.garage.tavaculo.engine,'engine-stock');assert.equal(save.garage.tavaculo.paint,'paint-stock');assert.ok(!save.owned.includes('nonsense'));assert.equal(new Set(CATALOG.map(i=>i.id)).size,CATALOG.length);

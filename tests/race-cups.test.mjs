@@ -25,7 +25,7 @@ function memory(raw=null) {
 test('all four cups use the requested courses, difficulties and first-win bonuses', () => {
   assert.deepEqual(CUPS.map(cup=>cup.courses.length),[3,4,5,5]);
   assert.deepEqual(CUPS.map(cup=>cup.difficulty),['rookie','club','pro','master']);
-  assert.deepEqual(CUPS.map(cup=>cup.bonus),[1200,2000,3000,0]);
+  assert.deepEqual(CUPS.map(cup=>cup.bonus),[500,800,1200,2000]);
   assert.deepEqual(CUPS[3].courses,CUPS[2].courses);
   assert.deepEqual(CUPS[2].courses,['tour','rhythm','braking','circuit','marina']);
   assert.deepEqual(CUP_POINTS,[10,6,4,2,1,0,0,0]);
@@ -37,7 +37,8 @@ test('a v1 grand prix champion can resume a master cup after transfer and equip 
   start(save,'master');lap(save,'master');
   const resumed=parseTransfer(createTransfer(save)).save;
   assert.equal(next(resumed,'master').index,1);
-  for(let i=1;i<5;i++)assert.equal(lap(resumed,'master').bonus,0);
+  for(let i=1;i<4;i++)assert.equal(lap(resumed,'master').bonus,0);
+  assert.equal(lap(resumed,'master').bonus,2000);
   assert.equal(transact(resumed,'porsche','paint-master-cup').ok,true);
   const restored=parseTransfer(createTransfer(resumed)).save;
   assert.equal(restored.coins,49);
@@ -89,10 +90,10 @@ test('cup settlement awards base, medal and first win together and rejects dupli
   assert.equal(settle(round,'tour').finish(save,players[0],players,60),null);
   assert.deepEqual(save,snapshot);
   const transaction=settle(round), result=transaction.finish(save,players[0],players,60);
-  assert.equal(result.prize,3600);assert.equal(save.coins,3600);assert.equal(save.races,1);
+  assert.equal(result.prize,1600);assert.equal(save.coins,1600);assert.equal(save.races,1);
   assert.equal(transaction.finish(save,players[0],players,60),null);
   assert.equal(settle(round).finish(save,players[0],players,60),null);
-  assert.equal(save.races,1);assert.equal(save.coins,3600);
+  assert.equal(save.races,1);assert.equal(save.coins,1600);
 });
 
 test('cup rewards have no price, are blocked until earned and only change appearance', () => {

@@ -3,8 +3,8 @@ import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {frontSplitter,rearWing} from './parts.mjs?v=coupes-1';
 import {teamMaterial,doorPlate} from './livery.mjs?v=garage-coupes-1';
 import {CAR_NAMES} from '../vehicle-presentation.mjs?v=cleanup-six-1';
-import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=garage-wing-1';
-import {itemById} from '../garage-core.mjs?v=cleanup-six-1';
+import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=economy-2';
+import {itemById} from '../garage-core.mjs?v=economy-2';
 import {raceEntry} from './teams.mjs?v=garage-coupes-1';
 
 const specs={

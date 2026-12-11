@@ -1,13 +1,13 @@
-import {rankOf,PRIZES} from './race-core.mjs?v=race-lab-1';
-import {cupRaceOrder, settleCupRace} from './race-cups.mjs?v=cleanup-six-1';
-import {settleMedal} from './course-medals.mjs?v=medals-1';
+import {rankOf,placePrize} from './race-core.mjs?v=economy-2';
+import {cupRaceOrder, settleCupRace} from './race-cups.mjs?v=economy-2';
+import {settleMedal} from './course-medals.mjs?v=economy-2';
 
 // A new settlement belongs to exactly one race. Pause/retry/return cannot award it twice.
-export function createRaceSettlement(courseId,{medals=false,cupRound=null,courseKey}={}){
+export function createRaceSettlement(courseId,{medals=false,cupRound=null,courseKey,difficulty}={}){
  let settled=false;
  return {finish(save,player,racers,elapsed){
   if(settled||!player?.finished||!Number.isFinite(elapsed)||elapsed<=0)return null;
-  settled=true;const rank=rankOf(player,racers),basePrize=PRIZES[rank-1];
+  settled=true;const rank=rankOf(player,racers),basePrize=placePrize(rank,difficulty);
   const cup=cupRound?settleCupRace(save,cupRound,courseKey,cupRaceOrder(player,racers,rank)):null;
   if(cupRound&&!cup)return null;
   const medal=medals?settleMedal(save,courseId,elapsed):null;

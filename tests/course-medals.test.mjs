@@ -33,12 +33,12 @@ test('first silver pays bronze and silver even in fourth place; each medal pays 
   const save = normalizeSave(null);
   const [, silver, gold] = MEDAL_TARGETS[course];
   const first = race(save, silver, 4);
-  assert.deepEqual(first.medal, {level: 2, bonus: 600, next: silver - gold});
-  assert.equal(first.prize, 750);
+  assert.deepEqual(first.medal, {level: 2, bonus: 300, next: silver - gold});
+  assert.equal(first.prize, 420);
   assert.equal(race(save, silver, 1, 'f2002').medal.bonus, 0);
-  assert.deepEqual(race(save, gold).medal, {level: 3, bonus: 800, next: null});
+  assert.deepEqual(race(save, gold).medal, {level: 3, bonus: 400, next: null});
   assert.equal(race(save, gold - 1).medal.bonus, 0);
-  assert.equal(save.coins, 4550);
+  assert.equal(save.coins, 2020);
   assert.equal(save.races, 4);
   assert.equal(medalCount(save.medals), 3);
 });
@@ -49,7 +49,7 @@ test('older v1 lap times grant medals without crediting coins, retired course ti
   assert.equal(save.coins, 80);
   assert.deepEqual(save.courseBest, raw.courseBest);
   assert.deepEqual(save.medals, {[course]: 1});
-  assert.equal(race(save, MEDAL_TARGETS[course][2]).medal.bonus, 1200);
+  assert.equal(race(save, MEDAL_TARGETS[course][2]).medal.bonus, 600);
 });
 
 test('medals round-trip, change equality, normalize unknown values and restore exact v1 backup', () => {

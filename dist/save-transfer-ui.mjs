@@ -1,12 +1,12 @@
 import {RACE_COURSES} from './race-courses.mjs?v=circuit-lineup-1';
-import {CATEGORIES,itemById} from './garage-core.mjs?v=cleanup-six-1';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=cleanup-six-1';
-import {CUPS, cupById} from './race-cups.mjs?v=cleanup-six-1';
-import {medalCount} from './course-medals.mjs?v=medals-1';
+import {CATEGORIES,itemById} from './garage-core.mjs?v=economy-2';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=economy-2';
+import {CUPS, cupById} from './race-cups.mjs?v=economy-2';
+import {medalCount} from './course-medals.mjs?v=economy-2';
 import {viewNames} from './race-views.mjs?v=exterior-views-1';
 
-import {readCoupeGarage} from './race-coupes/save.mjs?v=cleanup-six-1';
-import {COUPES} from './race-coupes/customization.mjs?v=garage-wing-1';
+import {readCoupeGarage} from './race-coupes/save.mjs?v=economy-2';
+import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
 import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=cleanup-six-1';
 const amount=value=>value.toLocaleString('ko-KR')+' C';
 const time=value=>Number.isFinite(value)?Math.floor(value/60)+':'+(value%60).toFixed(2).padStart(5,'0'):'아직 없어요';

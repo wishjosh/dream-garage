@@ -3,7 +3,7 @@ import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {parkCar} from '../coastal-motion/car-contact.mjs?v=garage-coupes-1';
 
 import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs';
-import {CATALOG} from '../../garage-core.mjs?v=cleanup-six-1';
+import {CATALOG} from '../../garage-core.mjs?v=economy-2';
 
 export function createTurntable() {
   const turntable = new T.Group();

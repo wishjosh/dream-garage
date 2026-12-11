@@ -1,7 +1,7 @@
-import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=cleanup-six-1';
+import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=economy-2';
 import {trackFrame,nearestTrack,angleDelta,clamp} from './race-core.mjs';
-import {vehicleConfig} from './race-handling.mjs?v=cleanup-six-1';
-import {itemById} from './garage-core.mjs?v=cleanup-six-1';
+import {vehicleConfig} from './race-handling.mjs?v=economy-2';
+import {itemById} from './garage-core.mjs?v=economy-2';
 import {LEVELS} from './opponent-difficulty.mjs?v=master-level-1';
 import {raceGridPace} from './race-lab.mjs?v=cleanup-six-1';
 export {FIXED_DT};

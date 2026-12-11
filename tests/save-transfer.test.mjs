@@ -63,7 +63,7 @@ test('v1 files and backups preserve chase and hood and migrate cockpit to chase'
  for(const view of ['chase','hood','cockpit']){
   const value={...earned(),view},expected={...value,view:view==='cockpit'?'chase':view};
   const text=rewrite(exported(value),data=>{data.save.view=view;});
-  assert.equal(JSON.parse(text).formatVersion,1);
+  assert.equal(JSON.parse(text).formatVersion,2);
   assert.deepEqual(parseTransfer(text).save,expected);
   assert.equal(parseTransfer(text).summary.view,expected.view);
   const storage=new MemoryStorage(JSON.stringify(value));
@@ -92,7 +92,8 @@ test('corrupted current raw is preserved before an import and never silently res
 });
 for(const [label,mutate,code] of [
  ['another game',o=>o.app='captains-aquarium','wrong_game'],
- ['future file version',o=>o.formatVersion=2,'unsupported_version'],
+ ['future file version',o=>o.formatVersion=3,'unsupported_version'],
+ ['file from before the prize reset',o=>o.formatVersion=1,'old_economy'],
  ['future save version',o=>o.save.version=2,'unsupported_version'],
  ['negative money',o=>o.save.coins=-1,'invalid_save'],
  ['fractional money',o=>o.save.coins=1.2,'invalid_save'],
@@ -185,4 +186,15 @@ test('a second different import backs up the latest current save rather than the
  const storage=new MemoryStorage(JSON.stringify(normalizeSave({version:1,coins:18}))),first=earned();applyImport(storage,prepareImport(storage,exported(first)));
  const latest=JSON.stringify(first),second={...first,coins:first.coins+150,races:first.races+1};applyImport(storage,prepareImport(storage,exported(second)));
  assert.equal(JSON.parse(storage.getItem(BACKUP_KEY)).raw,latest);assert.deepEqual(applyRestore(storage,prepareRestore(storage)).save,first);
+});
+test('the first visit after the prize reset starts empty and keeps only driving settings',()=>{
+ const previous='hojin-city-gp:save:v1',old={version:1,coins:9999,races:40,view:'hood',assist:false,auto:true,owned:['engine-gt']};
+ const storage=new MemoryStorage();storage.data.set(previous,JSON.stringify(old));
+ const first=readSnapshot(storage);
+ assert.equal(first.raw,null);assert.equal(first.invalid,false);
+ assert.deepEqual(first.save,{...normalizeSave(null),view:'hood',assist:false,auto:true});
+ assert.equal(storage.getItem(previous),JSON.stringify(old));assert.deepEqual(storage.writes,[]);
+ storage.data.set(previous,'{broken');assert.deepEqual(readSnapshot(storage).save,normalizeSave(null));
+ storage.data.set(previous,JSON.stringify(old));storage.data.set(SAVE_KEY,JSON.stringify(normalizeSave({version:1,coins:5})));
+ const later=readSnapshot(storage).save;assert.equal(later.coins,5);assert.equal(later.view,normalizeSave(null).view);assert.equal(later.assist,true);
 });

@@ -1,11 +1,11 @@
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=cleanup-six-1';
-import {readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=master-level-1';
-import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=cleanup-six-1';
-import {MEDAL_LEVELS} from './course-medals.mjs?v=medals-1';
-import {createRaceSettlement} from './race-settlement.mjs?v=cleanup-six-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=economy-2';
+import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=master-level-1';
+import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=economy-2';
+import {MEDAL_LEVELS} from './course-medals.mjs?v=economy-2';
+import {createRaceSettlement} from './race-settlement.mjs?v=economy-2';
 import {createDrivingSound} from './driving-sound.mjs?v=perf-speed-1';
 import {createSpeedFeel} from './speed-feel.mjs?v=perf-speed-1';
 import {presetLevels} from './speed-feel-effects.mjs?v=perf-speed-1';
@@ -19,21 +19,21 @@ import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './sele
 import {resetRetiredRecords} from './race-course-ids.mjs?v=circuit-lineup-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=steer-release-1';
-import {installSaveTransfer} from './save-transfer-ui.mjs?v=cleanup-six-1';
-import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=cleanup-six-1';
-import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=cleanup-six-1';
+import {installSaveTransfer} from './save-transfer-ui.mjs?v=economy-2';
+import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=economy-2';
+import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=economy-2';
 import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=coupes-1';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import * as T from './vendor/three.module.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=cleanup-six-1';
-import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=race-lab-1';
-import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=cleanup-six-1';
-import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=cleanup-six-1';
-import {COUPES} from './race-coupes/customization.mjs?v=garage-wing-1';
-import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=cleanup-six-1';
+import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
+import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=economy-2';
+import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=economy-2';
+import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
+import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=economy-2';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
 import {HDRLoader} from './studies/vehicle-compare/HDRLoader.js';
-import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=cleanup-six-1';
+import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=economy-2';
 import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-city-3';
 
 import {bindPress, createProgress} from './tap-feedback.mjs?v=tap-1';
@@ -275,7 +275,7 @@ async function boot(){
   }
   chaseDistance.reset(nearbyTraffic(player,racers,length));
   speedFeel?.reset(player);
-  elapsed=0;settlement=createRaceSettlement(COURSE_ID,{medals:true,cupRound:racingCup,courseKey:COURSE_META.key});drivingSound.stop();if(COURSE_META.key==='circuit')renderer.shadowMap.needsUpdate=true;count=3.3;clearInput();mode='countdown';$('welcome').hidden=true;$('pause-menu').hidden=$('result').hidden=true;$('hud').hidden=false;$('countdown').hidden=false;syncVisuals();updateCamera(true);persist();
+  elapsed=0;settlement=createRaceSettlement(COURSE_ID,{medals:true,cupRound:racingCup,courseKey:COURSE_META.key,difficulty:cup?.difficulty??difficulty});drivingSound.stop();if(COURSE_META.key==='circuit')renderer.shadowMap.needsUpdate=true;count=3.3;clearInput();mode='countdown';$('welcome').hidden=true;$('pause-menu').hidden=$('result').hidden=true;$('hud').hidden=false;$('countdown').hidden=false;syncVisuals();updateCamera(true);persist();
  }
  function disposeVisuals(){
   for(const v of visuals){scene.remove(v.root);v.simple?.dispose?.();v.coupe?.dispose();v.rendering.dispose();}
@@ -344,7 +344,7 @@ async function boot(){
    const target=next?next.name+'까지 '+(Math.ceil(medal.next*10)/10).toFixed(1)+'초':'';
    $('medal-note').textContent=[earned&&earned.mark+' '+earned.name+'메달'+(medal.bonus?' 획득!':' 보유'),target,medal.bonus?'메달 상금 +'+medal.bonus.toLocaleString()+' C':''].filter(Boolean).join(' · ');
   }
-  $('result-title').textContent=rank===1?'우승했어요!':'멋지게 완주했어요!';$('result-rank').textContent=rank+'위';$('result-course-name').textContent=COURSE_NAME+' · 한 바퀴';$('result-time').textContent='완주 기록 '+formatTime(elapsed);
+  $('result-title').textContent=rank===1?'우승했어요!':'멋지게 완주했어요!';$('result-rank').textContent=rank+'위';$('result-course-name').textContent=COURSE_NAME+' · 한 바퀴 · '+LEVELS[racingCup?cupById(racingCup.id).difficulty:difficulty].name;$('result-time').textContent='완주 기록 '+formatTime(elapsed);
   $('prize').textContent='+'+prize.toLocaleString()+' C';$('total-prize').textContent='모은 상금 '+save.coins.toLocaleString()+' C';
   $('record-note').textContent=storageOK?(Number.isFinite(previousBest)?record?'이 차의 최고 기록보다 '+(previousBest-elapsed).toFixed(2)+'초 빨랐어요.':'이 차의 최고 기록까지 '+Math.max(0,elapsed-previousBest).toFixed(2)+'초 남았어요.':'이 코스에서 이 차의 첫 기록을 남겼어요.'):(saveConflict?'다른 탭에서 기록이 바뀌었어요. 이 탭을 다시 열어 주세요.':'이 브라우저에서는 기록을 저장할 수 없어요.');
   const orderList=$('race-order');
@@ -496,7 +496,7 @@ async function boot(){
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=cleanup-six-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=economy-2');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},

@@ -78,5 +78,5 @@ test('main entry uses the verified adapter and preserves the existing save modul
  }
  assert.match(fs.readFileSync(new URL('../dist/studies/mixed-city/physics.mjs',import.meta.url),'utf8'),/RacePhysics extends BaseRacePhysics/);
  assert.match(game,/writeLiveSave\(localStorage,saveRaw,packCoupeGarage\(save\)\)/);assert.match(game,/readSnapshot\(localStorage\)/);assert.match(game,/installSaveTransfer/);
- assert.equal(fs.readFileSync(new URL('../dist/save-transfer.mjs',import.meta.url),'utf8').includes('hojin-city-gp:save:v1'),true);
+ assert.equal(fs.readFileSync(new URL('../dist/save-transfer.mjs',import.meta.url),'utf8').includes('hojin-city-gp:save:v2'),true);
 });

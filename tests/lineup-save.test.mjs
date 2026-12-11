@@ -24,5 +24,5 @@ test('the two new cars can race and save independent finishes and loadouts',()=>
     delete next.garage[id];
     assert.throws(()=>validateSave(next),e=>e.code==='invalid_save');
   }
-  assert.equal(save.coins,600);assert.deepEqual(save.garage.tavaculo,DEFAULT_LOADOUT);
+  assert.equal(save.coins,300);assert.deepEqual(save.garage.tavaculo,DEFAULT_LOADOUT);
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {vehicleConfig} from '../dist/race-handling.mjs';
-import {normalizeSave,CARS,tuning} from '../dist/garage-core.mjs';
+import {normalizeSave,CARS,CAR_TRAITS,tuning} from '../dist/garage-core.mjs';
 import {COUPES} from '../dist/race-coupes/customization.mjs';
 import {packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {createTransfer,parseTransfer,readSnapshot} from '../dist/save-transfer.mjs';
@@ -12,7 +12,7 @@ for(const car of CARS)test('inherit parts from '+car+' and keep legacy records',
  courseBest:{[track]:{f2002:44,tavaculo:82,porsche:71,'rally-hatch':75}},cups:{won:['rookie']}});
  const current=readCoupeGarage(old);
  for(const id of COUPES){assert.deepEqual(current.garage[id],old.garage[car]);assert.equal(current.courseBest[track][id],71);}
- current.car='coupe-d';current.livery[current.car].number=0;current.garage[current.car].wheels='wheels-stock';
+ current.unlocked=['car:coupe-d'];current.car='coupe-d';current.livery[current.car].number=0;current.garage[current.car].wheels='wheels-stock';
  const packed=packCoupeGarage(current);
  for(const k of ['car','garage','best','courseBest','coins','medals','owned','races','view','assist','auto'])assert.deepEqual(packed[k],old[k]);
  const imported=readCoupeGarage(parseTransfer(createTransfer(packed)).save);
@@ -46,8 +46,12 @@ test('both coupes use the road-car chassis and inherited engine, tyre and brake 
  const garage=readCoupeGarage(old);
  for(const id of COUPES){
   assert.deepEqual(vehicleConfig(id),vehicleConfig('tavaculo'));
-  assert.deepEqual(vehicleConfig(id,tuning(garage,id)),vehicleConfig('tavaculo',tuning(old,'tavaculo')));
+  const base=tuning(old,'tavaculo'),trait=CAR_TRAITS[id],own=tuning(garage,id);
+  for(const key of Object.keys(base))assert.equal(own[key],base[key]*trait[key]);
  }
+ assert.deepEqual(vehicleConfig('coupe-c',tuning(garage,'coupe-c')),vehicleConfig('tavaculo',tuning(old,'tavaculo')));
+ // The second car trades a little grip for speed; rivals keep the shared base car.
+ assert.ok(CAR_TRAITS['coupe-d'].maxSpeed>1&&CAR_TRAITS['coupe-d'].force>1&&CAR_TRAITS['coupe-d'].grip<1);
 });
 
 test('per-car wing choices preserve the published silhouette and round-trip with the outfit',()=>{
@@ -57,6 +61,11 @@ test('per-car wing choices preserve the published silhouette and round-trip with
  delete looks['coupe-d'].wing;
  assert.equal(readCoupeGarage(previous).livery['coupe-c'].wing,'stock');
  assert.equal(readCoupeGarage(previous).livery['coupe-d'].wing,'high');
+ // Paid wings fall back to the car's own wing until they are bought.
+ looks['coupe-c'].wing='low';
+ assert.equal(readCoupeGarage(parseTransfer(createTransfer(previous)).save).livery['coupe-c'].wing,'stock');
+ previous.cups.garageCoupes.unlocked=['wing:low','wing:lip','wing:unknown',7];
+ assert.deepEqual(readCoupeGarage(parseTransfer(createTransfer(previous)).save).unlocked,['wing:low','wing:lip']);
  for(const [car,allowed,fallback] of [
   ['coupe-c',['none','stock','low','lip'],'stock'],
   ['coupe-d',['none','low','high','lip'],'high'],

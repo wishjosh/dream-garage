@@ -11,12 +11,30 @@ export function normalizeWing(value,car){
   return car==='coupe-c'?'stock':'high';
 }
 export const STOCK = {'coupe-c':'#eceeed', 'coupe-d':'#657b8d'};
-export function normalizeLivery(raw, car) {
+// Prices in C. Options and cars that are not listed are free from the start.
+export const COSMETIC_PRICES = {
+  pattern:{slash:300, twoTone:300, sash:300, checker:300, chevron:300, offset:300},
+  sticker:{bolt:200, flame:200, crown:200, rocket:200, flag:200, moon:200, mountain:200},
+  wing:{low:400, lip:400},
+};
+export const CAR_PRICES = {'coupe-d':3000};
+export const cosmeticPrice = (group,id) => COSMETIC_PRICES[group]?.[id] ?? 0;
+export const unlockKey = (group,id) => group+':'+id;
+export const hasCosmetic = (save,group,id) => !cosmeticPrice(group,id) || Boolean(save.unlocked?.includes(unlockKey(group,id)));
+export const hasCar = (save,car) => !CAR_PRICES[car] || Boolean(save.unlocked?.includes(unlockKey('car',car)));
+export function normalizeUnlocked(raw) {
+  const known=[...Object.keys(CAR_PRICES).map(car=>unlockKey('car',car)),
+    ...Object.entries(COSMETIC_PRICES).flatMap(([group,prices])=>Object.keys(prices).map(id=>unlockKey(group,id)))];
+  return Array.isArray(raw) ? known.filter(key=>raw.includes(key)) : [];
+}
+// With an unlocked list, paid options that were never bought fall back to the free default.
+export function normalizeLivery(raw, car, unlocked) {
+  const allowed=(group,id)=>!unlocked || hasCosmetic({unlocked},group,id);
   return {
-    wing:normalizeWing(raw?.wing,car),
-    pattern:typeof raw?.pattern==='string' && Object.hasOwn(PATTERNS,raw.pattern) ? raw.pattern : 'solid',
+    wing:normalizeWing(allowed('wing',raw?.wing)?raw?.wing:null,car),
+    pattern:typeof raw?.pattern==='string' && Object.hasOwn(PATTERNS,raw.pattern) && allowed('pattern',raw.pattern) ? raw.pattern : 'solid',
     accent:typeof raw?.accent==='string' && Object.hasOwn(COLORS,raw.accent) ? raw.accent : car==='coupe-c'?'#ed752e':'#edf1f4',
     number:Number.isInteger(raw?.number) && raw.number>=0 && raw.number<=99 ? raw.number : 7,
-    sticker:typeof raw?.sticker==='string' && Object.hasOwn(STICKERS,raw.sticker) ? raw.sticker : 'none',
+    sticker:typeof raw?.sticker==='string' && Object.hasOwn(STICKERS,raw.sticker) && allowed('sticker',raw.sticker) ? raw.sticker : 'none',
   };
 }

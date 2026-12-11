@@ -27,7 +27,7 @@ for(const car of ['tavaculo','f2002'])test(car+' circuit race → reward → pur
   const award=settle.finish(save,player,racers,elapsed);assert.equal(award.basePrize,PRIZES[award.rank-1]);assert.equal(save.coins,before.coins+award.prize);assert.equal(save.races,13);assert.equal(save.courseBest[CIRCUIT_ID][car],elapsed);
   const once=structuredClone(save);assert.equal(settle.finish(save,player,racers,elapsed),null);assert.deepEqual(save,once);
   const preview=createPreviewSession({categories:Object.keys(CATEGORIES)});preview.begin(save,car,'engine-sprint');assert.equal(tuning(save,car).force,1);preview.cancel();assert.deepEqual(save,once);
-  preview.begin(save,car,'engine-sprint');assert.equal(preview.confirm(save,car).ok,true);assert.equal(save.coins,once.coins-650);assert.equal(preview.confirm(save,car).ok,false);
+  preview.begin(save,car,'engine-sprint');assert.equal(preview.confirm(save,car).ok,true);assert.equal(save.coins,once.coins-800);assert.equal(preview.confirm(save,car).ok,false);
   const storage=new Map([[SAVE_KEY,JSON.stringify(save)]]),restored=readSnapshot({getItem:key=>storage.get(key)||null}).save;
   assert.deepEqual(restored,save);assert.deepEqual(parseTransfer(createTransfer(save)).save,save);assert.deepEqual(restored.courseBest['geometry-speed-1'],before.courseBest['geometry-speed-1']);
   for(const other of Object.keys(before.garage).filter(c=>c!==car))assert.deepEqual(restored.garage[other],before.garage[other]);
@@ -42,5 +42,5 @@ test('both Speed Ring links use the graded circuit and keep its distinct record 
 test('slower second race retains the best and a fresh race can earn another prize',()=>{
  const save=normalizeSave(null),player={car:'porsche',finished:true,distance:100},racers=[player];
  createRaceSettlement(CIRCUIT_ID).finish(save,player,racers,90);const result=createRaceSettlement(CIRCUIT_ID).finish(save,player,racers,100);
- assert.equal(result.previousBest,90);assert.equal(result.record,false);assert.equal(save.courseBest[CIRCUIT_ID].porsche,90);assert.equal(save.coins,2000);assert.equal(save.races,2);
+ assert.equal(result.previousBest,90);assert.equal(result.record,false);assert.equal(save.courseBest[CIRCUIT_ID].porsche,90);assert.equal(save.coins,800);assert.equal(save.races,2);
 });

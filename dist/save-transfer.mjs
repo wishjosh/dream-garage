@@ -1,13 +1,15 @@
-import {normalizedExtension} from './race-coupes/save.mjs?v=cleanup-six-1';
+import {normalizedExtension} from './race-coupes/save.mjs?v=economy-2';
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
-import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=cleanup-six-1';
+import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=economy-2';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 
-import {CUPS, normalizeCups} from './race-cups.mjs?v=cleanup-six-1';
-import {normalizeMedals} from './course-medals.mjs?v=medals-1';
+import {CUPS, normalizeCups} from './race-cups.mjs?v=economy-2';
+import {normalizeMedals} from './course-medals.mjs?v=economy-2';
 
-export const SAVE_KEY='hojin-city-gp:save:v1';
-export const BACKUP_KEY='hojin-city-gp:save:before-import:v1';
+// v2 starts with the December 2026 prize and price tables. The v1 record stays in the browser untouched.
+export const SAVE_KEY='hojin-city-gp:save:v2';
+export const BACKUP_KEY='hojin-city-gp:save:before-import:v2';
+const PREVIOUS_KEY='hojin-city-gp:save:v1',FORMAT=2;
 export const MAX_TRANSFER_BYTES=128*1024;
 const APP='dream-garage-save',BACKUP_APP='dream-garage-before-import';
 
@@ -73,14 +75,15 @@ export function summarizeSave(value){
  return {courseBest:save.courseBest||{},medals:save.medals,cups:save.cups,coins:save.coins,races:save.races,paidOwned:save.owned.map(itemById).filter(item=>item.price>0).map(({id,name,category})=>({id,name,category})),garage:save.garage,best:save.best,car:save.car,view:save.view,assist:save.assist,auto:save.auto};
 }
 export function createTransfer(value,{exportedAt=new Date().toISOString()}={}){
- const text=JSON.stringify({app:APP,formatVersion:1,exportedAt:timestamp(exportedAt),save:validateSave(value)},null,2);
+ const text=JSON.stringify({app:APP,formatVersion:FORMAT,exportedAt:timestamp(exportedAt),save:validateSave(value)},null,2);
  if(new TextEncoder().encode(text).length>MAX_TRANSFER_BYTES)throw error('too_large','저장 내용이 너무 커서 파일로 만들 수 없어요.');
  return text;
 }
 export function parseTransfer(text){
  const envelope=parsedJSON(text);
  if(!envelope||typeof envelope!=='object'||Array.isArray(envelope)||envelope.app!==APP)throw error('wrong_game','드림 개러지에서 내려받은 저장 파일이 아니에요.');
- if(envelope.formatVersion!==1)throw error('unsupported_version','이 저장 파일 버전은 아직 지원하지 않아요. 게임을 새로고침해 주세요.');
+ if(envelope.formatVersion===1)throw error('old_economy','상금과 가격을 새로 정하기 전에 내려받은 파일이라 불러올 수 없어요.');
+ if(envelope.formatVersion!==FORMAT)throw error('unsupported_version','이 저장 파일 버전은 아직 지원하지 않아요. 게임을 새로고침해 주세요.');
  shape(envelope,['app','formatVersion','exportedAt','save']);
  const save=validateSave(envelope.save);
  return {save,exportedAt:timestamp(envelope.exportedAt),summary:summarizeSave(save)};
@@ -89,12 +92,20 @@ function read(storage,key){
  try{const value=storage.getItem(key);if(value!==null&&typeof value!=='string')throw Error();return value;}
  catch{throw error('storage_read','이 브라우저의 저장 기록을 읽을 수 없어요. 다른 기록으로 덮어쓰지 않았어요.');}
 }
-function snapshot(raw){
- if(raw===null){const save=normalizeSave(null);return {raw,save,summary:summarizeSave(save),invalid:false};}
+function snapshot(raw,settings){
+ if(raw===null){const save={...normalizeSave(null),...settings};return {raw,save,summary:summarizeSave(save),invalid:false};}
  try{const save=storedSave(JSON.parse(raw));return {raw,save,summary:summarizeSave(save),invalid:false};}
  catch{return {raw,save:null,summary:null,invalid:true};}
 }
-export function readSnapshot(storage){return snapshot(read(storage,SAVE_KEY));}
+// A first visit after the reset keeps only how the player likes to drive.
+function previousSettings(storage){
+ try{const old=JSON.parse(storage.getItem(PREVIOUS_KEY));return {view:normalizeRaceView(old.view),assist:old.assist!==false,auto:!!old.auto};}
+ catch{return {};}
+}
+export function readSnapshot(storage){
+ const raw=read(storage,SAVE_KEY);
+ return snapshot(raw,raw===null?previousSettings(storage):undefined);
+}
 export function prepareImport(storage,text){
  const parsed=parseTransfer(text),current=readSnapshot(storage);
  return {kind:'import',expectedRaw:current.raw,current,incoming:parsed.summary,save:parsed.save,exportedAt:parsed.exportedAt};

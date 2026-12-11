@@ -27,5 +27,8 @@ export function recordProgress(r,track,nextS){
  while(r.gate<4 && r.distance>=(r.gate+1)*track.length/4)r.gate++;
 }
 export function rankOf(player,racers){return 1+racers.filter(r=>r!==player && (r.finished || r.distance>player.distance)).length;}
-export const PRIZES=[1000,650,400,150,100,50,0,0];
+// Place prizes at the entry level. Harder opponents multiply them.
+export const PRIZES=[400,280,200,120,80,40,0,0];
+export const PRIZE_SCALE=Object.freeze({rookie:1,club:1.25,pro:1.5,master:2});
+export function placePrize(rank,difficulty){return Math.round((PRIZES[rank-1]??0)*(Object.hasOwn(PRIZE_SCALE,difficulty??'')?PRIZE_SCALE[difficulty]:1)/10)*10;}
 export function finishRacer(r,track,time){if(!r.finished && r.distance>=track.length && r.gate===4){r.finished=true;r.finishTime=time;return true;}return false;}

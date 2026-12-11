@@ -1,10 +1,10 @@
 import {spectatorVariant,withinSpectatorPaving} from './spectators.mjs';
 import {facilityVariant,facilityColliders,withinYard} from './facilities.mjs';
 import {pitLayout} from './layout.mjs';
-import {RacePhysics as FlatPhysics,FIXED_DT} from '../../course-race-physics.mjs?v=cleanup-six-1';
+import {RacePhysics as FlatPhysics,FIXED_DT} from '../../course-race-physics.mjs?v=economy-2';
 import * as C from '../../vendor/cannon-es.js';
 import {wheelVisualPose} from '../../vehicle-physics.mjs';
-import {trackFrame,nearestTrack,clamp} from '../../race-core.mjs?v=race-lab-1';
+import {trackFrame,nearestTrack,clamp} from '../../race-core.mjs?v=economy-2';
 import {markRecovered} from '../../course-recovery.mjs';
 import {terrainHeight,terrainGradient,inRunoff,inside,SITE,ROAD_Y,campusPoint} from './terrain.mjs';
 import {DATA} from './data.mjs';

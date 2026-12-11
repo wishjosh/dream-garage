@@ -19,7 +19,7 @@ test('grid endpoints survive every supported field size',()=>{
 });
 
 test('v1 cup rounds retain the starting roster through a save and reject size changes',()=>{
- assert.deepEqual(PRIZES,[1000,650,400,150,100,50,0,0]);
+ assert.deepEqual(PRIZES,[400,280,200,120,80,40,0,0]);
  assert.deepEqual(CUP_POINTS,[10,6,4,2,1,0,0,0]);
  for(const n of [4,6,8]){
   const token=cupToken('f0'.repeat(16),n);
@@ -53,7 +53,7 @@ test('preferences are independent of the save and URL overrides are read only',t
  for(const n of [4,6,8])assert.equal(singleRaceCars(new URLSearchParams('qa=1&cars='+n)),n);
  assert.equal(read('chase','chase=adaptive'),'adaptive');assert.equal(read('chase'),'near');
  assert.equal(read('chase','chase=invalid'),'current');
- assert.ok(!map.has('hojin-city-gp:save:v1'));
+ assert.ok(!map.has('hojin-city-gp:save:v1')&&!map.has('hojin-city-gp:save:v2'));
  storage.getItem=()=>{throw Error('denied');};
  assert.equal(read('chase'),'current');
 });

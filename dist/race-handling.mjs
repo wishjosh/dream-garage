@@ -6,8 +6,8 @@ import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=city-feel-1';
 // Cannon solves wall/car impulses only; it does not add a second tyre model.
 import * as C from './vendor/cannon-es.js';
 import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=cleanup-six-1';
-import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=city-tour-1';
-import {wheelVisualPose} from './vehicle-physics.mjs?v=wheels-1';
+import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=economy-2';
+import {wheelVisualPose} from './vehicle-physics.mjs?v=economy-2';
 export const FIXED_DT=DT;
 export const VEHICLES=Object.freeze({
  tavaculo:CAR,
