@@ -1,4 +1,4 @@
-import {readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=coupes-1';
+import {readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=garage-coupes-1';
 import {opponentDetail} from './opponent-detail.mjs?v=perf-speed-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
 import {loadCourseRuntime} from './course-runtime.mjs?v=coupes-1';
@@ -19,21 +19,21 @@ import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './sele
 import {resetRetiredRecords} from './race-course-ids.mjs?v=circuit-lineup-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=steer-release-1';
-import {installSaveTransfer} from './save-transfer-ui.mjs?v=race-lab-1';
-import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=race-lab-1';
-import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=race-lab-1';
+import {installSaveTransfer} from './save-transfer-ui.mjs?v=garage-coupes-1';
+import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=garage-coupes-1';
+import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=garage-coupes-1';
 import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=coupes-1';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import * as T from './vendor/three.module.js';
-import {CAR_NAMES} from './vehicle-presentation.mjs?v=cups-1';
+import {CAR_NAMES} from './vehicle-presentation.mjs?v=garage-coupes-1';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=race-lab-1';
 import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=cup-cabin-1';
 import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=garage-coupes-1';
 import {COUPES} from './race-coupes/customization.mjs?v=garage-coupes-1';
 import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=garage-coupes-1';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
-import {loadReferenceAssets} from './studies/vehicle-compare/ferrari-reference.mjs';
-import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=race-lab-1';
+import {HDRLoader} from './studies/vehicle-compare/HDRLoader.js';
+import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=garage-coupes-1';
 import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-city-3';
 
 import {bindPress, createProgress} from './tap-feedback.mjs?v=tap-1';
@@ -143,8 +143,11 @@ async function boot(){
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
  const scene=new T.Scene();scene.background=new T.Color('#101e34');scene.fog=new T.FogExp2('#1b2e47',.003);
  const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.12,700);
- const [assets,buildParked]=await Promise.all([loadReferenceAssets(),loadRaceCoupes({distant:false})]);
- scene.environment=assets.environment;
+ const [environment,buildParked]=await Promise.all([
+   new HDRLoader().loadAsync('./assets/vehicle-compare/ferrari/venice_sunset_1k.hdr'),loadRaceCoupes({distant:false}),
+ ]);
+ environment.mapping=T.EquirectangularReflectionMapping;
+ scene.environment=environment;
  scene.environmentIntensity=1;
 
 
@@ -341,7 +344,7 @@ async function boot(){
  function resume(){mapOpen=false;$('course-map').hidden=true;mode=pausedFrom;$('pause-menu').hidden=true;$('countdown').hidden=mode!=='countdown';last=performance.now();}
  function switchView(){save.view=view=nextRaceView(view);persist();updateCamera(true);speedFeel?.interrupt?.();speedFeel?.updateBoard?.();}
  function finish(){
-  const draft=racingCup?normalizeSave(save):save;
+  const draft=racingCup?structuredClone(save):save;
   const result=settlement.finish(draft,player,racers,elapsed);
   if(!result){if(racingCup)toMenu('cups');return;}
   mode='result';drivingSound.stop();clearInput();
@@ -508,7 +511,7 @@ async function boot(){
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
  if(!speedStudy){
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=coupes-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=garage-coupes-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},
@@ -520,7 +523,7 @@ async function boot(){
    if(course!==COURSE_META.key){persist();progress.navigate(newGarageCourseURL(location.href,course,'setup'),courseLoading(course));}
   },
   });
-  const stageFleet={assets,rig:roadRig,makeModel(car,look){
+  const stageFleet={assets:{environment},rig:roadRig,makeModel(car,look){
     const coupe=buildParked(car,0,look,rigs[car],false);
     coupe.full.userData.dreamOwned={geometry:[],materials:[]};
     coupe.full.addEventListener('release',()=>coupe.dispose());
@@ -570,7 +573,7 @@ async function boot(){
  const {installRaceHud}=await import('./race-interface.mjs?v=exterior-views-1');
  raceHud=installRaceHud({exteriorOnly:true});
  if(speedStudy){
-  const {installSpeedFeel}=await import('./studies/speed-feel/drive.mjs?v=perf-speed-1');
+  const {installSpeedFeel}=await import('./studies/speed-feel/drive.mjs?v=garage-coupes-1');
   speedFeel=installSpeedFeel({...speedFeelContext,
    getView:()=>view,getCar:()=>selected,restart:resetRace,
    start:car=>{if(car)save.car=selected=car;resetRace();},

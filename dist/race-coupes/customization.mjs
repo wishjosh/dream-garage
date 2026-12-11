@@ -5,9 +5,9 @@ export const STICKERS = {none:'없음', star:'별', bolt:'번개', flame:'불꽃
 export const STOCK = {'coupe-c':'#eceeed', 'coupe-d':'#657b8d'};
 export function normalizeLivery(raw, car) {
   return {
-    pattern:Object.hasOwn(PATTERNS,raw?.pattern) ? raw.pattern : car==='coupe-c'?'twins':'solid',
-    accent:Object.hasOwn(COLORS,raw?.accent) ? raw.accent : car==='coupe-c'?'#ed752e':'#edf1f4',
+    pattern:typeof raw?.pattern==='string' && Object.hasOwn(PATTERNS,raw.pattern) ? raw.pattern : 'solid',
+    accent:typeof raw?.accent==='string' && Object.hasOwn(COLORS,raw.accent) ? raw.accent : car==='coupe-c'?'#ed752e':'#edf1f4',
     number:Number.isInteger(raw?.number) && raw.number>=0 && raw.number<=99 ? raw.number : 7,
-    sticker:Object.hasOwn(STICKERS,raw?.sticker) ? raw.sticker : 'none',
+    sticker:typeof raw?.sticker==='string' && Object.hasOwn(STICKERS,raw.sticker) ? raw.sticker : 'none',
   };
 }

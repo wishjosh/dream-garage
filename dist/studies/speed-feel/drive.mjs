@@ -1,5 +1,5 @@
 import {viewNames} from '../../race-views.mjs?v=exterior-views-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=garage-coupes-1';
 import {frameStatistics, ROUND_MS} from '../traffic-six/measurement.mjs?v=opponent-detail-1';
 import {EFFECTS, PRESETS, presetLevels, presetOf} from '../../speed-feel-effects.mjs?v=perf-speed-1';
 import {createSpeedFeel} from '../../speed-feel.mjs?v=perf-speed-1';

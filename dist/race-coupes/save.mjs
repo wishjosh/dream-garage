@@ -1,4 +1,5 @@
-import {CARS, CATEGORIES, DEFAULT_LOADOUT, normalizeSave, itemById} from '../garage-core.mjs?v=garage-coupes-1';
+import {ACTIVE_COURSE_IDS} from '../race-course-ids.mjs?v=circuit-lineup-1';
+import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=garage-coupes-1';
 import {COUPES, normalizeLivery} from './customization.mjs?v=garage-coupes-1';
 
 const compatible = CARS.filter(car=>car!=='f2002');
@@ -17,7 +18,10 @@ export function readCoupeGarage(save) {
     garage[car]=loadout(ext?.garage?.[car],save.garage[save.car]??DEFAULT_LOADOUT,save.owned);
     livery[car]=normalizeLivery(ext?.livery?.[car],car);
   }
-  for(const [course,times] of Object.entries(save.courseBest??{})){
+  const courses=new Set(Object.keys(save.courseBest??{}));
+  for(const course of ACTIVE_COURSE_IDS)if(ext?.courseBest?.[course])courses.add(course);
+  for(const course of courses){
+    const times=save.courseBest?.[course]??{};
     const previous=compatible.map(id=>times[id]).filter(Number.isFinite);
     const best={};
     for(const car of COUPES){
@@ -35,9 +39,7 @@ export function readCoupeGarage(save) {
 export function packCoupeGarage(save) {
   const {legacy,livery,...current}=save;
   if(!legacy) return save;
-  const courseBest={...legacy.courseBest};
-  for(const course of Object.keys(current.courseBest)) courseBest[course]??={};
-  return {...current,...legacy,courseBest,cups:{...current.cups,garageCoupes:{
+  return {...current,...legacy,cups:{...current.cups,garageCoupes:{
     car:current.car,garage:current.garage,livery,courseBest:current.courseBest,
   }}};
 }

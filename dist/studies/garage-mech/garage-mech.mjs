@@ -1,5 +1,5 @@
 import {bindPress} from '../../tap-feedback.mjs?v=tap-1';
-import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=race-lab-1';
+import {CARS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=garage-coupes-1';
 import {CUPS, nextCupRound} from '../../race-cups.mjs?v=race-lab-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=medals-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=master-level-1';
@@ -7,8 +7,8 @@ import {RACE_COURSES} from '../../race-courses.mjs';
 import {courseDiagram} from '../../race-hud.mjs?v=new-garage-default-2';
 import {partDrawing} from './part-drawings.mjs?v=tuning-side-1';
 import {icon} from './garage-icons.mjs?v=garage-c-1';
-import {CAR_NAMES, presentItem, stockColor} from '../../vehicle-presentation.mjs?v=cups-1';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=master-cup-1';
+import {CAR_NAMES, presentItem, stockColor} from '../../vehicle-presentation.mjs?v=garage-coupes-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=garage-coupes-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 import {createGarageStudy, REVIEW_BALANCES} from './garage-mech-state.mjs?v=master-level-1';
 
@@ -183,7 +183,7 @@ export function mountMechanicalGarage(root, state, {
   launchCup,
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=tuning-side-1').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=garage-coupes-1').then(module => module.createGarageStage(canvas)),
 } = {}) {
   const studyMode = !start;
   bindPress(root, 'button');

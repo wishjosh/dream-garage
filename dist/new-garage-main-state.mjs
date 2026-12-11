@@ -1,5 +1,5 @@
 import {COUPES, normalizeLivery} from './race-coupes/customization.mjs?v=garage-coupes-1';
-import {CARS, itemById, normalizeSave, transact} from './garage-core.mjs?v=race-lab-1';
+import {CARS, itemById, transact} from './garage-core.mjs?v=garage-coupes-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=master-level-1';
 import {RACE_COURSES, courseURL} from './race-courses.mjs';
 

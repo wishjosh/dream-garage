@@ -1,10 +1,11 @@
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {frontSplitter,rearWing} from './parts.mjs?v=coupes-1';
-import {teamMaterial,doorPlate} from './livery.mjs?v=coupes-1';
+import {teamMaterial,doorPlate} from './livery.mjs?v=garage-coupes-1';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=garage-coupes-1';
 import {STOCK} from './customization.mjs?v=garage-coupes-1';
 import {itemById} from '../garage-core.mjs?v=garage-coupes-1';
-import {raceEntry} from './teams.mjs?v=coupes-1';
+import {raceEntry} from './teams.mjs?v=garage-coupes-1';
 
 const specs={
   c:{mount:{noseY:.145,noseZ:1.96,width:.91},hood:{height:.98,forward:.88,lateral:.07},
@@ -29,7 +30,7 @@ function roofNumber(body,z) {
 }
 function load(family,detail) {
   const key=family+'-'+detail;
-  if(!cache.has(key)) cache.set(key,loader.loadAsync(new URL('../assets/race-coupes/'+key+'.glb',import.meta.url).href)
+  if(!cache.has(key)) cache.set(key,loader.loadAsync(new URL('../assets/race-coupes/'+key+'.glb?v=original-paint-1',import.meta.url).href)
     .then(({scene})=>{
       scene.updateMatrixWorld(true);
       const body=scene.getObjectByName('Body');
@@ -60,10 +61,10 @@ export async function loadRaceCoupes({distant=true}={}) {
     const base=color??STOCK[car], rgb=new T.Color(base);
     const tone=.2126*rgb.r+.7152*rgb.g+.0722*rgb.b;
     const player={...loadout,number:String(loadout.number).padStart(2,'0'),stock:!color,base,
-      trim:tone>.37?'#172937':'#f7efd8',name:car==='coupe-c'?'트랙 쿠페':'그랜드 쿠페'};
+      trim:tone>.37?'#172937':'#f7efd8',name:CAR_NAMES[car]};
     const {family,team}=raceEntry(choice,index,player), spec=specs[family],pieces=parts.get(family);
-    if(!plates.has(team.number)) plates.set(team.number,doorPlate(team));
-    const texture=plates.get(team.number);
+    if(index && !plates.has(team.number)) plates.set(team.number,doorPlate(team));
+    const texture=index?plates.get(team.number):doorPlate(team);
     const ink=teamMaterial(team,spec.ink,texture);
     ink.side=T.FrontSide;
     const plaque=new T.MeshStandardMaterial({map:texture,roughness:.55});
@@ -121,6 +122,6 @@ export async function loadRaceCoupes({distant=true}={}) {
     const simple=allowSimple?variant(models[family].far):null;
     return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,
       hood:spec.hood,number:team.number,name:team.name,family,
-      dispose(){ink.dispose();lamp.dispose();plaque.dispose();rim?.dispose();}};
+      dispose(){ink.dispose();lamp.dispose();plaque.dispose();rim?.dispose();if(!index)texture.dispose();}};
   };
 }
