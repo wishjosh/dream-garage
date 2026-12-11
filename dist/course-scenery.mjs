@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
 import {nearestTrack,trackFrame} from './race-core.mjs';
 
-// Scenery shared by the open-air circuits: a daylight sky, grass, trees and sponsor boards.
-// Everything is generated here, so a course needs no extra downloads to use it.
+// Scenery shared by the open-air circuits: grass, trees and sponsor boards, all generated here.
+// The photographed surroundings behind them come from course-panorama.mjs.
 
 export function seeded(seed){
  let t=seed>>>0;
@@ -17,115 +17,6 @@ export function seedOf(text){
  let h=2166136261;
  for(const c of String(text))h=Math.imul(h^c.charCodeAt(0),16777619);
  return h>>>0;
-}
-
-// Tileable cloud density: four octaves of value noise whose lattice wraps at the texture edge.
-function cloudNoise(size=256){
- const random=seeded(7),data=new Uint8Array(size*size*4),value=new Float32Array(size*size);
- let amplitude=.5;
- for(const cells of [4,8,16,32]){
-  const lattice=Float32Array.from({length:cells*cells},random);
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-   const u=x/size*cells,v=y/size*cells,x0=Math.floor(u),y0=Math.floor(v);
-   const fx=u-x0,fy=v-y0,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);
-   const at=(i,j)=>lattice[(j%cells)*cells+i%cells];
-   const top=at(x0,y0)+(at(x0+1,y0)-at(x0,y0))*sx,bottom=at(x0,y0+1)+(at(x0+1,y0+1)-at(x0,y0+1))*sx;
-   value[y*size+x]+=(top+(bottom-top)*sy)*amplitude;
-  }
-  amplitude/=2;
- }
- for(let i=0;i<value.length;i++){
-  const c=Math.round(Math.min(1,value[i]/.9375)*255);
-  data[i*4]=data[i*4+1]=data[i*4+2]=c;data[i*4+3]=255;
- }
- const map=new T.DataTexture(data,size,size);
- map.wrapS=map.wrapT=T.RepeatWrapping;
- map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.generateMipmaps=true;
- map.needsUpdate=true;
- return map;
-}
-
-// Skyline heights around the compass: R is a far range of hills, G a nearer line of treetops.
-function ridgeLine(seed,width=2048){
- const random=seeded(seed),data=new Uint8Array(width*4);
- const waves=(count,first)=>Array.from({length:count},(_,i)=>({k:first+i*first,a:1/(i+1),p:random()*Math.PI*2}));
- const far=waves(6,2),near=waves(7,5);
- const sum=(list,x)=>{
-  let v=0,total=0;
-  for(const {k,a,p} of list){v+=Math.sin(x*k*Math.PI*2+p)*a;total+=a;}
-  return v/total*.5+.5;
- };
- for(let i=0;i<width;i++){
-  const x=i/width;
-  data[i*4]=Math.round((.25+.75*sum(far,x))*255);
-  data[i*4+1]=Math.round((.45+.4*sum(near,x)+.15*random())*255);
-  data[i*4+3]=255;
- }
- const map=new T.DataTexture(data,width,1);
- map.wrapS=T.RepeatWrapping;map.magFilter=map.minFilter=T.LinearFilter;map.generateMipmaps=false;
- map.needsUpdate=true;
- return map;
-}
-
-export const DAYLIGHT=Object.freeze({
- zenith:'#0f58d0',horizon:'#7fbcf2',haze:'#d3e4ee',sun:'#fff0cf',
- cloud:'#ffffff',cloudShade:'#b4c3d4',hills:'#7fa6c0',trees:'#4f7a62',
-});
-
-// A sky that stays centred on the camera and behind everything else, with no per-frame work.
-export function createSky({sun,seed=1,palette=DAYLIGHT}={}){
- const colour=name=>({value:new T.Color(palette[name])});
- const material=new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,fog:false,
-  uniforms:{zenith:colour('zenith'),horizon:colour('horizon'),haze:colour('haze'),sunColour:colour('sun'),
-   cloud:colour('cloud'),cloudShade:colour('cloudShade'),hills:colour('hills'),trees:colour('trees'),
-   sunDirection:{value:sun.clone().normalize()},noise:{value:cloudNoise()},ridge:{value:ridgeLine(seed)}},
-  vertexShader:`
-   varying vec3 vDirection;
-   void main(){
-    vDirection=position;
-    // Rotate with the camera but never move with it, and sit on the far plane.
-    vec4 clip=projectionMatrix*vec4(mat3(viewMatrix)*position,1.0);
-    gl_Position=clip.xyww;
-   }`,
-  fragmentShader:`
-   uniform vec3 zenith,horizon,haze,sunColour,cloud,cloudShade,hills,trees,sunDirection;
-   uniform sampler2D noise,ridge;
-   varying vec3 vDirection;
-   float density(vec2 uv){
-    // The mixed octaves crowd around one half; spread them so that some sky is clear and some is solid cloud.
-    float n=texture2D(noise,uv*.085+.13).r*.58+texture2D(noise,uv*.21+.41).r*.28+texture2D(noise,uv*.52).r*.14;
-    return (n-.5)*2.4+.5;
-   }
-   void main(){
-    vec3 d=normalize(vDirection);
-    float up=max(d.y,0.0);
-    // Values above one keep their colour through the game's filmic tone mapping.
-    vec3 colour=mix(horizon,zenith,pow(up,.52))*1.2;
-    float toSun=max(dot(d,sunDirection),0.0);
-    colour+=sunColour*(pow(toSun,5.0)*.16+pow(toSun,70.0)*.45+smoothstep(.9993,.9997,toSun)*6.0);
-    vec2 uv=d.xz/(d.y+.11);
-    float cover=smoothstep(.56,.82,density(uv))*smoothstep(.02,.11,d.y);
-    // Denser cloud toward the sun means this part of the cloud sits in its own shade.
-    float shade=smoothstep(.50,.95,density(uv+sunDirection.xz*.45));
-    colour=mix(colour,mix(cloud*1.7,cloudShade*1.25,shade*.6),cover*.92);
-    colour=mix(colour,haze,pow(1.0-up,22.0));
-    float around=atan(d.z,d.x)/6.2831853+.5;
-    float elevation=asin(clamp(d.y,-1.0,1.0));
-    vec2 line=texture2D(ridge,vec2(around,.5)).rg;
-    colour=mix(colour,mix(hills,haze,.35),smoothstep(0.0,.0035,line.r*.075-elevation));
-    colour=mix(colour,mix(trees,haze,.30),smoothstep(0.0,.0025,line.g*.028-elevation));
-    colour=mix(colour,haze,smoothstep(.004,-.004,elevation));
-    gl_FragColor=vec4(colour,1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-   }`,
- });
- const sky=new T.Mesh(new T.SphereGeometry(1,32,16),material);
- sky.name='sky';
- sky.frustumCulled=false;
- sky.renderOrder=1000;
- return sky;
 }
 
 // Mown grass: fine speckle plus two wide bands, one tile per 32 m.

@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {angleDelta,nearestTrack,trackFrame} from './race-core.mjs';
-import {DAYLIGHT,createSky,grassTexture,plantTrees,seeded,seedOf,sponsorBoards} from './course-scenery.mjs?v=scenery-1';
+import {grassTexture,plantTrees,seeded,seedOf,sponsorBoards} from './course-scenery.mjs?v=panorama-1';
+import {PANORAMAS,addPanorama} from './course-panorama.mjs?v=panorama-1';
 
 const asphaltURL=new URL('./assets/materials/asphalt-color.jpg',import.meta.url).href;
 
@@ -79,15 +80,13 @@ function rubberMaterial(){
 }
 
 export async function buildFlatCircuit(scene,track,{renderer}){
- // Distance haze and the sky's horizon share one colour, so far ground melts into the skyline.
- scene.background=new T.Color(DAYLIGHT.haze);
- scene.fog=new T.Fog(DAYLIGHT.haze,150,690);
  scene.environmentIntensity=.6;
- scene.add(new T.HemisphereLight('#e6f1ff','#7b8a55',1.7));
- const sun=new T.DirectionalLight('#fff0d6',2.7);
- sun.position.set(-65,100,-110);
- scene.add(sun);
- scene.add(createSky({sun:sun.position,seed:seedOf(track.id)}));
+ const hemisphere=new T.HemisphereLight('#e6f1ff','#7b8a55',1.7),sun=new T.DirectionalLight('#fff0d6',2.7);
+ scene.add(hemisphere,sun);
+ // The photographed surroundings decide the haze colour and the side the sunlight comes from.
+ const view=await addPanorama(scene,track,renderer,{sun,hemisphere,spec:PANORAMAS[track.id]??PANORAMAS['city-geometry-1']});
+ scene.fog=new T.Fog(view.spec.haze,150,690);
+ sun.position.copy(view.sunDirection).multiplyScalar(160);
 
  const mat=(color,options={})=>new T.MeshStandardMaterial({color,roughness:.88,...options});
  const asphalt=await new T.TextureLoader().loadAsync(asphaltURL);
@@ -216,5 +215,5 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  // The pit buildings and the stand line the first 60 m; boards and trees stay clear of them.
  const sponsors=sponsorBoards(scene,track,{renderer,skip:s=>s<64||s>track.length-10});
  const trees=plantTrees(scene,track);
- return {groundHeight:()=>0,tick(){},update(){},stats:()=>({kind:'flat-circuit',turnBoards:turns.length*2,sponsors,trees})};
+ return {groundHeight:()=>0,tick(){},update(){},stats:()=>({kind:'flat-circuit',turnBoards:turns.length*2,sponsors,trees,...view.stats})};
 }

@@ -2,12 +2,16 @@ import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
+import {addPanorama} from '../course-panorama.mjs?v=panorama-1';
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;
 const assets=new URL('../assets/',import.meta.url).href;
 export async function buildMarinaCity(scene,track,{renderer}){
- const skyCanvas=document.createElement('canvas');skyCanvas.width=8;skyCanvas.height=512;const skyCtx=skyCanvas.getContext('2d'),gradient=skyCtx.createLinearGradient(0,0,0,512);gradient.addColorStop(0,'#4d657e');gradient.addColorStop(.65,'#93a7b5');gradient.addColorStop(1,'#ddc7aa');skyCtx.fillStyle=gradient;skyCtx.fillRect(0,0,8,512);scene.background=new T.CanvasTexture(skyCanvas);scene.background.colorSpace=T.SRGBColorSpace;scene.fog=new T.FogExp2('#a4afb2',.0005);scene.environmentIntensity=.8;
+ scene.environmentIntensity=.8;
  const sky=new T.HemisphereLight('#c6d9ed','#74705f',2.1);scene.add(sky);
- const sun=new T.DirectionalLight('#ffe0b9',2.3);sun.position.set(-160,240,-90);scene.add(sun);
+ const sun=new T.DirectionalLight('#ffe0b9',2.3);scene.add(sun);
+ // A photographed riverside skyline surrounds the city; the sun lights the streets from the same side.
+ const view=await addPanorama(scene,track,renderer,{sun,hemisphere:sky});
+ scene.fog=new T.FogExp2(view.spec.haze,.0005);sun.position.copy(view.sunDirection).multiplyScalar(300);
  const texLoader=new T.TextureLoader(),gltf=new GLTFLoader();
  async function texture(url,color=false,repeat=1){const t=await texLoader.loadAsync(url);if(color)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
  const [asphalt,roadNormal,rough,wall,wallNormal,grass,wire,opacity,facade,palm,leafTexture,leafAlpha]=await Promise.all([
@@ -88,5 +92,5 @@ export async function buildMarinaCity(scene,track,{renderer}){
  // A light observation wheel is readable from the channel, without branded geometry.
  const wheel=new T.Group();wheel.position.set(365,36,105);wheel.rotation.y=.6;scene.add(wheel);const rim=new T.Mesh(new T.TorusGeometry(30,.18,5,64),mats.white);wheel.add(rim);const vv=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2;vv.push(0,0,0,Math.cos(a)*30,Math.sin(a)*30,0);const c=new T.Mesh(new T.BoxGeometry(2.1,1.7,2),mats.glass);c.position.set(Math.cos(a)*30,Math.sin(a)*30,0);wheel.add(c);}const spokes=new T.BufferGeometry();spokes.setAttribute('position',new T.Float32BufferAttribute(vv,3));wheel.add(new T.LineSegments(spokes,new T.LineBasicMaterial({color:'#bfc4c3'})));box(.65,35,.65,357,17.5,105,mats.white);box(.65,35,.65,373,17.5,105,mats.white);
  flush();
- return{groundHeight:()=>0,update(){},tick:dt=>{water.uniforms.time.value+=dt;},stats:()=>({kind:'marina-city',blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadePlacements.length,trees:trees.length,bridge:'flat playable deck over visual channel'})};
+ return{groundHeight:()=>0,update(){},tick:dt=>{water.uniforms.time.value+=dt;},stats:()=>({kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadePlacements.length,trees:trees.length,bridge:'flat playable deck over visual channel'})};
 }

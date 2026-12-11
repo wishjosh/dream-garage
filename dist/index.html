@@ -24,7 +24,7 @@
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=scenery-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=panorama-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=game-controls-3">
   <link rel="stylesheet" href="./control-rails.css?v=portrait-controls-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
@@ -155,7 +155,7 @@
   <p>PC: 방향키/WASD · 브레이크 ↓/S/Space · 후진 X · 드리프트 Shift · 시점 C · 일시정지 P · 복귀 R</p>
   <p>입문 난이도의 1~6위 상금은 400 / 280 / 200 / 120 / 80 / 40 C예요. 상대가 강할수록 상금이 커져요(클럽 1.25배 · 프로 1.5배 · 마스터 2배). 모은 상금으로 차고에서 도색·휠·성능 파츠·무늬·스티커·날개와 새 차를 사요. 진행은 이 브라우저에 저장돼요.</p>
   <button class="primary" data-close="help">알겠어요</button></dialog>
-  <dialog id="credits" aria-labelledby="credits-title"><h2 id="credits-title" tabindex="-1">함께 만든 게임</h2><a id="credits-content" href="./credits.html?v=scenery-1" target="_blank" rel="noopener">자료 출처 열기</a><button class="primary" data-close="credits">닫기</button></dialog>
+  <dialog id="credits" aria-labelledby="credits-title"><h2 id="credits-title" tabindex="-1">함께 만든 게임</h2><a id="credits-content" href="./credits.html?v=panorama-1" target="_blank" rel="noopener">자료 출처 열기</a><button class="primary" data-close="credits">닫기</button></dialog>
   <div id="fatal" class="overlay" hidden><section class="panel compact"><h2>게임을 열지 못했어요</h2><p id="fatal-message"></p><button class="save-transfer-entry" data-save-transfer-open>저장 기록 옮기기</button><button class="primary" onclick="location.reload()">다시 열기</button></section></div>
 </body>
 </html>

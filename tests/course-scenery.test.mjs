@@ -1,10 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
-import {DAYLIGHT,createSky,plantTrees,seeded,seedOf} from '../dist/course-scenery.mjs';
+import {plantTrees,seeded,seedOf} from '../dist/course-scenery.mjs';
+import {PANORAMAS,panoramaMaterial,panoramaView} from '../dist/course-panorama.mjs';
 import {raceCourse} from '../dist/race-courses.mjs';
-import {nearestTrack} from '../dist/race-core.mjs';
+import {nearestTrack,trackFrame} from '../dist/race-core.mjs';
+
+const notice=readFileSync(new URL('../dist/assets/panoramas/NOTICE.txt',import.meta.url),'utf8');
 
 test('scenery is deterministic for a course and differs between courses',()=>{
  const a=seeded(seedOf('city-geometry-1')),b=seeded(seedOf('city-geometry-1')),c=seeded(seedOf('geometry-rhythm-1'));
@@ -31,16 +34,42 @@ test('trees stand clear of the road, walls and stands on both flat circuits',()=
  }
 });
 
-test('the sky shares its horizon colour with the distance haze and never moves with the camera',()=>{
- const sky=createSky({sun:new T.Vector3(-65,100,-110)});
- assert.equal(sky.frustumCulled,false);
- assert.equal(sky.material.fog,false);
- assert.equal(sky.material.depthWrite,false);
- assert.ok(Math.abs(sky.material.uniforms.sunDirection.value.length()-1)<1e-9);
- assert.equal(sky.material.uniforms.haze.value.getHexString(),new T.Color(DAYLIGHT.haze).getHexString());
- assert.match(sky.material.vertexShader,/mat3\(viewMatrix\)\*position/);
- const scene=readFileSync(new URL('../dist/flat-circuit-scene.mjs',import.meta.url),'utf8');
- assert.match(scene,/new T\.Fog\(DAYLIGHT\.haze,/);
+test('every open course looks out on its own photographed panorama, lit from the photographed sun',()=>{
+ const files=new Set();
+ for(const key of ['tour','rhythm','circuit','marina']){
+  const track=raceCourse(key).create(),spec=PANORAMAS[track.id];
+  assert.ok(spec,key);
+  files.add(spec.file);
+  for(const name of [spec.file+'.webp',spec.file+'-horizon-4k.webp',spec.file+'-horizon-8k.webp'])assert.ok(existsSync(new URL('../dist/assets/panoramas/'+name,import.meta.url)),name);
+  assert.match(spec.page,/^https:\/\/polyhaven\.com\/a\//);
+  assert.ok(notice.includes(spec.title)&&notice.includes(spec.author)&&notice.includes(spec.page),key);
+  const {gridLongitude,sunDirection}=panoramaView(spec,track);
+  assert.ok(Math.abs(sunDirection.length()-1)<1e-9);
+  assert.ok(sunDirection.y>=Math.sin(35*Math.PI/180)-1e-9,key);
+  // Looking down the start straight shows the chosen part of the photograph.
+  const start=trackFrame(track,0);
+  const ahead=gridLongitude-Math.atan2(start.tx,start.tz)/(2*Math.PI);
+  assert.ok(Math.abs(ahead-spec.ahead)<1e-9);
+  // The sunlight arrives from where the photographed sun stands.
+  const sunLongitude=gridLongitude-Math.atan2(sunDirection.x,sunDirection.z)/(2*Math.PI);
+  const turn=sunLongitude-spec.sun.longitude;
+  assert.ok(Math.abs(turn-Math.round(turn))<1e-9,key);
+ }
+ assert.equal(files.size,4);
+});
+
+test('the panorama stays behind everything, never moves with the camera and sets the haze colour',()=>{
+ const map=new T.Texture(),material=panoramaMaterial({overview:map,horizon:map,gridLongitude:.3,lift:.004});
+ assert.equal(material.fog,false);
+ assert.equal(material.depthWrite,false);
+ assert.equal(material.depthTest,false);
+ assert.match(material.vertexShader,/mat3\(viewMatrix\)\*position/);
+ assert.match(material.fragmentShader,/#include <colorspace_fragment>/);
+ assert.ok(Math.abs(material.uniforms.low.value+material.uniforms.span.value-2745/4096)<1e-9);
+ const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+ assert.match(read('../dist/flat-circuit-scene.mjs'),/new T\.Fog\(view\.spec\.haze,150,690\)/);
+ assert.match(read('../dist/studies/circuit-elevation/scene.mjs'),/new T\.Fog\(view\.spec\.haze,470,1500\)/);
+ assert.match(read('../dist/marina-city/scene.mjs'),/new T\.FogExp2\(view\.spec\.haze,\.0005\)/);
 });
 
 test('sponsor boards carry only invented names',()=>{

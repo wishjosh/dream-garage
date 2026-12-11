@@ -1,0 +1,7 @@
+경주 중 서킷을 둘러싼 먼 풍경은 Poly Haven의 사진 파노라마(CC0)를 사용한다. 8192 × 4096 사진을 전체 축소본과 지평선 주변 띠로 나누어 기기에 맞는 해상도로 표시한다.
+
+클럽 서킷 (fields) — Rural Asphalt Road · Alexander Scholten / Poly Haven, CC0. https://polyhaven.com/a/rural_asphalt_road
+리듬 링크 (alps) — Alps Field · Andreas Mischok / Poly Haven, CC0. https://polyhaven.com/a/alps_field
+스피드 링 (desert) — Goegap · Greg Zaal / Poly Haven, CC0. https://polyhaven.com/a/goegap
+마리나 시티 (riverside) — Shanghai Riverside · Alex Radosnov / Poly Haven, CC0. https://polyhaven.com/a/shanghai_riverside
+  수정: 유리 건물 한 곳의 글자를 읽을 수 없게 흐리게 처리함.

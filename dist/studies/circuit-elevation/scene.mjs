@@ -1,5 +1,6 @@
 import {surfaceHeight,surfaceTriangles} from './surface-mesh.mjs';
 import {applyDaylight,groundTint,installBackdrop} from './daylight.mjs?v=garage-art-1';
+import {PANORAMAS,addPanorama} from '../../course-panorama.mjs?v=panorama-1';
 import {paintDistanceBoard} from './distance-board.mjs?v=distance-extension-1';
 import {signageLayout} from './signage.mjs';
 import {STAND,PARKING,spectatorVariant,spectatorStats} from './spectators.mjs';
@@ -22,6 +23,8 @@ export async function buildCampus(scene,track,{realism=true,renderer,layoutId='c
  scene.background=new T.Color(realism?'#c6d0d4':'#adc6d5');scene.fog=new T.Fog(realism?'#c6d0d4':'#adc6d5',470,1500);
  const hemisphere=new T.HemisphereLight(realism?'#e8edf1':'#e4f3ff',realism?'#797363':'#445443',realism?1.25:2);scene.add(hemisphere);const sun=new T.DirectionalLight('#fff1d8',2.2);sun.position.set(...(realism?[-120,150,-180]:[-300,600,-180]));scene.add(sun);if(realism){sun.target.position.set(35,0,-70);scene.add(sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-160,right:160,top:160,bottom:-160,near:1,far:600});sun.shadow.bias=-.001;sun.shadow.normalBias=.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;scene.environmentIntensity=.45;}
  if(daylight)lookStats=await applyDaylight(scene,sun,hemisphere);
+ // The race course looks out on a photographed desert; its sun lights the circuit from the same side.
+ else if(realism&&PANORAMAS[track.id]){const view=await addPanorama(scene,track,renderer,{sun,hemisphere});scene.fog=new T.Fog(view.spec.haze,470,1500);sun.position.copy(sun.target.position).addScaledVector(view.sunDirection,260);lookStats={id:'before',...view.stats};}
  const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.85,side:T.DoubleSide}),road=art?new T.MeshStandardMaterial({...art.road,color:daylight?'#a7a9a8':'#e0dfda',roughness:1,normalScale:new T.Vector2(daylight?.16:.45,daylight?.16:.45)}):mat('#414b50'),runoff=daylight?new T.MeshStandardMaterial({...art.road,color:'#aaa69a',roughness:1,normalScale:new T.Vector2(.25,.25)}):mat(art?'#807e73':'#839a95'),grass=art?new T.MeshStandardMaterial({...art.ground,color:'#ffffff',roughness:1,normalScale:new T.Vector2(.7,.7)}):mat('#607e60'),white=mat('#e9eee8'),navy=art?art.concrete:mat('#354e5f'),blue=art?new T.MeshStandardMaterial({...art.road,color:'#c9c7c0',roughness:1}):mat('#548b9f'),unit=new T.BoxGeometry();
  if(daylight)lookStats.backdrop=installBackdrop(scene,grass);
  const batches=new Map(),surfaceChecks=[];function box(x,y,z,w,h,d,m=navy,heading=0){const object=new T.Object3D();object.position.set(x,terrainHeight(x,z)+y,z);object.scale.set(w,h,d);object.rotation.y=heading;object.updateMatrix();if(!batches.has(m))batches.set(m,[]);batches.get(m).push(object.matrix.clone());}
