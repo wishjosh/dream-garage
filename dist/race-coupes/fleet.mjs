@@ -2,6 +2,8 @@ import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {frontSplitter,rearWing} from './parts.mjs?v=coupes-1';
 import {teamMaterial,doorPlate} from './livery.mjs?v=coupes-1';
+import {STOCK} from './customization.mjs?v=garage-coupes-1';
+import {itemById} from '../garage-core.mjs?v=garage-coupes-1';
 import {raceEntry} from './teams.mjs?v=coupes-1';
 
 const specs={
@@ -38,10 +40,10 @@ function load(family,detail) {
   return cache.get(key);
 }
 
-export async function loadRaceCoupes() {
+export async function loadRaceCoupes({distant=true}={}) {
   const models={};
   await Promise.all(Object.keys(specs).map(async family=>{
-    const [near,far]=await Promise.all([load(family,'near'),load(family,'far')]);
+    const [near,far]=await Promise.all([load(family,'near'),distant?load(family,'far'):null]);
     models[family]={near,far};
     if(!parts.has(family)) {
       const spec=specs[family], mount={...spec.mount};
@@ -53,14 +55,28 @@ export async function loadRaceCoupes() {
       parts.set(family,pieces);
     }
   }));
-  return (choice,index,color,rig,allowSimple)=>{
-    const {family,team}=raceEntry(choice,index), spec=specs[family],pieces=parts.get(family);
+  return (car,index,loadout,rig,allowSimple)=>{
+    const choice=car.slice(-1), color=itemById(loadout.paint)?.color;
+    const base=color??STOCK[car], rgb=new T.Color(base);
+    const tone=.2126*rgb.r+.7152*rgb.g+.0722*rgb.b;
+    const player={...loadout,number:String(loadout.number).padStart(2,'0'),stock:!color,base,
+      trim:tone>.37?'#172937':'#f7efd8',name:car==='coupe-c'?'트랙 쿠페':'그랜드 쿠페'};
+    const {family,team}=raceEntry(choice,index,player), spec=specs[family],pieces=parts.get(family);
     if(!plates.has(team.number)) plates.set(team.number,doorPlate(team));
     const texture=plates.get(team.number);
-    const ink=teamMaterial(color ? {...team,base:color}:team,spec.ink,texture);
+    const ink=teamMaterial(team,spec.ink,texture);
     ink.side=T.FrontSide;
     const plaque=new T.MeshStandardMaterial({map:texture,roughness:.55});
     const lamp=new T.MeshStandardMaterial({color:0x9c2118,emissive:0xff2a0c,emissiveIntensity:.12});
+    const wheelColor=!index && itemById(loadout.wheels)?.color;
+    const rim=wheelColor ? new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.37}) : null;
+    if(rim) rim.onBeforeCompile=shader=>{
+      shader.uniforms.rimColor={value:new T.Color(wheelColor)};
+      shader.vertexShader='varying float hubDistance;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nhubDistance=length(position.yz);');
+      shader.fragmentShader='varying float hubDistance;uniform vec3 rimColor;\n'+shader.fragmentShader.replace('#include <color_fragment>',
+        '#include <color_fragment>\nif(hubDistance<.245) diffuseColor.rgb=rimColor*(.25+.75*smoothstep(.015,.16,vColor.r));');
+    };
     function variant(master) {
       const body=master.body.clone(true);
       body.traverse(m=>{
@@ -73,8 +89,10 @@ export async function loadRaceCoupes() {
       body.add(pieces[team.splitter].clone(true));
       const spinCorrection=master.wheels.map(w=>1-rig.radius/w.position.y);
       const offsets=master.wheels.map((w,i)=>w.position.clone().sub(new T.Vector3(...rig.wheels[i].position)));
-      const wheels=master.wheels.map(w=>{
+      const wheels=master.wheels.map((w,i)=>{
         const hub=new T.Group(), wheel=w.clone(true);
+        if(rim)wheel.traverse(mesh=>{if(mesh.isMesh)mesh.material=rim;});
+        hub.name=rig.wheels[i].name;hub.position.copy(w.position);
         wheel.position.set(0,0,0);hub.add(wheel);
         return hub;
       });
@@ -103,6 +121,6 @@ export async function loadRaceCoupes() {
     const simple=allowSimple?variant(models[family].far):null;
     return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,
       hood:spec.hood,number:team.number,name:team.name,family,
-      dispose(){ink.dispose();lamp.dispose();plaque.dispose();}};
+      dispose(){ink.dispose();lamp.dispose();plaque.dispose();rim?.dispose();}};
   };
 }

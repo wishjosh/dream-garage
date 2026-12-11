@@ -1,5 +1,5 @@
-import {readRaceSetting,rememberRaceSetting,loadTrialFleet,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=coupes-1';
-import {createSimpleOpponent,opponentDetail} from './opponent-detail.mjs?v=perf-speed-1';
+import {readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=coupes-1';
+import {opponentDetail} from './opponent-detail.mjs?v=perf-speed-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
 import {loadCourseRuntime} from './course-runtime.mjs?v=coupes-1';
 import {DEFAULT_LEVEL,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=master-level-1';
@@ -24,14 +24,16 @@ import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=race-la
 import {createMainGarage,newGarageCourseURL,garageStudyPreviewURL} from './new-garage-main-state.mjs?v=race-lab-1';
 import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=coupes-1';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
-import {splitWheelVisuals,syncWheelVisuals} from './wheel-visual.mjs?v=wheels-1';
 import * as T from './vendor/three.module.js';
-import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=cups-1';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=race-lab-1';
 import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=cup-cabin-1';
-import {CARS,itemById,normalizeSave,tuning} from './garage-core.mjs?v=race-lab-1';
-import {loadVehicles,dressCar,disposeDress,steerExterior,opponentCars,vehicleAppearance} from './main-vehicles.mjs?v=race-lab-1';
+import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=garage-coupes-1';
+import {COUPES} from './race-coupes/customization.mjs?v=garage-coupes-1';
+import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=garage-coupes-1';
+import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
+import {loadReferenceAssets} from './studies/vehicle-compare/ferrari-reference.mjs';
+import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=race-lab-1';
 import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-city-3';
 
 import {bindPress, createProgress} from './tap-feedback.mjs?v=tap-1';
@@ -58,7 +60,7 @@ function finishEntry() {
 function persist(){
  if(speedStudy)return true;
  if(saveWriteBlocked)return false;
- try{saveRaw=writeLiveSave(localStorage,saveRaw,save);return true;}
+ try{saveRaw=writeLiveSave(localStorage,saveRaw,packCoupeGarage(save));return true;}
  catch(error){
   storageOK=false;
   if(error.code==='save_changed'){saveConflict=true;saveWriteBlocked=true;}
@@ -75,22 +77,22 @@ function fail(message){
 function startGame(){
  if(speedStudy){
   difficulty=DEFAULT_LEVEL;
-  save=normalizeSave(null);
+  save=readCoupeGarage(normalizeSave(null));
   document.querySelectorAll('[data-save-transfer-open]').forEach(button=>button.hidden=true);
  }else{
   difficulty=readDifficulty();
-  save=normalizeSave(null);
+  save=readCoupeGarage(normalizeSave(null));
   try{
    const current=readSnapshot(localStorage);
    saveRaw=current.raw;
    if(current.invalid){storageOK=false;saveWriteBlocked=true;}
-   else save=resetRetiredRecords(current.save);
+   else save=readCoupeGarage(resetRetiredRecords(current.save));
   }catch{storageOK=false;saveWriteBlocked=true;}
   persist();
   // Save transfer is available while the 3D assets are loading.
   const transfer = installSaveTransfer({getSave:()=>save,onSaveChanged:next=>{
    saveRaw=localStorage.getItem(SAVE_KEY);
-   save=resetRetiredRecords(next);storageOK=true;saveWriteBlocked=false;saveConflict=false;
+   save=readCoupeGarage(resetRetiredRecords(next));storageOK=true;saveWriteBlocked=false;saveConflict=false;
    persist();refreshTransferredSave();
   }});
   for (const button of document.querySelectorAll('#welcome [data-save-transfer-open], #new-garage-settings [data-save-transfer-open]')) {
@@ -116,9 +118,9 @@ if(studyPreview)location.replace(studyPreview);
 else startGame();
 
 async function boot(){
- const carSetting=$('lab-cars'), chaseSetting=$('lab-chase'), fleetSetting=$('lab-fleet');
+ const carSetting=$('lab-cars'), chaseSetting=$('lab-chase');
  const chaseDistance=createChaseDistance();
- for(const [name,field] of [['cars',carSetting],['chase',chaseSetting],['fleet',fleetSetting]]){
+ for(const [name,field] of [['cars',carSetting],['chase',chaseSetting]]){
   if(!field)continue;
   field.value=readRaceSetting(name,params);
   field.onchange=()=>{
@@ -141,7 +143,8 @@ async function boot(){
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
  const scene=new T.Scene();scene.background=new T.Color('#101e34');scene.fog=new T.FogExp2('#1b2e47',.003);
  const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.12,700);
- const fleet=await loadVehicles({includeCockpitBonnet:false});scene.environment=fleet.assets.environment;
+ const [assets,buildParked]=await Promise.all([loadReferenceAssets(),loadRaceCoupes({distant:false})]);
+ scene.environment=assets.environment;
  scene.environmentIntensity=1;
 
 
@@ -152,15 +155,7 @@ async function boot(){
  const raceCamera=createCameraRig({tunedHood:true});
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS});
  const groundHeight=courseScene.groundHeight;
- const gltf=new GLTFLoader(),models={};
- const items=CARS;
- function normalize(ob,target){ob.updateMatrixWorld(true);let b=new T.Box3().setFromObject(ob);const size=b.getSize(new T.Vector3());if(target){ob.scale.multiplyScalar(target/Math.max(size.x,size.z));ob.updateMatrixWorld(true);b=new T.Box3().setFromObject(ob);}const center=b.getCenter(new T.Vector3());const group=new T.Group();group.add(ob);ob.position.x-=center.x;ob.position.z-=center.z;ob.position.y-=b.min.y;return group;}
- const rigs=await fetch('./assets/vehicle-rigs.json').then(r=>{if(!r.ok)throw Error('Missing wheel rig');return r.json();});
- await Promise.all(items.map(async name=>{
-  if(name==='tavaculo'){models[name]=fleet.exterior;rigs[name]=fleet.rig;}
-  else if(fleet[name]){models[name]=fleet[name].exterior;rigs[name]=fleet[name].rig;}
-  else{const vehicle=name==='f2002';const asset=await gltf.loadAsync('./assets/'+name+(vehicle?'-rigged':'')+'.glb');models[name]=normalize(asset.scene,vehicle?5.2:null);}
- }));
+ const rigs=Object.fromEntries(COUPES.map(id=>[id,roadRig]));
  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;const sx=shadowCanvas.getContext('2d'),grad=sx.createRadialGradient(32,32,6,32,32,32);grad.addColorStop(0,'#000b');grad.addColorStop(1,'#0000');sx.fillStyle=grad;sx.fillRect(0,0,64,64);const shadowMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false});
  const shadowGeometry=new T.PlaneGeometry(3.6,6.0);
  let wheelInspection=false;
@@ -260,14 +255,7 @@ async function boot(){
  function showToast(message){$('toast').textContent=message;$('toast').classList.add('visible');toastTime=2.5;}
  let mapOpen=false;
  async function resetRace(){
-  let buildCoupe;
-  const choice=fleetSetting?.value||'current';
-  if(choice!=='current'){
-   buildCoupe=await loadTrialFleet(async()=>{
-    const {loadRaceCoupes}=await import('./race-coupes/fleet.mjs?v=coupes-1');
-    return loadRaceCoupes();
-   },showToast);
-  }
+  const buildCoupe=await loadRaceCoupes();
   newGarage?.hide();lastRace=null;
   const cup=racingCup&&cupById(racingCup.id);
   const cars=cup?cupGridSize(racingCup.token):Number(carSetting?.value||4);
@@ -278,27 +266,16 @@ async function boot(){
   physics?.dispose();resetSkids();
   disposeVisuals();
   const start=speedFeel?.startScene;
-  const usedPaints=new Map();
-  const paints=['paint-stock','paint-mint','paint-sunset','paint-violet','paint-blue','paint-grand-prix','paint-master-cup'];
-  player=makeRacer(track,{car:selected,s:start?.metres??0,lane:start?.lane??-2.3});racers=[player,...opponentCars(selected,cars).map((car,i)=>makeRacer(track,{id:'bot'+i,car,s:7+i*7,lane:i%2?-2.3:2.3}))];
+  const look={...save.garage[selected],...save.livery[selected]};
+  player=makeRacer(track,{car:selected,s:start?.metres??0,lane:start?.lane??-2.3});
+  racers=[player,...Array.from({length:cars-1},(_,i)=>makeRacer(track,{id:'bot'+i,car:COUPES[i%2],s:7+i*7,lane:i%2?-2.3:2.3}))];
   for(const [index,r] of racers.entries()){
-   const rig=rigs[r.car],useSimple=opponentLod&&r!==player;
-   const color=r===player?itemById(save.garage[selected].paint)?.color:null;
-   const coupe=buildCoupe?.(choice,index,color,rig,useSimple);
-   const root=new T.Group(),full=coupe?.full??new T.Group(),body=coupe?.body??models[r.car].clone(true);
-   const used=usedPaints.get(r.car)??new Set();
-   const paint=cars>4?(paints.find(choice=>!used.has(choice))??'paint-stock'):'paint-stock';
-   const loadout=r===player?save.garage[selected]:{paint,wheels:'wheels-stock'};
-   used.add(loadout.paint);
-   usedPaints.set(r.car,used);
-   if(!coupe&&(coast||r===player||r.car==='porsche'||paint!=='paint-stock'))dressCar(body,r.car,loadout,rig);
-   const lamps=coupe?.lamps??coast?.prepareCar(body,r.car,{player:r===player,...loadout});
-   const {wheels,calipers}=coupe??splitWheelVisuals(body,rig);
-   if(!coupe)full.add(body,...wheels,...calipers);
+   const coupe=buildCoupe(selected,index,look,rigs[r.car],opponentLod&&r!==player);
+   const {full,body,wheels,calipers,lamps,simple}=coupe;
+   const root=new T.Group();
    const shadow=new T.Mesh(shadowGeometry,shadowMat);shadow.rotation.x=-Math.PI/2;shadow.position.y=.06;
    if(coast)coast.attachRoadShade(shadow);
-   const rendering=prepareRaceVisual({body,wheels,calipers,opponent:!coupe&&r!==player});rendering.setOptimized(trafficOptimized);
-   const simple=coupe?coupe.simple:useSimple?createSimpleOpponent(r.car,rig,vehicleAppearance(body).paint):null;
+   const rendering=prepareRaceVisual({body,wheels,calipers,opponent:false});rendering.setOptimized(trafficOptimized);
    root.add(full,shadow);scene.add(root);
    visuals.push({root,full,body,wheels,calipers,shadow,rendering,lamps,simple,coupe,detail:'full'});
   }
@@ -311,7 +288,7 @@ async function boot(){
   elapsed=0;settlement=createRaceSettlement(COURSE_ID,{medals:!speedStudy,cupRound:racingCup,courseKey:COURSE_META.key});drivingSound.stop();if(COURSE_META.key==='circuit')renderer.shadowMap.needsUpdate=true;count=3.3;clearInput();mode='countdown';$('welcome').hidden=true;$('pause-menu').hidden=$('result').hidden=true;$('hud').hidden=false;$('countdown').hidden=false;syncVisuals();updateCamera(true);persist();
  }
  function disposeVisuals(){
-  for(const v of visuals){scene.remove(v.root);v.simple?.dispose?.();v.coupe?.dispose();v.rendering.dispose();disposeDress(v.body);}
+  for(const v of visuals){scene.remove(v.root);v.simple?.dispose?.();v.coupe?.dispose();v.rendering.dispose();}
   visuals=[];
  }
  function syncVisuals(){
@@ -327,11 +304,7 @@ async function boot(){
     v.body.position.set(r.x,r.y??.045,r.z);
     v.body.quaternion.fromArray(r.quaternion||[0,0,0,1]);
     if(coast)coast.moveShell(v.body,v.lamps,r,reducedRecoveryMotion.matches);
-    if(v.coupe)v.coupe.syncWheels(r);
-    else{
-     steerExterior(v.body,r.car,clamp(-(r.steeringAngle||0)/.46,-1,1),fleet.porsche.template.axis);
-     syncWheelVisuals(v.wheels,v.calipers,r.wheels);
-    }
+    v.coupe.syncWheels(r);
    }
    v.shadow.position.set(r.x,groundHeight(r.x,r.z)+.062,r.z);v.shadow.rotation.z=-r.heading;
    if(coast)coast.lightOnGround(v.shadow,r.heading);
@@ -547,8 +520,13 @@ async function boot(){
    if(course!==COURSE_META.key){persist();progress.navigate(newGarageCourseURL(location.href,course,'setup'),courseLoading(course));}
   },
   });
-  const stageFleet=Object.fromEntries(CARS.map(car=>[car,{exterior:models[car],rig:rigs[car]}]));
-  newGarage=await installNewGarage({renderer,fleet:{...stageFleet,assets:fleet.assets},state,start:startRace,launchCup,cupLabel,progress,onTitle:showTitle});
+  const stageFleet={assets,rig:roadRig,makeModel(car,look){
+    const coupe=buildParked(car,0,look,rigs[car],false);
+    coupe.full.userData.dreamOwned={geometry:[],materials:[]};
+    coupe.full.addEventListener('release',()=>coupe.dispose());
+    return coupe.full;
+  }};
+  newGarage=await installNewGarage({renderer,fleet:stageFleet,state,start:startRace,launchCup,cupLabel,progress,onTitle:showTitle});
  }
  refreshTransferredSave=()=>{
   selected=save.car;view=save.view;lastRace=null;
@@ -576,7 +554,7 @@ async function boot(){
   }
   requestAnimationFrame(frame);
  }
- if(params.get('qa')==='1')window.__raceQA={snapshot:()=>({difficulty:racingCup?cupById(racingCup.id).difficulty:difficulty,cupRound:racingCup,gridPace:physics?.opponentLevel?.gridPace,cups:structuredClone(save.cups),courseScene:courseScene.stats(),...(coast&&visuals[0]?{coastalPose:{quaternion:visuals[0].body.quaternion.toArray(),position:visuals[0].body.position.toArray(),lamp:visuals[0].lamps[0]?.emissiveIntensity}}:{}),trafficRendering:{optimized:trafficOptimized,vehicles:visuals.map(v=>({...v.rendering.stats(),detail:v.detail,...(v.coupe?{family:v.coupe.family,number:v.coupe.number}:{} )}))},audio:drivingSound.stats(),performance:driveMeasure.report(),vehicleName:CAR_NAMES[selected],recentImpact,mode,input:{...input},touches:held.size+(steeringControl?.active?1:0),steeringControl:steeringControl?.snapshot(),driveConsole:pedalConsole?.snapshot(),recovery:physics?.recoveryStats(),recoveryCarVisible:visuals[0]?.root.visible,skidCount:skidMesh.count,screen:mode==='menu'?($('welcome').hidden?'garage':'welcome'):mode,loadout:{...save.garage[selected]},owned:[...save.owned],tuning:tuning(save,selected),physicalTuning:physics?.entries[0]?.config,car:selected,view,engine:courseRuntime.description,elapsed,coins:save.coins,races:save.races,best:{...save.best},courseBest:structuredClone(save.courseBest||{}),medals:{...save.medals},medalBonus:lastRace?.medal?.bonus??0,courseId:COURSE_ID,length,player:player?{...player}:null,racers:racers.map(r=>({...r})),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new T.Vector3()).toArray(),cameraFov:camera.fov,cameraAspect:camera.aspect,cameraNear:camera.near,cameraFar:camera.far,frameMs:avgFrame,pixelRatio:renderer.getPixelRatio(),carVisible:visuals[0]?.body.visible,wheelCount:visuals[0]?.wheels.length,caliperCounts:visuals[0]?.calipers.map(c=>c.children.length),wheelVisuals:visuals[0]?.wheels.map(w=>({position:w.position.toArray(),quaternion:w.quaternion.toArray()})),caliperVisuals:visuals[0]?.calipers.map(w=>({position:w.position.toArray(),quaternion:w.quaternion.toArray(),visible:w.visible})),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,storageOK}),advance:(seconds,drive={throttle:true})=>{for(let t=0;t<seconds;t+=1/60)step(1/60,drive);syncVisuals();updateCamera(true);updateHUD();renderScene();},advanceDriver:seconds=>{for(let t=0;t<seconds;t+=1/60){const guide=physics?.route(physics.entries[0]);step(1/60,guide?{...guide,wheelCommand:true}:{brake:1});}syncVisuals();updateCamera(true);updateHUD();renderScene();},placeOffCourse:({s=length*.04,lateral=20}={})=>{if(!window.__cockpitReviewStorageIsolated)throw Error('Local isolated review only');clearInput();const e=physics.entries[0],f=trackFrame(track,s);e.recovery.anchorS=f.s;Object.assign(e.s,{x:f.x+f.rx*lateral,z:f.z+f.rz*lateral,heading:Math.atan2(f.tx,f.tz),u:0,v:0,yawRate:0});physics.placeBody(e);physics.sync(e,false);syncVisuals();updateCamera(true);renderScene();},setWheelInspection:value=>{wheelInspection=!!value;updateCamera(true);},setAssist:value=>{save.assist=value;},track:()=>track,reviewScene:({progress=.34,closing=null,side=false,traffic=null,lateral=0,firstGap=5}={})=>{
+ if(params.get('qa')==='1')window.__raceQA={snapshot:()=>({difficulty:racingCup?cupById(racingCup.id).difficulty:difficulty,cupRound:racingCup,gridPace:physics?.opponentLevel?.gridPace,cups:structuredClone(save.cups),courseScene:courseScene.stats(),...(coast&&visuals[0]?{coastalPose:{quaternion:visuals[0].body.quaternion.toArray(),position:visuals[0].body.position.toArray(),lamp:visuals[0].lamps[0]?.emissiveIntensity}}:{}),trafficRendering:{optimized:trafficOptimized,vehicles:visuals.map(v=>({...v.rendering.stats(),detail:v.detail,...(v.coupe?{family:v.coupe.family,number:v.coupe.number}:{} )}))},audio:drivingSound.stats(),performance:driveMeasure.report(),vehicleName:CAR_NAMES[selected],recentImpact,mode,input:{...input},touches:held.size+(steeringControl?.active?1:0),steeringControl:steeringControl?.snapshot(),driveConsole:pedalConsole?.snapshot(),recovery:physics?.recoveryStats(),recoveryCarVisible:visuals[0]?.root.visible,skidCount:skidMesh.count,screen:mode==='menu'?($('welcome').hidden?'garage':'welcome'):mode,livery:{...save.livery[selected]},loadout:{...save.garage[selected]},owned:[...save.owned],tuning:tuning(save,selected),physicalTuning:physics?.entries[0]?.config,car:selected,view,engine:courseRuntime.description,elapsed,coins:save.coins,races:save.races,best:{...save.best},courseBest:structuredClone(save.courseBest||{}),medals:{...save.medals},medalBonus:lastRace?.medal?.bonus??0,courseId:COURSE_ID,length,player:player?{...player}:null,racers:racers.map(r=>({...r})),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new T.Vector3()).toArray(),cameraFov:camera.fov,cameraAspect:camera.aspect,cameraNear:camera.near,cameraFar:camera.far,frameMs:avgFrame,pixelRatio:renderer.getPixelRatio(),carVisible:visuals[0]?.body.visible,wheelCount:visuals[0]?.wheels.length,caliperCounts:visuals[0]?.calipers.map(c=>c.children.length),wheelVisuals:visuals[0]?.wheels.map(w=>({position:w.position.toArray(),quaternion:w.quaternion.toArray()})),caliperVisuals:visuals[0]?.calipers.map(w=>({position:w.position.toArray(),quaternion:w.quaternion.toArray(),visible:w.visible})),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,storageOK}),advance:(seconds,drive={throttle:true})=>{for(let t=0;t<seconds;t+=1/60)step(1/60,drive);syncVisuals();updateCamera(true);updateHUD();renderScene();},advanceDriver:seconds=>{for(let t=0;t<seconds;t+=1/60){const guide=physics?.route(physics.entries[0]);step(1/60,guide?{...guide,wheelCommand:true}:{brake:1});}syncVisuals();updateCamera(true);updateHUD();renderScene();},placeOffCourse:({s=length*.04,lateral=20}={})=>{if(!window.__cockpitReviewStorageIsolated)throw Error('Local isolated review only');clearInput();const e=physics.entries[0],f=trackFrame(track,s);e.recovery.anchorS=f.s;Object.assign(e.s,{x:f.x+f.rx*lateral,z:f.z+f.rz*lateral,heading:Math.atan2(f.tx,f.tz),u:0,v:0,yawRate:0});physics.placeBody(e);physics.sync(e,false);syncVisuals();updateCamera(true);renderScene();},setWheelInspection:value=>{wheelInspection=!!value;updateCamera(true);},setAssist:value=>{save.assist=value;},track:()=>track,reviewScene:({progress=.34,closing=null,side=false,traffic=null,lateral=0,firstGap=5}={})=>{
    if(!window.__cockpitReviewStorageIsolated)throw Error('Local isolated review only');
    recentImpact=null;clearInput();
    const base=trackFrame(track,progress*length),heading=Math.atan2(base.tx,base.tz);

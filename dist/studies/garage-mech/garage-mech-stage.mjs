@@ -93,31 +93,39 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
 
   new ResizeObserver(draw).observe(canvas);
 
+  function makeModel(car,loadout){
+    if(fleet.makeModel)return fleet.makeModel(car,loadout);
+    const {exterior,rig}=fleet[car];
+    return dressCar(exterior.clone(true),car,loadout,rig);
+  }
+  function release(model){
+    model.dispatchEvent({type:'release'});
+    disposeDress(model);
+  }
   function releaseCar() {
     if (!model) return;
     model.removeFromParent();
-    disposeDress(model);
+    release(model);
     model = undefined;
   }
 
   return {
     wheelImages(car, loadout) {
       if (!wheels.has(car)) {
-        const {exterior, rig} = fleet[car];
+        const rig = fleet.rig ?? fleet[car].rig;
         wheels.set(car, wheelThumbnails({
           items: CATALOG.filter(item => item.category === 'wheels'), rig, environment: scene.environment,
-          makeModel: item => dressCar(exterior.clone(true), car, {...loadout, wheels:item.id}, rig),
-          disposeModel: disposeDress,
+          makeModel: item => makeModel(car,{...loadout,wheels:item.id}),
+          disposeModel: release,
         }));
       }
       return wheels.get(car);
     },
     show(car, loadout, raised) {
-      const finish = loadout.paint + '/' + loadout.wheels;
+      const finish = JSON.stringify(loadout);
       if (current?.car !== car || current.finish !== finish) {
         releaseCar();
-        const {exterior, rig} = fleet[car];
-        model = dressCar(exterior.clone(true), car, loadout, rig);
+        model = makeModel(car,loadout);
         parkCar(model, fleet.assets.shadow);
         vehicleMount.add(model);
       }

@@ -28,7 +28,7 @@ export function installSpeedFeel({scene, track, groundHeight, start, restart, ge
       <div class="speed-feel-run">
         <fieldset><legend>장면</legend><div class="speed-feel-buttons">${Object.entries(SCENES).map(([key, scene]) => `<button type="button" data-speed-scene="${key}">${scene.label}</button>`).join('')}</div></fieldset>
         <p id="speed-feel-scene-note"></p>
-        <label class="speed-feel-car">차량 <select id="speed-feel-car">${Object.entries(CAR_NAMES).map(([key, name]) => `<option value="${key}">${name}</option>`).join('')}</select></label>
+        <label class="speed-feel-car">차량 <select id="speed-feel-car">${Object.entries(CAR_NAMES).filter(([key])=>key.startsWith('coupe-')).map(([key, name]) => `<option value="${key}">${name}</option>`).join('')}</select></label>
         <table aria-label="같은 장면과 시점에서 기록한 프레임 성능">
           <thead><tr><th scope="col">15초</th><th scope="col">FPS</th><th scope="col">1% low</th><th scope="col">최대 ms</th></tr></thead>
           <tbody>${PRESETS.map((name, idx) => `<tr><th scope="row">${name}</th><td id="speed-feel-stats-${idx}" colspan="3">—</td></tr>`).join('')}</tbody>

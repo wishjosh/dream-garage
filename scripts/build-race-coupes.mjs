@@ -192,7 +192,7 @@ for (const [family,file] of [['c','track-day-coupe'],['d','v12-grand-coupe']]) {
           .setAttribute('POSITION',attribute(Float32Array.from(g.pos),'VEC3'))
           .setAttribute('NORMAL',attribute(Float32Array.from(g.normal),'VEC3'))
           .setIndices(attribute(Uint16Array.from(g.idx),'SCALAR'));
-        if(kind==='Finish') prim.setAttribute('COLOR_0',attribute(Uint8Array.from(g.color),'VEC3').setNormalized(true));
+        if(kind==='Finish'||kind==='Paint') prim.setAttribute('COLOR_0',attribute(Uint8Array.from(g.color),'VEC3').setNormalized(true));
         mesh.addPrimitive(prim);
       }
       meshes.set(original,mesh);

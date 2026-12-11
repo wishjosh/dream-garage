@@ -11,6 +11,12 @@ export const teams = [
 const names=['민트','주홍','황금','남빛','체커','자주','숲','하늘'];
 teams.forEach((team,i)=>{team.name=names[i]+' 팀';});
 
-export function raceEntry(choice,index) {
-  return {family:index===0 ? choice : (index%2 ? 'c':'d'),team:teams[index]};
+export function raceEntry(choice,index,player) {
+  const family=index===0?choice:index%2?'c':'d';
+  if(!index && player)return {family,team:{...teams[0],...player}};
+  const team=teams[index];
+  if(index && player?.number===team.number){
+    return {family,team:{...team,number:'07'}};
+  }
+  return {family,team};
 }
