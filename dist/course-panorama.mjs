@@ -11,12 +11,13 @@ export const PANORAMAS=Object.freeze({
   ahead:.38,sun:{longitude:.599,height:42},lift:.004,haze:'#b7cadb',sunlight:'#fff3df',skylight:'#dcebff',bounce:'#7d8558'},
  'speed-ring-circuit-1':{file:'desert',title:'Goegap',author:'Greg Zaal',page:'https://polyhaven.com/a/goegap',
   ahead:.18,sun:{longitude:.607,height:47},lift:.008,haze:'#c2ad94',sunlight:'#fff1d8',skylight:'#dfe8f4',bounce:'#8a7458'},
- 'marina-city-1':{file:'riverside',title:'Shanghai Riverside',author:'Alex Radosnov',page:'https://polyhaven.com/a/shanghai_riverside',
-  ahead:.1,sun:{longitude:.599,height:20},lift:.004,haze:'#aebdca',sunlight:'#ffe6c4',skylight:'#cfe0f1',bounce:'#77736a'}
+ // The towers here reach 45 degrees above the horizon, so this photograph keeps a taller detailed band.
+ 'marina-city-1':{file:'downtown',title:'Portland Landing Pad',author:'Philip Modin',page:'https://polyhaven.com/a/portland_landing_pad',
+  ahead:.44,sun:{longitude:.599,height:48},lift:.004,haze:'#aab0b8',sunlight:'#fff0dc',skylight:'#dde3ea',bounce:'#77736a',band:[989,2171]}
 });
 
-// Rows 1351..2170 of every 8192 x 4096 source are kept at full detail around the horizon.
-const BAND=Object.freeze({low:1925/4096,span:820/4096});
+// Rows of the 8192 x 4096 source kept at full detail around the horizon: first row, row after the last.
+const BAND=Object.freeze([1351,2171]);
 // A low photographed sun still lights the course from above, so cars never turn into silhouettes.
 const LOWEST_LIGHT=35;
 
@@ -28,11 +29,11 @@ export function panoramaView(spec,track){
  return {gridLongitude,sunDirection};
 }
 
-export function panoramaMaterial({overview,horizon,gridLongitude,lift}){
+export function panoramaMaterial({overview,horizon,gridLongitude,lift,band=BAND}){
  return new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,depthTest:false,fog:false,
   uniforms:{overview:{value:overview},horizon:{value:horizon},gridLongitude:{value:gridLongitude},lift:{value:lift},
-   low:{value:BAND.low},span:{value:BAND.span}},
+   low:{value:1-band[1]/4096},span:{value:(band[1]-band[0])/4096}},
   vertexShader:`
    varying vec3 direction;
    void main(){
@@ -79,7 +80,7 @@ export async function addPanorama(scene,track,renderer,{sun,hemisphere,spec=PANO
  const width=renderer.capabilities.maxTextureSize>=8192?'8k':'4k';
  const [overview,horizon]=await Promise.all([photograph(spec.file+'.webp'),photograph(spec.file+'-horizon-'+width+'.webp')]);
  const view=panoramaView(spec,track);
- const sky=new T.Mesh(new T.SphereGeometry(1,64,32),panoramaMaterial({overview,horizon,gridLongitude:view.gridLongitude,lift:spec.lift}));
+ const sky=new T.Mesh(new T.SphereGeometry(1,64,32),panoramaMaterial({overview,horizon,gridLongitude:view.gridLongitude,lift:spec.lift,band:spec.band}));
  sky.name='Course panorama';sky.renderOrder=-1000;sky.frustumCulled=false;
  scene.add(sky);
  scene.background=new T.Color(spec.haze);

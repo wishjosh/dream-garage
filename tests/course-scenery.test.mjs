@@ -67,6 +67,11 @@ test('the panorama stays behind everything, never moves with the camera and sets
  assert.match(material.fragmentShader,/#include <colorspace_fragment>/);
  assert.ok(Math.abs(material.uniforms.low.value+material.uniforms.span.value-2745/4096)<1e-9);
  const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+ // Marina City's towers stand taller than the usual band, so its detailed band reaches higher.
+ const tall=panoramaMaterial({overview:map,horizon:map,gridLongitude:.3,lift:.004,band:PANORAMAS['marina-city-1'].band});
+ assert.equal(tall.uniforms.low.value,material.uniforms.low.value);
+ assert.ok(tall.uniforms.span.value>material.uniforms.span.value);
+ assert.doesNotMatch(read('../dist/marina-city/scene.mjs'),/distant cluster/);
  assert.match(read('../dist/flat-circuit-scene.mjs'),/new T\.Fog\(view\.spec\.haze,150,690\)/);
  assert.match(read('../dist/studies/circuit-elevation/scene.mjs'),/new T\.Fog\(view\.spec\.haze,470,1500\)/);
  assert.match(read('../dist/marina-city/scene.mjs'),/new T\.FogExp2\(view\.spec\.haze,\.0005\)/);

@@ -3,5 +3,5 @@
 클럽 서킷 (fields) — Rural Asphalt Road · Alexander Scholten / Poly Haven, CC0. https://polyhaven.com/a/rural_asphalt_road
 리듬 링크 (alps) — Alps Field · Andreas Mischok / Poly Haven, CC0. https://polyhaven.com/a/alps_field
 스피드 링 (desert) — Goegap · Greg Zaal / Poly Haven, CC0. https://polyhaven.com/a/goegap
-마리나 시티 (riverside) — Shanghai Riverside · Alex Radosnov / Poly Haven, CC0. https://polyhaven.com/a/shanghai_riverside
-  수정: 유리 건물 한 곳의 글자를 읽을 수 없게 흐리게 처리함.
+마리나 시티 (downtown) — Portland Landing Pad · Philip Modin / Poly Haven, CC0. https://polyhaven.com/a/portland_landing_pad
+  수정: 건물 외벽 한 곳의 작은 글자 표식을 읽을 수 없게 흐리게 처리함. 지평선 띠는 고층 건물 높이에 맞춰 더 높게 잘랐다(989~2170행).

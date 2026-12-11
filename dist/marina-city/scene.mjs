@@ -9,7 +9,7 @@ export async function buildMarinaCity(scene,track,{renderer}){
  scene.environmentIntensity=.8;
  const sky=new T.HemisphereLight('#c6d9ed','#74705f',2.1);scene.add(sky);
  const sun=new T.DirectionalLight('#ffe0b9',2.3);scene.add(sun);
- // A photographed riverside skyline surrounds the city; the sun lights the streets from the same side.
+ // A photographed downtown surrounds the city; the sun lights the streets from the same side.
  const view=await addPanorama(scene,track,renderer,{sun,hemisphere:sky});
  scene.fog=new T.FogExp2(view.spec.haze,.0005);sun.position.copy(view.sunDirection).multiplyScalar(300);
  const texLoader=new T.TextureLoader(),gltf=new GLTFLoader();
@@ -55,9 +55,7 @@ export async function buildMarinaCity(scene,track,{renderer}){
  // Original detailed facade modules: wall, inset windows and cornice kept together.
  const template=new T.Group();for(const name of ['wall_window_centered_double_01','window_centered_double_01','cornice_standard_standard_01']){const obj=facade.scene.getObjectByName(name).clone(true);obj.position.set(1.5,0,0);template.add(obj);}template.updateMatrixWorld(true);
  template.traverse(m=>{if(!m.isMesh)return;const geo=m.geometry.clone().applyMatrix4(m.matrixWorld),inst=new T.InstancedMesh(geo,m.material,facadePlacements.length),o=new T.Object3D();facadePlacements.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.y=p.angle;o.updateMatrix();inst.setMatrixAt(i,o.matrix);});inst.computeBoundingSphere();inst.name='Poly Haven original facade modules';scene.add(inst);});
- // A distant cluster makes the skyline legible across the bay.
- for(let i=0;i<15;i++){const x=-500+(i%5)*72,z=510+Math.floor(i/5)*90,h=65+(i*31)%96;box(29+i%3*9,h,35,x,h/2,z,towerMat);box(29+i%3*9,1,35,x,h+.5,z,mats.stone);}
- for(let i=0;i<12;i++){const x=-500+i*83,z=-520-(i%3)*50,h=52+(i*37)%93;box(38,h,42,x,h/2,z,towerMat);box(40,2,44,x,h+1,z,mats.stone);}
+ // The far skyline is the photographed downtown; only buildings beside the streets are modelled.
  // Three terraced towers and an elevated garden are a fictional waterfront landmark.
  for(const x of [20,92,164]){box(32,145,43,x,72.5,610,towerMat);for(let y=12;y<145;y+=12)box(33,.6,44,x,y,610,mats.stone);}box(207,5,52,92,149,610,mats.stone);box(198,.6,44,92,152,610,mats.grass);
  // Bridge rails and repeated steel frames expose the water channel below.
