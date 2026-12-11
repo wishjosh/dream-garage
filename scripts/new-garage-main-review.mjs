@@ -115,16 +115,16 @@ async function open() {
 async function buy() {
   await action('cycle','prev');
   await action('cycle','next');
-  check('차량 좌우 순환과 원래 차량 복귀', read().car === 'tavaculo');
+  check('차량 좌우 순환과 원래 차량 복귀', read().cups.garageCoupes.car === 'coupe-c');
   await action('screen', 'cars');
-  check('차량 선택 화면에 다섯 대', garage('.car-grid').children.length === 5);
-  await action('car', 'porsche');
-  check('차량 선택은 기존 car 필드 사용', read().car === 'porsche');
+  check('차량 선택 화면에 두 대', garage('.car-grid').children.length === 2);
+  await action('car', 'coupe-d');
+  check('쿠페 D 선택 후 이전 차 선택도 보존', read().cups.garageCoupes.car === 'coupe-d' && read().car==='tavaculo');
   await action('screen','cars');
-  await action('car', 'tavaculo');
+  await action('car', 'coupe-c');
   await action('screen', 'tuning');
   await action('part', 'paint-sunset');
-  check('미리보기는 장착을 저장하지 않음', garage('.part-heading').textContent.includes('미리 보는 중') && read().garage.tavaculo.paint === 'paint-mint');
+  check('미리보기는 장착을 저장하지 않음', garage('.part-heading').textContent.includes('미리 보는 중') && read().cups.garageCoupes.garage['coupe-c'].paint === 'paint-mint');
   await action('buy');
   const save = read();
   check('구매만 하고 기존 도색·휠·엔진 유지',
@@ -174,9 +174,9 @@ async function equip() {
   await action('screen', 'tuning');
   await action('part', 'paint-sunset');
   check('재접속 시 보유와 장착이 구분됨',
-    !garage('[data-action=buy]') && !garage('[data-action=equip]').disabled && read().garage.tavaculo.paint === 'paint-mint');
+    !garage('[data-action=buy]') && !garage('[data-action=equip]').disabled && read().cups.garageCoupes.garage['coupe-c'].paint === 'paint-mint');
   await action('equip');
-  check('무료 장착 후 장착값만 변경', read().garage.tavaculo.paint === 'paint-sunset' && read().coins === 4071);
+  check('무료 장착 후 장착값만 변경', read().cups.garageCoupes.garage['coupe-c'].paint === 'paint-sunset' && read().coins === 4071);
 }
 
 async function settings() {
@@ -207,8 +207,8 @@ async function start(testTouch = true) {
   await action('start');
   const state = snapshot();
   check('새 차고 출전, 같은 차량·장착·난이도·시점으로 실제 경주 시작',
-    state.mode === 'countdown' && state.car === beforeRace.car && state.difficulty === 'rookie' &&
-    state.view === beforeRace.view && equals(state.loadout, beforeRace.garage[state.car]));
+    state.mode === 'countdown' && state.car === beforeRace.cups.garageCoupes.car && state.difficulty === 'rookie' &&
+    state.view === beforeRace.view && equals(state.loadout, beforeRace.cups.garageCoupes.garage[state.car]));
   check('출전 시 회전판 정지 및 이미지 버퍼 해제', host().hidden && canvas?.width === 0 && canvas.height === 0);
   w().__raceQA.advance(3.6, {});
   if (!testTouch) return;
@@ -236,7 +236,7 @@ async function finish() {
   const state = snapshot();
   lastPrize = after.coins - beforeRace.coins;
   check('실제 물리 완주와 이번 경기 상금 1회', state.mode === 'result' && after.races === beforeRace.races + 1 &&
-    [1000, 650, 400, 150].includes(lastPrize - state.medalBonus) && Number.isFinite(after.courseBest[state.courseId]?.[state.car]),
+    [1000, 650, 400, 150].includes(lastPrize - state.medalBonus) && Number.isFinite(after.cups.garageCoupes.courseBest[state.courseId]?.[state.car]),
     {before: beforeRace.coins, after: after.coins, lastPrize, mode: state.mode, elapsed: state.elapsed, course: state.courseId});
   w().__raceQA.advanceDriver(5);
   check('결과에서 추가 주행 시 중복 지급 없음', equals(read(), after));
@@ -283,10 +283,11 @@ async function returnHome() {
 
 async function transferLegacySave() {
   const before = read();
-  const legacy = {...before, coins: 4321, races: 12, car: 'tavaculo', garage: {
+  const legacy = {...before,cups:{...before.cups}, coins: 4321, races: 12, car: 'tavaculo', garage: {
     tavaculo: {...before.garage.tavaculo, paint: 'paint-mint'},
     f2002: before.garage.f2002,
   }};
+  delete legacy.cups.garageCoupes;
   const file = JSON.parse(createTransfer(before));
   file.save = legacy;
   await action('settings');

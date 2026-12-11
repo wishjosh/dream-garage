@@ -2,25 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {teams,raceEntry} from '../dist/race-coupes/teams.mjs';
-import {readRaceSetting,rememberRaceSetting,loadTrialFleet} from '../dist/race-lab.mjs';
-
-test('fleet selection, URL precedence, invalid values and returning to stock',()=>{
- const data=new Map();
- const before=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
- Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
-  getItem:key=>data.get(key),setItem:(k,v)=>data.set(k,v)}});
- try{
-  const read=query=>readRaceSetting('fleet',new URLSearchParams(query));
-  assert.equal(read(''),'current');
-  rememberRaceSetting('fleet','c');
-  assert.deepEqual([...data],[['dream-garage:race-lab:fleet:v1','c']]);
-  assert.equal(read(''),'c');assert.equal(read('fleet=d'),'d');
-  assert.equal(read('fleet=x'),'current');
-  rememberRaceSetting('fleet','invalid');assert.equal(read(''),'c');
-  rememberRaceSetting('fleet','current');assert.equal(read(''),'current');
- }finally {if(before)Object.defineProperty(globalThis,'localStorage',before);else delete globalThis.localStorage;}
-});
-
 test('eight distinct teams use a stable grid, independent of the physical cars',()=>{
  for(const field of ['number','base','pattern','name'])assert.equal(new Set(teams.map(t=>t[field])).size,8);
  for(const choice of ['c','d'])for(const count of [4,6,8]){
@@ -31,12 +12,13 @@ test('eight distinct teams use a stable grid, independent of the physical cars',
  }
 });
 
-test('optional load failure falls back for one start and can retry',async()=>{
- const notices=[];
- assert.equal(await loadTrialFleet(()=>Promise.reject(Error('network')),n=>notices.push(n)),null);
- assert.match(notices[0],/지금 차량/);
- assert.equal(await loadTrialFleet(()=>Promise.resolve('ready'),n=>notices.push(n)),'ready');
- assert.equal(notices.length,1);
+test('each available number leaves all eight grid numbers unique',()=>{
+ for(let n=0;n<100;n++){
+  const number=String(n).padStart(2,'0');
+  const grid=Array.from({length:8},(_,index)=>raceEntry('d',index,{number}));
+  assert.equal(grid[0].team.number,number);
+  assert.equal(new Set(grid.map(entry=>entry.team.number)).size,8);
+ }
 });
 
 for(const family of ['c','d'])for(const detail of ['near','far']){

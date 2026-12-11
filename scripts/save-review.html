@@ -13,6 +13,7 @@
 <details open><summary>검사 결과 JSON</summary><pre id="report-json">아직 실행하지 않았습니다.</pre></details>
 <details open><summary>실제 게임 연동 결과 JSON</summary><pre id="game-report-json">아직 실행하지 않았습니다.</pre></details>
 <script type="module">
+import {packCoupeGarage,readCoupeGarage} from '/race-coupes/save.mjs';
 import {presentItem} from '/vehicle-presentation.mjs';
 import {garageControls} from '/__qa__/garage-review-controls.mjs';
 import {normalizeSave,CATALOG} from '/garage-core.mjs';
@@ -92,7 +93,7 @@ async function garageEvidence(){
  await garageUI.action('screen','home');
  return {wallet,selected,name,finishes,view:q('#view-select').value,assist:q('#assist').checked,auto:q('#auto-throttle').checked,best:q('#best').textContent,tuning:q('#tuning-stats').textContent,story:q('#garage-story').textContent,menuVisible:!q('#new-garage').hidden,canvas:{width:canvas.width,height:canvas.height},isolated:win().__saveReviewIsolated===true};
 }
-async function assertGarage(expected){const evidence=await garageEvidence();assert(evidence.wallet.replace(/[^0-9]/g,'')===String(expected.coins),'차고 상금 표시 불일치: '+evidence.wallet);assert(evidence.selected===expected.car,'선택된 차량 표시 불일치');assert(evidence.view===expected.view&&evidence.assist===expected.assist&&evidence.auto===expected.auto,'운전 옵션 표시 불일치');assert(evidence.menuVisible,'가져온 기록이 실제 차고에 표시되지 않음');const loadout=expected.garage[expected.car];for(const id of [loadout.paint,loadout.wheels]){const item=CATALOG.find(item=>item.id===id);assert(item&&evidence.finishes.some(name=>name.includes(presentItem(item,expected.car).name)),'실제 차고 꾸미기 이름 누락: '+id);}return evidence;}
+async function assertGarage(expected){expected=readCoupeGarage(expected);const evidence=await garageEvidence();assert(evidence.wallet.replace(/[^0-9]/g,'')===String(expected.coins),'차고 상금 표시 불일치: '+evidence.wallet);assert(evidence.selected===expected.car,'선택된 차량 표시 불일치');assert(evidence.view===expected.view&&evidence.assist===expected.assist&&evidence.auto===expected.auto,'운전 옵션 표시 불일치');assert(evidence.menuVisible,'가져온 기록이 실제 차고에 표시되지 않음');const loadout=expected.garage[expected.car];for(const id of [loadout.paint,loadout.wheels]){const item=CATALOG.find(item=>item.id===id);assert(item&&evidence.finishes.some(name=>name.includes(presentItem(item,expected.car).name)),'실제 차고 꾸미기 이름 누락: '+id);}return evidence;}
 let gameReport=null;
 function updateGameReport(){if(gameReport)$('game-report-json').textContent=JSON.stringify(gameReport,null,2);}
 async function gameCheck(name,fn){status(name);const li=document.createElement('li');li.textContent=name+' · 진행 중';$('game-checks').append(li);try{const evidence=await fn();gameReport.checks.push({name,passed:true,evidence});li.textContent=name+' · 통과';li.className='pass';updateGameReport();return true;}catch(error){gameReport.checks.push({name,passed:false,error:error.message});li.textContent=name+' · 실패: '+error.message;li.className='fail';updateGameReport();throw error;}}
@@ -104,13 +105,18 @@ async function runGame(){
  delete destinationSeed.cups;
  sourceSeed.cups={won:['rookie'],runs:{club:{token:'save-review-run',rounds:[['player','bot0','bot1','bot2']]}}};
  sourceSeed.owned.push('paint-rookie-cup');sourceSeed.garage.tavaculo.paint='paint-rookie-cup';
- const source=normalizeSave(sourceSeed),destination=normalizeSave(destinationSeed);
+ const source=packCoupeGarage(readCoupeGarage(normalizeSave(sourceSeed))),destination=packCoupeGarage(readCoupeGarage(normalizeSave(destinationSeed)));
  let transfer='';resetBank('game-source',sourceSeed);resetBank('game-destination',destinationSeed);
  try{
   await gameCheck('실제 저장 UI 내보내기와 WebGL 차고 준비',async()=>{const file=await exported('game-source');transfer=file.text;await loadGame('game-destination');return {exportFile:file.name,garage:await assertGarage(destination)};});
   await gameCheck('실제 게임 미리보기 취소는 650 C 보존',async()=>{await garageUI.action('settings');click('#new-garage-settings [data-save-transfer-open]');await waitFor(dialogOpen,'실제 게임 저장 창 열기 실패');const before=bank('game-destination').values.get(SAVE),text=await preview(transfer);assert(text.includes('4,321')||text.includes('4321'),'가져올 상금 미리보기 누락');click('#transfer-cancel');await sleep(40);assert(bank('game-destination').values.get(SAVE)===before,'취소가 실제 게임 저장을 바꿈');assert(!pending(),'취소한 파일을 적용할 수 있음');return assertGarage(destination);});
-  await gameCheck('적용 즉시 4,321 C·F2002·운전 설정·꾸미기 갱신',async()=>{await preview(transfer);await apply();same(saved('game-destination'),source,'실제 게임 적용 저장값 불일치');click('#transfer-close');const evidence=await assertGarage(source);assert(evidence.name==='클래식 F2002','F2002 이름 미갱신');assert(evidence.best.includes('39.75'),'F2002 최고 기록 미갱신');assert(evidence.story.includes('17'),'완주 횟수 미갱신');assert(evidence.tuning.includes('+'),'장착 성능 파츠 미갱신');return evidence;});
-  await gameCheck('실제 차량 선택으로 Tavaculo·F2002 각 장착 확인',async()=>{await garageUI.action('car','tavaculo');await sleep(100);const tavaculo=await assertGarage({...source,car:'tavaculo'});assert(tavaculo.name==='Ferrari 458','Tavaculo 이름 미갱신');await garageUI.action('car','f2002');await sleep(100);const f2002=await assertGarage(source);same(saved('game-destination'),source,'양쪽 차량 확인 후 저장값 불일치');return {tavaculo,f2002,loadouts:saved('game-destination').garage};});
+  await gameCheck('적용 즉시 4,321 C·트랙 쿠페·운전 설정·꾸미기 갱신',async()=>{await preview(transfer);await apply();same(saved('game-destination'),source,'실제 게임 적용 저장값 불일치');click('#transfer-close');const evidence=await assertGarage(source);assert(evidence.name==='트랙 쿠페','트랙 쿠페 이름 미갱신');assert(source.cups.garageCoupes.courseBest['city-geometry-1']['coupe-c']===42.125,'동일 성능 기록 미갱신');assert(evidence.story.includes('17'),'완주 횟수 미갱신');assert(evidence.tuning.includes('+'),'장착 성능 파츠 미갱신');return evidence;});
+  await gameCheck('실제 차량 선택으로 두 쿠페의 장착 확인',async()=>{
+    await garageUI.action('car','coupe-d');const d=await assertGarage(saved('game-destination'));
+    assert(d.name==='그랜드 쿠페','그랜드 쿠페 이름 미갱신');
+    await garageUI.action('car','coupe-c');const c=await assertGarage(source);
+    same(saved('game-destination'),source,'두 차 확인 뒤 저장값 불일치');return {c,d};
+  });
   await gameCheck('같은 메모리 기록으로 실제 게임 재로딩',async()=>{await loadGame('game-destination');same(saved('game-destination'),source,'게임 재로딩 후 저장값 불일치');return {reloadPreserved:true,garage:await assertGarage(source)};});
   await gameCheck('가져오기 전 기록 되돌리기로 실제 차고 650 C 복원',async()=>{await garageUI.action('settings');click('#new-garage-settings [data-save-transfer-open]');await waitFor(dialogOpen,'재로딩 후 저장 창 열기 실패');click('#transfer-restore');await waitFor(pending,'실제 게임 복원 미리보기 없음');same(saved('game-destination'),source,'복원 미리보기가 저장을 즉시 바꿈');await apply();same(saved('game-destination'),destination,'실제 게임 복원 저장값 불일치');click('#transfer-close');return {restored:true,garage:await assertGarage(destination)};});
   await gameCheck('실제 게임 저장 격리와 실행 오류 확인',async()=>{const errors=['game-source','game-destination'].flatMap(id=>bank(id).errors.map(message=>({id,message})));assert(errors.length===0,'실제 게임 오류: '+JSON.stringify(errors));assert(bank('game-destination').values.get('other-game:save')==='untouched','다른 게임 저장 변경');assert(win().__saveReviewIsolated===true,'실제 게임 메모리 격리 표식 없음');return {errors:[],unrelatedSaveUntouched:true,memoryOnly:true};});

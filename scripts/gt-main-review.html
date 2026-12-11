@@ -98,7 +98,7 @@ document.querySelector('#run').onclick=async()=>{
   for (const [width,height] of [[844,390],[568,320],[402,874],[320,568]]) {
    frame.width=width;frame.height=height;await sleep(150);
    const w=frame.contentWindow,d=frame.contentDocument,q=s=>d.querySelector(s),qa=w.__raceQA;
-   for (const car of ['tavaculo','porsche','f2002']) {
+   for (const car of ['coupe-c','coupe-d']) {
     // Car buttons are shared by the garage and its race preparation panel.
     await garageUI.action('car',car);q('#view-select').value='hood';q('#view-select').dispatchEvent(new w.Event('change',{bubbles:true}));await garageUI.action('start');qa.advance(3.6,{});
     for(const view of ['hood','chase']) {

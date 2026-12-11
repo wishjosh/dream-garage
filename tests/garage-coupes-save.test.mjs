@@ -22,9 +22,19 @@ for(const car of CARS)test('inherit parts from '+car+' and keep legacy records',
 test('two-slot transfer and invalid customization values',()=>{
  const old=normalizeSave(null);
  for(const car of CARS.slice(2)) delete old.garage[car];
- const current=readCoupeGarage(parseTransfer(createTransfer(old)).save);
+ const file=JSON.parse(createTransfer(normalizeSave(null)));
+ file.save=old;
+ const current=readCoupeGarage(parseTransfer(JSON.stringify(file)).save);
  const disk=structuredClone(packCoupeGarage(current));
  disk.cups.garageCoupes.livery['coupe-c']={number:100,pattern:'oops',accent:'red',sticker:'logo'};
  const value=readSnapshot({getItem:()=>JSON.stringify(disk)}).save;
  assert.deepEqual(readCoupeGarage(value).livery,current.livery);
+});
+test('a lap on a new course belongs only to its coupe and survives file transfer',()=>{
+ const old=normalizeSave(null);
+ const garage=readCoupeGarage(old);
+ garage.courseBest[track]={'coupe-c':89};
+ const disk=packCoupeGarage(garage);
+ assert.deepEqual(disk.courseBest,old.courseBest);
+ assert.deepEqual(readCoupeGarage(parseTransfer(createTransfer(disk)).save).courseBest,garage.courseBest);
 });
