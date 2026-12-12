@@ -1,6 +1,6 @@
 import {RECOVERY,createRecovery,sampleRecovery,isCityWater,markRecovered} from './course-recovery.mjs?v=race-safety-1';
 import {contactClosing,impactLevel,recoverImpact,kickBody} from './collision-feel.mjs?v=city-tour-1';
-import {ADVICE} from './race-advice.mjs?v=brake-light-1';
+import {ADVICE} from './race-advice.mjs?v=pedal-lamp-1';
 import {assistedSteer,stabilize} from './driver-feel.mjs?v=city-feel-1';
 import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=city-feel-1';
 // Flat city adapter. Tyres/integration are shared with the measured study.

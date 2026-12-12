@@ -5,7 +5,7 @@ export function installGrandTouringHud({exteriorOnly = false} = {}) {
  const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./gt-hud.css?v=brake-light-1',import.meta.url).href;document.head.append(sheet);
  const pedalsSheet = document.createElement('link');
  pedalsSheet.rel = 'stylesheet';
- pedalsSheet.href = new URL('../../race-pedals.css?v=brake-light-1', import.meta.url).href;
+ pedalsSheet.href = new URL('../../race-pedals.css?v=pedal-lamp-1', import.meta.url).href;
  document.head.append(pedalsSheet);
  if (!exteriorOnly) {
   const cockpitSheet = document.createElement('link');

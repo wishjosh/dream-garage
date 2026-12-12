@@ -1,5 +1,5 @@
 // What the race tells the driver, and where. The road ahead stays clear of text:
-// slowing for a corner lights the brake pedal, and only situations the driver
+// slowing for a corner lights a lamp over the brake pedal, and only situations the driver
 // cannot get out of unaided are written out (shown under the clock).
 export const ADVICE = Object.freeze({
   corner: '코너 앞 · 브레이크',
@@ -18,7 +18,7 @@ export function raceCue({player, racing = true, reversing = false, cornerCue = '
   return {text, canLight, brakeLight: canLight && slowDown};
 }
 
-// Linked corners drop the advice for a few tenths; keep the pedal lit across those
+// Linked corners drop the advice for a few tenths; keep the lamp lit across those
 // gaps so it does not blink. Braking still puts it out at once.
 export const LIGHT_HOLD = .45;
 export function createBrakeLight() {
