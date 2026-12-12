@@ -24,6 +24,47 @@ export function bindPress(scope, selector) {
   window.addEventListener('pagehide', clear);
 }
 
+// A thumb still resting on a pedal when the race ends must not press the menu button
+// that appears under it, and a tap must count even when the browser sends no click for
+// it (another finger is still on the screen). Any other click is taken as it comes.
+export const CLICK_WAIT = 400;
+export function onTap(el, work) {
+  const elsewhere = new Set();
+  let own = null, pressed = false, liftedElsewhere = -Infinity, timer = null;
+  const passive = {passive:true,capture:true};
+  function settle() { clearTimeout(timer); timer = null; own = null; pressed = false; }
+  window.addEventListener('pointerdown', event => {
+    if (event.composedPath().includes(el)) {
+      if (el.disabled || event.button !== 0) return;
+      settle();
+      own = event.pointerId;
+      pressed = true;
+    } else elsewhere.add(event.pointerId);
+  }, passive);
+  window.addEventListener('pointercancel', event => {
+    elsewhere.delete(event.pointerId);
+    if (event.pointerId === own) settle();
+  }, passive);
+  window.addEventListener('pointerup', event => {
+    if (elsewhere.delete(event.pointerId)) liftedElsewhere = event.timeStamp;
+    if (event.pointerId !== own) return;
+    own = null;
+    const box = el.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+    if (!inside) return settle();
+    timer = setTimeout(() => {
+      settle();
+      if (!el.disabled && el.getClientRects().length) work();
+    }, CLICK_WAIT);
+  }, passive);
+  el.onclick = event => {
+    // detail 0: keyboard, assistive tools and scripted clicks have no press of their own.
+    if (event.detail !== 0 && !pressed && event.timeStamp - liftedElsewhere < CLICK_WAIT) return;
+    settle();
+    work();
+  };
+}
+
 export function createProgress(layer, onError) {
   let active, timer;
   const home = layer.parentNode;

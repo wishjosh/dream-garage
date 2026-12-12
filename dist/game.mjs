@@ -38,7 +38,7 @@ import {HDRLoader} from './studies/vehicle-compare/HDRLoader.js';
 import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=economy-2';
 import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-city-3';
 
-import {bindPress, createProgress} from './tap-feedback.mjs?v=tap-1';
+import {bindPress, createProgress, onTap} from './tap-feedback.mjs?v=menu-taps-1';
 import {raceCourse} from './race-courses.mjs';
 
 const $=id=>document.getElementById(id),canvas=$('world');
@@ -462,10 +462,10 @@ async function boot(){
   const round = nextCupRound(save.cups,id);
   return round && round.course!==COURSE_META.key ? courseLoading(round.course) : '출발 준비 중';
  };
- const onPress = (id, label, work) => { $(id).onclick = () => progress.run(label(), work, {button:$(id)}); };
+ const onPress = (id, label, work) => { onTap($(id), () => progress.run(label(), work, {button:$(id)})); };
  onPress('enter-garage',menuLabel,()=>toMenu());
  function showTitle(){newGarage.hide();$('welcome').hidden=false;}
- $('assist').onchange=e=>{save.assist=e.target.checked;persist();};$('auto-throttle').onchange=e=>{save.auto=e.target.checked;persist();};$('view-select').onchange=e=>{save.view=view=normalizeRaceView(e.target.value);persist();};$('camera').onclick=switchView;$('pause').onclick=()=>setPause(true);$('resume').onclick=resume;
+ $('assist').onchange=e=>{save.assist=e.target.checked;persist();};$('auto-throttle').onchange=e=>{save.auto=e.target.checked;persist();};$('view-select').onchange=e=>{save.view=view=normalizeRaceView(e.target.value);persist();};$('camera').onclick=switchView;$('pause').onclick=()=>setPause(true);onTap($('resume'),resume);
  onPress('restart',()=>'출발 준비 중',resetRace);
  onPress('again',()=>racingCup?cupLabel(racingCup.id):'출발 준비 중',()=>racingCup?launchCup(racingCup.id):resetRace());
  for(const id of ['back-menu','result-menu'])onPress(id,menuLabel,()=>toMenu());
@@ -501,7 +501,7 @@ async function boot(){
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=economy-2');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=menu-taps-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},

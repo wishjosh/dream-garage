@@ -1,4 +1,4 @@
-import {bindPress} from '../../tap-feedback.mjs?v=tap-1';
+import {bindPress} from '../../tap-feedback.mjs?v=menu-taps-1';
 import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=economy-2';
 import {CUPS, nextCupRound} from '../../race-cups.mjs?v=economy-2';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=economy-2';

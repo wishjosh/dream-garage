@@ -18,6 +18,8 @@
  padding:20px;overflow-wrap:anywhere;-webkit-overflow-scrolling:touch;
 }
 .compact button{min-height:44px;white-space:normal}
+/* In portrait the pedals sit right behind the last menu buttons: take them away. */
+body:has(:is(#pause-menu,#result,#course-map):not([hidden])) #hud #controls{visibility:hidden}
 .compact .steering-choice{flex-wrap:wrap}
 .compact .steering-choice select{flex:1;min-width:140px}
 #result .race-result{
