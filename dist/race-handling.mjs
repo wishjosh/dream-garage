@@ -1,5 +1,6 @@
 import {RECOVERY,createRecovery,sampleRecovery,isCityWater,markRecovered} from './course-recovery.mjs?v=race-safety-1';
 import {contactClosing,impactLevel,recoverImpact,kickBody} from './collision-feel.mjs?v=city-tour-1';
+import {ADVICE} from './race-advice.mjs?v=brake-light-1';
 import {assistedSteer,stabilize} from './driver-feel.mjs?v=city-feel-1';
 import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=city-feel-1';
 // Flat city adapter. Tyres/integration are shared with the measured study.
@@ -165,14 +166,14 @@ export class RacePhysics{
  advice(r){
   const e=this.entries.find(e=>e.r===r);if(!e||e.s.u<4)return null;
   const n=nearestTrack(this.track,r.x,r.z),speed=e.s.u;
-  if(Math.abs(angleDelta(r.heading,Math.atan2(n.tx,n.tz)))>Math.PI/2)return '반대 방향 · 도로 복귀';
+  if(Math.abs(angleDelta(r.heading,Math.atan2(n.tx,n.tz)))>Math.PI/2)return ADVICE.wrongWay;
   for(let d=8;d<=96;d+=8){
    const a=trackFrame(this.track,n.s+d),b=trackFrame(this.track,n.s+d+12);
    const k=Math.abs(angleDelta(Math.atan2(b.tx,b.tz),Math.atan2(a.tx,a.tz)))/12;
    const target=Math.sqrt(5.4*e.config.frontMu/Math.max(.001,k));
    const decel=clamp(e.config.brake/e.config.mass*.60,4,9);
    const distance=(speed*speed-target*target)/(2*decel)+speed*.65+6;
-   if(speed>target+2&&d<distance)return '코너 앞 · 브레이크';
+   if(speed>target+2&&d<distance)return ADVICE.corner;
   }return null;
  }
  dispose(){for(const b of [...this.world.bodies])this.world.removeBody(b);}

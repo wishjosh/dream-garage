@@ -23,7 +23,6 @@ body #hud #gear-mode{font-size:11px;color:#d3e3ee;}
 body #hud .hud-shift{position:absolute;bottom:0;left:3px;right:3px;height:3px;background:#b8cfdb33;overflow:hidden;}
 body #hud #rpm-fill{display:block;height:100%;width:0;background:#9ef6d7;}
 body #hud #drive-state{top:calc(var(--hud-notice-top) + env(safe-area-inset-top,0px));right:var(--ui-right);bottom:auto;left:auto;transform:none;width:160px;max-width:44vw;text-align:right;white-space:normal;font-size:11px;line-height:1.4;padding:3px 0;border:0;border-radius:0;background:none;color:#ffe1ae;text-shadow:0 2px 4px #000,0 0 10px #000;pointer-events:none;}
-body #hud #drive-state.drifting{color:#e5c9ff;background:none;}
 body #hud #drive-state:empty{display:none;}
 body #hud #toast{left:50%;top:auto;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(54%,400px);width:max-content;padding:6px 10px;font-size:12px;line-height:1.4;border-radius:8px;background:#071a2de8;pointer-events:none;}
 body #hud .near-car{position:absolute;top:45%;padding:7px 5px;color:#ffcead;font-size:12px;font-weight:600;background:#251e23b3;writing-mode:vertical-rl;border-radius:6px;}

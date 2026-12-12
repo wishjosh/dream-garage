@@ -1,4 +1,4 @@
-import {installGrandTouringHud} from './studies/controls-hud/gt-hud.mjs?v=exterior-views-1';
+import {installGrandTouringHud} from './studies/controls-hud/gt-hud.mjs?v=brake-light-1';
 
 export function installRaceHud({exteriorOnly = false} = {}) {
   const stylesheet = document.createElement('link');

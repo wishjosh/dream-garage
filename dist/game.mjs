@@ -1,7 +1,7 @@
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=low-guard-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=brake-light-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=master-level-1';
 import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=economy-2';
 import {MEDAL_LEVELS} from './course-medals.mjs?v=economy-2';
@@ -15,6 +15,7 @@ import {installRaceTouchGuard} from './race-touch-guard.mjs?v=race-safety-1';
 import {recoveryVisual} from './course-recovery.mjs?v=race-safety-1';
 import {installDriveConsole} from './drive-console.mjs?v=coastal-motion-1';
 import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=new-garage-default-2';
+import {raceCue,createBrakeLight} from './race-advice.mjs?v=brake-light-1';
 import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=speed-feel-1';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=circuit-lineup-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
@@ -27,7 +28,7 @@ import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exter
 import * as T from './vendor/three.module.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=cleanup-six-1';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
-import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=economy-2';
+import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=brake-light-1';
 import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=economy-2';
 import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
 import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=economy-2';
@@ -393,9 +394,9 @@ async function boot(){
  function step(dt,forcedInput=null){
   if(mode==='countdown'){count-=dt;$('countdown').textContent=count>.3?Math.ceil(count-.3):'GO!';if(count<=0){mode='race';$('countdown').hidden=true;}return;}
   if(mode!=='race')return;
-  readInput();const drive=forcedInput||{...input,...(steeringControl?.mode==='slide'&&!input.left&&!input.right?{steer:steeringControl.value}:{}),throttle:input.throttle||(save.auto&&!input.reverse&&!input.brake&&(player.forwardSpeed||0)>-.2)};const wasBlocked=player.reverseBlocked;const result=physics.step(dt,drive,save.assist);if(result.recoveries.length){clearInput();resetSkids();toastTime=0;$('toast').classList.remove('visible');speedFeel?.reset(player);syncVisuals();updateCamera(true);}if(player.reverseBlocked&&!wasBlocked)showToast('멈춘 뒤 후진을 떼었다 다시 눌러요');updateSkids(result.steps*FIXED_DT);elapsed+=result.steps*FIXED_DT;
+  readInput();const drive=forcedInput||{...input,...(steeringControl?.mode==='slide'&&!input.left&&!input.right?{steer:steeringControl.value}:{}),throttle:input.throttle||(save.auto&&!input.reverse&&!input.brake&&(player.forwardSpeed||0)>-.2)};const result=physics.step(dt,drive,save.assist);if(result.recoveries.length){clearInput();resetSkids();toastTime=0;$('toast').classList.remove('visible');speedFeel?.reset(player);syncVisuals();updateCamera(true);}updateSkids(result.steps*FIXED_DT);elapsed+=result.steps*FIXED_DT;
   if(result.steps>0)speedFeel?.step(player,racers,result.steps*FIXED_DT);
-  for(const hit of result.hits)if(hit.id===player.id){recentImpact={...hit};impactSound.play(hit);if(hit.level!=='light')showToast(hit.level==='heavy'?'큰 충돌 · 속도를 줄이고 자세를 잡아요':hit.kind==='car'?'접촉 · 방향을 다시 맞춰요':'벽에 닿았어요 · 속도를 줄여요');}
+  for(const hit of result.hits)if(hit.id===player.id){recentImpact={...hit};impactSound.play(hit);}
   racers.slice(1).forEach(r=>finishRacer(r,track,elapsed));
   if(finishRacer(player,track,elapsed))finish();
  }
@@ -405,16 +406,13 @@ async function boot(){
   setPause();mapOpen=true;$('pause-menu').hidden=true;$('course-map').hidden=false;
   $('course-map').querySelector('.course-panel').scrollTop=0;fullMap.draw(player,racers);$('map-resume').focus({preventScroll:true});
  }
+ const brakeLight=createBrakeLight();
  function updateHUD(){
   if(!player)return;
   const readout=drivingReadout(player);$('speed').textContent=readout.kmh;$('gear').textContent=readout.gear;
   $('gear-mode').textContent=readout.mode;$('rpm-fill').style.width=readout.ratio*100+'%';
-  const cornerCue=coast && mode==='race' ? coast.firstTurnCue(track,player) : '';
-  const brakeCue=cornerCue==='brake' && !player.missedRoute && !player.reverseBlocked;
-  const state=player.missedRoute?'지나친 구간이 있어요 · 도로로 복귀를 눌러 이어가세요':player.reverseBlocked?'멈춘 뒤 후진을 다시 눌러요':brakeCue?'▼ 제동':player.drifting?'드리프트 · 가속 유지':readout.gear==='R'?'후진 · R':player.braking?'브레이크':cornerCue==='kerb'?'':physics?.advice(player)||'';
-  const driveState=$('drive-state');
-  if(brakeCue)driveState.dataset.cue='brake';else if(driveState.hasAttribute('data-cue'))delete driveState.dataset.cue;
-  driveState.textContent=state;$('drive-state').classList.toggle('drifting',!!player.drifting);
+  const cue=raceCue({player,racing:mode==='race',reversing:readout.gear==='R',cornerCue:coast?coast.firstTurnCue(track,player):'',advice:physics?.advice(player)});
+  $('drive-state').textContent=cue.text;$('drive-console').classList.toggle('brake-light',brakeLight(cue,elapsed));
   $('rank').innerHTML=rankOf(player,racers)+'<span>/ '+racers.length+'</span>';
   $('progress').innerHTML=Math.floor(clamp(player.distance/length*100,0,100))+'<span>%</span>';
   $('time').textContent=formatTime(elapsed);compactMap.draw(player,racers);if(mapOpen)fullMap.draw(player,racers);
@@ -464,7 +462,7 @@ async function boot(){
  onPress('restart',()=>'출발 준비 중',resetRace);
  onPress('again',()=>racingCup?cupLabel(racingCup.id):'출발 준비 중',()=>racingCup?launchCup(racingCup.id):resetRace());
  for(const id of ['back-menu','result-menu'])onPress(id,menuLabel,()=>toMenu());
- $('rescue').onclick=()=>{if(mode==='race'){const recovered=physics.recover(player);clearInput();speedFeel?.reset(player);syncVisuals();updateCamera(true);showToast(recovered?'도로에서 다시 출발해요':'다른 차가 지나가면 다시 눌러요');}};
+ $('rescue').onclick=()=>{if(mode==='race'){const recovered=physics.recover(player);clearInput();speedFeel?.reset(player);syncVisuals();updateCamera(true);if(!recovered)showToast('다른 차가 지나가면 다시 눌러요');}};
  installRaceTouchGuard({isPlaying:()=>['race','countdown'].includes(mode)});
  document.body.classList.add('rail-controls');
  steeringControl=installCitySteering({canDrive:()=>['race','countdown'].includes(mode),onChange:clearInput,followRail:true});
@@ -554,7 +552,7 @@ async function boot(){
    if(closing!==null){physics.route=()=>({steer:0});for(let i=0;i<100&&!recentImpact;i++)step(1/120,{steer:0});for(let i=0;i<7;i++)step(1/120,{steer:0});}
    syncVisuals();updateCamera(true);updateHUD();renderScene();return recentImpact;
   }};
- const {installRaceHud}=await import('./race-interface.mjs?v=exterior-views-1');
+ const {installRaceHud}=await import('./race-interface.mjs?v=brake-light-1');
  raceHud=installRaceHud({exteriorOnly:true});
  // Asset loading can span a phone rotation before the resize listener exists.
  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;

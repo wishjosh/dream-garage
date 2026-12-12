@@ -59,9 +59,11 @@ body[data-controls-design=gt] #hud #city-look{top:calc(var(--ui-top) + 76px);lef
 body[data-controls-design=gt] #hud #city-look button{font-size:0;width:44px;height:44px;background:#0b142226}
 body[data-controls-design=gt] #hud #city-look button:after{content:'‹';font:30px Arial}
 body[data-controls-design=gt] #hud #city-look button:last-child:after{content:'›'}
-body[data-controls-design=gt] #hud #drive-state{bottom:191px;max-width:240px;width:max-content;font-size:11px;color:#f4f7fc;background:#09142170;padding:5px 9px;border-radius:2px;z-index:2}
+/* Written notices sit under the clock, above the road. */
+body[data-controls-design=gt] #hud{--gt-notice-top:calc(var(--ui-top) + 50px)}
+body[data-controls-design=gt] #hud #drive-state,body[data-controls-design=gt] #hud #toast{top:var(--gt-notice-top);bottom:auto;width:max-content;max-width:min(320px,46vw);padding:4px 9px;border:0;border-radius:3px;background:#0914218c;color:#f4f7fc;font-size:11px;line-height:1.4;z-index:4}
 body[data-controls-design=gt] #hud #drive-state:empty{display:none}
-body[data-controls-design=gt] #hud #toast{bottom:225px;z-index:4}
+body[data-controls-design=gt] #hud #drive-state:not(:empty)+#toast{top:calc(var(--gt-notice-top) + 27px)}
 /* Full-size touch areas. Visual rails align with the existing 12 px input endpoints. */
 body[data-controls-design=gt] #hud #controls{left:var(--ui-left);right:var(--ui-right);bottom:var(--gt-bottom);gap:0;z-index:2}
 body[data-controls-design=gt] .console-art img{display:none!important}
@@ -99,10 +101,11 @@ body[data-controls-design=gt] #hud .lever-down{top:calc(100% + 4px)}
  body[data-controls-design=gt] .gt-instrument{transform:translateX(-50%) scale(.75);transform-origin:bottom center}
  body[data-controls-design=gt] #hud #thumb-steering{width:23vw;height:55px!important}
  body[data-controls-design=gt] #hud #controls .drive-console{width:174px;height:116px}
- body[data-controls-design=gt] #hud #drive-state{bottom:158px}
- body[data-controls-design=gt] #hud #toast{bottom:185px}
 }
 @media(orientation:portrait){
+ body[data-controls-design=gt] #hud{--gt-notice-top:calc(var(--ui-top) + 138px)}
+ body[data-controls-design=gt] #hud #drive-state,body[data-controls-design=gt] #hud #toast{left:var(--ui-left);transform:none;max-width:calc(100% - var(--ui-left) - var(--ui-right) - 124px);text-align:left}
+ body[data-controls-design=gt] #hud #drive-state:not(:empty)+#toast{top:calc(var(--gt-notice-top) + 44px)}
  body[data-controls-design=gt] #hud{--ui-left:max(14px,env(safe-area-inset-left));--ui-right:max(14px,env(safe-area-inset-right));--ui-top:max(18px,env(safe-area-inset-top));--gt-bottom:max(38px,env(safe-area-inset-bottom))}
  body[data-controls-design=gt] .gt-position{width:130px}body[data-controls-design=gt] .gt-progress-rail{width:130px}body[data-controls-design=gt] #gt-rank{font-size:36px}body[data-controls-design=gt] .gt-position i{margin:0 3px}
  body[data-controls-design=gt] .gt-timing{left:var(--ui-left);top:calc(var(--ui-top) + 79px);transform:none;text-align:left;width:126px;padding:0;background:none}
@@ -116,16 +119,12 @@ body[data-controls-design=gt] #hud .lever-down{top:calc(100% + 4px)}
  body[data-controls-design=gt] #hud #controls{display:flex;align-items:end;height:auto}
  body[data-controls-design=gt] #hud #thumb-steering{width:32vw;position:relative;bottom:0;height:64px!important}
  body[data-controls-design=gt] #hud #controls .drive-console{width:51vw;height:155px;position:relative;right:auto}
- body[data-controls-design=gt] #hud #drive-state{bottom:calc(var(--gt-bottom) + 355px);font-size:10px}
- body[data-controls-design=gt] #hud #toast{bottom:calc(var(--gt-bottom) + 390px)}
 }
 @media(orientation:portrait) and (max-width:350px){
  body[data-controls-design=gt] #hud{--ui-left:10px;--ui-right:10px;--gt-bottom:30px}
  body[data-controls-design=gt] #hud #controls .drive-console{width:172px;height:135px}
  body[data-controls-design=gt] #hud #thumb-steering{width:110px}
  body[data-controls-design=gt] .gt-instrument{bottom:190px;transform:translateX(-50%) scale(.76)}
- body[data-controls-design=gt] #hud #drive-state{bottom:276px;max-width:210px}
- body[data-controls-design=gt] #hud #toast{bottom:353px}
 }
 @media(prefers-reduced-motion:reduce){body[data-controls-design=gt] #hud *{transition:none!important}}
 

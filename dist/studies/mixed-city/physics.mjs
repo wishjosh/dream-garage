@@ -1,4 +1,4 @@
-import {RacePhysics as BaseRacePhysics,FIXED_DT} from '../../race-handling.mjs?v=economy-2';
+import {RacePhysics as BaseRacePhysics,FIXED_DT} from '../../race-handling.mjs?v=brake-light-1';
 export {FIXED_DT};
 // Reuse the existing recovery, at the current course position, only for a bot
 // which wants to accelerate but has been stationary for four simulated seconds.
