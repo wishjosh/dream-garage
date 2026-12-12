@@ -14,10 +14,9 @@ export async function buildMarinaCity(scene,track,{renderer}){
  scene.fog=new T.FogExp2(view.spec.haze,.0005);sun.position.copy(view.sunDirection).multiplyScalar(300);
  const texLoader=new T.TextureLoader(),gltf=new GLTFLoader();
  async function texture(url,color=false,repeat=1){const t=await texLoader.loadAsync(url);if(color)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
- const [asphalt,roadNormal,rough,wall,wallNormal,grass,wire,opacity,facade,palm,leafTexture,leafAlpha]=await Promise.all([
+ const [asphalt,roadNormal,rough,wall,wallNormal,grass,facade,palm,leafTexture,leafAlpha]=await Promise.all([
   texture(assets+'materials/asphalt-color.jpg',true),texture(assets+'materials/asphalt-normal.jpg'),texture(assets+'materials/asphalt-roughness.jpg'),
   texture(source+'concrete_wall_001/Diffuse.jpg',true),texture(source+'concrete_wall_001/nor_gl.jpg'),texture(source+'grass_ground/Diffuse.jpg',true),
-  texture(source+'modular_chainlink_fence/textures/modular_chainlink_fence_wire_diff_1k.jpg',true),texture(source+'modular_chainlink_fence/textures/wire_opacity.png'),
   gltf.loadAsync(assets+'marina-city/facade/facade.gltf'),gltf.loadAsync(assets+'tree_palmDetailedTall.glb'),texture(assets+'marina-city/foliage/leaves.jpg',true),texture(assets+'marina-city/foliage/alpha.png')
  ]);
  const std=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.8,...extra});
@@ -32,9 +31,9 @@ export async function buildMarinaCity(scene,track,{renderer}){
  for(const street of STREETS){const a=street.a,b=street.b,l=Math.hypot(b[0]-a[0],b[1]-a[1]),angle=Math.atan2(b[0]-a[0],b[1]-a[1]);box(street.width+7,.18,l,(a[0]+b[0])/2,-.06,(a[1]+b[1])/2,mats.pavement,angle);const nx=(b[1]-a[1])/l*street.width/2,nz=-(b[0]-a[0])/l*street.width/2;polygon([[a[0]-nx,a[1]-nz],[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz]],.044,mats.road);}
  function ribbon(width,y,mat){const v=[],uv=[],idx=[],n=track.frames.length;for(let i=0;i<=n;i++){const f=track.frames[i%n];for(const side of [-1,1]){v.push(f.x+f.rx*width*side,y,f.z+f.rz*width*side);uv.push((side+1)*width/3,i/n*track.length/3);}if(i<n){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);scene.add(m);}
  ribbon(11.5,.046,mats.pavement);ribbon(8.2,.055,mats.road);
- const fences=[],count=Math.floor(track.length/5),ds=track.length/count;
- for(let i=0;i<count;i++){const f=trackFrame(track,i*ds),a=Math.atan2(f.tx,f.tz);for(const side of [-1,1]){const x=f.x+f.rx*side*8.8,z=f.z+f.rz*side*8.8,prev=trackFrame(track,i*ds-ds/2),next=trackFrame(track,i*ds+ds/2),span=Math.hypot(next.x+next.rx*side*8.8-prev.x-prev.rx*side*8.8,next.z+next.rz*side*8.8-prev.z-prev.rz*side*8.8)+.05;box(.44,1.05,span,x,.64,z,mats.concrete,a);if(i%3===0)box(.46,.17,span,x,.98,z,mats.red,a);fences.push({x,z,a,span});box(.065,2.5,.065,x,2.25,z,mats.metal,a);box(.055,.055,ds,x,3.45,z,mats.metal,a);if(i%2===0)box(.13,.012,4.5,f.x+f.rx*side*7.55,.067,f.z+f.rz*side*7.55,mats.white,a);}if(i%3===0)box(.12,.012,3,f.x,.068,f.z,mats.white,a);}
- const fg=new T.PlaneGeometry(ds-.05,2.25),fm=new T.MeshStandardMaterial({map:wire,alphaMap:opacity,alphaTest:.45,side:T.DoubleSide,roughness:.7,color:'#a5acaa'}),fi=new T.InstancedMesh(fg,fm,fences.length),fo=new T.Object3D();fences.forEach((p,i)=>{fo.position.set(p.x,2.3,p.z);fo.rotation.set(0,p.a+Math.PI/2,0);fo.scale.set(p.span/ds,1,1);fo.updateMatrix();fi.setMatrixAt(i,fo.matrix);});fi.computeBoundingSphere();scene.add(fi);
+ // Knee-high barriers leave the streets and the skyline in view; the collision boxes are unchanged.
+ const count=Math.floor(track.length/5),ds=track.length/count;
+ for(let i=0;i<count;i++){const f=trackFrame(track,i*ds),a=Math.atan2(f.tx,f.tz);for(const side of [-1,1]){const x=f.x+f.rx*side*8.8,z=f.z+f.rz*side*8.8,prev=trackFrame(track,i*ds-ds/2),next=trackFrame(track,i*ds+ds/2),span=Math.hypot(next.x+next.rx*side*8.8-prev.x-prev.rx*side*8.8,next.z+next.rz*side*8.8-prev.z-prev.rz*side*8.8)+.05;box(.44,.6,span,x,.3,z,mats.concrete,a);if(i%3===0)box(.46,.14,span,x,.5,z,mats.red,a);if(i%2===0)box(.13,.012,4.5,f.x+f.rx*side*7.55,.067,f.z+f.rz*side*7.55,mats.white,a);}if(i%3===0)box(.12,.012,3,f.x,.068,f.z,mats.white,a);}
  // Streets remain visible beyond the barriers at ordinary city intersections.
  for(const street of STREETS){const dx=street.b[0]-street.a[0],dz=street.b[1]-street.a[1],len=Math.hypot(dx,dz),tx=dx/len,tz=dz/len;for(let s=20;s<len;s+=40){const x=street.a[0]+tx*s,z=street.a[1]+tz*s;if(nearestTrack(track,x,z).distance<13||inWater(x,z))continue;box(.15,.012,8,x,.052,z,mats.white,Math.atan2(tx,tz));}}
  // Low, planted blocks form a civic district rather than a ring of buildings.

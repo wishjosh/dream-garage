@@ -1,7 +1,7 @@
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=panorama-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=low-guard-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=master-level-1';
 import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=economy-2';
 import {MEDAL_LEVELS} from './course-medals.mjs?v=economy-2';

@@ -95,7 +95,7 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  asphalt.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
  const grass=grassTexture(renderer);
  const ground=mat('#ffffff',{map:grass,roughness:1}),shoulder=mat('#969183'),road=mat('#b7b9bb',{map:asphalt});
- const white=mat('#f2eee1'),concrete=mat('#bdbcb3'),steel=mat('#46545b'),glass=mat('#536e75');
+ const white=mat('#f2eee1'),concrete=mat('#bdbcb3'),steel=mat('#46545b'),glass=mat('#536e75'),rail=mat('#c9cfd1',{roughness:.5,metalness:.25});
  const unit=new T.BoxGeometry();
  const batches=new Map();
  function box(material,x,y,z,w,h,d,yaw=0,color=null){
@@ -120,15 +120,22 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  ribbon(scene,track,0,6.4,.047,rubberMaterial(),true).renderOrder=1;
  for(const side of [-1,1])ribbon(scene,track,side*7.95,.13,.052,white);
 
- // Match the visible wall to the existing collision boxes.
+ // A knee-high steel guard keeps the view open. Its face sits on the inner face of the collision boxes.
  const count=Math.floor(track.length/5);
  const spacing=track.length/count;
+ // Each rail runs from joint to joint, so it stays unbroken around the outside of a bend.
+ function guardRail(s,lateral,y,w,h){
+  const a=trackFrame(track,s-spacing/2),b=trackFrame(track,s+spacing/2);
+  const ax=a.x+a.rx*lateral,az=a.z+a.rz*lateral,bx=b.x+b.rx*lateral,bz=b.z+b.rz*lateral;
+  box(rail,(ax+bx)/2,y,(az+bz)/2,w,h,Math.hypot(bx-ax,bz-az)+.04,Math.atan2(bx-ax,bz-az));
+ }
  for(let i=0;i<count;i++){
   const s=i*spacing;
   for(const side of [-1,1]){
-   trackside(s,side*8.8,.64,.45,1.15,spacing,concrete);
+   guardRail(s,side*8.68,.46,.05,.32);
+   for(const y of [.37,.56])guardRail(s,side*8.63,y,.12,.1);
+   trackside(s,side*8.78,.3,.12,.6,.12,steel);
    trackside(s,side*7.63,.064,.47,.038,spacing-.13,white,i%2===0?'#d7443b':'#ffffff');
-   if(i%4===0)trackside(s,side*9.04,1.7,.10,1.05,.10,steel);
   }
  }
  for(let row=0;row<2;row++)for(let col=0;col<16;col++){
@@ -213,7 +220,7 @@ export async function buildFlatCircuit(scene,track,{renderer}){
   scene.add(mesh);
  }
  // The pit buildings and the stand line the first 60 m; boards and trees stay clear of them.
- const sponsors=sponsorBoards(scene,track,{renderer,skip:s=>s<64||s>track.length-10});
+ const sponsors=sponsorBoards(scene,track,{renderer,bottom:.45,skip:s=>s<64||s>track.length-10});
  const trees=plantTrees(scene,track);
  return {groundHeight:()=>0,tick(){},update(){},stats:()=>({kind:'flat-circuit',turnBoards:turns.length*2,sponsors,trees,...view.stats})};
 }

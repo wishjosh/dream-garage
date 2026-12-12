@@ -82,3 +82,16 @@ test('sponsor boards carry only invented names',()=>{
  const names=[...source.matchAll(/\['([^']+)','#[0-9a-f]{6}','#[0-9a-f]{6}'\]/g)].map(match=>match[1]);
  assert.deepEqual(names,['DREAM GARAGE','MINT GRIP','SUNSET FUEL','별빛 정비소','PISTON CAFE','꿈의 차고','TURBO SNACK','GO! GO! GO!']);
 });
+
+test('roadside guards are knee-high to look at while the collision boxes stay as they were',()=>{
+ const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+ const flat=read('../dist/flat-circuit-scene.mjs'),marina=read('../dist/marina-city/scene.mjs');
+ assert.match(flat,/guardRail\(s,side\*8\.68,\.46,\.05,\.32\)/);
+ assert.match(flat,/bottom:\.45/);
+ assert.match(marina,/box\(\.44,\.6,span,x,\.3,z,mats\.concrete,a\)/);
+ assert.doesNotMatch(marina,/chainlink/);
+ for(const file of ['../dist/vehicle-physics.mjs','../dist/race-handling.mjs']){
+  assert.match(read(file),/new C\.Vec3\(\.23,\.6,segment\/2\+\.12\)/);
+  assert.match(read(file),/side\*8\.8,\.64,/);
+ }
+});
