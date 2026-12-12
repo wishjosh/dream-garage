@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="./design-v1.css?v=exterior-views-1">
   <link rel="stylesheet" href="./save-transfer.css?v=race-lab-1">
   <link rel="stylesheet" href="./responsive-ui.css?v=cleanup-six-1">
-  <link rel="stylesheet" href="./race-hud.css?v=brake-light-1">
+  <link rel="stylesheet" href="./race-hud.css?v=hood-mirrors-1">
   <link rel="stylesheet" href="./drive-console.css?v=graphite-1">
   <link rel="stylesheet" href="./race-safety.css?v=brake-light-1">
   <link rel="stylesheet" href="./tap-feedback.css?v=tap-1">
@@ -24,7 +24,7 @@
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=brake-light-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=hood-mirrors-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=game-controls-3">
   <link rel="stylesheet" href="./control-rails.css?v=portrait-controls-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
@@ -47,6 +47,7 @@
     <div class="race-stats"><div><small>순위</small><strong id="rank">4<span>/ 4</span></strong></div><div><small>진행</small><strong id="progress">0<span>%</span></strong></div><div><small>시간</small><strong id="time">0:00.00</strong></div><div class="race-progress" id="race-progress"></div></div>
     <div class="top-actions"><button id="camera" aria-label="보닛 시점으로 전환">보닛</button><button id="pause" aria-label="일시정지">Ⅱ</button></div>
     <button id="map-open" type="button" aria-label="전체 서킷 지도 보기 · 일시정지" aria-haspopup="dialog"><canvas id="map" width="240" height="200" aria-label="전체 코스와 차량 위치 · 민트 화살표가 내 차"></canvas></button>
+    <div id="hood-mirrors" aria-hidden="true" hidden><span id="mirror-left"></span><span id="mirror-right"></span></div>
     <div id="near-car" class="near-car" aria-label="옆 차량 접근" hidden></div>
     <div id="speedometer"><strong id="speed">0</strong><small>km/h</small><div id="gear">N</div><span id="gear-mode">AT</span><div class="hud-shift" aria-hidden="true"><span id="rpm-fill"></span></div></div><div id="drive-state" role="status" aria-live="polite"></div>
     <div id="toast" role="status" aria-live="polite"></div>

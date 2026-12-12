@@ -73,3 +73,12 @@ body.rail-controls[data-view=hood] #hud #gt-readout .gt-instrument {
     margin-bottom: -18px;
   }
 }
+/* Bonnet-view mirrors: these boxes place the live pictures drawn under the HUD. */
+#hood-mirrors[hidden]{display:none;}
+#hood-mirrors span{position:absolute;top:calc(var(--ui-top) + 106px);width:132px;height:56px;border-radius:9px;box-shadow:0 2px 8px #0007;}
+#hood-mirrors #mirror-left{left:var(--ui-left);}
+#hood-mirrors #mirror-right{right:calc(var(--ui-right) + 52px);}
+@media(orientation:portrait){
+ #hood-mirrors span{top:calc(var(--ui-top) + 208px);width:124px;height:54px;}
+ #hood-mirrors #mirror-right{right:var(--ui-right);}
+}
