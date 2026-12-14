@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {angleDelta,nearestTrack,trackFrame} from './race-core.mjs';
 import {plantTrees,seeded,seedOf,sponsorBoards} from './course-scenery.mjs?v=ground-blend-1';
+import {kerbStrip} from './fine-motion.mjs?v=fine-motion-1';
 import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panorama.mjs?v=ground-blend-1';
 
 const asphaltURL=new URL('./assets/materials/asphalt-color.jpg',import.meta.url).href;
@@ -222,5 +223,5 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  // The pit buildings and the stand line the first 60 m; boards and trees stay clear of them.
  const sponsors=sponsorBoards(scene,track,{renderer,bottom:.45,skip:s=>s<64||s>track.length-10});
  const trees=plantTrees(scene,track,{picture:treeMap,leaves:view.spec.leaves});
- return {groundHeight:()=>0,tick(){},update(){},stats:()=>({kind:'flat-circuit',turnBoards:turns.length*2,sponsors,trees,...view.stats})};
+ return {groundHeight:()=>0,kerbAt:(s,lateral)=>kerbStrip(lateral,7.395,7.865,.038),tick(){},update(){},stats:()=>({kind:'flat-circuit',turnBoards:turns.length*2,sponsors,trees,...view.stats})};
 }

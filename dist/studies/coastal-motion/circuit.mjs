@@ -1,5 +1,6 @@
 import * as T from '../../vendor/three.module.js';
 import {trackFrame,nearestTrack,angleDelta} from '../../race-core.mjs';
+import {kerbStrip} from '../../fine-motion.mjs?v=fine-motion-1';
 import {coastalTerrain} from './landscape.mjs';
 import {addCoastalSky,sunDirection} from './sky.mjs';
 
@@ -258,5 +259,11 @@ export async function buildCircuit(scene,track,renderer){
     at(apex,side*9.13,1.34,.15,.18,.16,oxide);
   }
   vegetation(scene,track,pine,heightAt);batch.flush();
-  return {panorama:coast,groundHeight:()=>0,update(){},tick(){},stats:()=>({kind:'coastal-brake-loop',corners:corners.length,length:track.length,horizonWidth:horizon.image.width})};
+  // The same strips as above: the wide one inside the first turn, then one inside every bend.
+  const kerbAt=(s,lateral)=>{
+    const side=Math.sign(lateral);
+    if(side===inside&&s>=turnIn&&s<kerbEnd)return kerbStrip(lateral,7.66-.78*Math.max(0,Math.min(1,(s-turnIn)/22,(kerbEnd-s)/28)),8.16,.055);
+    return curve(track,s)*side>.0058?kerbStrip(lateral,7.78,8.18,.055):0;
+  };
+  return {panorama:coast,groundHeight:()=>0,kerbAt,update(){},tick(){},stats:()=>({kind:'coastal-brake-loop',corners:corners.length,length:track.length,horizonWidth:horizon.image.width})};
 }

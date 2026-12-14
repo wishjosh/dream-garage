@@ -10,6 +10,7 @@ import {pitLayout,campusFacilities,layoutMeasurements} from './layout.mjs';
 import {prepareCircuitArt,installCircuitProps} from './art.mjs?v=garage-art-1';
 import * as T from '../../vendor/three.module.js';
 import {trackFrame} from '../../race-core.mjs';
+import {kerbStrip} from '../../fine-motion.mjs?v=fine-motion-1';
 import {DATA} from './data.mjs';
 import {terrainHeight,worldPoint,SITE,START_X} from './terrain.mjs';
 import {createPit,HOLD_Z} from './pit.mjs';
@@ -171,5 +172,5 @@ export async function buildCampus(scene,track,{realism=true,renderer,layoutId='c
  const lamp=new T.Mesh(new T.SphereGeometry(.28,10,8),new T.MeshBasicMaterial({color:'#a7b7bd'}));lamp.position.set(pitX+4,3.5,HOLD_Z+2.25);scene.add(lamp);let signal=pitSignal(null,null);
  for(const [material,matrices] of batches){const inst=new T.InstancedMesh(unit,material,matrices.length);matrices.forEach((matrix,i)=>inst.setMatrixAt(i,matrix));inst.instanceMatrix.needsUpdate=true;inst.castShadow=realism&&material!==runoff&&material!==white;inst.receiveShadow=realism;scene.add(inst);}
  const artStats=art?installCircuitProps(scene,art,layout):{source:'baseline'};if(realism)renderer.shadowMap.needsUpdate=true;
- return{update:(merge,player)=>{signal=pitSignal(player,merge);lamp.material.color.set(signal.color);for(const [key,m] of Object.entries(signalMeshes))m.visible=key===signal.state;},stats:()=>({look:lookStats,approach:{id:approach,boards},signage:signs,layout:layoutMeasurements(layout),facilities:facilityStats(facilityId),spectators:spectatorStats(spectatorId),art:artStats,markers,pitBays,standRows,surfaceChecks,signal})};
+ return{kerbAt:(s,lateral)=>kerbStrip(lateral,7.375,7.925,.047),update:(merge,player)=>{signal=pitSignal(player,merge);lamp.material.color.set(signal.color);for(const [key,m] of Object.entries(signalMeshes))m.visible=key===signal.state;},stats:()=>({look:lookStats,approach:{id:approach,boards},signage:signs,layout:layoutMeasurements(layout),facilities:facilityStats(facilityId),spectators:spectatorStats(spectatorId),art:artStats,markers,pitBays,standRows,surfaceChecks,signal})};
 }
