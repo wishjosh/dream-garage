@@ -28,7 +28,8 @@
   <link rel="stylesheet" href="./game-controls.css?v=game-controls-3">
   <link rel="stylesheet" href="./control-rails.css?v=portrait-controls-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
-  <link rel="stylesheet" href="./settings.css?v=fine-motion-1">
+  <link rel="stylesheet" href="./drift-boost.css?v=drift-boost-1">
+  <link rel="stylesheet" href="./settings.css?v=drift-boost-1">
 </head>
 <body>
   <div id="tap-progress" hidden><div class="tap-pill" role="status"><span>코스 불러오는 중</span></div></div>
@@ -54,6 +55,7 @@
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="controls" aria-label="운전 조작">
       <div id="thumb-steering" role="slider" tabindex="0" aria-label="좌우 드래그 조향" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" hidden><span class="console-art steering-rail" data-console-art="steer"></span><span class="console-art thumb-knob" data-console-art="grip"></span><span class="thumb-caption">조향</span></div><div class="steering"><button data-control="left" aria-label="왼쪽으로 조향" aria-pressed="false"><svg class="control-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M23 16H8M15 7l-9 9 9 9"/></svg><span class="control-label">왼쪽</span></button><button data-control="right" aria-label="오른쪽으로 조향" aria-pressed="false"><svg class="control-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 16H24M17 7l9 9 -9 9"/></svg><span class="control-label">오른쪽</span></button></div>
+      <button id="boost" type="button" aria-label="부스터 0개" hidden><span class="boost-fill"></span><b>부스터</b><i></i><i></i></button>
       <div id="drive-console" class="pedals drive-console" aria-label="가속·브레이크·중앙 복귀형 보조 레일">
         <div class="pedal-faces"><span class="console-art brake-face" data-console-art="brake"></span><span class="console-art gas-face" data-console-art="gas"></span><button data-control="brake" data-drive-target="brake" class="brake" aria-label="브레이크" aria-pressed="false"></button><button data-control="throttle" data-drive-target="throttle" class="throttle" aria-label="가속" aria-pressed="false"></button><span class="pedal-text brake-text">브레이크</span><span class="pedal-text gas-text">가속</span></div>
         <div id="drive-lever" data-drive-target="lever" role="slider" tabindex="0" aria-label="위로 후진·아래로 드리프트·놓으면 중앙" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><span class="console-art lever-rail" data-console-art="rail"></span><span class="console-art lever-knob" data-console-art="grip"></span><span class="lever-label lever-up">R 후진</span><span class="lever-label lever-down">드리프트</span></div>
@@ -102,6 +104,10 @@
       <section class="set-group set-sound"><h3>소리</h3>
         <label class="set-row"><span class="set-name">주행·충돌 소리</span><input type="checkbox" role="switch" class="switch" id="impact-audio" checked></label>
       </section>
+      <section class="set-group set-trial"><h3>시험 중 · 드리프트와 부스터</h3>
+        <p>클럽 서킷에서 시험으로 달려요. 상금과 기록은 남지 않아요.</p>
+        <button type="button" id="trial-start">시험 달리기 시작</button>
+      </section>
       <div class="set-links">
         <button type="button" id="help-open">조작 방법</button>
         <button type="button" data-save-transfer-open>저장 기록 옮기기</button>
@@ -124,9 +130,9 @@
         <label class="set-row"><span class="set-name">주행·충돌 소리</span><input type="checkbox" role="switch" class="switch" id="pause-impact-audio" checked></label>
       </div>
       <div class="set-group" id="fine-motion"><h3>잔움직임 · 시험 중</h3>
-        <div class="set-row"><span class="set-name" id="fine-road-name">노면 떨림</span><select id="fine-road" data-segments aria-labelledby="fine-road-name"><option value="off">끔</option><option value="soft" selected>은은</option><option value="strong">뚜렷</option></select></div>
-        <div class="set-row"><span class="set-name" id="fine-kerb-name">연석 밟을 때</span><select id="fine-kerb" data-segments aria-labelledby="fine-kerb-name"><option value="off">끔</option><option value="soft">은은</option><option value="strong" selected>뚜렷</option></select></div>
-        <div class="set-row"><span class="set-name" id="fine-sway-name">출렁이는 여운</span><select id="fine-sway" data-segments aria-labelledby="fine-sway-name"><option value="off">끔</option><option value="soft" selected>은은</option><option value="strong">뚜렷</option></select></div>
+        <div class="set-row"><span class="set-name" id="fine-road-name">노면 떨림</span><select id="fine-road" data-segments aria-labelledby="fine-road-name"><option value="off">끔</option><option value="soft" selected>은은</option><option value="strong">뚜렷</option><option value="bold">과장</option></select></div>
+        <div class="set-row"><span class="set-name" id="fine-kerb-name">연석 밟을 때</span><select id="fine-kerb" data-segments aria-labelledby="fine-kerb-name"><option value="off">끔</option><option value="soft">은은</option><option value="strong" selected>뚜렷</option><option value="bold">과장</option></select></div>
+        <div class="set-row"><span class="set-name" id="fine-sway-name">출렁이는 여운</span><select id="fine-sway" data-segments aria-labelledby="fine-sway-name"><option value="off">끔</option><option value="soft" selected>은은</option><option value="strong">뚜렷</option><option value="bold">과장</option></select></div>
       </div>
     </section>
   </div>

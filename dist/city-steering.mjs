@@ -59,5 +59,5 @@ export function installCitySteering({canDrive,onChange,followRail=false,saved='s
  pad.addEventListener('touchstart',e=>{if(mode==='slide'&&canDrive()&&e.cancelable)e.preventDefault();},{passive:false});
  // Keyboard steering remains available, with key-up clearing the command.
  pad.onkeydown=e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();};
- sync();return{clear,get mode(){return mode;},get active(){return slide.id!==null;},get touch(){return touchOwned;},get value(){return slide.value;},snapshot:()=>({mode,active:slide.id!==null,value:slide.value})};
+ sync();return{clear,use(next){if(next===mode)return;clear();mode=next;onChange();sync();},get mode(){return mode;},get active(){return slide.id!==null;},get touch(){return touchOwned;},get value(){return slide.value;},snapshot:()=>({mode,active:slide.id!==null,value:slide.value})};
 }

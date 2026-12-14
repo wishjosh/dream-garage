@@ -3,12 +3,12 @@
 import {clamp,trackFrame} from './race-core.mjs?v=economy-2';
 
 export const FINE_AMOUNT=Object.freeze({
- road:Object.freeze({off:0,soft:1,strong:2}),
- kerb:Object.freeze({off:0,soft:.7,strong:1.5}),
- sway:Object.freeze({off:0,soft:.7,strong:1.5}),
+ road:Object.freeze({off:0,soft:1,strong:2,bold:3.2}),
+ kerb:Object.freeze({off:0,soft:.7,strong:1.5,bold:2.4}),
+ sway:Object.freeze({off:0,soft:.7,strong:1.5,bold:2.5}),
 });
 const STEP=1/120,BASE=2.65,TRACK=1.66,deg=Math.PI/180;
-export const FINE_LIMIT=Object.freeze({heave:.07,pitch:1.8*deg,roll:3.2*deg});
+export const FINE_LIMIT=Object.freeze({heave:.1,pitch:2.6*deg,roll:4.6*deg});
 // Wavelength in metres and height in metres. Together they read as patches, not as a wave.
 const BUMPS=[[13,.0105],[6.1,.0065],[2.9,.0034]];
 

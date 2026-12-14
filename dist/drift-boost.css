@@ -1,0 +1,42 @@
+/* Trial race controls: the boost button fills while drifting. */
+body #hud #controls #boost {
+  --fill: 0; --tone: #9fb4c2;
+  position: absolute; left: 0; bottom: 84px; width: 124px; height: 54px; margin: 0; padding: 0 10px 12px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; gap: 6px; pointer-events: auto; touch-action: none;
+  border: 1.5px solid rgb(228 239 244 / .4); border-radius: 14px; background: rgb(14 24 32 / .72); box-shadow: 0 3px 10px rgb(0 0 0 / .25);
+  font: 700 14px/1 system-ui, sans-serif; color: #c4d2db; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+body #hud #controls #boost[hidden] { display: none; }
+#boost b { font-weight: 700; letter-spacing: .02em; }
+#boost i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .6; box-sizing: border-box; }
+#boost:is([data-stock="1"], [data-stock="2"]) i:nth-of-type(1), #boost[data-stock="2"] i:nth-of-type(2) { background: currentColor; opacity: 1; }
+#boost .boost-fill { position: absolute; left: 8px; right: 8px; bottom: 7px; height: 6px; border-radius: 4px; background: rgb(255 255 255 / .16); overflow: hidden; }
+#boost .boost-fill::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--tone); transform: scaleX(var(--fill)); transform-origin: left; }
+body #hud #controls #boost[data-state=ready] { --tone: #0d6b4c; background: #8ff4d1; border-color: #d8fff0; color: #0b2b22; box-shadow: 0 0 16px 2px #58e8b688; }
+body #hud #controls #boost[data-state=on] { --tone: #fff3d0; background: #f0732b; border-color: #ffd3a8; color: #fff; box-shadow: 0 0 22px 5px #ff8b3a99; }
+/* The brake starts the drift here, so the lever keeps only its reverse end. */
+body[data-trial] #hud #controls #drive-lever, body[data-trial] #hud #controls #drive-console .shift-end.lever-down { display: none; }
+body[data-trial] #hud #rescue { bottom: calc(clamp(17px, 7dvh, 30px) + 150px + env(safe-area-inset-bottom)); }
+@media (orientation: portrait) {
+  /* Buttons steer with the left thumb, so the pedals belong under the right one. */
+  body.rail-controls[data-steering=buttons] #hud #controls .drive-console { margin-inline-start: auto; }
+  body[data-trial] #hud #controls .steering { bottom: 0; }
+  body[data-trial] #hud #controls #boost { bottom: 78px; width: 116px; }
+  body[data-trial] #hud #rescue { bottom: calc(25px + 150px + env(safe-area-inset-bottom)); }
+}
+
+#new-garage-settings .set-trial { padding-bottom: 12px; }
+.set-trial p { margin: 4px 0 10px; font-size: var(--garage-small); color: var(--garage-muted); word-break: keep-all; }
+#new-garage-settings #trial-start {
+  width: 100%; min-height: 46px; margin: 0; border: 0; border-radius: 99px; box-shadow: none; cursor: pointer; touch-action: manipulation;
+  font: 700 var(--garage-text)/1.2 var(--garage-font); color: var(--garage-on-mint); background: var(--garage-mint);
+}
+/* Four strengths share one row. */
+#pause-menu #fine-motion .segments button { min-width: 40px; padding: 0 9px; }
+@media (max-width: 400px) { #pause-menu #fine-motion .segments button { min-width: 36px; padding: 0 6px; font-size: 12px; } }
+@media (orientation: landscape) and (max-height: 600px) {
+  #new-garage-settings .set-body { grid-template-areas: "drive view" "sound view" "trial trial" "links links"; }
+  #new-garage-settings .set-trial { grid-area: trial; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 14px; padding-block: 8px; }
+  .set-trial h3 { margin-top: 0; } .set-trial p { margin: 2px 0 0; grid-column: 1; }
+  #new-garage-settings #trial-start { grid-column: 2; grid-row: 1 / 3; width: auto; padding: 0 20px; }
+}
