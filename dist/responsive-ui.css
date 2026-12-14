@@ -20,8 +20,8 @@
 .compact button{min-height:44px;white-space:normal}
 /* In portrait the pedals sit right behind the last menu buttons: take them away. */
 body:has(:is(#pause-menu,#result,#course-map):not([hidden])) #hud #controls{visibility:hidden}
-.compact .steering-choice{flex-wrap:wrap}
-.compact .steering-choice select{flex:1;min-width:140px}
+
+
 #result .race-result{
  flex-basis:540px;
  max-width:540px;
@@ -147,7 +147,7 @@ dialog{
 .transfer-footer{max-height:40dvh;overflow-y:auto;overflow-wrap:anywhere}
 .transfer-header{min-height:0}.transfer-header button{min-height:44px}
 .garage-panel{min-width:0;scroll-padding-top:16px;scroll-padding-bottom:94px}
-.menu-footer{flex-wrap:wrap}.menu-footer button{min-height:44px}
+
 @media(orientation:landscape){
  .garage-overlay{
   --garage-width:clamp(280px,42vw,400px);--garage-pad:14px;
@@ -164,7 +164,7 @@ dialog{
  .welcome-card{padding:8px;max-width:430px}.welcome-card h1{font-size:32px;margin:8px 0}
  .welcome-card::after{display:none}
  #pause-menu .compact,#result .compact,#fatal .compact{padding:14px 18px}
- .compact h2{font-size:23px}.compact .gaze-option{margin-bottom:6px;min-height:44px}
+ .compact h2{font-size:23px}
  #result-rank{font-size:42px}
 }
 @media(max-width:350px){

@@ -20,7 +20,7 @@ import {raceCue,createBrakeLight} from './race-advice.mjs?v=pedal-lamp-1';
 import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=speed-feel-1';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=circuit-lineup-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
-import {installCitySteering} from './city-steering.mjs?v=steer-release-1';
+import {installCitySteering} from './city-steering.mjs?v=settings-1';
 import {installSaveTransfer} from './save-transfer-ui.mjs?v=economy-2';
 import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=economy-2';
 import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=economy-2';
@@ -39,6 +39,8 @@ import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=economy-2';
 import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-city-3';
 
 import {bindPress, createProgress, onTap} from './tap-feedback.mjs?v=pedal-lamp-1';
+import {installSegments} from './settings-ui.mjs?v=settings-1';
+import {readPreference, rememberPreference} from './drive-preferences.mjs?v=settings-1';
 import {raceCourse} from './race-courses.mjs';
 
 const $=id=>document.getElementById(id),canvas=$('world');
@@ -164,13 +166,15 @@ async function boot(){
    el.dataset?.action==='start' || el.dataset?.action==='launch-cup'))unlockAudio();
  },{passive:true});
  addEventListener('keydown',unlockAudio,{passive:true});
- for(const id of ['impact-audio','pause-impact-audio'])$(id).onchange=e=>{impactSound.enabled=e.target.checked;drivingSound.enabled=e.target.checked;if(e.target.checked)drivingSound.unlock();for(const name of ['impact-audio','pause-impact-audio'])$(name).checked=e.target.checked;};
+ for(const id of ['impact-audio','pause-impact-audio'])$(id).onchange=e=>{setSound(e.target.checked);rememberPreference('sound',e.target.checked?'on':'off');if(e.target.checked)drivingSound.unlock();};
+ function setSound(on){impactSound.enabled=drivingSound.enabled=on;for(const name of ['impact-audio','pause-impact-audio'])$(name).checked=on;}
+ setSound(readPreference('sound')==='on');
  let steeringControl=null,pedalConsole=null,recentImpact=null,raceHud=null;
  const input={left:false,right:false,throttle:false,brake:false,reverse:false,drift:false};const held=new Map(),pointerZones=new Map(),keys=new Set();
  let speedFeelChoice=readSpeedFeel();
  const speedFeelInput=$('speed-feel-select');
  const speedFeelContext={scene,track,groundHeight,reducedMotion:reducedRecoveryMotion};
- let newGarage,speedFeel=createSpeedFeel({...speedFeelContext,level:SPEED_FEEL_CHOICES[speedFeelChoice]}),bodyMotion=true;
+ let newGarage,speedFeel=createSpeedFeel({...speedFeelContext,level:SPEED_FEEL_CHOICES[speedFeelChoice]}),bodyMotion=readPreference('body')==='on';
  speedFeelInput.value=speedFeelChoice;
  speedFeelInput.onchange=()=>{
   const choice=speedFeelInput.value;
@@ -330,7 +334,7 @@ async function boot(){
   pausedFrom=mode;mode='paused';drivingSound.stop();clearInput();
   function showPause(){
    updateCamera(true);speedFeel?.interrupt?.();speedFeel?.updateBoard?.();
-   $('pause-menu').hidden=false;$('pause-menu').querySelector('.compact').scrollTop=0;$('countdown').hidden=true;
+   refreshSettings();$('pause-menu').hidden=false;$('pause-menu').querySelector('.compact').scrollTop=0;$('countdown').hidden=true;
   }
   if(feedback === true) progress.run('일시정지 중',showPause,{button:$('pause')});
   else showPause();
@@ -431,7 +435,7 @@ async function boot(){
  }
  $('map-open').onclick=openMap;$('map-resume').onclick=()=>{resume();$('map-open').focus({preventScroll:true});};
  function syncBodyOptions(){for(const id of ['body-motion','pause-body-motion'])$(id).checked=bodyMotion;}
- for(const id of ['body-motion','pause-body-motion'])$(id).onchange=e=>{bodyMotion=e.target.checked;syncBodyOptions();if(physics){physics.presentationEnabled=bodyMotion;physics.entries.forEach(entry=>physics.sync(entry,false));syncVisuals();}updateCamera(true);};
+ for(const id of ['body-motion','pause-body-motion'])$(id).onchange=e=>{bodyMotion=e.target.checked;rememberPreference('body',bodyMotion?'on':'off');syncBodyOptions();if(physics){physics.presentationEnabled=bodyMotion;physics.entries.forEach(entry=>physics.sync(entry,false));syncVisuals();}updateCamera(true);};
  syncBodyOptions();
  function startRace(){
   racingCup=null;
@@ -472,7 +476,7 @@ async function boot(){
  $('rescue').onclick=()=>{if(mode==='race'){const recovered=physics.recover(player);clearInput();speedFeel?.reset(player);syncVisuals();updateCamera(true);if(!recovered)showToast('다른 차가 지나가면 다시 눌러요');}};
  installRaceTouchGuard({isPlaying:()=>['race','countdown'].includes(mode)});
  document.body.classList.add('rail-controls');
- steeringControl=installCitySteering({canDrive:()=>['race','countdown'].includes(mode),onChange:clearInput,followRail:true});
+ steeringControl=installCitySteering({canDrive:()=>['race','countdown'].includes(mode),onChange:clearInput,followRail:true,saved:readPreference('steering'),onMode:mode=>rememberPreference('steering',mode)});
  const controlButtons=[...document.querySelectorAll('[data-control]')];
  function paintControls(){for(const b of controlButtons){const on=[...held.values()].includes(b.dataset.control);b.classList.toggle('pressed',on);b.setAttribute('aria-pressed',String(on));}}
  for(const b of controlButtons.filter(b=>!b.dataset.driveTarget)){
@@ -497,11 +501,14 @@ async function boot(){
    }
   }catch{}
   const dialog=$(name);dialog.showModal();dialog.scrollTop=0;dialog.querySelector('h2').focus({preventScroll:true});});document.querySelector('[data-close="'+name+'"]').onclick=()=>$(name).close();}
+ // iPhone browsers have no full screen for pages, so the button would only explain itself.
+ $('fullscreen').hidden=!document.documentElement.requestFullscreen;
+ const refreshSettings=installSegments();
  $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('fullscreen-status').hidden=false;}};
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=pedal-lamp-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=settings-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},
@@ -519,7 +526,7 @@ async function boot(){
     coupe.full.addEventListener('release',()=>coupe.dispose());
     return coupe.full;
   }};
-  newGarage=await installNewGarage({renderer,fleet:stageFleet,state,start:startRace,launchCup,cupLabel,progress,onTitle:showTitle});
+  newGarage=await installNewGarage({renderer,fleet:stageFleet,state,start:startRace,launchCup,cupLabel,progress,onTitle:showTitle,refreshSettings});
  refreshTransferredSave=()=>{
   selected=save.car;view=save.view;lastRace=null;
   $('new-garage-settings').close();toMenu();

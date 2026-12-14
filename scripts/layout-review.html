@@ -25,7 +25,7 @@ async function run(){document.querySelector('#run').disabled=true;report={method
 check(x+'x'+y+' welcome',()=>{reach('#enter-garage');reach('#welcome [data-save-transfer-open]');return inside(q('#welcome'));});click('#enter-garage');
 check(x+'x'+y+' garage',()=>{reach(garageUI.find('start'));return inside(q('#new-garage'));});
  garageUI.action('settings');
- check(x+'x'+y+' settings',()=>{for(const s of ['#steering-mode','#view-select','#help-open','#credits-open','#fullscreen'])reach(s);return inside(q('#new-garage-settings'));});
+ check(x+'x'+y+' settings',()=>{for(const s of ['#steering-mode+.segments','#view-select+.segments','#help-open','#credits-open','#fullscreen'])reach(s);return inside(q('#new-garage-settings'));});
 for(const [open,id,close]of [['#help-open','help','[data-close=help]'],['#credits-open','credits','[data-close=credits]'],['#new-garage-settings [data-save-transfer-open]','save-transfer','#transfer-close']]){
 click(open);if(id==='save-transfer'){
  const fixture=structuredClone(w().__citySaveFixture);fixture.coins+=17;
@@ -35,7 +35,7 @@ click(open);if(id==='save-transfer'){
  const deadline=performance.now()+12000;while(q('#transfer-preview').hidden&&q('#transfer-status').dataset.kind!=='error'&&performance.now()<deadline)await sleep(30);
  }check(x+'x'+y+' '+id,()=>{const box=inside(q('#'+id));assert(q('#'+id+' h2').getBoundingClientRect().top>=box.y-1,'제목 잘림');if(id==='save-transfer'){reach('#transfer-export');reach('#transfer-file');assert(!q('#transfer-preview').hidden,'비교 화면 없음 · '+q('#transfer-status').textContent);reach('#transfer-apply');reach('#transfer-cancel');}reach(close);return box;});click(close);}
 q('#new-garage-settings').close();garageUI.action('start');qa().advance(3.5,null);click('#pause');
-check(x+'x'+y+' pause',()=>{const box=inside(q('#pause-menu .compact'));for(const s of ['#pause-steering-mode','#resume','#restart','#back-menu'])reach(s);return box;});
+check(x+'x'+y+' pause',()=>{const box=inside(q('#pause-menu .compact'));for(const s of ['#pause-steering-mode+.segments','#resume','#restart','#back-menu'])reach(s);return box;});
 await size(y,x);check(x+'x'+y+' pause rotated',()=>{inside(q('#pause-menu .compact'));return reach('#resume');});await size(x,y);click('#back-menu');}
 await size(844,390);garage();for(const [k,v]of Object.entries({'--ui-top':'12px','--ui-bottom':'24px','--ui-left':'44px','--ui-right':'44px'}))d().documentElement.style.setProperty(k,v);
  check('simulated safe-area garage',()=>{const r=reach(garageUI.find('start'));assert(r.right<=800&&r.bottom<=366,'안전 여백 침범');return r;});

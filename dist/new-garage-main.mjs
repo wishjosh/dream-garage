@@ -82,7 +82,7 @@ function sharedStageRenderer(renderer, canvas) {
   };
 }
 
-export async function installNewGarage({renderer, fleet, state, start, launchCup, cupLabel, progress, onTitle}) {
+export async function installNewGarage({renderer, fleet, state, start, launchCup, cupLabel, progress, onTitle, refreshSettings = () => {}}) {
   const host = document.createElement('div');
   host.id = 'new-garage';
   host.hidden = true;
@@ -95,6 +95,11 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
     onTitle();
   };
 
+  // A tap outside the panel closes it, like the close button.
+  settings.addEventListener('click', event => {
+    if (event.target === settings) settings.close();
+  });
+
   const root = document.createElement('div');
   root.id = 'garage-study';
   shadow.append(root);
@@ -103,13 +108,14 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
     start,
     launchCup, cupLabel, progress,
     onSettings: () => {
+      refreshSettings();
       settings.showModal();
-      settings.scrollTop = 0;
+      settings.querySelector('.set-body').scrollTop = 0;
     },
     loadStage: canvas => createGarageStage(canvas, {fleet, renderFrame: sharedStageRenderer(renderer, canvas)}),
   });
   await Promise.all([
-    stylesheet('./new-garage-main.css?v=race-lab-1', document.head),
+    stylesheet('./new-garage-main.css?v=settings-1', document.head),
     stylesheet('./studies/garage-mech/garage-mech.css?v=economy-2', shadow),
   ]);
 
