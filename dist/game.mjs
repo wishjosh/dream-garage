@@ -3,7 +3,7 @@ import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
 import {loadCourseRuntime} from './course-runtime.mjs?v=looks-performance-1';
 import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=drift-boost-2';
-import {createDriftEffects} from './drift-boost-visuals.mjs?v=drift-boost-2';
+import {createDriftEffects} from './drift-boost-visuals.mjs?v=boost-flames-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=real-speed-1';
 import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=economy-2';
 import {MEDAL_LEVELS} from './course-medals.mjs?v=real-speed-1';
@@ -33,7 +33,7 @@ import * as T from './vendor/three.module.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=cleanup-six-1';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
 import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=real-speed-1';
-import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=looks-performance-1';
+import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=boost-flames-1';
 import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
 import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=looks-performance-1';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
@@ -469,7 +469,7 @@ async function boot(){
   if(result.steps>0){speedFeel?.step(player,racers,result.steps*FIXED_DT);fineMotion.step(racers.filter((r,i)=>visuals[i]?.detail!=='simple'),result.steps*FIXED_DT);}
   for(const hit of result.hits)if(hit.id===player.id){recentImpact={...hit};impactSound.play(hit);}
   racers.slice(1).forEach(r=>finishRacer(r,track,elapsed));
-  if(arcade)driftEffects.step(dt,{racer:player,body:visuals[0].body,ground:groundHeight,height:innerHeight*renderer.getPixelRatio()});
+  if(arcade)driftEffects.step(dt,{racer:player,body:visuals[0].body,pipes:visuals[0].coupe.pipes,ground:groundHeight,height:innerHeight*renderer.getPixelRatio()});
   if(finishRacer(player,track,elapsed))finish();
  }
  const compactMap=createCircuitMap($('map'),track),fullMap=createCircuitMap($('full-map'),track);

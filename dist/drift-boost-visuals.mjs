@@ -1,7 +1,49 @@
-// Trial effects: tyre smoke while drifting and two exhaust flames while boosting.
+// Trial effects: tyre smoke while drifting and fire from both exhausts while boosting.
 import * as T from './vendor/three.module.js';
 
 const COUNT=70,LIFE=.95;
+
+// Both flames, a hot spot in each pipe and the light on the road are one small mesh. Its parent is
+// the car body, so the fire never trails behind the pipes.
+function exhaustFire(){
+ const corner=[],part=[],index=[];
+ const quad=(kind,side,low)=>{const n=corner.length/2;for(const [x,y] of [[-1,low],[1,low],[1,1],[-1,1]]){corner.push(x,y);part.push(kind,side);}index.push(n,n+1,n+2,n,n+2,n+3);};
+ quad(2,0,-1);for(const side of [-1,1]){quad(0,side,0);quad(1,side,-1);}
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(corner.length/2*3),3));
+ geometry.setAttribute('corner',new T.Float32BufferAttribute(corner,2));geometry.setAttribute('part',new T.Float32BufferAttribute(part,2));geometry.setIndex(index);
+ const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+  uniforms:{time:{value:0},power:{value:0},burst:{value:0},pipe:{value:new T.Vector3()}},
+  vertexShader:`attribute vec2 corner,part;uniform float time,power,burst;uniform vec3 pipe;varying vec2 at;varying float kind,seed;
+void main(){at=corner;kind=part.x;seed=part.y*3.7;
+ vec3 from=vec3(pipe.x*part.y,pipe.yz);
+ if(kind>1.5){vec4 p=modelViewMatrix*vec4(corner.x*(.8+pipe.x),.03,pipe.z-.35+corner.y*1.5,1.);gl_Position=projectionMatrix*p;return;}
+ vec3 a=(modelViewMatrix*vec4(from,1.)).xyz;
+ if(kind>.5){a.xy+=corner*(.2+.12*burst)*(.6+.4*power);a.z+=.06;gl_Position=projectionMatrix*vec4(a,1.);return;}
+ float reach=(1.6+.16*sin(time*47.+seed)+.08*sin(time*83.+seed*2.)+.75*burst)*power;
+ vec3 b=(modelViewMatrix*vec4(from-vec3(0.,0.,reach),1.)).xyz;
+ vec3 across=normalize(cross(b-a,a));
+ gl_Position=projectionMatrix*vec4(mix(a,b,corner.y)+across*corner.x*(.34+.1*burst),1.);}`,
+  fragmentShader:`uniform float time,power,burst;varying vec2 at;varying float kind,seed;
+float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.5);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
+void main(){
+ if(kind>1.5){float d=length(at);float g=smoothstep(1.,0.,d);g*=g*power*(.24+.04*sin(time*61.));gl_FragColor=vec4(vec3(1.,.42,.1)*g,0.);return;}
+ if(kind>.5){float g=smoothstep(1.,0.,length(at));vec3 c=mix(vec3(.2,.45,1.),vec3(1.,.97,.9),g);g=g*g*power;gl_FragColor=vec4(c*g,g*.5);return;}
+ float y=at.y,rise=time*7.;
+ float sway=(noise(vec2(y*3.-rise,seed))-.5)*.75*y;
+ float lick=noise(vec2(at.x*2.6+seed,y*4.5-rise*1.3))*.65+noise(vec2(at.x*5.+seed,y*9.-rise*2.1))*.35;
+ float wide=.5*sqrt(min(1.,y*9.+.25))*(1.-y*y*.75);
+ float body=1.-abs(at.x-sway)/max(.02,wide);
+ float heat=clamp(body*1.5-(lick*1.5-.25)*y*1.25,0.,1.)*smoothstep(1.,.72,y);
+ vec3 c=mix(vec3(.85,.12,.02),vec3(1.,.5,.07),smoothstep(0.,.4,heat));
+ c=mix(c,vec3(1.,.9,.5),smoothstep(.35,.8,heat));
+ c=mix(c,mix(vec3(.16,.42,1.),vec3(.85,.94,1.),smoothstep(.3,.9,heat)),smoothstep(.36,.04,y));
+ float seen=smoothstep(0.,.3,heat)*power;
+ gl_FragColor=vec4(c*seen,seen*.72);}`});
+ const mesh=new T.Mesh(geometry,material);mesh.name='BoostFire';mesh.frustumCulled=false;mesh.visible=false;
+ return mesh;
+}
 export function createDriftEffects(scene){
  const place=new Float32Array(COUNT*3),look=new Float32Array(COUNT*2),puffs=Array.from({length:COUNT},()=>({age:LIFE,x:0,y:-50,z:0,vx:0,vz:0}));
  const geometry=new T.BufferGeometry();
@@ -11,15 +53,11 @@ export function createDriftEffects(scene){
   vertexShader:'attribute vec2 look;uniform float height;varying float seen;void main(){seen=look.y;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(look.x*projectionMatrix[1][1]*height*.5/max(.5,-p.z),height*.5);}',
   fragmentShader:'varying float seen;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.86,.88,.9,seen*smoothstep(1.,.1,d));}'});
  const smoke=new T.Points(geometry,material);smoke.frustumCulled=false;smoke.visible=false;scene.add(smoke);
- const cone=new T.ConeGeometry(.15,1,10,1,true).rotateX(-Math.PI/2).translate(0,0,-.5),core=new T.ConeGeometry(.08,.6,8,1,true).rotateX(-Math.PI/2).translate(0,0,-.3);
- const glow=(color,opacity)=>new T.MeshBasicMaterial({color,transparent:true,opacity,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,toneMapped:false});
- const materials=[glow('#3aa8ff',.75),glow('#fff1c8',.95)],flames=new T.Group();
- for(const x of [-.42,.42])for(const [i,shape] of [cone,core].entries()){const flame=new T.Mesh(shape,materials[i]);flame.position.set(x,.33,-2.12);flames.add(flame);}
- flames.visible=false;scene.add(flames);
+ const fire=exhaustFire(),heat=fire.material.uniforms;
  let next=0,wait=0,time=0;
  return {
-  reset(){for(const p of puffs)p.age=LIFE;smoke.visible=flames.visible=false;wait=0;},
-  step(dt,{racer,body,ground,height}){
+  reset(){for(const p of puffs)p.age=LIFE;smoke.visible=fire.visible=false;heat.power.value=heat.burst.value=0;fire.removeFromParent();wait=0;},
+  step(dt,{racer,body,pipes,ground,height}){
    time+=dt;wait-=dt;
    material.uniforms.height.value=height;
    const slip=racer.driftLevel||0;
@@ -38,9 +76,13 @@ export function createDriftEffects(scene){
    });
    smoke.visible=alive>0;
    if(alive){geometry.attributes.position.needsUpdate=true;geometry.attributes.look.needsUpdate=true;}
-   flames.visible=!!racer.boosting;
-   if(racer.boosting){flames.position.copy(body.position);flames.quaternion.copy(body.quaternion);flames.children.forEach((f,i)=>f.scale.set(1,1,1.05+.35*Math.sin(time*61+i*2)+.2*Math.sin(time*97+i)));}
+   // It catches with a longer burst, burns steadily, then dies down.
+   const {power,burst}=heat;
+   if(racer.boosting&&power.value<.05)burst.value=1;
+   power.value+=((racer.boosting?1:0)-power.value)*(1-Math.exp(-dt*(racer.boosting?22:9)));burst.value*=Math.exp(-dt*5);
+   fire.visible=power.value>.03;
+   if(fire.visible){if(fire.parent!==body)body.add(fire);heat.pipe.value.fromArray(pipes);heat.time.value=time%100;}
   },
-  stats:()=>({smoke:smoke.visible,flames:flames.visible}),
+  stats:()=>({smoke:smoke.visible,flames:fire.visible}),
  };
 }

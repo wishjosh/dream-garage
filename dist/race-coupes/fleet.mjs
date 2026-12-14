@@ -7,10 +7,11 @@ import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=economy-2';
 import {itemById} from '../garage-core.mjs?v=looks-performance-1';
 import {raceEntry} from './teams.mjs?v=garage-coupes-1';
 
+// pipes: the middle of the left exhaust opening; the right one mirrors it.
 const specs={
-  c:{mount:{tailY:.85,tailZ:-1.83,noseY:.145,noseZ:1.96,width:.91},hood:{height:.98,forward:.88,lateral:.07},
+  c:{mount:{tailY:.85,tailZ:-1.83,noseY:.145,noseZ:1.96,width:.91},hood:{height:.98,forward:.88,lateral:.07},pipes:[.1,.495,-2.11],
      ink:{doorY:.52,hoodZ:1.54,roofZ:-.26,roofY:.98,tailY:.656,stickerY:.48,tailSize:[.34,.095]}},
-  d:{mount:{tailY:.79,tailZ:-1.84,noseY:.16,noseZ:2.015,width:.89},hood:{height:1.05,forward:.84,lateral:.07},
+  d:{mount:{tailY:.79,tailZ:-1.84,noseY:.16,noseZ:2.015,width:.89},hood:{height:1.05,forward:.84,lateral:.07},pipes:[.44,.31,-2.19],
      ink:{doorY:.595,hoodZ:1.31,roofZ:-.33,roofY:1.10,tailY:.57,tailSize:[.36,.13]}},
 };
 const cache=new Map(), parts=new Map(), plates=new Map();
@@ -132,7 +133,7 @@ export async function loadRaceCoupes({distant=true}={}) {
     const near=variant(models[family].near);
     const simple=allowSimple?variant(models[family].far):null;
     return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,
-      hood:spec.hood,number:team.number,name:team.name,family,
+      hood:spec.hood,pipes:spec.pipes,number:team.number,name:team.name,family,
       dispose(){ink.dispose();lamp.dispose();plaque.dispose();rim?.dispose();if(!index)texture.dispose();}};
   };
 }

@@ -78,3 +78,5 @@ body[data-trial] #hud #rescue { bottom: calc(clamp(17px, 7dvh, 30px) + 150px + e
   .set-trial h3 { margin-top: 0; } .set-trial p { margin: 2px 0 0; grid-column: 1; }
   #new-garage-settings #trial-start { grid-column: 2; grid-row: 1 / 3; width: auto; padding: 0 20px; }
 }
+/* The fire burns right behind the speed figures, so they get a dark edge while it does. */
+body[data-trial]:has(#boost[data-state=on]) #hud #gt-speed { text-shadow: 0 0 2px #000, 0 0 4px #000, 0 0 8px #000, 0 0 12px #000; }
