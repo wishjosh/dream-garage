@@ -31,13 +31,13 @@ void main(){
  if(kind>1.5){float d=length(at);float g=smoothstep(1.,0.,d);g*=g*power*(.24+.04*sin(time*61.));gl_FragColor=vec4(vec3(1.,.42,.1)*g,0.);return;}
  if(kind>.5){float g=smoothstep(1.,0.,length(at));vec3 c=mix(vec3(.2,.45,1.),vec3(1.,.97,.9),g);g=g*g*power;gl_FragColor=vec4(c*g,g*.5);return;}
  float y=at.y,rise=time*7.;
- float sway=(noise(vec2(y*3.-rise,seed))-.5)*.75*y;
+ float sway=(noise(vec2(y*3.-rise,seed))-.5)*.5*y;
  float lick=noise(vec2(at.x*2.6+seed,y*4.5-rise*1.3))*.65+noise(vec2(at.x*5.+seed,y*9.-rise*2.1))*.35;
- float wide=.5*sqrt(min(1.,y*9.+.25))*(1.-y*y*.75);
+ float wide=.5*sqrt(min(1.,y*9.+.25))*(1.-y*.72);
  float body=1.-abs(at.x-sway)/max(.02,wide);
  float heat=clamp(body*1.5-(lick*1.5-.25)*y*1.25,0.,1.)*smoothstep(1.,.72,y);
  vec3 c=mix(vec3(.85,.12,.02),vec3(1.,.5,.07),smoothstep(0.,.4,heat));
- c=mix(c,vec3(1.,.9,.5),smoothstep(.35,.8,heat));
+ c=mix(c,vec3(1.,.8,.3),smoothstep(.3,.55,heat));c=mix(c,vec3(1.,.98,.86),smoothstep(.55,.95,heat)*(1.-y*.6));
  c=mix(c,mix(vec3(.16,.42,1.),vec3(.85,.94,1.),smoothstep(.3,.9,heat)),smoothstep(.36,.04,y));
  float seen=smoothstep(0.,.3,heat)*power;
  gl_FragColor=vec4(c*seen,seen*.72);}`});
