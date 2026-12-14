@@ -4,13 +4,14 @@ import {trackFrame} from './race-core.mjs';
 // Each course looks out on one photographed place. `ahead` is the part of the photograph
 // (as a share of the full turn) seen straight down the start straight; `sun` is where the
 // photographed sun stands, so the course is lit from the side the picture shows.
+// `ground` tints the field texture to the ground in the picture; `leaves` does the same for trees.
 export const PANORAMAS=Object.freeze({
  'city-geometry-1':{file:'fields',title:'Rural Asphalt Road',author:'Alexander Scholten',page:'https://polyhaven.com/a/rural_asphalt_road',
-  ahead:.78,sun:{longitude:.599,height:46},lift:.004,haze:'#c5d3de',sunlight:'#fff0d6',skylight:'#e3eeff',bounce:'#7b8a55'},
+  ahead:.78,sun:{longitude:.599,height:46},lift:.004,haze:'#c5d3de',sunlight:'#fff0d6',skylight:'#e3eeff',bounce:'#7b8a55',ground:[.78,1.65,.62],leaves:[.86,.9,.72]},
  'geometry-rhythm-1':{file:'alps',title:'Alps Field',author:'Andreas Mischok',page:'https://polyhaven.com/a/alps_field',
-  ahead:.38,sun:{longitude:.599,height:42},lift:.004,haze:'#b7cadb',sunlight:'#fff3df',skylight:'#dcebff',bounce:'#7d8558'},
+  ahead:.38,sun:{longitude:.599,height:42},lift:.004,haze:'#b7cadb',sunlight:'#fff3df',skylight:'#dcebff',bounce:'#7d8558',ground:[1.05,1.55,1.15],leaves:[.95,.88,.95]},
  'speed-ring-circuit-1':{file:'desert',title:'Goegap',author:'Greg Zaal',page:'https://polyhaven.com/a/goegap',
-  ahead:.18,sun:{longitude:.607,height:47},lift:.008,haze:'#c2ad94',sunlight:'#fff1d8',skylight:'#dfe8f4',bounce:'#8a7458'},
+  ahead:.18,sun:{longitude:.607,height:47},lift:.008,haze:'#c2ad94',sunlight:'#fff1d8',skylight:'#dfe8f4',bounce:'#8a7458',ground:[1.95,1.5,1.45]},
  // The towers here reach 45 degrees above the horizon, so this photograph keeps a taller detailed band.
  'marina-city-1':{file:'downtown',title:'Portland Landing Pad',author:'Philip Modin',page:'https://polyhaven.com/a/portland_landing_pad',
   ahead:.44,sun:{longitude:.599,height:48},lift:.004,haze:'#aab0b8',sunlight:'#fff0dc',skylight:'#dde3ea',bounce:'#77736a',band:[989,2171]}
@@ -86,5 +87,48 @@ export async function addPanorama(scene,track,renderer,{sun,hemisphere,spec=PANO
  scene.background=new T.Color(spec.haze);
  if(sun)sun.color.set(spec.sunlight);
  if(hemisphere){hemisphere.color.set(spec.skylight);hemisphere.groundColor.set(spec.bounce);}
- return {...view,spec,stats:{panorama:spec.file,horizonWidth:horizon.image.width}};
+ return {...view,overview,spec,stats:{panorama:spec.file,horizonWidth:horizon.image.width}};
+}
+
+// Makes drawn ground belong to the photograph. Close by it shows `texture` laid out in metres
+// (two sizes of the same picture, so no repeat is visible); between `near` and `far` metres it
+// turns into the photographed ground on the same line of sight, so no edge shows at the horizon.
+export function blendGround(material,view,{texture,tile=5,gain=1,near=60,far=330}){
+ material.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{photograph:{value:view.overview},photographAt:{value:new T.Vector2(view.gridLongitude,view.spec.lift)},
+   groundMap:{value:texture},groundScale:{value:new T.Vector2(1/tile,gain)},groundRange:{value:new T.Vector2(near,far)}});
+  shader.vertexShader=shader.vertexShader
+   .replace('#include <common>','#include <common>\nvarying vec3 groundPoint;')
+   .replace('#include <fog_vertex>',`#include <fog_vertex>
+    vec4 groundAt=vec4(transformed,1.);
+    #ifdef USE_INSTANCING
+     groundAt=instanceMatrix*groundAt;
+    #endif
+    groundPoint=(modelMatrix*groundAt).xyz;`);
+  shader.fragmentShader=shader.fragmentShader
+   .replace('#include <common>',`#include <common>
+    varying vec3 groundPoint;
+    uniform sampler2D photograph,groundMap;
+    uniform vec2 photographAt,groundScale,groundRange;`)
+   .replace('#include <map_fragment>',`#include <map_fragment>
+    vec2 groundUv=groundPoint.xz*groundScale.x;
+    diffuseColor.rgb*=groundScale.y*sqrt(texture2D(groundMap,groundUv).rgb*texture2D(groundMap,groundUv.yx/7.3).rgb);`)
+   .replace('#include <fog_fragment>',`
+    vec3 sight=groundPoint-cameraPosition;
+    float away=length(sight);
+    sight/=away;
+    vec2 pictured=vec2(photographAt.x-atan(sight.x,sight.z)/6.28318531,.5+asin(clamp(sight.y,-1.,1.))/3.14159265-photographAt.y-.002);
+    // The sky sphere is not tone mapped, so its colour joins after the ground has its final one.
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,sRGBTransferOETF(vec4(textureLod(photograph,pictured,1.).rgb,1.)).rgb,smoothstep(groundRange.x,groundRange.y,away));`);
+ };
+ material.customProgramCacheKey=()=>'photographed-ground-1';
+ return material;
+}
+
+// The field and tree pictures shared by the grass circuits.
+export async function groundPictures(renderer){
+ const [field,trees]=await Promise.all([photograph('field.webp'),photograph('trees.webp')]);
+ field.wrapT=T.RepeatWrapping;trees.wrapS=T.ClampToEdgeWrapping;
+ for(const map of [field,trees])map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
+ return {field,trees};
 }

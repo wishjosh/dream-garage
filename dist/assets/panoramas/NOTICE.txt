@@ -5,3 +5,6 @@
 스피드 링 (desert) — Goegap · Greg Zaal / Poly Haven, CC0. https://polyhaven.com/a/goegap
 마리나 시티 (downtown) — Portland Landing Pad · Philip Modin / Poly Haven, CC0. https://polyhaven.com/a/portland_landing_pad
   수정: 건물 외벽 한 곳의 작은 글자 표식을 읽을 수 없게 흐리게 처리함. 지평선 띠는 고층 건물 높이에 맞춰 더 높게 잘랐다(989~2170행).
+
+클럽 서킷·리듬 링크의 나무 (trees) — 위 Rural Asphalt Road 사진에서 나무 세 그루를 오려 밝기를 조절하고 줄기 아래쪽을 그려 넣음. CC0.
+클럽 서킷·리듬 링크의 땅 (field) — Grass Ground · Charlotte Baglioni / Poly Haven, CC0. https://polyhaven.com/a/grass_ground 512 × 512로 줄임. 색은 게임에서 사진에 맞춘다.

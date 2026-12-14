@@ -2,7 +2,7 @@ import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
-import {addPanorama} from '../course-panorama.mjs?v=panorama-1';
+import {addPanorama,blendGround} from '../course-panorama.mjs?v=ground-blend-1';
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;
 const assets=new URL('../assets/',import.meta.url).href;
 export async function buildMarinaCity(scene,track,{renderer}){
@@ -20,12 +20,13 @@ export async function buildMarinaCity(scene,track,{renderer}){
   gltf.loadAsync(assets+'marina-city/facade/facade.gltf'),gltf.loadAsync(assets+'tree_palmDetailedTall.glb'),texture(assets+'marina-city/foliage/leaves.jpg',true),texture(assets+'marina-city/foliage/alpha.png')
  ]);
  const std=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.8,...extra});
- const mats={road:std('#b4b4b3',{map:asphalt,normalMap:roadNormal,normalScale:new T.Vector2(.12,.12),roughnessMap:rough}),concrete:std('#b8b6ab',{map:wall,normalMap:wallNormal,normalScale:new T.Vector2(.15,.15)}),pavement:std('#a4a198'),stone:std('#b9b5aa'),metal:std('#485659',{metalness:.55,roughness:.46}),white:std('#e4e2d6'),red:std('#9e3027'),grass:std('#70846b',{map:grass}),glass:std('#5c737d',{metalness:.65,roughness:.28}),dark:std('#343d40'),warm:std('#f1debd',{emissive:'#ffd49b',emissiveIntensity:.8}),pool:std('#223b45',{metalness:.65,roughness:.2})};
+ const mats={road:std('#b4b4b3',{map:asphalt,normalMap:roadNormal,normalScale:new T.Vector2(.12,.12),roughnessMap:rough}),concrete:std('#b8b6ab',{map:wall,normalMap:wallNormal,normalScale:new T.Vector2(.15,.15)}),pavement:blendGround(std('#969289'),view,{texture:wall,tile:4,gain:1.3,near:200,far:700}),stone:std('#b9b5aa'),metal:std('#485659',{metalness:.55,roughness:.46}),white:std('#e4e2d6'),red:std('#9e3027'),grass:std('#70846b',{map:grass}),glass:std('#5c737d',{metalness:.65,roughness:.28}),dark:std('#343d40'),warm:std('#f1debd',{emissive:'#ffd49b',emissiveIntensity:.8}),pool:std('#223b45',{metalness:.65,roughness:.2})};
  const unit=new T.BoxGeometry(1,1,1),batches=new Map();
  function box(w,h,d,x,y,z,mat=mats.concrete,angle=0){if(!batches.has(mat))batches.set(mat,[]);batches.get(mat).push({x,y,z,w,h,d,angle});}
  function flush(){for(const [mat,items]of batches){const mesh=new T.InstancedMesh(unit,mat,items.length),o=new T.Object3D();items.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.w,p.h,p.d);o.rotation.set(0,p.angle,0);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});mesh.computeBoundingSphere();mesh.name='Marina architecture and streets';scene.add(mesh);}batches.clear();}
  function polygon(points,y,mat){const shape=new T.Shape(points.map(p=>new T.Vector2(p[0],-p[1]))),g=new T.ShapeGeometry(shape);g.rotateX(-Math.PI/2);const pos=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<pos.count;i++)uv.setXY(i,pos.getX(i)/5,pos.getZ(i)/5);const m=new T.Mesh(g,mat);m.position.y=y;scene.add(m);return m;}
- box(2200,.3,2100,50,-.5,100,std('#747b6c'));
+ // Open ground is worn asphalt, like the lots in the photograph.
+ box(2200,.3,2100,50,-.5,100,blendGround(std('#a9aaa4'),view,{texture:asphalt,tile:6,gain:1.7,near:120,far:520}));
  const water=new T.ShaderMaterial({uniforms:{time:{value:0}},vertexShader:'varying vec3 world; void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}',fragmentShader:'uniform float time;varying vec3 world;void main(){float r=sin(world.x*.51+sin(world.z*.32)+time*.5)*sin(world.z*.88-time*.2);float bands=pow(max(0.,sin(world.z*.135+world.x*.018+time*.1)),12.);vec3 c=mix(vec3(.13,.25,.29),vec3(.27,.38,.42),.5+r*.18)+bands*.025;gl_FragColor=vec4(c,1.);}',side:T.DoubleSide});
  WATER.forEach(p=>polygon(p,-.1,water));
  for(const street of STREETS){const a=street.a,b=street.b,l=Math.hypot(b[0]-a[0],b[1]-a[1]),angle=Math.atan2(b[0]-a[0],b[1]-a[1]);box(street.width+7,.18,l,(a[0]+b[0])/2,-.06,(a[1]+b[1])/2,mats.pavement,angle);const nx=(b[1]-a[1])/l*street.width/2,nz=-(b[0]-a[0])/l*street.width/2;polygon([[a[0]-nx,a[1]-nz],[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz]],.044,mats.road);}

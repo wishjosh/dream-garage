@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {angleDelta,nearestTrack,trackFrame} from './race-core.mjs';
-import {grassTexture,plantTrees,seeded,seedOf,sponsorBoards} from './course-scenery.mjs?v=panorama-1';
-import {PANORAMAS,addPanorama} from './course-panorama.mjs?v=panorama-1';
+import {plantTrees,seeded,seedOf,sponsorBoards} from './course-scenery.mjs?v=ground-blend-1';
+import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panorama.mjs?v=ground-blend-1';
 
 const asphaltURL=new URL('./assets/materials/asphalt-color.jpg',import.meta.url).href;
 
@@ -93,8 +93,8 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  asphalt.colorSpace=T.SRGBColorSpace;
  asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;
  asphalt.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
- const grass=grassTexture(renderer);
- const ground=mat('#ffffff',{map:grass,roughness:1}),shoulder=mat('#969183'),road=mat('#b7b9bb',{map:asphalt});
+ const {field:fieldMap,trees:treeMap}=await groundPictures(renderer);
+ const ground=blendGround(mat('#ffffff',{roughness:1}),view,{texture:fieldMap}),shoulder=mat('#969183'),road=mat('#b7b9bb',{map:asphalt});
  const white=mat('#f2eee1'),concrete=mat('#bdbcb3'),steel=mat('#46545b'),glass=mat('#536e75'),rail=mat('#c9cfd1',{roughness:.5,metalness:.25});
  const unit=new T.BoxGeometry();
  const batches=new Map();
@@ -110,7 +110,7 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  const {xmin,xmax,zmin,zmax}=track.bounds;
  // Wide enough that its edge is always beyond the haze.
  const span=Math.max(xmax-xmin,zmax-zmin)+1500;
- grass.repeat.setScalar(span/32);
+ ground.color.setRGB(...view.spec.ground);
  const field=new T.Mesh(new T.PlaneGeometry(span,span),ground);
  field.rotation.x=-Math.PI/2;
  field.position.set((xmin+xmax)/2,0,(zmin+zmax)/2);
@@ -221,6 +221,6 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  }
  // The pit buildings and the stand line the first 60 m; boards and trees stay clear of them.
  const sponsors=sponsorBoards(scene,track,{renderer,bottom:.45,skip:s=>s<64||s>track.length-10});
- const trees=plantTrees(scene,track);
+ const trees=plantTrees(scene,track,{picture:treeMap,leaves:view.spec.leaves});
  return {groundHeight:()=>0,tick(){},update(){},stats:()=>({kind:'flat-circuit',turnBoards:turns.length*2,sponsors,trees,...view.stats})};
 }

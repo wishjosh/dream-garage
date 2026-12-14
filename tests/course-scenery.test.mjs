@@ -2,8 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
-import {plantTrees,seeded,seedOf} from '../dist/course-scenery.mjs';
-import {PANORAMAS,panoramaMaterial,panoramaView} from '../dist/course-panorama.mjs';
+import {TREE_CELLS,plantTrees,seeded,seedOf} from '../dist/course-scenery.mjs';
+import {PANORAMAS,blendGround,panoramaMaterial,panoramaView} from '../dist/course-panorama.mjs';
 import {raceCourse} from '../dist/race-courses.mjs';
 import {nearestTrack,trackFrame} from '../dist/race-core.mjs';
 
@@ -28,6 +28,8 @@ test('trees stand clear of the road, walls and stands on both flat circuits',()=
   for(const mesh of meshes)for(let i=0;i<mesh.count;i++){
    mesh.getMatrixAt(i,matrix);position.setFromMatrixPosition(matrix);
    assert.ok(nearestTrack(track,position.x,position.z).distance>=27);
+   const cell=Math.abs(mesh.geometry.attributes.look.getX(i));
+   assert.ok(Number.isInteger(cell)&&cell>=1&&cell<=TREE_CELLS);
   }
   const again=new T.Scene();
   assert.equal(plantTrees(again,track),count);
@@ -75,6 +77,26 @@ test('the panorama stays behind everything, never moves with the camera and sets
  assert.match(read('../dist/flat-circuit-scene.mjs'),/new T\.Fog\(view\.spec\.haze,150,690\)/);
  assert.match(read('../dist/studies/circuit-elevation/scene.mjs'),/new T\.Fog\(view\.spec\.haze,470,1500\)/);
  assert.match(read('../dist/marina-city/scene.mjs'),/new T\.FogExp2\(view\.spec\.haze,\.0005\)/);
+});
+
+test('drawn ground takes the photographed colours and runs into the photograph at the horizon',()=>{
+ const overview=new T.Texture(),texture=new T.Texture();
+ const view={overview,gridLongitude:.3,spec:{lift:.004}};
+ const material=blendGround(new T.MeshStandardMaterial(),view,{texture,tile:5,near:60,far:330});
+ const shader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
+ material.onBeforeCompile(shader);
+ assert.equal(shader.uniforms.photograph.value,overview);
+ assert.equal(shader.uniforms.groundMap.value,texture);
+ assert.deepEqual(shader.uniforms.photographAt.value.toArray(),[.3,.004]);
+ // Every hook must still exist in the bundled three.js, or the ground silently falls back to a flat colour.
+ assert.match(shader.vertexShader,/groundPoint=\(modelMatrix\*groundAt\)\.xyz/);
+ assert.match(shader.fragmentShader,/texture2D\(groundMap,groundUv\)/);
+ assert.match(shader.fragmentShader,/textureLod\(photograph,pictured,1\.\)/);
+ assert.doesNotMatch(shader.fragmentShader,/#include <fog_fragment>/);
+ for(const id of ['city-geometry-1','geometry-rhythm-1','speed-ring-circuit-1'])assert.equal(PANORAMAS[id].ground.length,3);
+ for(const id of ['city-geometry-1','geometry-rhythm-1'])assert.equal(PANORAMAS[id].leaves.length,3);
+ for(const name of ['field.webp','trees.webp'])assert.ok(existsSync(new URL('../dist/assets/panoramas/'+name,import.meta.url)));
+ assert.match(notice,/\(trees\)/);assert.match(notice,/polyhaven\.com\/a\/grass_ground/);
 });
 
 test('sponsor boards carry only invented names',()=>{
