@@ -6,7 +6,6 @@ import {DT} from './handling-physics.mjs?v=real-speed-1';
 import {steerGrip} from './race-handling.mjs?v=real-speed-1';
 import {assistedSteer} from './driver-feel.mjs?v=real-speed-1';
 import {stepBodyMotion} from './body-motion.mjs?v=real-speed-1';
-import {recoverImpact} from './collision-feel.mjs?v=city-tour-1';
 
 const deg=Math.PI/180;
 export const DRIFT=Object.freeze({
@@ -15,12 +14,14 @@ export const DRIFT=Object.freeze({
  minSpeed:13,    // m/s, about 45 km/h
  angle:30*deg,   // how far the nose points into the bend
  grip:1.12,      // cornering force compared with full steering
+ catch:.3,       // extra force near the outside edge, so a late start still makes the bend
  scrub:4.2,      // m/s lost per second at the full angle
  release:.32,    // letting go of the direction for this long ends the drift
  line:4.2,       // metres from the centre line towards the inside of the bend
 });
 export const BOOST=Object.freeze({fill:3,stock:2,seconds:2.6,push:6.2,limit:80});
-const SIDE_LINE=5,HARD_KNOCK=.9;
+const SIDE_LINE=5,HARD_KNOCK=.9,APPROACH=5;
+const ROOM=Object.freeze({beside:5.5,width:2.9,edge:5.6,ahead:1.1});
 
 // Curvature of the road just ahead; positive bends to the left.
 function roadBend(track,s){
@@ -30,10 +31,18 @@ function roadBend(track,s){
 
 // Sideways acceleration that follows the road while moving over to a line beside its centre.
 function towardsLine(place,speed,line,strength){
- const pull=1.15*(line-place.lateral)-1.6*speed*Math.sin(place.course);
+ // Far from the line the approach stays shallow, so the car does not shoot across the road.
+ const pull=1.15*clamp(line-place.lateral,-APPROACH,APPROACH)-1.6*speed*Math.sin(place.course);
  // Crossing the road steeply, the car comes back to its direction harder than it left it.
  const most=pull*place.course<0&&Math.abs(place.course)>.22?strength*2:strength;
  return speed*speed*place.bend+clamp(pull,-most,most);
+}
+
+// After a knock the ordinary car has its sideways speed damped. In a drift that would turn the car
+// towards its nose, into the inside rail, so here a knock only costs speed.
+function shakeOff(s,remaining){
+ const v=Math.hypot(s.u,s.v);if(remaining<=0||v<1)return;
+ const keep=1-1.2*clamp(remaining/.8,0,1)*DT/v;s.u*=keep;s.v*=keep;
 }
 
 // The thumb position that makes the ordinary steering help produce this wheel angle.
@@ -56,8 +65,25 @@ export function createArcade(physics){
  }
  function placeOf(s){
   const n=entry.nearCourse||nearestTrack(track,s.x,s.z),speed=Math.hypot(s.u,s.v);
-  return {lateral:n.lateral,bend:roadBend(track,n.s),speed,
+  return {s:n.s,lateral:n.lateral,bend:roadBend(track,n.s),speed,
    course:angleDelta(s.heading+Math.atan2(s.v,Math.max(.1,s.u)),Math.atan2(n.tx,n.tz))};
+ }
+ // While drifting the game picks the line, so it also leaves room for the rivals: never across
+ // one that is alongside, and around one that is being caught.
+ function freeLine(place,line){
+  let low=-ROOM.edge,high=ROOM.edge;const taken=[];
+  for(const e of physics.entries){
+   const n=e.nearCourse;if(e===entry||!n)continue;
+   const gap=((n.s-place.s+track.length*1.5)%track.length)-track.length/2;
+   if(Math.abs(gap)<ROOM.beside){if(n.lateral>place.lateral)high=Math.min(high,n.lateral-ROOM.width);else low=Math.max(low,n.lateral+ROOM.width);}
+   else if(gap>0&&gap<ROOM.beside+Math.max(0,place.speed-e.r.speed)*ROOM.ahead)taken.push(n.lateral);
+  }
+  if(low>high)return clamp((low+high)/2,-ROOM.edge,ROOM.edge);
+  const open=x=>x>=low-1e-6&&x<=high+1e-6&&taken.every(y=>Math.abs(x-y)>=ROOM.width-1e-6);
+  const choices=[clamp(line,low,high),low,high,...taken.flatMap(y=>[y-ROOM.width,y+ROOM.width])].filter(open);
+  // The nearest open line to where the car already is, with a lean towards the wanted one.
+  return choices.length?choices.reduce((a,b)=>cost(b)<cost(a)?b:a):clamp(place.lateral,low,high);
+  function cost(x){return Math.abs(x-line)+Math.abs(x-place.lateral);}
  }
  // One button means "over to that side of the road": the game keeps the angle the bend needs.
  function buttonSteer(s,turn,place){
@@ -76,10 +102,11 @@ export function createArcade(physics){
 
  function slideStep(s,input,turn,place){
   const c=entry.config,v=Math.max(1,place.speed),dir=state.dir,drifting=state.mode==='drift';
-  const into=place.bend*dir>.004,limit=DRIFT.grip*steerGrip(c,v);
+  const into=place.bend*dir>.004,wide=clamp(-place.lateral*dir/5,0,1),limit=(DRIFT.grip+DRIFT.catch*wide)*steerGrip(c,v);
   let pull;
   if(!drifting)pull=(into?v*v*place.bend*.85:0)+clamp(-2.2*v*Math.sin(place.course),-6,6);
-  else if(turn===dir)pull=into?towardsLine(place,v,dir*DRIFT.line,5):dir*6.5;
+  // Held past the end of the bend, the car stays on its line instead of turning into the rail.
+  else if(turn===dir)pull=towardsLine(place,v,freeLine(place,dir*DRIFT.line),5);
   else pull=v*v*place.bend*.75;
   pull=clamp(pull,-limit,limit);
   const before=s.heading;
@@ -134,7 +161,7 @@ export function createArcade(physics){
    if(!helped)e.helped=0;
   }else{
    slideStep(s,input,turn,place);
-   recoverImpact(s,DT,e.impactRecovery);e.impactRecovery=Math.max(0,e.impactRecovery-DT);
+   shakeOff(s,e.impactRecovery);e.impactRecovery=Math.max(0,e.impactRecovery-DT);
    stepBodyMotion(e.motion,{ax:s.ax,ay:s.ay,speed:Math.hypot(s.u,s.v)},e.r.car,DT);
    Object.assign(e.r,{rawSteer:turn,commandedSteer:0,stabilityAssist:!!assist,drifting:state.mode==='drift',driftLevel:Math.min(1,Math.abs(state.slide)/DRIFT.angle),reverseBlocked:false,driveMode:input.brake?'brake':input.throttle?'forward':'coast',braking:!!input.brake});
   }

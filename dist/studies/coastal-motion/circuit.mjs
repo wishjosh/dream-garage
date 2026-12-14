@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.module.js';
 import {trackFrame,nearestTrack,angleDelta} from '../../race-core.mjs';
-import {kerbStrip} from '../../fine-motion.mjs?v=fine-motion-1';
+import {kerbStrip} from '../../fine-motion.mjs?v=drift-boost-2';
 import {coastalTerrain} from './landscape.mjs';
 import {addCoastalSky,sunDirection} from './sky.mjs';
 
