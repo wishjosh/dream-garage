@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {EDGE_WIDTH, LEVELS, roadsideStations} from './speed-feel-effects.mjs?v=perf-speed-1';
+import {EDGE_WIDTH, LEVELS, roadsideStations} from './speed-feel-effects.mjs?v=real-speed-1';
 
 export function createRoadsideMarkers(scene, track, groundHeight) {
   const {gap, stations} = roadsideStations(track);

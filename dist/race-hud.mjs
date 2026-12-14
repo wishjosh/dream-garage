@@ -6,11 +6,13 @@ export function mapProjection(bounds,width,height,padding=18){
  const cx=(bounds.xmin+bounds.xmax)/2,cz=(bounds.zmin+bounds.zmax)/2;
  return{scale,point:(x,z)=>[width/2+(x-cx)*scale,height/2-(z-cz)*scale],heading:r=>Math.atan2(Math.sin(r.heading),Math.cos(r.heading))};
 }
+// Six gears reach a little past 240 km/h.
+const GEAR=41;
 export function drivingReadout(player){
  const kmh=Math.round(Math.max(0,Number.isFinite(player.speed)?player.speed:0)*3.6);
  const reverse=player.forwardSpeed<-.25||player.driveMode==='reverse';
- const gear=reverse?'R':kmh<1?'N':String(Math.min(6,Math.floor(kmh/37)+1));
- const rpm=kmh<1?950:reverse?Math.min(8000,1200+kmh*170):1700+(kmh%37)/37*5900;
+ const gear=reverse?'R':kmh<1?'N':String(Math.min(6,Math.floor(kmh/GEAR)+1));
+ const rpm=kmh<1?950:reverse?Math.min(8000,1200+kmh*170):1700+(kmh%GEAR)/GEAR*5900;
  return{kmh,gear,rpm,ratio:Math.max(0,Math.min(1,(rpm-900)/7100)),mode:reverse?'후진':'AT'};
 }
 export function nearbyCar(player,racers){

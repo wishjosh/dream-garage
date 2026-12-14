@@ -1,7 +1,7 @@
 import {spectatorVariant,withinSpectatorPaving} from './spectators.mjs';
 import {facilityVariant,facilityColliders,withinYard} from './facilities.mjs';
 import {pitLayout} from './layout.mjs';
-import {RacePhysics as FlatPhysics,FIXED_DT} from '../../course-race-physics.mjs?v=pedal-lamp-1';
+import {RacePhysics as FlatPhysics,FIXED_DT} from '../../course-race-physics.mjs?v=real-speed-1';
 import * as C from '../../vendor/cannon-es.js';
 import {wheelVisualPose} from '../../vehicle-physics.mjs';
 import {trackFrame,nearestTrack,clamp} from '../../race-core.mjs?v=economy-2';
@@ -35,7 +35,7 @@ export class RacePhysics extends FlatPhysics{
   const station=e.r.s;
   if(e.index&&station>=2260&&station<2490){
    const room=Math.max(0,2320-station);
-   const limit=Math.sqrt(27*27+2*6*room);
+   const limit=Math.sqrt(31*31+2*8*room);
    command.throttle=Math.min(command.throttle,clamp((limit-e.s.u)*.7,0,1));
    command.brake=Math.max(command.brake,clamp((e.s.u-limit)*.3,0,.9));
   }

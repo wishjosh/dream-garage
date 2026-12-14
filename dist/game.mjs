@@ -1,42 +1,42 @@
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=fine-motion-1';
-import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=master-level-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=real-speed-1';
+import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=real-speed-1';
 import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=economy-2';
-import {MEDAL_LEVELS} from './course-medals.mjs?v=economy-2';
-import {createRaceSettlement} from './race-settlement.mjs?v=economy-2';
+import {MEDAL_LEVELS} from './course-medals.mjs?v=real-speed-1';
+import {createRaceSettlement} from './race-settlement.mjs?v=real-speed-1';
 import {createDrivingSound} from './driving-sound.mjs?v=perf-speed-1';
-import {createSpeedFeel} from './speed-feel.mjs?v=perf-speed-1';
-import {presetLevels} from './speed-feel-effects.mjs?v=perf-speed-1';
+import {createSpeedFeel} from './speed-feel.mjs?v=real-speed-1';
+import {presetLevels} from './speed-feel-effects.mjs?v=real-speed-1';
 import {readSpeedFeel,rememberSpeedFeel,SPEED_FEEL_CHOICES} from './speed-feel-preference.mjs?v=perf-speed-1';
 import {createFrameMeasure} from './studies/circuit-elevation/performance.mjs?v=cleanup-six-1';
 import {installRaceTouchGuard} from './race-touch-guard.mjs?v=race-safety-1';
 import {recoveryVisual} from './course-recovery.mjs?v=race-safety-1';
 import {installDriveConsole} from './drive-console.mjs?v=coastal-motion-1';
-import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=new-garage-default-2';
+import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=real-speed-1';
 import {createHoodMirrors} from './hood-mirrors.mjs?v=hood-mirrors-1';
 import {raceCue,createBrakeLight} from './race-advice.mjs?v=pedal-lamp-1';
 import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=speed-feel-1';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=circuit-lineup-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=settings-1';
-import {installSaveTransfer} from './save-transfer-ui.mjs?v=economy-2';
-import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=economy-2';
-import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=economy-2';
+import {installSaveTransfer} from './save-transfer-ui.mjs?v=real-speed-1';
+import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=real-speed-1';
+import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=real-speed-1';
 import {createFineMotion} from './fine-motion.mjs?v=fine-motion-1';
-import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=coupes-1';
+import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=real-speed-1';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import * as T from './vendor/three.module.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=cleanup-six-1';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
-import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=pedal-lamp-1';
-import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=economy-2';
+import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=real-speed-1';
+import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=real-speed-1';
 import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
-import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=economy-2';
+import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=real-speed-1';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
 import {HDRLoader} from './studies/vehicle-compare/HDRLoader.js';
-import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=economy-2';
+import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=real-speed-1';
 import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-city-3';
 
 import {bindPress, createProgress, onTap} from './tap-feedback.mjs?v=pedal-lamp-1';
@@ -146,7 +146,7 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=fine-motion-1'):null;
+ const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=real-speed-1'):null;
  const raceCamera=createCameraRig({tunedHood:true});
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS});
  const groundHeight=courseScene.groundHeight;
@@ -530,7 +530,7 @@ async function boot(){
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=settings-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=real-speed-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},

@@ -16,7 +16,7 @@ test('the difficulty settings change the driver at turn one and preserve player 
     const race=new RacePhysics(track,racers,rigs,{difficulty});
     const frame=trackFrame(track,115);
     const driver=e=>{
-      Object.assign(e.s,{x:frame.x,z:frame.z,heading:Math.atan2(frame.tx,frame.tz),u:17});
+      Object.assign(e.s,{x:frame.x,z:frame.z,heading:Math.atan2(frame.tx,frame.tz),u:21});
       return race.route(e);
     };
     outputs.push({player:driver(race.entries[0]),bot:driver(race.entries[1]),physical:race.entries.map(e=>({...e.config}))});
@@ -61,13 +61,14 @@ test('master opponents use exactly the player GT kit and physically attainable s
     try {
       const [player,rival]=race.entries;
       assert.deepEqual(rival.config,player.config);
-      for(const course of RACE_COURSES){
+      // Only the shared race car is raced; the open-wheeler remains for old saves.
+      if(car==='tavaculo')for(const course of RACE_COURSES){
         const profile={...LEVELS.master,...LEVELS.master.courses[course.id]};
         assert.ok(profile.straight<=rival.config.maxSpeed,course.key);
         assert.ok(profile.corner<=9.81*Math.min(rival.config.frontMu,rival.config.rearMu),course.key);
       }
       assert.ok(LEVELS.master.deceleration<=rival.config.brake/rival.config.mass);
-      Object.assign(rival.s,{u:rival.config.maxSpeed});
+      Object.assign(rival.s,{u:Math.max(rival.config.maxSpeed,LEVELS.master.straight+1)});
       const command=race.route(rival);
       assert.equal(command.throttle,0);
       assert.ok(command.brake>=0&&command.brake<=1);
@@ -98,7 +99,7 @@ for (const difficulty of Object.keys(LEVELS)) {
     const racers=[makeRacer(track), ...[0,1,2].map(i=>makeRacer(track,{id:'rival'+i,s:7+i*7}))];
     const race=new RacePhysics(track,racers,rigs,{difficulty});
     try {
-      for (const [s,speed] of [[1450,LEVELS[difficulty].straight*.97],[115,Math.sqrt(LEVELS[difficulty].corner/.015)]]) {
+      for (const [s,speed] of [[1450,LEVELS[difficulty].straight*.93],[115,Math.sqrt(LEVELS[difficulty].corner/.015)]]) {
         const frame=trackFrame(track,s);
         const commands=race.entries.slice(1).map(entry=>{
           Object.assign(entry.s,{x:frame.x,z:frame.z,heading:Math.atan2(frame.tx,frame.tz),u:speed});

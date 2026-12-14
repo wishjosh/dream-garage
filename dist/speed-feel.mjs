@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {createMotionCue, LEVELS, markerPass, passingCar, presetLevels, speedPresentation} from './speed-feel-effects.mjs?v=perf-speed-1';
-import {createEdgeStreaks, createRoadsideMarkers} from './speed-feel-visuals.mjs?v=perf-speed-1';
+import {createMotionCue, LEVELS, markerPass, passingCar, presetLevels, speedPresentation} from './speed-feel-effects.mjs?v=real-speed-1';
+import {createEdgeStreaks, createRoadsideMarkers} from './speed-feel-visuals.mjs?v=real-speed-1';
 
 export function createSpeedFeel({scene, track, groundHeight, reducedMotion, level = 0}) {
   const motion = createMotionCue();

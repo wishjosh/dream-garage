@@ -44,8 +44,8 @@ export function createMotionCue() {
 
 export function speedPresentation(levels, {speed, view, acceleration, pulse, time, reducedMotion}) {
   const field = LEVELS[levels.fov], camera = LEVELS[levels.camera], edges = LEVELS[levels.edges];
-  const ratio = clamp(speed / 42, 0, 1);
-  const high = clamp((speed - 22) / 21, 0, 1);
+  const ratio = clamp(speed / 42, 0, 1.25);
+  const high = clamp((speed - 22) / 21, 0, 1.3);
   return {
     extraFov: field.fov * ratio * ratio + field.pulse * pulse,
     forward: view === 'chase' ? camera.closer - camera.lag * acceleration : 0,

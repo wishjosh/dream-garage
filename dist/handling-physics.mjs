@@ -50,9 +50,11 @@ function substep(s,input={},dt=DT,{walls=true,vehicle=CAR}={}){
   if(!reverse)s.reverseAllowed=false;s.reverseDown=reverse;s.reverseBlocked=reverse&&!s.reverseAllowed;
   if(s.reverseBlocked)gas=0;
   s.gas=brake||s.reverseBlocked?0:mix(s.gas,gas,1-Math.exp(-dt*(gas>s.gas?5:12)));s.braking=brake;s.reverse=reverse&&s.reverseAllowed;
-  const acceleration=clamp(s.ax,-9,7),transfer=c.mass*acceleration*c.height/L;
-  const frontLoad=clamp(c.mass*9.81*c.b/L-transfer,2000*c.mass/CAR.mass,c.mass*9.81-2000*c.mass/CAR.mass);
-  const rearLoad=c.mass*9.81-frontLoad,frontCap=frontLoad*c.frontMu,rearBase=rearLoad*c.rearMu;
+  const acceleration=clamp(s.ax,-(c.brakeTransfer??9),7),transfer=c.mass*acceleration*c.height/L;
+  // Wings press the car down with the square of speed, so fast corners hold better than slow ones.
+  const weight=c.mass*9.81+(c.downforce??0)*speed*speed;
+  const frontLoad=clamp(weight*c.b/L-transfer,2000*c.mass/CAR.mass,weight-2000*c.mass/CAR.mass);
+  const rearLoad=weight-frontLoad,frontCap=frontLoad*c.frontMu,rearBase=rearLoad*c.rearMu;
   const drive=(s.reverse?-c.engine*.32:s.u<-.2?0:c.engine)*s.gas*clamp(1-(speed/c.maxSpeed)**4,0,1);
   const stopping=brake||(s.reverseBlocked?1:0)||(!reverse&&s.u<-.2&&gas ? .65 : 0);
   const brakeForce=stopping*c.brake*Math.tanh(s.u*3);
@@ -91,7 +93,7 @@ function substep(s,input={},dt=DT,{walls=true,vehicle=CAR}={}){
   s.v=lateral*Math.cos(turn)-forward*Math.sin(turn);
   s.yawRate+=yawAcceleration*dt;
   if(stopping&&!s.gas&&((oldU>=0&&s.u<0)||(oldU<=0&&s.u>0)))s.u=0;
-  s.u=clamp(s.u,-5,55);
+  s.u=clamp(s.u,-5,c.speedCap??55);
   s.heading+=turn;
   const sh=Math.sin(s.heading),ch=Math.cos(s.heading);
   let vx=s.u*sh+s.v*ch,vz=s.u*ch-s.v*sh;

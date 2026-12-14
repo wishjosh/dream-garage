@@ -1,6 +1,6 @@
 import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=economy-2';
 import {drawing,patternPaths,stickerPaths} from './graphics.mjs?v=garage-coupes-1';
-import {CATALOG} from '../garage-core.mjs?v=economy-2';
+import {CATALOG} from '../garage-core.mjs?v=real-speed-1';
 import {icon} from '../studies/garage-mech/garage-icons.mjs?v=garage-c-1';
 
 const groups={paint:'바탕색',pattern:'무늬',accent:'무늬 색',number:'번호',sticker:'스티커',wing:'날개'};

@@ -1,26 +1,31 @@
 import {RECOVERY,createRecovery,sampleRecovery,isCityWater,markRecovered} from './course-recovery.mjs?v=race-safety-1';
 import {contactClosing,impactLevel,recoverImpact,kickBody} from './collision-feel.mjs?v=city-tour-1';
 import {ADVICE} from './race-advice.mjs?v=pedal-lamp-1';
-import {assistedSteer,stabilize} from './driver-feel.mjs?v=city-feel-1';
-import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=city-feel-1';
+import {assistedSteer,stabilize} from './driver-feel.mjs?v=real-speed-1';
+import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=real-speed-1';
 // Flat city adapter. Tyres/integration are shared with the measured study.
 // Cannon solves wall/car impulses only; it does not add a second tyre model.
 import * as C from './vendor/cannon-es.js';
-import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=cleanup-six-1';
+import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=real-speed-1';
 import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=economy-2';
 import {wheelVisualPose} from './vehicle-physics.mjs?v=economy-2';
 export const FIXED_DT=DT;
+// A GT race car: about 550 hp, 1.3 t, slick tyres and a wing.
+export const RACE_CAR=Object.freeze({...CAR,engine:11800,brake:21000,maxSpeed:80,speedCap:90,
+  frontMu:1.40,rearMu:1.60,frontStiffness:108000,rearStiffness:186000,downforce:1.3,brakeTransfer:14});
 export const VEHICLES=Object.freeze({
- tavaculo:CAR,
+ tavaculo:RACE_CAR,
  // Legacy open-wheel game configuration.
  f2002:Object.freeze({...CAR,mass:650,a:1.95,b:1.60,height:.28,inertia:1550,frontMu:1.16,rearMu:1.32,frontStiffness:47000,rearStiffness:80000,engine:6000,brake:7400,maxSpeed:53})
 });
 export function vehicleConfig(car,tuning={}){
- const c={...(VEHICLES[car]||CAR)};
+ const c={...(VEHICLES[car]||RACE_CAR)};
  c.engine*=tuning.force||1;c.maxSpeed*=tuning.maxSpeed||1;
  c.frontMu*=tuning.grip||1;c.rearMu*=tuning.grip||1;c.brake*=tuning.brake||1;
  return c;
 }
+// Sideways acceleration that full steering asks for, kept a little under what the front tyres hold.
+export const steerGrip=(c,speed)=>.885*c.frontMu*(9.81+(c.downforce??0)*speed*speed/c.mass);
 const UP=new C.Vec3(0,1,0);
 export class RacePhysics{
  constructor(track,racers,rigs,{barriers=true,playerTuning=null,autoRecovery=false,raceRecovery=false,finishDriveThrough=false}={}){
@@ -74,7 +79,7 @@ export class RacePhysics{
   const drifting=!!input.drift&&!brake&&!input.reverse&&Math.abs(s.u)>6.5&&Math.abs(steer)>.1;
   e.driftLevel+=(Number(drifting)-e.driftLevel)*(1-Math.exp(-DT*(drifting?8:7)));
   const rawSteer=steer;
-  if(assist&&!input.wheelCommand)steer=assistedSteer(steer,s.u,e.config.a+e.config.b,e.config.maxSteer,drifting);
+  if(assist&&!input.wheelCommand)steer=assistedSteer(steer,s.u,e.config.a+e.config.b,e.config.maxSteer,drifting,steerGrip(e.config,s.u));
   const vehicle=e.driftLevel>1e-6?{...e.config,rearMu:e.config.rearMu*(1-.48*e.driftLevel)}:e.config;
   stepCar(s,{steer,throttle,brake,reverse:input.reverse},DT,{walls:false,vehicle});
   if(assist&&!input.wheelCommand)stabilize(s,{neutral:Math.abs(rawSteer)<.025,brake:brake>0,reverse:input.reverse,driftLevel:e.driftLevel},DT);
@@ -167,7 +172,7 @@ export class RacePhysics{
   const e=this.entries.find(e=>e.r===r);if(!e||e.s.u<4)return null;
   const n=nearestTrack(this.track,r.x,r.z),speed=e.s.u;
   if(Math.abs(angleDelta(r.heading,Math.atan2(n.tx,n.tz)))>Math.PI/2)return ADVICE.wrongWay;
-  for(let d=8;d<=96;d+=8){
+  for(let d=8;d<=200;d+=8){
    const a=trackFrame(this.track,n.s+d),b=trackFrame(this.track,n.s+d+12);
    const k=Math.abs(angleDelta(Math.atan2(b.tx,b.tz),Math.atan2(a.tx,a.tz)))/12;
    const target=Math.sqrt(5.4*e.config.frontMu/Math.max(.001,k));

@@ -1,19 +1,19 @@
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=economy-2';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=real-speed-1';
 import {CUPS, nextCupRound} from '../../race-cups.mjs?v=economy-2';
-import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=economy-2';
-import {LEVELS} from '../../opponent-difficulty.mjs?v=master-level-1';
+import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=real-speed-1';
+import {LEVELS} from '../../opponent-difficulty.mjs?v=real-speed-1';
 import {RACE_COURSES} from '../../race-courses.mjs';
-import {courseDiagram} from '../../race-hud.mjs?v=new-garage-default-2';
+import {courseDiagram} from '../../race-hud.mjs?v=real-speed-1';
 import {partDrawing} from './part-drawings.mjs?v=tuning-side-1';
 import {icon} from './garage-icons.mjs?v=garage-c-1';
 import {CAR_NAMES, stockColor} from '../../vehicle-presentation.mjs?v=cleanup-six-1';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=economy-2';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=real-speed-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 
 import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=economy-2';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {customRoom} from '../../race-coupes/garage-controls.mjs?v=economy-2';
+import {customRoom} from '../../race-coupes/garage-controls.mjs?v=real-speed-1';
 
 const kinds = {'coupe-c':'코너에 강해요','coupe-d':'직선이 빨라요'};
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'코너'};
@@ -190,7 +190,7 @@ export function mountMechanicalGarage(root, state, {
   launchCup,
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=economy-2').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=real-speed-1').then(module => module.createGarageStage(canvas)),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();

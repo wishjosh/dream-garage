@@ -1,8 +1,8 @@
-import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=pedal-lamp-1';
+import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=real-speed-1';
 import {trackFrame,nearestTrack,angleDelta,clamp} from './race-core.mjs';
-import {vehicleConfig} from './race-handling.mjs?v=pedal-lamp-1';
-import {itemById} from './garage-core.mjs?v=economy-2';
-import {LEVELS} from './opponent-difficulty.mjs?v=master-level-1';
+import {vehicleConfig} from './race-handling.mjs?v=real-speed-1';
+import {itemById} from './garage-core.mjs?v=real-speed-1';
+import {LEVELS} from './opponent-difficulty.mjs?v=real-speed-1';
 import {raceGridPace} from './race-lab.mjs?v=cleanup-six-1';
 export {FIXED_DT};
 // Rivals use the same tyre, brake and engine simulation as the player.
@@ -32,7 +32,7 @@ export class RacePhysics extends CityPhysics{
   // to catch without putting a slower car in front of the whole pack.
   const pace=profile?.gridPace?.[e.index-1];
   let targetSpeed=e.index?(profile?.straight??34)*(pace??1)-(pace===undefined?(e.index-1)*.6:0):35;
-  for(let d=0;d<=140;d+=8){
+  for(let d=0;d<=240;d+=8){
    const a=trackFrame(this.track,n.s+d),b=trackFrame(this.track,n.s+d+10);
    const k=Math.max(.0005,Math.abs(angleDelta(Math.atan2(b.tx,b.tz),Math.atan2(a.tx,a.tz)))/10);
    const corner=Math.sqrt((profile?.corner??4.7)/k)*(pace??1),room=Math.max(0,d-speed*(profile?.reaction??.4)-(profile?.margin??5));

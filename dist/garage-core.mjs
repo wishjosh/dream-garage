@@ -2,7 +2,7 @@ import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 import {CUPS, normalizeCups} from './race-cups.mjs?v=economy-2';
-import {normalizeMedals} from './course-medals.mjs?v=economy-2';
+import {normalizeMedals} from './course-medals.mjs?v=real-speed-1';
 
 export const CARS=['tavaculo','f2002','porsche','rally-hatch','muscle-coupe'];
 export const CATEGORIES={paint:'도색',wheels:'휠',engine:'엔진',tires:'타이어',brakes:'브레이크'};

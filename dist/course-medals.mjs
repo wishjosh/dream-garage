@@ -6,11 +6,11 @@ export const MEDAL_LEVELS = Object.freeze([
 
 // Seconds for bronze, silver and gold. Gold stays near the pro pace and within the stock car trial times.
 export const MEDAL_TARGETS = Object.freeze({
-  'city-geometry-1': Object.freeze([86, 76, 73]),
-  'geometry-rhythm-1': Object.freeze([102, 89, 87]),
-  'geometry-braking-1': Object.freeze([111, 98, 93]),
-  'speed-ring-circuit-1': Object.freeze([116, 101, 94]),
-  'marina-city-1': Object.freeze([136, 119, 112]),
+  'city-geometry-1': Object.freeze([71, 63, 60]),
+  'geometry-rhythm-1': Object.freeze([83, 73, 71]),
+  'geometry-braking-1': Object.freeze([92, 81, 77]),
+  'speed-ring-circuit-1': Object.freeze([96, 84, 78]),
+  'marina-city-1': Object.freeze([113, 99, 93]),
 });
 
 export function medalLevel(course, seconds) {

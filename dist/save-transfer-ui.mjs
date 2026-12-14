@@ -1,11 +1,11 @@
 import {RACE_COURSES} from './race-courses.mjs?v=circuit-lineup-1';
-import {CATEGORIES,itemById} from './garage-core.mjs?v=economy-2';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=economy-2';
+import {CATEGORIES,itemById} from './garage-core.mjs?v=real-speed-1';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=real-speed-1';
 import {CUPS, cupById} from './race-cups.mjs?v=economy-2';
-import {medalCount} from './course-medals.mjs?v=economy-2';
+import {medalCount} from './course-medals.mjs?v=real-speed-1';
 import {viewNames} from './race-views.mjs?v=exterior-views-1';
 
-import {readCoupeGarage} from './race-coupes/save.mjs?v=economy-2';
+import {readCoupeGarage} from './race-coupes/save.mjs?v=real-speed-1';
 import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
 import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=cleanup-six-1';
 const amount=value=>value.toLocaleString('ko-KR')+' C';

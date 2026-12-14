@@ -1,6 +1,6 @@
 import {CAR_PRICES, COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=economy-2';
-import {CARS, itemById, transact} from './garage-core.mjs?v=economy-2';
-import {LEVELS} from './opponent-difficulty.mjs?v=master-level-1';
+import {CARS, itemById, transact} from './garage-core.mjs?v=real-speed-1';
+import {LEVELS} from './opponent-difficulty.mjs?v=real-speed-1';
 import {RACE_COURSES, courseURL} from './race-courses.mjs';
 
 export function newGarageCourseURL(href, course, screen = 'garage') {

@@ -2,8 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
-import {RacePhysics,vehicleConfig} from '../dist/race-handling.mjs';
-import {createCar,stepCar,DT,CAR} from '../dist/handling-physics.mjs';
+import {RACE_CAR,RacePhysics,vehicleConfig} from '../dist/race-handling.mjs';
+import {createCar,stepCar,DT} from '../dist/handling-physics.mjs';
 import {makeRacer,finishRacer,nearestTrack} from '../dist/race-core.mjs';
 const rigs=JSON.parse(fs.readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));
 const points=[[0,0],[0,85],[-10,125],[-65,145],[-130,125],[-175,85],[-180,20],[-145,-30],[-75,-55],[-15,-30]];
@@ -14,13 +14,13 @@ function advance(p,seconds,input={},assist=false,dt=1/60){let hits=[];for(let i=
 test('main Tavaculo free travel is identical to the verified study, including braking/slip/recovery',()=>{
  const{r,p}=setup(),s=Object.assign(createCar(60),{x:r.x,z:r.z,heading:r.heading,v:-2.5,yawRate:.5,powerSlip:.8});Object.assign(p.entries[0].s,s);
  for(const input of [{steer:.25,throttle:1},{steer:.25,brake:.5},{steer:0,brake:.4},{steer:0,throttle:1}]){
-  for(let i=0;i<240;i++){p.step(DT,input,false);stepCar(s,input,DT,{walls:false});}
+  for(let i=0;i<240;i++){p.step(DT,input,false);stepCar(s,input,DT,{walls:false,vehicle:RACE_CAR});}
   for(const key of ['x','z','heading','u','v','yawRate','frontSlip','rearSlip'])assert.ok(Math.abs(p.entries[0].s[key]-s[key])<1e-10,key);
  }p.dispose();
 });
 test('stock and purchased parts map to the shared tyre configuration',()=>{
- assert.deepEqual(vehicleConfig('tavaculo'),CAR);const c=vehicleConfig('tavaculo',{force:1.18,maxSpeed:1.08,grip:1.18,brake:1.2});
- assert.equal(c.engine,CAR.engine*1.18);assert.equal(c.frontMu,CAR.frontMu*1.18);assert.equal(c.rearMu,CAR.rearMu*1.18);assert.equal(c.brake,CAR.brake*1.2);assert.equal(c.maxSpeed,CAR.maxSpeed*1.08);
+ assert.deepEqual(vehicleConfig('tavaculo'),RACE_CAR);assert.deepEqual(vehicleConfig('coupe-c'),RACE_CAR);const c=vehicleConfig('tavaculo',{force:1.18,maxSpeed:1.08,grip:1.18,brake:1.2});
+ assert.equal(c.engine,RACE_CAR.engine*1.18);assert.equal(c.frontMu,RACE_CAR.frontMu*1.18);assert.equal(c.rearMu,RACE_CAR.rearMu*1.18);assert.equal(c.brake,RACE_CAR.brake*1.2);assert.equal(c.maxSpeed,RACE_CAR.maxSpeed*1.08);
  const a=setup(),b=setup('tavaculo',{playerTuning:{force:1.18}});advance(a.p,2,{throttle:true});advance(b.p,2,{throttle:true});assert.ok(b.r.speed>a.r.speed);a.p.dispose();b.p.dispose();
 });
 for(const car of ['tavaculo','f2002']){

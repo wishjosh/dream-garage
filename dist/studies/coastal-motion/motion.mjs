@@ -90,9 +90,11 @@ export function createCameraRig({tunedHood=false}={}){
   const forward=new T.Vector3(),side=new T.Vector3(),target=new T.Vector3();
   return function setView({camera,racer,view,dt,snap,reduce,near=false,pull=0,hoodMount=null}){
     const {pitch,roll}=shellPose(racer,reduce);
-    const speed=Math.min(Math.abs(racer.forwardSpeed||0),55);
+    const speed=Math.min(Math.abs(racer.forwardSpeed||0),70);
     const blend=clamp(speed/31,0,1);
     const speedRatio=reduce?0:blend*blend*(3-2*blend);
+    // Past 110 km/h the view keeps widening a little, so 200 looks faster than 150.
+    const fast=reduce?0:clamp((speed-31)/29,0,1);
     const portrait=camera.aspect<1;
     if(snap||previousView!==view||heading===null)heading=racer.heading;
     else heading+=angleDelta(racer.heading,heading)*(-Math.expm1(-dt*(reduce?16:9)));
@@ -109,7 +111,7 @@ export function createCameraRig({tunedHood=false}={}){
         .addScaledVector(forward,-distance-pull*1.3).addScaledVector(side,reduce?0:-cornerOffset);
       target.set(racer.x,(racer.y||0)+(portrait?.84:.69),racer.z)
         .addScaledVector(forward,4.5).addScaledVector(side,cornerOffset*.85);
-      camera.fov=near?50+speedRatio*7:(portrait?49:48)+speedRatio*6.8;
+      camera.fov=(near?50+speedRatio*7:(portrait?49:48)+speedRatio*6.8)+fast*5;
     }else if(view==='hood'){
       forward.set(Math.sin(racer.heading),0,Math.cos(racer.heading));side.set(forward.z,0,-forward.x);
       const mount=hoodMount||(tunedHood&&hoodMounts[racer.car])||originalHoodMount;
@@ -119,7 +121,7 @@ export function createCameraRig({tunedHood=false}={}){
       target.copy(camera.position).addScaledVector(forward,25).addScaledVector(side,clamp(racer.steeringAngle*speed*.11,-1.0,1.0));
       target.y+=25*Math.tan(grade)-(tunedHood?.95:.34)-pitch*8;
       camera.up.addScaledVector(side,-roll*.23).normalize();
-      camera.fov=(portrait?60:61)+speedRatio*4.2;
+      camera.fov=(portrait?60:61)+speedRatio*4.2+fast*4;
     }else return;
     camera.lookAt(target);camera.updateProjectionMatrix();
   };
