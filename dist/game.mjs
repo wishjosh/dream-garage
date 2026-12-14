@@ -381,10 +381,13 @@ async function boot(){
  }
  function paintBoost(){
   if(!arcade)return;
-  const {gauge,stock,boost}=arcade.state,button=$('boost');
+  const {gauge,stock,boost,mode:driving}=arcade.state,button=$('boost');
   button.style.setProperty('--fill',String(boost?boost/BOOST.seconds:stock>=BOOST.stock?1:gauge));
+  button.toggleAttribute('data-charging',driving==='drift'&&!boost&&stock<BOOST.stock);
+  // A ring jumps out of the button when a flame lights up.
+  if(stock>Number(button.dataset.stock||0)&&!reducedRecoveryMotion.matches)button.querySelector('.boost-ring').animate([{opacity:1,transform:'skewX(-10deg) scale(1)'},{opacity:0,transform:'skewX(-10deg) scale(1.35,1.7)'}],{duration:520,easing:'ease-out'});
   button.dataset.state=boost?'on':stock?'ready':'empty';button.dataset.stock=stock;
-  button.setAttribute('aria-label','부스터 '+stock+'개');
+  button.setAttribute('aria-label','부스터 '+stock+'개'+(boost?' · 사용 중':''));
  }
  function fireBoost(){if(mode==='race'&&arcade?.boost())paintBoost();}
  function finishTrial(){
