@@ -1,5 +1,5 @@
 import {CAR_PRICES, COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=economy-2';
-import {CARS, itemById, transact} from './garage-core.mjs?v=real-speed-1';
+import {CARS, itemById, transact} from './garage-core.mjs?v=looks-performance-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=real-speed-1';
 import {RACE_COURSES, courseURL} from './race-courses.mjs';
 
@@ -19,10 +19,8 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, app
 
     const draft = structuredClone(save);
     const result = transact(draft, save.car, id);
-    if (result.ok) {
-      if (buy) draft.garage[save.car][item.category] = save.garage[save.car][item.category];
-      commit(draft);
-    }
+    // Buying a part also fits it: the player has just previewed it on this car.
+    if (result.ok) commit(draft);
     return result;
   }
 

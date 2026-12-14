@@ -4,8 +4,9 @@ import {test} from 'node:test';
 import {itemById, normalizeSave, tuning} from '../dist/garage-core.mjs';
 import {createMainGarage} from '../dist/new-garage-main-state.mjs';
 import {readCoupeGarage} from '../dist/race-coupes/save.mjs';
-import {vehiclePicker, workOrder} from '../dist/studies/garage-mech/garage-mech.mjs';
-import {customRoom} from '../dist/race-coupes/garage-controls.mjs';
+import {performanceRoom, vehiclePicker, workOrder} from '../dist/studies/garage-mech/garage-mech.mjs';
+import {LOOKS, exteriorRoom, lookOptions} from '../dist/race-coupes/garage-controls.mjs';
+import {createPreviewSession} from '../dist/garage-preview-core.mjs';
 import {createTurntable} from '../dist/studies/garage-mech/garage-mech-stage.mjs';
 
 function garage(coins=500) {
@@ -24,22 +25,24 @@ test('funds failure preserves state and reports the shortage with a single inact
   assert.match(sheet, /data-action="buy" disabled/);
 });
 
-test('the work order shows separately when an engine is owned and fitted', () => {
+test('buying a part fits it, and an owned part can be swapped back for free', () => {
   const app = garage(1200);
-  const item = itemById('engine-sprint');
+  const item = itemById('engine-sprint'), stock = itemById('engine-stock');
   assert.match(workOrder(app.state.save, item), /data-action="buy">800 C · 구매/);
   assert.equal(app.buy(item.id).ok, true);
-  assert.match(workOrder(app.state.save, item), /data-action="equip">장착</);
-  assert.equal(tuning(app.state.save, 'coupe-c').force, 1);
-  assert.equal(app.equip(item.id).ok, true);
   assert.match(workOrder(app.state.save, item), /data-action="equip" disabled>[\s\S]*장착 중/);
   assert.equal(tuning(app.state.save, 'coupe-c').force, item.force);
+  assert.match(workOrder(app.state.save, stock), /data-action="equip">장착</);
+  assert.equal(app.equip(stock.id).ok, true);
+  assert.equal(tuning(app.state.save, 'coupe-c').force, 1);
+  assert.equal(app.state.save.coins, 400);
+  assert.equal(app.buy(item.id).reason, 'owned');
 });
 
 test('cup rewards show their cup requirement before ownership', () => {
   const sheet = workOrder(garage().state.save, itemById('wheels-club-cup'));
   assert.match(sheet, /data-action="buy" disabled/);
-  assert.match(sheet, /클럽 컵/);
+  assert.match(sheet, /클럽 컵 우승 보상/);
 });
 
 test('the turntable carries the vehicle and deck in the same local coordinates', () => {
@@ -94,10 +97,10 @@ test('paid looks are previewed, bought once and then free to wear on either car'
   app.customize({pattern: 'twins', sticker: 'star', accent: '#479fe8', number: 12});
   assert.deepEqual(app.state.save.livery['coupe-c'], {...stock, pattern: 'twins', sticker: 'star', accent: '#479fe8', number: 12});
   const before = app.state.save;
-  let room = customRoom(before, 'pattern', {group: 'pattern', value: 'checker'});
-  assert.match(room, /data-value="checker" aria-label="체커보드 · 잠김" aria-pressed="true"/);
-  assert.match(room, /data-action="buy-decal">300 C · 구매/);
-  assert.equal((room.match(/잠김/g) || []).length, 6);
+  let room = exteriorRoom(before, 'pattern', 'checker');
+  assert.match(room, /data-value="checker" aria-label="체커보드 · 300 C" aria-pressed="true"/);
+  assert.match(room, /data-action="buy-look">300 C · 구매/);
+  assert.equal((room.match(/class="tag"/g) || []).length, 6);
   assert.deepEqual(app.buyCosmetic('pattern', 'checker'), {ok: true, price: 300});
   assert.equal(app.state.save.coins, 400);
   assert.equal(app.state.save.livery['coupe-c'].pattern, 'checker');
@@ -106,13 +109,45 @@ test('paid looks are previewed, bought once and then free to wear on either car'
   assert.equal(app.buyCosmetic('wing', 'high').reason, 'invalid');
   assert.deepEqual(app.buyCosmetic('wing', 'low'), {ok: true, price: 400});
   assert.deepEqual(app.buyCosmetic('sticker', 'bolt'), {ok: false, reason: 'funds', missing: 200});
-  room = customRoom(app.state.save, 'sticker', {group: 'sticker', value: 'bolt'});
-  assert.match(room, /data-action="buy-decal" disabled>[\s\S]*200 C 부족/);
-  room = customRoom(app.state.save, 'pattern');
-  assert.equal((room.match(/잠김/g) || []).length, 5);
-  assert.doesNotMatch(room, /buy-decal/);
+  room = exteriorRoom(app.state.save, 'sticker', 'bolt');
+  assert.match(room, /data-action="buy-look" disabled>[\s\S]*200 C 부족/);
+  room = exteriorRoom(app.state.save, 'pattern');
+  assert.equal((room.match(/class="tag"/g) || []).length, 5);
+  assert.doesNotMatch(room, /buy-look/);
   app.customize({pattern: 'solid'});
   app.customize({pattern: 'checker'});
   assert.equal(app.state.save.livery['coupe-c'].pattern, 'checker');
   assert.deepEqual(app.state.save.unlocked, ['pattern:checker', 'wing:low']);
+});
+
+test('every look is in the exterior room and only driving parts are in the performance room', () => {
+  const app = garage();
+  assert.deepEqual(Object.values(LOOKS), ['색', '무늬', '무늬 색', '휠', '날개', '번호', '스티커']);
+  const preview = createPreviewSession({categories: ['engine','tires','brakes']});
+  const room = performanceRoom(app.state.save, 'engine', itemById('engine-stock'), preview);
+  assert.deepEqual([...room.matchAll(/data-action="category" data-value="(\w+)"/g)].map(m => m[1]), ['engine','tires','brakes']);
+  for (const text of [room, ...Object.keys(LOOKS).map(group => exteriorRoom(app.state.save, group))]) {
+    assert.doesNotMatch(text, /도색 상점|꾸밈|튜닝|undefined/);
+  }
+});
+
+test('both rooms mark choices the same way: price, cup name or nothing, and a check on the worn one', () => {
+  const app = garage(1000);
+  const tile = (room, id) => room.match(new RegExp('<button[^>]*data-value="' + id + '"[\\s\\S]*?</button>'))[0];
+  let room = exteriorRoom(app.state.save, 'paint');
+  assert.match(tile(room, 'paint-stock'), /class="badge"/);
+  assert.match(tile(room, 'paint-mint'), /class="tag">300 C/);
+  assert.match(tile(room, 'paint-rookie-cup'), /class="tag">[\s\S]*루키 컵/);
+  assert.equal(lookOptions(app.state.save, 'paint').some(option => option.id === 'paint-master-cup'), false);
+  // A cup reward can be tried on but not bought.
+  assert.match(exteriorRoom(app.state.save, 'wheels', 'wheels-club-cup'), /data-action="buy-look" disabled>[\s\S]*클럽 컵 우승 보상/);
+  assert.equal(app.buy('paint-mint').ok, true);
+  assert.equal(app.state.save.garage['coupe-c'].paint, 'paint-mint');
+  room = exteriorRoom(app.state.save, 'paint');
+  assert.match(tile(room, 'paint-mint'), /class="badge"/);
+  assert.doesNotMatch(tile(room, 'paint-stock'), /class="(badge|tag)"/);
+  const preview = createPreviewSession({categories: ['engine','tires','brakes']});
+  room = performanceRoom(app.state.save, 'brakes', itemById('brakes-stock'), preview);
+  assert.match(tile(room, 'brakes-sport'), /class="tag">900 C/);
+  assert.match(tile(room, 'brakes-stock'), /class="badge"/);
 });

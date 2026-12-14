@@ -1,5 +1,5 @@
 import {ACTIVE_COURSE_IDS} from '../race-course-ids.mjs?v=circuit-lineup-1';
-import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=real-speed-1';
+import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=looks-performance-1';
 import {COUPES, hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=economy-2';
 
 const compatible = CARS.filter(car=>car!=='f2002');

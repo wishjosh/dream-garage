@@ -114,21 +114,17 @@ async function open() {
 
 async function buy() {
   await action('cycle','prev');
-  await action('cycle','next');
-  check('차량 좌우 순환과 원래 차량 복귀', read().cups.garageCoupes.car === 'coupe-c');
-  await action('screen', 'cars');
-  check('차량 선택 화면에 두 대', garage('.car-grid').children.length === 2);
-  await action('car', 'coupe-d');
-  check('쿠페 D 선택 후 이전 차 선택도 보존', read().cups.garageCoupes.car === 'coupe-d' && read().car==='tavaculo');
-  await action('screen','cars');
+  check('한 대뿐이면 화살표가 차량 목록을 열고 둘째 차는 판매 중',
+    garage('.car-grid').children.length === 2 && garage('[data-action=buy-car]').textContent.includes('3,000 C'));
   await action('car', 'coupe-c');
-  await action('screen', 'tuning');
-  await action('part', 'paint-sunset');
-  check('미리보기는 장착을 저장하지 않음', garage('.part-heading').textContent.includes('미리 보는 중') && read().cups.garageCoupes.garage['coupe-c'].paint === 'paint-mint');
-  await action('buy');
+  check('차량 선택 뒤 이전 차 선택도 보존', read().cups.garageCoupes.car === 'coupe-c' && read().car === 'tavaculo');
+  await action('screen', 'exterior');
+  await action('look', 'paint-sunset');
+  check('미리보기는 장착을 저장하지 않음', garage('.look-heading').textContent.includes('미리 보는 중') && read().cups.garageCoupes.garage['coupe-c'].paint === 'paint-mint');
+  await action('buy-look');
   const save = read();
-  check('구매만 하고 기존 도색·휠·엔진 유지',
-    save.owned.includes('paint-sunset') && save.coins === 4071 && save.garage.tavaculo.paint === 'paint-mint' &&
+  check('산 색은 바로 사용하고 이전 차의 색·휠·엔진은 유지',
+    save.owned.includes('paint-sunset') && save.coins === 3921 && save.cups.garageCoupes.garage['coupe-c'].paint === 'paint-sunset' && save.garage.tavaculo.paint === 'paint-mint' &&
     save.garage.tavaculo.wheels === 'wheels-gold' && save.garage.tavaculo.engine === 'engine-sprint');
   check('구매의 버전·완주 횟수·백업 유지', save.version === 1 && save.races === 12 && !store().has(BACKUP_KEY));
 }
@@ -137,6 +133,9 @@ async function shortTuningStage() {
   const originalStyle = frame.style.cssText;
   try {
     frame.style.cssText = 'flex:none;width:740px;height:360px';
+    await action('look', 'paint-mint');
+    await action('screen', 'home');
+    await action('screen', 'performance');
     await action('category','engine');
     await action('part','engine-gt');
     const canvas = stage().querySelector('canvas');
@@ -144,12 +143,12 @@ async function shortTuningStage() {
     await waitFor(() => canvas.width > 0 && canvas.getBoundingClientRect().right <= details.getBoundingClientRect().left);
     const chooser = garage('.category-strip').getBoundingClientRect();
     const stageRect = canvas.getBoundingClientRect();
-    check('튜닝은 차 아래 분류 다섯 칸과 오른쪽 부품 판', chooser.top >= stageRect.bottom &&
-      garage('.category-strip').children.length === 5 && garage('.category-strip .badge') === null);
+    check('성능은 차 아래 분류 세 칸과 오른쪽 부품 판', chooser.top >= stageRect.bottom &&
+      garage('.category-strip').children.length === 3 && garage('.category-strip .badge') === null);
     check('GT 엔진 선 그림과 바뀐 성능 두 항목', !!garage('.part-picture svg') &&
       garage('.stat-row').children.length === 2 && garage('.stat-track').children.length === 2);
-    check('미보유 선택 상품에 보유 체크 없음', !garage('[data-value=engine-gt] .badge') &&
-      !!garage('[data-value=engine-stock] .badge'));
+    check('미보유 상품은 가격, 보유 상품은 표시 없음', !!garage('[data-value=engine-gt] .tag') &&
+      !garage('[data-value=engine-stock] .tag'));
     const pixels = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
     // The mint fixture has a bright body against the dark stage. A clipped car left only its mirror.
     let bright = 0;
@@ -171,12 +170,11 @@ async function reload() {
 async function equip() {
   await reload();
   mainGarage('다시 열면 새 차고');
-  await action('screen', 'tuning');
-  await action('part', 'paint-sunset');
-  check('재접속 시 보유와 장착이 구분됨',
-    !garage('[data-action=buy]') && !garage('[data-action=equip]').disabled && read().cups.garageCoupes.garage['coupe-c'].paint === 'paint-mint');
-  await action('equip');
-  check('무료 장착 후 장착값만 변경', read().cups.garageCoupes.garage['coupe-c'].paint === 'paint-sunset' && read().coins === 4071);
+  await action('screen', 'exterior');
+  check('재접속 시 보유와 사용이 구분됨',
+    !garage('[data-value=paint-sunset] .tag') && !garage('[data-value=paint-sunset] .badge') && read().cups.garageCoupes.garage['coupe-c'].paint === 'paint-mint');
+  await action('look', 'paint-sunset');
+  check('무료 장착 후 장착값만 변경', read().cups.garageCoupes.garage['coupe-c'].paint === 'paint-sunset' && read().coins === 3921);
 }
 
 async function settings() {
@@ -184,7 +182,7 @@ async function settings() {
   check('설정·기록에 8개 옵션 제공', game('#new-garage-settings').open &&
     ['steering-mode', 'view-select', 'assist', 'auto-throttle', 'body-motion', 'impact-audio', 'best'].every(id => game('#new-garage-settings #' + id)));
   await click('#new-garage-settings [data-save-transfer-open]');
-  check('같은 기록의 이동 화면', game('#save-transfer').open && game('#transfer-current').textContent.includes('4,071 C'));
+  check('같은 기록의 이동 화면', game('#save-transfer').open && game('#transfer-current').textContent.includes('3,921 C'));
   await click('#transfer-close');
   await click('#help-open');
   check('조작 방법 접근', game('#help').open);
@@ -241,7 +239,7 @@ async function finish() {
     !models.some(p=>/f2002|tavaculo|porsche|ferrari|rally-hatch|muscle-coupe/i.test(p)),models);
   lastPrize = after.coins - beforeRace.coins;
   check('실제 물리 완주와 이번 경기 상금 1회', state.mode === 'result' && after.races === beforeRace.races + 1 &&
-    [1000, 650, 400, 150, 100, 50].includes(lastPrize - state.medalBonus) && Number.isFinite(after.cups.garageCoupes.courseBest[state.courseId]?.[state.car]),
+    [400, 280, 200, 120, 80, 40].includes(lastPrize - state.medalBonus) && Number.isFinite(after.cups.garageCoupes.courseBest[state.courseId]?.[state.car]),
     {before: beforeRace.coins, after: after.coins, lastPrize, mode: state.mode, elapsed: state.elapsed, course: state.courseId});
   w().__raceQA.advanceDriver(5);
   check('결과에서 추가 주행 시 중복 지급 없음', equals(read(), after));
@@ -385,15 +383,17 @@ async function shortage() {
     store().set(SAVE_KEY, JSON.stringify({...read(), coins: 100}));
     await load();
     await click('#enter-garage');
-    await action('screen', 'tuning');
+    await action('screen', 'performance');
     await action('category', 'engine');
     await action('part', 'engine-gt');
     const order = garage('.work-order');
-    check('1,000 C 부족액과 구매 불가', order.querySelector('[data-action=buy]').disabled &&
-      order.querySelector('[data-action=buy]').textContent.includes('1,000 C 부족') && !order.querySelector('[data-action=equip]') && read().coins === 100);
-    await action('category','wheels');
-    await action('part','wheels-club-cup');
-    check('컵 보상 잠금',garage('[data-action=buy]').disabled && garage('[data-action=buy]').textContent.includes('클럽 컵'));
+    check('1,900 C 부족액과 구매 불가', order.querySelector('[data-action=buy]').disabled &&
+      order.querySelector('[data-action=buy]').textContent.includes('1,900 C 부족') && !order.querySelector('[data-action=equip]') && read().coins === 100);
+    await action('screen','home');
+    await action('screen','exterior');
+    await action('look-group','wheels');
+    await action('look','wheels-club-cup');
+    check('컵 보상 잠금',garage('[data-action=buy-look]').disabled && garage('[data-action=buy-look]').textContent.includes('클럽 컵'));
     await action('screen','home');
     await action('screen','records');
     check('코스 기록 다섯 줄과 컵 네 개',garage('.records').children.length===5 && garage('.honours').children.length===4);

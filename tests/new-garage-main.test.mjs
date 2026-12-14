@@ -51,7 +51,7 @@ test('the main game defaults to the new garage and keeps existing links valid', 
 });
 
 
-test('a purchase survives reload as owned, then equipment is saved separately without another charge', () => {
+test('a purchase is fitted, survives reload and can be fitted again without another charge', () => {
   const storage = memory({[SAVE_KEY]: JSON.stringify(legacy), [BACKUP_KEY]: 'previous backup'});
   const {garage} = connect(storage);
   assert.equal(garage.buy('paint-sunset').ok, true);
@@ -65,9 +65,11 @@ test('a purchase survives reload as owned, then equipment is saved separately wi
   assert.equal(save.races, legacy.races);
   assert.equal(save.assist, legacy.assist);
   assert.equal(save.view, 'chase');
-  assert.deepEqual(save.garage.tavaculo, {...DEFAULT_LOADOUT, ...legacy.garage.tavaculo});
+  assert.deepEqual(save.garage.tavaculo, {...DEFAULT_LOADOUT, ...legacy.garage.tavaculo, paint: 'paint-sunset'});
   const reopened = connect(storage).garage;
   assert.ok(reopened.state.save.owned.includes('paint-sunset'));
+  assert.equal(reopened.equip('paint-stock').ok, true);
+  assert.equal(reopened.state.save.garage.tavaculo.paint, 'paint-stock');
   assert.equal(reopened.equip('paint-sunset').ok, true);
   assert.equal(reopened.state.save.coins, 3921);
   reopened.selectCar('porsche');
@@ -104,8 +106,6 @@ test('the race uses the mounted engine and settles into the same garage record o
   const storage = memory({[SAVE_KEY]: JSON.stringify(legacy)});
   const {garage, commit} = connect(storage);
   assert.equal(garage.buy('engine-gt').ok, true);
-  assert.equal(tuning(garage.state.save, 'tavaculo').force, 1.18);
-  assert.equal(garage.equip('engine-gt').ok, true);
   assert.equal(tuning(garage.state.save, 'tavaculo').maxSpeed, 1.08);
   garage.applySetup('circuit', 'pro');
   garage.applySetup('unknown', 'rookie');
@@ -129,6 +129,7 @@ test('the race uses the mounted engine and settles into the same garage record o
 test('an old record and backup round trip through the regular transfer file with an unequipped purchase', () => {
   const source = memory({[SAVE_KEY]: JSON.stringify(legacy)});
   connect(source).garage.buy('paint-sunset');
+  connect(source).garage.equip('paint-mint');
   const purchased = readSnapshot(source).save;
   const file = createTransfer(purchased);
   assert.deepEqual(parseTransfer(file).save, purchased);

@@ -1,9 +1,13 @@
 import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=economy-2';
 import {drawing,patternPaths,stickerPaths} from './graphics.mjs?v=garage-coupes-1';
-import {CATALOG} from '../garage-core.mjs?v=real-speed-1';
-import {icon} from '../studies/garage-mech/garage-icons.mjs?v=garage-c-1';
+import {CATALOG} from '../garage-core.mjs?v=looks-performance-1';
+import {CUPS} from '../race-cups.mjs?v=economy-2';
+import {icon} from '../studies/garage-mech/garage-icons.mjs?v=looks-performance-1';
 
-const groups={paint:'바탕색',pattern:'무늬',accent:'무늬 색',number:'번호',sticker:'스티커',wing:'날개'};
+// Everything that changes how the car looks, in one room. Paint and wheels are catalogue parts.
+export const LOOKS={paint:'색',pattern:'무늬',accent:'무늬 색',wheels:'휠',wing:'날개',number:'번호',sticker:'스티커'};
+const lookIcons={paint:'paint',pattern:'pattern',accent:'palette',wheels:'wheel',wing:'wing',number:'number',sticker:'sticker'};
+export const isPart=group=>group==='paint'||group==='wheels';
 // Front silhouettes show the blade height above a common rear-deck line.
 const wingIcons={
   none:'M3 19H21 M9 12L15 6',
@@ -16,44 +20,66 @@ function wingOption(id){
   return `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${wingIcons[id]}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 const cash=value=>value.toLocaleString('ko-KR')+' C';
-function option(action,value,label,sample,active,locked=false){
-  return `<button data-action="${action}" data-value="${value}" aria-label="${label}${locked?' · 잠김':''}" aria-pressed="${active}" title="${label}">${sample}${locked?`<span class="badge">${icon('lock')}</span>`:''}</button>`;
+const cupName=id=>CUPS.find(cup=>cup.id===id)?.name;
+
+// The marks of both rooms: nothing on what you own, a price on what you can buy, a lock and the
+// cup's name on a cup reward, and a check on what the car wears now.
+export function optionMark({owned,worn,price,cup}){
+  if(worn)return `<span class="badge">${icon('check')}</span>`;
+  if(owned)return '';
+  return `<small class="tag">${cup?icon('lock')+cupName(cup):cash(price)}</small>`;
 }
-function footer(save,group,trying,label,notice){
-  const note=notice?`<small class="notice">${notice}</small>`:'';
-  if(!trying)return `<div class="order-footer"><small>${label}</small>${note}</div>`;
-  const price=cosmeticPrice(group,trying),missing=price-save.coins;
-  return `<div class="order-footer"><small>${label} · 미리 보는 중</small>${note}<button class="primary order-action" data-action="buy-decal"${missing>0?' disabled':''}>${missing>0?icon('lock')+' '+cash(missing)+' 부족':cash(price)+' · 구매'}</button></div>`;
+export function optionName({name,owned,worn,price,cup}){
+  return name+(worn?' · 사용 중':owned?'':cup?` · ${cupName(cup)} 우승 보상`:` · ${cash(price)}`);
+}
+export function orderButton({owned,worn,price=0,cup},coins,actions){
+  const missing=price-coins,blocked=!owned&&(cup||missing>0);
+  const label=worn?`${icon('check')} ${actions.worn}`:owned?actions.wear:
+    cup?`${icon('lock')} ${cupName(cup)} 우승 보상`:missing>0?`${icon('lock')} ${cash(missing)} 부족`:`${cash(price)} · 구매`;
+  return `<button class="primary order-action" data-action="${owned?actions.wearAction:actions.buyAction}"${worn||blocked?' disabled':''}>${label}</button>`;
+}
+export function categoryTabs(label,action,entries,icons,current){
+  return `<nav class="category-strip" aria-label="${label}">${Object.entries(entries).map(([key,name])=>
+    `<button data-action="${action}" data-value="${key}" aria-pressed="${key===current}">${icon(icons[key])}${name}</button>`).join('')}</nav>`;
+}
+
+export function wornLook(save,group){
+  return isPart(group)?save.garage[save.car][group]:save.livery[save.car][group];
+}
+export function lookOptions(save,group){
+  const worn=wornLook(save,group);
+  if(isPart(group))return CATALOG.filter(part=>part.category===group&&(!part.earnedOnly||save.owned.includes(part.id)))
+    .map(({id,name,price,cup,color})=>({id,name,price,cup,color,owned:save.owned.includes(id),worn:id===worn}));
+  const names={pattern:PATTERNS,accent:COLORS,sticker:STICKERS,wing:WINGS[save.car]}[group]??{};
+  return Object.entries(names).map(([id,name])=>({id,name,price:cosmeticPrice(group,id),owned:hasCosmetic(save,group,id),worn:id===worn}));
 }
 const swatch=color=>`<i class="swatch" style="--sample:${color}"></i>`;
-// preview: a paid option being tried on before it is bought, {group, value}.
-export function customRoom(save,group,preview=null,notice=''){
-  const car=save.car,paint=save.garage[car].paint;
-  const trying=preview?.group===group?preview.value:null;
-  const look=trying?{...save.livery[car],[group]:trying}:save.livery[car];
-  const locked=id=>!hasCosmetic(save,group,id);
-  const base=CATALOG.find(p=>p.id===paint)?.color??STOCK[car];
-  let choices,label;
+function sample(save,group,{id,color},wheelImages){
+  const car=save.car;
+  if(group==='paint')return swatch(color??STOCK[car]);
+  if(group==='accent')return swatch(id);
+  if(group==='wheels')return wheelImages?.[id]?`<img class="wheel" alt="" src="${wheelImages[id]}">`:icon('wheel',true);
+  if(group==='wing')return wingOption(id);
+  if(group==='sticker')return drawing(stickerPaths[id]);
+  const base=CATALOG.find(part=>part.id===save.garage[car].paint)?.color??STOCK[car];
+  return drawing(patternPaths[id],base,save.livery[car].accent);
+}
+// trying: the id of a look that is not owned yet, shown on the car before it is bought.
+export function exteriorRoom(save,group,trying=null,notice='',wheelImages=null){
+  let heading,body,footer='';
   if(group==='number'){
-    choices=`<div class="decal-number"><button data-action="adjust" data-value="-1" aria-label="번호 줄이기">−</button><input type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" aria-label="차 번호" value="${look.number}"><button data-action="adjust" data-value="1" aria-label="번호 늘리기">＋</button></div>`;
-    label='0–99';
-  }else if(group==='wing'){
-    const wings=WINGS[car];
-    choices=Object.entries(wings).map(([id,name])=>option('decal',id,name,wingOption(id),look.wing===id,locked(id))).join('');
-    label=wings[look.wing];
-  }else if(group==='paint'){
-    const paints=CATALOG.filter(p=>p.category==='paint'&&save.owned.includes(p.id));
-    choices=paints.map(p=>option('base',p.id,p.name,swatch(p.color??STOCK[car]),p.id===paint)).join('')+
-      '<button data-action="screen" data-value="tuning">도색 상점</button>';
-    label=paints.find(p=>p.id===paint)?.name;
+    const {number}=save.livery[save.car];
+    heading='<h2>번호</h2><small>0–99</small>';
+    body=`<div class="look-number"><button data-action="adjust" data-value="-1" aria-label="번호 줄이기">−</button><input type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" aria-label="차 번호" value="${number}"><button data-action="adjust" data-value="1" aria-label="번호 늘리기">＋</button></div>`;
   }else{
-    const options=group==='pattern'?PATTERNS:group==='accent'?COLORS:STICKERS;
-    choices=Object.entries(options).map(([id,name])=>{
-      const sample=group==='pattern'?drawing(patternPaths[id],base,look.accent):group==='accent'?swatch(id):drawing(stickerPaths[id]);
-      return option('decal',id,name,sample,look[group]===id,locked(id));
-    }).join('');
-    label=options[look[group]];
+    const options=lookOptions(save,group);
+    const shown=options.find(option=>option.id===trying)??options.find(option=>option.worn)??options[0];
+    heading=`<h2>${shown.name}</h2>${shown.worn?'':'<small>미리 보는 중</small>'}`;
+    body=`<div class="look-options" aria-label="${LOOKS[group]} 고르기">${options.map(option=>
+      `<button class="look" data-action="look" data-value="${option.id}" aria-label="${optionName(option)}" aria-pressed="${option===shown}" title="${option.name}">${sample(save,group,option,wheelImages)}${optionMark(option)}</button>`).join('')}</div>`;
+    footer=orderButton(shown,save.coins,{worn:'사용 중',wear:'사용',wearAction:'look',buyAction:'buy-look'});
   }
-  return `<div class="tuning-grid custom-grid"><div class="tuning-vehicle"><div data-stage-slot></div><nav class="decal-tabs" aria-label="꾸밈 항목">${Object.entries(groups).map(([id,name])=>option('decal-group',id,name,name,id===group)).join('')}</nav></div>
-    <section class="parts panel"><h2>${groups[group]}</h2><div class="decal-options">${choices}</div>${footer(save,group,trying,label,notice)}</section></div>`;
+  return `<div class="tuning-grid"><div class="tuning-vehicle"><div data-stage-slot></div>${categoryTabs('외관 항목','look-group',LOOKS,lookIcons,group)}</div>
+    <section class="parts panel look-panel" data-group="${group}"><div class="look-heading">${heading}</div>${body}
+    <div class="order-footer">${notice?`<small class="notice">${notice}</small>`:''}${footer}</div></section></div>`;
 }

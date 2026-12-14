@@ -1,7 +1,7 @@
 import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=real-speed-1';
 import {trackFrame,nearestTrack,angleDelta,clamp} from './race-core.mjs';
 import {vehicleConfig} from './race-handling.mjs?v=real-speed-1';
-import {itemById} from './garage-core.mjs?v=real-speed-1';
+import {itemById} from './garage-core.mjs?v=looks-performance-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=real-speed-1';
 import {raceGridPace} from './race-lab.mjs?v=cleanup-six-1';
 export {FIXED_DT};

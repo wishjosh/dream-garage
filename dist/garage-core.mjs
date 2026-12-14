@@ -5,9 +5,9 @@ import {CUPS, normalizeCups} from './race-cups.mjs?v=economy-2';
 import {normalizeMedals} from './course-medals.mjs?v=real-speed-1';
 
 export const CARS=['tavaculo','f2002','porsche','rally-hatch','muscle-coupe'];
-export const CATEGORIES={paint:'도색',wheels:'휠',engine:'엔진',tires:'타이어',brakes:'브레이크'};
+export const CATEGORIES={paint:'색',wheels:'휠',engine:'엔진',tires:'타이어',brakes:'브레이크'};
 export const CATALOG=[
- {id:'paint-stock',category:'paint',name:'원래 도색',price:0,description:'처음 만난 모습 그대로',color:null},
+ {id:'paint-stock',category:'paint',name:'원래 색',price:0,description:'처음 만난 모습 그대로',color:null},
  {id:'paint-mint',category:'paint',name:'아쿠아 민트',price:300,description:'수변 도시를 닮은 산뜻한 민트',color:'#42e6c5'},
  {id:'paint-sunset',category:'paint',name:'선셋 오렌지',price:400,description:'노을처럼 빛나는 나만의 색',color:'#ff8b3d'},
  {id:'paint-violet',category:'paint',name:'드림 바이올렛',price:500,description:'네온 야경과 어울리는 보랏빛',color:'#ae83ff'},
