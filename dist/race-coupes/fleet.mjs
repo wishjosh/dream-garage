@@ -11,7 +11,8 @@ const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();
 function load(family,detail) {
   const key=family+'-'+detail;
-  if(!cache.has(key)) cache.set(key,loader.loadAsync(new URL('../assets/race-coupes/'+key+'.glb?v=g2-h2-test-1',import.meta.url).href)
+  const version=family==='c'?'g2-exhaust-1':'g2-h2-test-1';
+  if(!cache.has(key)) cache.set(key,loader.loadAsync(new URL('../assets/race-coupes/'+key+'.glb?v='+version,import.meta.url).href)
     .then(({scene,asset})=>{
       scene.updateMatrixWorld(true);
       const body=scene.getObjectByName('Body');

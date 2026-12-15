@@ -44,19 +44,12 @@ export function measureCoupeFit({body,wing,source,scale,center,title}){
       if(point.x>0&&point.y<.6&&point.z<-1.8)exhaustVertices.push(point);
     }
   }
-  let pipes;
-  if(exhaustVertices.length){
-    // The trailing rim excludes the metallic highlight farther inside H2's diffuser.
-    const rearZ=Math.min(...exhaustVertices.map(point=>point.z));
-    const rim=new T.Box3().setFromPoints(exhaustVertices.filter(point=>point.z<=rearZ+.008));
-    const outlet=rim.getCenter(new T.Vector3());
-    pipes=[outlet.x,outlet.y,rearZ-.003].map(round);
-  }else{
-    // Astra G2 has rear ducts in its shell. The right duct sets the mirrored effect origins.
-    const vent=ray(.68,.51,-4,back);
-    if(vent?.object.material.name!=='Finish')throw Error('Cannot locate the '+title+' rear duct');
-    pipes=[.68,.51,round(vent.point.z-.006)];
-  }
+  if(!exhaustVertices.length)throw Error('Cannot locate the '+title+' exhaust rim');
+  // Use the trailing rim, clear of the diffuser. The effect mirrors this outlet.
+  const rearZ=Math.min(...exhaustVertices.map(point=>point.z));
+  const rim=new T.Box3().setFromPoints(exhaustVertices.filter(point=>point.z<=rearZ+.008));
+  const outlet=rim.getCenter(new T.Vector3());
+  const pipes=[outlet.x,outlet.y,rearZ-.003].map(round);
   const door=samples(.41,25,.02).filter(y=>{
     const hit=ray(3,y,-.03,side);
     return hit?.object.material.name==='Paint'&&hit.face.normal.x>.65;
