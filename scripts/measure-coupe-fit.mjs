@@ -24,6 +24,9 @@ export function measureCoupeFit({body,wing,source,scale,center,title}){
   const hoodStart=tops.find(hit=>hit.point.z>1&&hit.point.y<roofMax-.25&&hit.object.material.name==='Paint');
   const hoodZ=T.MathUtils.clamp((hoodStart?.point.z??1.33)+.22,1.45,1.72);
   const forward=hoodZ-.32;
+  // Slide the bonnet number forward when vents break up the painted panel.
+  const clearPanel=z=>[-.215,0,.215].every(offset=>[0,.15,.3].every(x=>ray(x,3,z+offset,down)?.object.material.name==='Paint'));
+  const numberZ=samples(hoodZ,12,.05).find(clearPanel)??hoodZ;
   const lensBase=ray(.07,3,forward,down)?.point.y??.85;
 
   const wingBox=new T.Box3();
@@ -77,7 +80,7 @@ export function measureCoupeFit({body,wing,source,scale,center,title}){
     mount:{tailY:round(deck),tailZ:round(tailZ),noseY:round((underside?.point.y??.055)+.035),noseZ,width:round(wingBox.max.x+.024)},
     hood:{height:round(lensBase+.13),forward:round(forward),lateral:.07},
     pipes,
-    ink:{doorY:round(doorY),doorSize:[.72,.34],hoodZ:round(hoodZ),roofZ:round(roofZ),
+    ink:{doorY:round(doorY),doorSize:[.72,.34],hoodZ:round(numberZ),roofZ:round(roofZ),
       roofY:round(roofMax-.13),tailY:round(tailY),stickerY:round(tailY+.05),tailSize:[tailWidth,round(tailHeight)]},
   };
 }

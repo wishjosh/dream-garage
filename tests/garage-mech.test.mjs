@@ -72,7 +72,7 @@ test('the second coupe is for sale in the car list and can be chosen once bought
   assert.equal(app.state.save.car, 'coupe-c');
   let markup = vehiclePicker(app.state.save);
   assert.match(markup, /src="\.\/assets\/coupe-c\.webp\?v=g2-360-1"/);
-  assert.match(markup, /src="\.\/assets\/coupe-d\.webp\?v=h2-r3-1"/);
+  assert.match(markup, /src="\.\/assets\/coupe-d\.webp\?v=h2-360-1"/);
   assert.match(markup, /data-value="coupe-c" aria-pressed="true"/);
   assert.match(markup, /data-action="buy-car" data-value="coupe-d">3,000 C · 구매/);
   assert.equal((markup.match(/class="car-stat"/g) || []).length, 6);

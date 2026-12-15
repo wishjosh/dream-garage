@@ -36,11 +36,11 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   assert.ok(frontZ>0 && rearZ<0 && frontZ-rearZ>2.4 && frontZ-rearZ<2.9);
   const fit=g.asset.extras.fit;
   assert.ok(fit.mount.tailY>.7 && fit.hood.height>.8);
-  assert.deepEqual(fit.pipes,family==='c'?[.125,.452,-2.230]:[.123,.394,-2.237],'the mirrored flames originate at the exhaust rims');
+  assert.deepEqual(fit.pipes,family==='c'?[.125,.452,-2.230]:[.094,.4,-2.243],'the mirrored flames originate at the exhaust rims');
   if(family==='d'){
    assert.deepEqual(fit.mount,{tailY:.904,tailZ:-1.896,noseY:.126,noseZ:2.04,width:.992});
-   assert.equal(fit.ink.tailY,.595,'the rear number stays above the bumper and exhaust');
-   assert.deepEqual(fit.ink.tailSize,[.42,.17]);
+   assert.equal(fit.ink.tailY,.59,'the rear number stays above the bumper and exhaust');
+   assert.deepEqual(fit.ink.tailSize,[.42,.18]);
   }
   assert.ok(fit.ink.hoodZ>1 && Math.abs(fit.ink.roofZ)<.8 && fit.ink.tailY>fit.pipes[1]);
   const wing=g.nodes.findIndex(n=>n.name==='StockWing');
