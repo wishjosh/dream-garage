@@ -25,13 +25,17 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
  test(family+' '+detail+' retains four wheels, paint and credits within its triangle budget',async()=>{
   const b=await readFile(new URL('../dist/assets/race-coupes/'+family+'-'+detail+'.glb',import.meta.url));
   const g=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
-  assert.match(g.asset.copyright,/vinish\.dev.*CC BY 4\.0/);
+  assert.match(g.asset.copyright,family==='c'?/G2.*자체 제작/:/vinish\.dev.*CC BY 4\.0/);
   assert.deepEqual(g.nodes.filter(n=>n.name.startsWith('Wheel_')).map(n=>n.name),['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR']);
   assert.ok(g.nodes[1].translation[2]>1&&g.nodes[3].translation[2]<-1);
   if(family==='c'){
+   const fit=g.asset.extras.fit;
+   assert.ok(fit.mount.tailY>.7 && fit.hood.height>.8 && fit.pipes[2]<-2);
+   assert.ok(fit.ink.hoodZ>1 && fit.ink.roofZ<0 && fit.ink.tailY>fit.pipes[1]);
    const wing=g.nodes.findIndex(n=>n.name==='StockWing');
    assert.ok(g.nodes[0].children.includes(wing));
-   assert.equal(g.meshes[g.nodes[wing].mesh].primitives.length,1);
+   const materials=g.meshes[g.nodes[wing].mesh].primitives.map(p=>g.materials[p.material].name);
+   assert.deepEqual(materials.sort(),['Finish','Paint']);
   }
   const paint=g.materials.findIndex(m=>m.name==='Paint');
   assert.ok(paint>=0);
@@ -40,6 +44,7 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   }
   const triangles=g.nodes.reduce((a,n)=>a+g.meshes[n.mesh].primitives.reduce((s,p)=>s+g.accessors[p.indices].count/3,0),0);
   assert.ok(Number.isInteger(triangles));
-  assert.ok(triangles>0 && triangles<=(detail==='near'?40000:3000));
+  if(family==='c' && detail==='far')assert.ok(triangles>=3000 && triangles<=5000);
+  else assert.ok(triangles>0 && triangles<=(detail==='near'?40000:3000));
  });
 }

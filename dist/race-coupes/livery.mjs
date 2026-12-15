@@ -35,12 +35,12 @@ export function doorPlate(team){
 
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the plates inherit the underlying door and deck curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,stickerY=tailY,tailSize=[.35,.205]},texture=doorPlate(team)){
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,stickerY=tailY,doorSize=[.83,.40],tailSize=[.35,.205]},texture=doorPlate(team)){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.21,roughness:.38,side:T.DoubleSide});
   const uniforms={
     stockPaint:{value:Boolean(team.stock)}, stickerMap:{value:stickerTexture(team.sticker??'none')},
     baseInk:{value:new T.Color(team.base)}, secondInk:{value:new T.Color(team.accent)},
-    keyline:{value:new T.Color(team.trim)}, plate:{value:texture}, rearSize:{value:new T.Vector2(...tailSize)},
+    keyline:{value:new T.Color(team.trim)}, plate:{value:texture}, doorSize:{value:new T.Vector2(...doorSize)}, rearSize:{value:new T.Vector2(...tailSize)},
     stickerHeight:{value:stickerY}, tailHeight:{value:tailY}, design:{value:patterns.indexOf(team.pattern)}, placements:{value:new T.Vector4(doorY,hoodZ,roofZ,roofY)},
   };
   material.onBeforeCompile=shader=>{
@@ -52,7 +52,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,stickerY=tailY,
       varying vec3 carPoint; varying vec3 carNormal;
       varying vec3 originalPaint; uniform bool stockPaint; uniform sampler2D stickerMap;
       uniform vec3 baseInk,secondInk,keyline;
-      uniform vec2 rearSize; uniform float tailHeight,stickerHeight; uniform sampler2D plate; uniform int design; uniform vec4 placements;
+      uniform vec2 doorSize,rearSize; uniform float tailHeight,stickerHeight; uniform sampler2D plate; uniform int design; uniform vec4 placements;
       float edge(float distance) {
         float aa=max(fwidth(distance),.001);
         return 1.0-smoothstep(-aa,aa,distance);
@@ -92,7 +92,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,stickerY=tailY,
           c=outlineBand(c,abs(p.y-.36),.065,.018);
         }
         if(shoulder>.57 && abs(n.x)>.48){
-          c=applyPlate(c,vec2(-sign(p.x)*(p.z+.03)/.83,(p.y-placements.x)/.40));
+          c=applyPlate(c,vec2(-sign(p.x)*(p.z+.03),p.y-placements.x)/doorSize);
         }else if(p.z < -1.75 && n.z < -.57){
           c=applyPlate(c,vec2(-p.x,p.y-tailHeight)/rearSize);
         }else if(n.y>.36){

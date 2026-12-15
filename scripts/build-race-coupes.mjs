@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import {mkdir, readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {measureG2Fit} from './measure-g2-fit.mjs';
 
 const tools = createRequire(path.resolve(process.argv[2] ?? '.', 'package.json'));
 const {NodeIO, Document, getBounds} = tools('@gltf-transform/core');
@@ -17,15 +18,16 @@ const io = new NodeIO();
 const hidden = /^(Skin|Carpet|Headliner.*|Seat.*|Pedal|Speaker|Belt.*|Screen.*|Wood|Chassis|Spring|Damper|Pad|Cast|Disc_Hat|Bolt|Steel)$/;
 const distantTrim = /^(Wiper|Seal|Disc|Tread_Sport|Cap|Sidewall|Arch|Mesh_Hex|Mesh_Chrome|Trim|Lamp_Wall|Frit|Caliper_Red|Alu|Alloy_Black)$/;
 const paint = /^(Paint_|Plate$)/;
-// Representative sRGB texels (the perforated chrome grille includes its dark backing) measured from the two donors' shared exterior maps.
+// Representative sRGB texels from the V12 donor's exterior maps.
 const texels={Plastic:[36,37,39],Tyre:[29,29,29],Tread_Sport:[30,30,30],Sidewall:[25,25,25],
   Mesh_Hex:[26,27,29],Mesh_Chrome:[40,42,44],Carbon:[39,40,42],Trim:[26,27,29]};
 function linear(v){return ((v/255+.055)/1.055)**2.4;}
 
 const red = /^(LED_Red|Lens_Red|Lamp_RedDark)$/;
 
-function triangleBudget(name, wheel, far, count) {
+function triangleBudget(name, wheel, far, count, nativeWing) {
   if (!far) return Math.max(2, Math.floor(count * (paint.test(name) ? .53 : wheel ? .16 : .24)));
+  if (nativeWing) return Math.max(4, Math.floor(count * (paint.test(name) ? .24 : .12)));
   if (paint.test(name)) return Math.max(2, Math.floor(count * .048));
   return Math.max(4, Math.floor(count * (wheel ? .009 : .019)));
 }
@@ -58,27 +60,11 @@ function distantWheel(bin,prim,scale){
   }
 }
 
-// The donor's carbon blade/endplates and piano-black uprights are disjoint from
-// the painted deck and grilles. Split whole triangles before either LOD is simplified.
-function splitTrackWing(prim) {
-  const name=prim.getMaterial().getName(), xyz=prim.getAttribute('POSITION').getArray();
-  const indices=prim.getIndices().getArray(), body=[], wing=[];
-  function onWing(i) {
-    const x=Math.abs(xyz[3*i]), y=xyz[3*i+1], z=xyz[3*i+2];
-    return name==='Carbon' ? y>1.05 && z<-1.75 : x>.44 && x<.48 && y>.85 && z<-1.65;
-  }
-  for(let i=0;i<indices.length;i+=3){
-    const [a,b,c]=indices.subarray(i,i+3);
-    const part=onWing(a);
-    if(part!==onWing(b)||part!==onWing(c)) throw Error('Wing boundary crosses '+name+' triangle');
-    (part?wing:body).push(a,b,c);
-  }
-  return {body,wing};
-}
-function appendSurface(bin, prim, transform, far, wheel, indices=prim.getIndices().getArray()) {
+function appendSurface(bin, prim, transform, far, wheel) {
   const mat = prim.getMaterial(), name = mat.getName();
   const xyz = prim.getAttribute('POSITION').getArray(), normals = prim.getAttribute('NORMAL').getArray();
   if (far && wheel){if(name==='Tyre')distantWheel(bin,prim,transform.scale);return;}
+  const indices=prim.getIndices().getArray();
   if(!indices.length)return;
   // Weld coincident CAD vertices before simplification, retaining near hard-edge normals.
   const weld = new Map(), pos = [], norm = [];
@@ -88,9 +74,9 @@ function appendSurface(bin, prim, transform, far, wheel, indices=prim.getIndices
     if (!weld.has(key)) { weld.set(key,pos.length/3); pos.push(...p); norm.push(...n); }
     return weld.get(key);
   });
-  let target = 3*triangleBudget(name,wheel,far,ids.length/3);
+  let target = 3*triangleBudget(name,wheel,far,ids.length/3,transform.nativeWing);
   if(far && (red.test(name)||name==='LED'||name==='Exhaust')) target=Math.max(target,96);
-  if(far && transform.wingPart) target=Math.min(ids.length,Math.max(target,270));
+  if(transform.wingPart) target=far?Math.min(ids.length,Math.max(target,270)):ids.length;
   const points = new Float32Array(pos);
   function simplify(index, budget){
     let [result]=MeshoptSimplifier.simplify(index,points,3,budget,far?.18:.025,['Prune']);
@@ -149,9 +135,11 @@ function appendSurface(bin, prim, transform, far, wheel, indices=prim.getIndices
   }else reduced=simplify(ids,target);
   const mapping = new Map();
   const color = mat.getBaseColorFactor().slice(0,3);
-  if (texels[name]) color.splice(0,3,...texels[name].map(linear));
-  if (name==='Glass') color.splice(0,3,.027,.042,.053);
-  if (name==='LED') color.splice(0,3,.64,.76,.80);
+  if (!transform.nativeWing) {
+    if (texels[name]) color.splice(0,3,...texels[name].map(linear));
+    if (name==='Glass') color.splice(0,3,.027,.042,.053);
+    if (name==='LED') color.splice(0,3,.64,.76,.80);
+  }
   for (const i of reduced) {
     if (!mapping.has(i)) {
       mapping.set(i,bin.pos.length/3);
@@ -164,63 +152,65 @@ function appendSurface(bin, prim, transform, far, wheel, indices=prim.getIndices
     bin.idx.push(mapping.get(i));
   }
 }
-for (const [family,file] of [['c','track-day-coupe'],['d','v12-grand-coupe']]) {
+for (const [family,file] of [['c','g2'],['d','v12-grand-coupe']]) {
   const src = path.join(base,'scripts/coupe-sources',file+'.glb');
   const bytes = await readFile(src);
   const sourceAsset = JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12))).asset;
   const srcDoc = await io.read(src);
-  const source = srcDoc.getRoot().listScenes()[0].listChildren()[0];
-  const {min,max} = getBounds(source);
+  const roots = srcDoc.getRoot().listScenes()[0].listChildren();
+  const source = family==='c'?roots.find(node=>node.getName()==='Body'):roots[0];
+  const wing = source.listChildren().find(node=>node.getName()==='StockWing');
+  const nativeWing = Boolean(wing);
+  if(family==='c'&&!nativeWing)throw Error('G2 requires a StockWing child of Body');
+  const wheelNodes = (nativeWing?roots:source.listChildren()).filter(node=>node.getName().startsWith('Wheel_'));
+  const {min,max} = getBounds(nativeWing?srcDoc.getRoot().listScenes()[0]:source);
   const scale = 4.48/(max[2]-min[2]);
   const center = [(min[0]+max[0])/2,min[1],(min[2]+max[2])/2];
+  let fit;
   for (const far of [false,true]) {
     const doc = new Document(), buffer = doc.createBuffer(), scene=doc.createScene();
     const material = new Map(), meshes = new Map();
-    let stockWing;
-    function convertMesh(original,wheel) {
+    function convertMesh(original,wheel,wingPart=false) {
       if (meshes.has(original)) return meshes.get(original);
       const mesh = doc.createMesh(original.getName()), groups = new Map();
       for (const prim of original.listPrimitives()) {
         const name = prim.getMaterial().getName();
-        if (name==='Lens' || hidden.test(name) || (far && distantTrim.test(name))) continue;
-        const kind = paint.test(name) ? 'Paint' : red.test(name) ? 'Tail' : 'Finish';
+        if (name==='Lens' || hidden.test(name) || (!nativeWing && far && distantTrim.test(name))) continue;
+        const kind = paint.test(name) && !(nativeWing && wheel) ? 'Paint' : red.test(name) ? 'Tail' : 'Finish';
         if (!groups.has(kind)) groups.set(kind,{pos:[],normal:[],color:[],idx:[]});
-        const transform={scale,center:wheel?[0,0,0]:center};
-        if(!wheel && family==='c' && (name==='Carbon'||name==='Piano')){
-          const {body,wing}=splitTrackWing(prim);
-          if(!groups.has('StockWing'))groups.set('StockWing',{pos:[],normal:[],color:[],idx:[]});
-          appendSurface(groups.get('StockWing'),prim,{...transform,wingPart:true},far,false,wing);
-          appendSurface(groups.get(kind),prim,transform,far,false,body);
-          continue;
-        }
+        const transform={scale,center:wheel?[0,0,0]:center,nativeWing,wingPart};
         appendSurface(groups.get(kind),prim,transform,far,wheel);
       }
       const attribute = (values,type) => doc.createAccessor().setBuffer(buffer).setType(type).setArray(values);
-      for (const [kind,g] of groups) {
+      for (const [finish,g] of groups) {
         if (!g.idx.length) continue;
         if (g.pos.length/3>65535) throw Error('16-bit index overflow');
-        const finish=kind==='StockWing'?'Finish':kind;
         if (!material.has(finish)) material.set(finish,doc.createMaterial(finish).setMetallicFactor(.32).setRoughnessFactor(.38));
         const prim = doc.createPrimitive().setMaterial(material.get(finish))
           .setAttribute('POSITION',attribute(Float32Array.from(g.pos),'VEC3'))
           .setAttribute('NORMAL',attribute(Float32Array.from(g.normal),'VEC3'))
           .setIndices(attribute(Uint16Array.from(g.idx),'SCALAR'));
         if(finish==='Finish'||finish==='Paint') prim.setAttribute('COLOR_0',attribute(Uint8Array.from(g.color),'VEC3').setNormalized(true));
-        if(kind==='StockWing')stockWing=doc.createMesh('StockWing').addPrimitive(prim);
-        else mesh.addPrimitive(prim);
+        mesh.addPrimitive(prim);
       }
       meshes.set(original,mesh);
       return mesh;
     }
     const body=doc.createNode('Body').setMesh(convertMesh(source.getMesh(),false));
     scene.addChild(body);
-    for (const wheel of source.listChildren().filter(n=>n.getName().startsWith('Wheel_'))) {
+    for (const wheel of wheelNodes) {
       const origin=wheel.getTranslation().map((v,j)=>(v-center[j])*scale);
       scene.addChild(doc.createNode(wheel.getName()).setTranslation(origin).setRotation(wheel.getRotation())
         .setMesh(convertMesh(wheel.getMesh(),true)));
     }
-    if(stockWing)body.addChild(doc.createNode('StockWing').setMesh(stockWing));
-    Object.assign(doc.getRoot().getAsset(),{copyright:sourceAsset.copyright,extras:sourceAsset.extras});
+    if(wing){
+      const wingMesh=convertMesh(wing.getMesh(),false,true);
+      body.addChild(doc.createNode('StockWing').setMesh(wingMesh));
+      if(!far)fit=measureG2Fit({body:body.getMesh(),wing:wingMesh,source:source.getMesh(),scale,center});
+    }
+    const credit=nativeWing?{copyright:'G2 · 드림 개러지 자체 제작',extras:{title:'G2',author:'드림 개러지',fit}}:
+      {copyright:sourceAsset.copyright,extras:sourceAsset.extras};
+    Object.assign(doc.getRoot().getAsset(),credit);
     const output=path.join(dest,family+'-'+(far?'far':'near')+'.glb');
     await io.write(output,doc);
     const triangles=doc.getRoot().listNodes().reduce((a,n)=>a+n.getMesh().listPrimitives().reduce((s,p)=>s+p.getIndices().getCount()/3,0),0);

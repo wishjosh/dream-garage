@@ -44,7 +44,7 @@ npm test
 
 ## 사용한 자료
 
-- 두 쿠페는 vinish.dev의 Track Day Coupe와 V12 Grand Coupe를 CC BY 4.0으로 사용합니다. 게임용으로 면 수, 도색, 번호, 스티커, 휠과 날개를 수정했습니다. [쿠페 출처와 사용 조건](dist/assets/race-coupes/NOTICE.txt)
+- 트랙 쿠페 시험판은 자체 제작한 G2 모델을 사용합니다. 그랜드 쿠페는 vinish.dev의 V12 Grand Coupe를 CC BY 4.0으로 사용합니다. 게임에서 도색, 번호, 스티커, 휠과 날개를 바꿀 수 있습니다. [쿠페 출처와 사용 조건](dist/assets/race-coupes/NOTICE.txt)
 - 해안 배경과 환경광은 Greg Zaal의 Poly Haven 사진을 사용합니다(CC0). [배경 자료](dist/studies/coastal-motion/NOTICE.txt)
 - 서킷과 마리나 시티의 모델·재질은 Poly Haven, ambientCG, Kenney의 CC0 자료입니다. [서킷](dist/studies/circuit-elevation/assets/NOTICE.txt) · [마리나 시티](dist/assets/marina-city/NOTICE.txt) · [도로](dist/assets/materials/LICENSE.txt)
 - 주행음은 domasx2의 CC0 자료이며, 3D 표시와 물리는 Three.js와 cannon-es(MIT)를 사용합니다. [주행음](dist/assets/audio/NOTICE.txt) · [Three.js](dist/vendor/THREE-LICENSE.txt) · [cannon-es](dist/vendor/CANNON-LICENSE.txt)

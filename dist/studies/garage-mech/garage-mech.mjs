@@ -13,7 +13,7 @@ import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 
 import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=economy-2';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=boost-circuits-1';
+import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=g2-test-1';
 
 const kinds = {'coupe-c':'코너에 강해요','coupe-d':'직선이 빨라요'};
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'코너'};
@@ -66,7 +66,8 @@ function carTraits(car) {
 }
 export function vehiclePicker(save, directory = './assets/', notice = '') {
   return `<section class="car-grid" aria-label="차량 목록">${COUPES.map(car => {
-    const body = `<img src="${directory}${car}.webp" alt="" width="360" height="200"><strong>${CAR_NAMES[car]}</strong><small>${kinds[car]}</small>${carTraits(car)}`;
+    const image = car === 'coupe-c' ? 'coupe-c.webp?v=g2-test-1' : 'coupe-d.webp';
+    const body = `<img src="${directory}${image}" alt="" width="360" height="200"><strong>${CAR_NAMES[car]}</strong><small>${kinds[car]}</small>${carTraits(car)}`;
     if (hasCar(save,car)) return `<button class="vehicle-card panel" data-action="car" data-value="${car}" ${pressed(car === save.car)}>${body}${car === save.car ? badge('check') : ''}</button>`;
     const price = CAR_PRICES[car], missing = price - save.coins;
     return `<article class="vehicle-card panel locked" data-car="${car}" aria-label="${CAR_NAMES[car]} · 잠김">${body}

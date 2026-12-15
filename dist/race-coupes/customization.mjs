@@ -10,7 +10,7 @@ export function normalizeWing(value,car){
   if(typeof value==='string' && Object.hasOwn(WINGS[car],value))return value;
   return car==='coupe-c'?'stock':'high';
 }
-export const STOCK = {'coupe-c':'#eceeed', 'coupe-d':'#657b8d'};
+export const STOCK = {'coupe-c':'#f07a12', 'coupe-d':'#657b8d'};
 // Prices in C. Options and cars that are not listed are free from the start.
 export const COSMETIC_PRICES = {
   pattern:{slash:300, twoTone:300, sash:300, checker:300, chevron:300, offset:300},
