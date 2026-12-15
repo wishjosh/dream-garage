@@ -65,7 +65,7 @@ function carTraits(car) {
     `<span class="car-stat"><small>${name}</small>${bar(CAR_TRAITS[car][key]-.9,.2)}</span>`).join('')}</span>`;
 }
 function vehicleImage(car) {
-  const version = car === 'coupe-d' ? 'h2-r3-1' : 'g2-h2-test-1';
+  const version = car === 'coupe-d' ? 'h2-r3-1' : 'g2-360-1';
   return car + '.webp?v=' + version;
 }
 export function vehiclePicker(save, directory = './assets/', notice = '') {
