@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MEDAL_TARGETS, medalCount, medalLevel} from '../dist/course-medals.mjs';
-import {ACTIVE_COURSE_IDS} from '../dist/race-course-ids.mjs';
+import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS} from '../dist/race-course-ids.mjs';
 import {normalizeSave} from '../dist/garage-core.mjs';
 import {createRaceSettlement} from '../dist/race-settlement.mjs';
 import {SAVE_KEY, BACKUP_KEY, createTransfer, parseTransfer, prepareImport, applyImport, prepareRestore, applyRestore, readSnapshot} from '../dist/save-transfer.mjs';
@@ -16,8 +16,8 @@ function race(save, seconds, rank = 1, car = 'tavaculo') {
   return result;
 }
 
-test('five courses have descending, inclusive bronze, silver and gold goals', () => {
-  assert.deepEqual(Object.keys(MEDAL_TARGETS), ACTIVE_COURSE_IDS);
+test('every course and boost race has descending, inclusive bronze, silver and gold goals', () => {
+  assert.deepEqual(Object.keys(MEDAL_TARGETS), [...ACTIVE_COURSE_IDS, ...BOOST_RECORD_IDS]);
   for (const [id, goals] of Object.entries(MEDAL_TARGETS)) {
     for (const [index, goal] of goals.entries()) {
       assert.equal(medalLevel(id, goal), index + 1);

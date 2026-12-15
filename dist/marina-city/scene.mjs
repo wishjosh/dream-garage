@@ -2,7 +2,7 @@ import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
-import {addPanorama,blendGround} from '../course-panorama.mjs?v=ground-blend-1';
+import {addPanorama,blendGround} from '../course-panorama.mjs?v=boost-circuits-1';
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;
 const assets=new URL('../assets/',import.meta.url).href;
 export async function buildMarinaCity(scene,track,{renderer}){

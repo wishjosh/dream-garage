@@ -1,11 +1,11 @@
-import {RACE_COURSES} from './race-courses.mjs?v=circuit-lineup-1';
-import {CATEGORIES,itemById} from './garage-core.mjs?v=looks-performance-1';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=looks-performance-1';
+import {RACE_STYLES,recordIdOf} from './race-courses.mjs?v=boost-circuits-1';
+import {CATEGORIES,itemById} from './garage-core.mjs?v=boost-circuits-1';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=boost-circuits-1';
 import {CUPS, cupById} from './race-cups.mjs?v=economy-2';
-import {medalCount} from './course-medals.mjs?v=real-speed-1';
+import {MEDAL_LEVELS,MEDAL_TARGETS,medalCount} from './course-medals.mjs?v=boost-circuits-1';
 import {viewNames} from './race-views.mjs?v=exterior-views-1';
 
-import {readCoupeGarage} from './race-coupes/save.mjs?v=looks-performance-1';
+import {readCoupeGarage} from './race-coupes/save.mjs?v=boost-circuits-1';
 import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
 import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=cleanup-six-1';
 const amount=value=>value.toLocaleString('ko-KR')+' C';
@@ -15,7 +15,7 @@ function saveCard(save,title){
  const card=el('section',undefined,'transfer-record');card.append(el('h4',title));
  if(!save){card.append(el('p','현재 기록을 읽지 못했어요. 가져오기를 적용하면 원문을 자동 백업해 두고 파일의 기록으로 바꿉니다.'));return card;}
  card.append(el('strong',amount(save.coins),'transfer-coins'));
- card.append(el('p','코스 메달 '+medalCount(save.medals)+'/15개','transfer-small'));
+ card.append(el('p','코스 메달 '+medalCount(save.medals)+'/'+MEDAL_LEVELS.length*Object.keys(MEDAL_TARGETS).length+'개','transfer-small'));
  const won=save.cups.won.map(id=>cupById(id).name);
  const runs=CUPS.filter(cup=>save.cups.runs[cup.id]).map(cup=>cup.name+' '+save.cups.runs[cup.id].rounds.length+'/'+cup.courses.length);
  const rewards=save.owned.map(itemById).filter(item=>item?.cup).map(item=>item.name);
@@ -30,7 +30,7 @@ function saveCard(save,title){
   const section=el('div',undefined,'transfer-car');section.append(el('h5',carNames[car]));
   const dl=el('dl');
   for(const [category,label] of Object.entries(CATEGORIES)){dl.append(el('dt',label),el('dd',itemById(save.garage[car][category])?.name||'알 수 없음'));}
-  for(const course of RACE_COURSES)dl.append(el('dt',course.name+' 최고'),el('dd',time(save.courseBest?.[course.id]?.[car])));section.append(dl);card.append(section);
+  for(const [style,{name,courses}] of Object.entries(RACE_STYLES))for(const course of courses)dl.append(el('dt',course.name+(style==='boost'?' · '+name:'')+' 최고'),el('dd',time(save.courseBest?.[recordIdOf(course,style)]?.[car])));section.append(dl);card.append(section);
  }
  const settings=el('p','선택 차량 '+carNames[save.car]+' · '+viewNames[save.view]+' 시점 · 운전 보조 '+(save.assist?'켜짐':'꺼짐')+' · 자동 가속 '+(save.auto?'켜짐':'꺼짐'),'transfer-small');card.append(settings);return card;
 }

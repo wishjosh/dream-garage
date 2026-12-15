@@ -1,4 +1,4 @@
-// Trial effects: tyre smoke while drifting and fire from both exhausts while boosting.
+// Boost race effects: tyre smoke while drifting and fire from both exhausts while boosting.
 import * as T from './vendor/three.module.js';
 
 const COUNT=70,LIFE=.95;

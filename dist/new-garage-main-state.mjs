@@ -1,7 +1,7 @@
 import {CAR_PRICES, COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=economy-2';
-import {CARS, itemById, transact} from './garage-core.mjs?v=looks-performance-1';
-import {LEVELS} from './opponent-difficulty.mjs?v=real-speed-1';
-import {RACE_COURSES, courseURL} from './race-courses.mjs';
+import {CARS, itemById, transact} from './garage-core.mjs?v=boost-circuits-1';
+import {LEVELS} from './opponent-difficulty.mjs?v=boost-circuits-1';
+import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs';
 
 export function newGarageCourseURL(href, course, screen = 'garage') {
   const url = new URL(courseURL(href, course, {garage: false}));
@@ -9,7 +9,7 @@ export function newGarageCourseURL(href, course, screen = 'garage') {
   return url.href;
 }
 
-export function createMainGarage({getSave, commit, getCourse, getDifficulty, applySetup, getNotice, getStorageOK}) {
+export function createMainGarage({getSave, commit, getCourse, getDifficulty, getStyle = () => 'normal', applySetup, getNotice, getStorageOK}) {
   function partAction(id, buy) {
     const save = getSave();
     const item = itemById(id);
@@ -26,7 +26,7 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, app
 
   return {
     get state() {
-      return {save: getSave(), course: getCourse(), difficulty: getDifficulty(), notice: getNotice(), storageOK: getStorageOK()};
+      return {save: getSave(), course: getCourse(), difficulty: getDifficulty(), style: getStyle(), notice: getNotice(), storageOK: getStorageOK()};
     },
     selectCar(car) {
       const save=getSave();
@@ -57,10 +57,11 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, app
       commit({...save,coins:save.coins-price,unlocked:[...save.unlocked,unlockKey('car',car)],car});
       return {ok:true,price};
     },
-    applySetup(course, difficulty) {
-      if (RACE_COURSES.some(candidate => candidate.key === course) && Object.hasOwn(LEVELS, difficulty)) {
-        applySetup(course, difficulty);
-      }
+    applySetup(course, difficulty, style = getStyle()) {
+      // A course that is not raced this way gives its place to the first one that is.
+      const next = offersStyle(course, style) ? course : RACE_STYLES[style]?.courses[0].key;
+      const known = Object.keys(RACE_STYLES).some(key => offersStyle(course, key));
+      if (known && next && Object.hasOwn(LEVELS, difficulty)) applySetup(next, difficulty, style);
     },
     buy: id => partAction(id, true),
     equip: id => partAction(id, false),

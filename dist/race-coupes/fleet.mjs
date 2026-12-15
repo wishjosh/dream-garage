@@ -4,7 +4,7 @@ import {frontSplitter,rearWing} from './parts.mjs?v=coupes-1';
 import {teamMaterial,doorPlate} from './livery.mjs?v=garage-coupes-1';
 import {CAR_NAMES} from '../vehicle-presentation.mjs?v=cleanup-six-1';
 import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=economy-2';
-import {itemById} from '../garage-core.mjs?v=looks-performance-1';
+import {itemById} from '../garage-core.mjs?v=boost-circuits-1';
 import {raceEntry} from './teams.mjs?v=garage-coupes-1';
 
 // pipes: the middle of the left exhaust opening; the right one mirrors it.

@@ -117,6 +117,8 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-mint); border:1px
 .medals span:not(.earned) { -webkit-text-stroke:.8px var(--garage-muted); color:transparent; }
 .race-actions { display:flex; gap:var(--gap); margin-top:auto; align-items:center; }
 .level-strip button { background:none; border-color:transparent; }
+.race-style { display:flex; align-items:center; gap:10px; }
+.race-style button { min-width:76px; }
 .cup-link { justify-content:center; }
 .race-actions .start { margin-left:auto; width:31%; min-height:52px; }
 .cup-cards { grid-template-columns:repeat(4,minmax(0,1fr)); }
@@ -127,6 +129,8 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-mint); border:1px
 .reward strong { display:block; color:var(--garage-ink); }
 .cup-card button:not(:disabled) { color:var(--garage-mint); }
 .records { padding:0 14px; }
+.record-groups { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); align-items:start; }
+.records h2 { margin:10px 0 2px; font-size:var(--garage-small); color:var(--garage-mint); }
 .record-row { display:grid; grid-template-columns:1fr auto auto; gap:16px; align-items:center; min-height:42px; }
 .record-row + .record-row { border-top:1px solid var(--garage-line); }
 .record-row>span { font-size:var(--garage-small); }
@@ -156,7 +160,8 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-mint); border:1px
   /* One height for every item, so the row of tabs above stays under the thumb. */
   .parts { gap:8px; min-height:278px; }
   .part-picture { width:clamp(75px,23vw,116px); }
-  .courses { grid-template-columns:1fr; }
+  .courses,.record-groups { grid-template-columns:1fr; }
+  .race-style .level-strip { flex:none; }
   .course { display:grid; grid-template-columns:48px 1fr auto; align-items:center; gap:8px; padding:6px 8px; }
   .course .map { height:36px; }
   .course .badge { top:1px; right:auto; left:1px; }

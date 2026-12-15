@@ -1,5 +1,6 @@
 // Choices that belong to this device rather than to the garage save.
 const CHOICES = Object.freeze({
+  race: ['normal', 'boost'],
   steering: ['slide', 'buttons'],
   body: ['on', 'off'],
   sound: ['on', 'off'],

@@ -38,7 +38,7 @@ test('trees stand clear of the road, walls and stands on both flat circuits',()=
 
 test('every open course looks out on its own photographed panorama, lit from the photographed sun',()=>{
  const files=new Set();
- for(const key of ['tour','rhythm','circuit','marina']){
+ for(const key of ['tour','rhythm','circuit','marina','park']){
   const track=raceCourse(key).create(),spec=PANORAMAS[track.id];
   assert.ok(spec,key);
   files.add(spec.file);
@@ -57,7 +57,7 @@ test('every open course looks out on its own photographed panorama, lit from the
   const turn=sunLongitude-spec.sun.longitude;
   assert.ok(Math.abs(turn-Math.round(turn))<1e-9,key);
  }
- assert.equal(files.size,4);
+ assert.equal(files.size,5);
 });
 
 test('the panorama stays behind everything, never moves with the camera and sets the haze colour',()=>{

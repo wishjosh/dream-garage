@@ -1,4 +1,4 @@
-// Trial driving: left/right buttons that hold a bend, a drift started by tapping the brake
+// Boost race driving: left/right buttons that hold a bend, a drift started by tapping the brake
 // while turning, and a boost filled by drifting. It wraps the player's car only. The ordinary
 // race, the rivals and the tyre model are untouched.
 import {clamp,angleDelta,trackFrame,nearestTrack} from './race-core.mjs?v=economy-2';
@@ -16,6 +16,7 @@ export const DRIFT=Object.freeze({
  grip:1.12,      // cornering force compared with full steering
  catch:.3,       // extra force near the outside edge, so a late start still makes the bend
  scrub:4.2,      // m/s lost per second at the full angle
+ hold:.78,       // share of the bend's own speed limit that a long drift keeps instead of slowing further
  release:.32,    // letting go of the direction for this long ends the drift
  line:4.2,       // metres from the centre line towards the inside of the bend
 });
@@ -113,8 +114,10 @@ export function createArcade(physics){
   state.course+=pull/v*DT;
   state.slide+=((drifting?dir*DRIFT.angle:0)-state.slide)*(1-Math.exp(-DT*(drifting?5.5:6.5)));
   const gas=Number(input.throttle)||0,bite=Math.abs(Math.sin(state.slide))/Math.sin(DRIFT.angle);
+  // The slide costs speed only down to what the bend allows, so a long bend is worth drifting through.
+  const held=into?Math.sqrt(DRIFT.grip*steerGrip(c,v)/Math.abs(place.bend))*DRIFT.hold:0,scrub=DRIFT.scrub*bite*clamp((v-held)/2+.5,0,1);
   const push=gas*c.engine/c.mass*.5*clamp(1-(v/c.maxSpeed)**4,0,1);
-  const ax=push-(v*.018+.46*v*v/c.mass)-DRIFT.scrub*bite-(gas?0:1.6)-(Number(input.brake)||0)*c.brake/c.mass*.7;
+  const ax=push-(v*.018+.46*v*v/c.mass)-scrub-(gas?0:1.6)-(Number(input.brake)||0)*c.brake/c.mass*.7;
   const speed=Math.max(0,v+ax*DT);
   s.heading=state.course+state.slide;
   s.u=speed*Math.cos(state.slide);s.v=-speed*Math.sin(state.slide);

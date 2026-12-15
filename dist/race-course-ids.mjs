@@ -2,6 +2,9 @@
 export const LEGACY_COURSE_ID='bayfront-long-1';
 export const RETIRED_COURSE_IDS=Object.freeze([LEGACY_COURSE_ID,'beginner-speed-1','beginner-rhythm-1','beginner-braking-1']);
 export const ACTIVE_COURSE_IDS=Object.freeze(['city-geometry-1','geometry-rhythm-1','geometry-braking-1','speed-ring-circuit-1','marina-city-1']);
+// The boost race keeps its own times and medals, so the ordinary ones stay as they were.
+export const raceRecordId=(courseId,style)=>style==='boost'?'boost:'+courseId:courseId;
+export const BOOST_RECORD_IDS=Object.freeze(['city-geometry-1','geometry-rhythm-1','drift-park-1'].map(id=>raceRecordId(id,'boost')));
 // The flat Speed Ring is no longer selectable, but its lap times still round-trip.
 export const FLAT_SPEED_ID='geometry-speed-1';
 export const COURSE_IDS=Object.freeze([...RETIRED_COURSE_IDS,...ACTIVE_COURSE_IDS,FLAT_SPEED_ID]);

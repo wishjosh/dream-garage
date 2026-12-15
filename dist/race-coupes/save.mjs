@@ -1,5 +1,5 @@
-import {ACTIVE_COURSE_IDS} from '../race-course-ids.mjs?v=circuit-lineup-1';
-import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=looks-performance-1';
+import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS} from '../race-course-ids.mjs?v=boost-circuits-1';
+import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=boost-circuits-1';
 import {COUPES, hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=economy-2';
 
 const compatible = CARS.filter(car=>car!=='f2002');
@@ -19,7 +19,7 @@ export function readCoupeGarage(save) {
     livery[car]=normalizeLivery(ext?.livery?.[car],car,unlocked);
   }
   const courses=new Set(Object.keys(save.courseBest??{}));
-  for(const course of ACTIVE_COURSE_IDS)if(ext?.courseBest?.[course])courses.add(course);
+  for(const course of [...ACTIVE_COURSE_IDS,...BOOST_RECORD_IDS])if(ext?.courseBest?.[course])courses.add(course);
   for(const course of courses){
     const times=save.courseBest?.[course]??{};
     const previous=compatible.map(id=>times[id]).filter(Number.isFinite);

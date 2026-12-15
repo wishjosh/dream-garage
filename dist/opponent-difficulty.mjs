@@ -10,6 +10,9 @@ export const LEVELS = {
       'marina-city-1':{straight:65.5,corner:11.7}
     }}
 };
+// In the boost race a drifting player laps about 4% faster, so the rivals get the same: a stronger car and higher targets.
+export const BOOST_RIVALS=Object.freeze({speed:1.04,kit:Object.freeze({force:1.1,maxSpeed:1.04,grip:1.08,brake:1.08})});
+export const boostLevel=level=>({...level,straight:level.straight*BOOST_RIVALS.speed,corner:level.corner*BOOST_RIVALS.speed**2,deceleration:level.deceleration*BOOST_RIVALS.speed**2});
 export const DEFAULT_LEVEL = 'club';
 const preference = 'dream-garage:opponent-difficulty:v1';
 export function readDifficulty(){

@@ -51,7 +51,7 @@ test('holding the direction after the bend does not steer into the inside rail',
 });
 
 test('a knock during a drift does not send the car into the inside rail',()=>{
- // A slower rival on the same line is caught in the bend, as in the trial's first lap.
+ // A slower rival on the same line is caught in the bend, as in a first lap.
  const a=set({rivals:[{s:232,lane:1.6},{s:243,lane:-1.6}]});a.run(.13,right);
  for(const e of a.physics.entries.slice(1))e.s.u=20;
  a.physics.entries[0].impactRecovery=.85;
@@ -70,7 +70,7 @@ test('one boost is used at a time, adds speed and runs out',()=>{
  a.run(BOOST.seconds,gas);assert.equal(a.arcade.state.boost,0);assert.equal(a.r.boosting,false);
 });
 
-test('rivals drive exactly as before when the trial wraps the player',()=>{
+test('rivals drive exactly as before when the boost race wraps the player',()=>{
  const run=wrap=>{
   const cars=[makeRacer(track,{car:'tavaculo',s:600}),makeRacer(track,{id:'bot0',car:'tavaculo',s:7,lane:2})];
   const p=new RacePhysics(track,cars,{tavaculo:roadRig},{raceRecovery:true,finishDriveThrough:true,difficulty:'club'});
@@ -79,11 +79,24 @@ test('rivals drive exactly as before when the trial wraps the player',()=>{
  assert.deepEqual(run(true),run(false));
 });
 
-test('the trial leaves prizes, records and saved choices alone',()=>{
+test('a long bend keeps its speed in a drift, but entering it fast still costs speed',()=>{
+ const park=raceCourse('park').create(),turn={throttle:true,left:true};
+ const speeds=[];
+ for(const speed of [24,40]){
+  // The hairpin of Drift Park turns right for about 220 m.
+  const r=makeRacer(park,{car:'tavaculo',s:835,lane:-1}),p=new RacePhysics(park,[r],{tavaculo:roadRig},{raceRecovery:true,finishDriveThrough:true});
+  p.entries[0].s.u=speed;const arcade=createArcade(p),input={...turn,left:false,right:true};
+  for(let t=0;t<4;t+=dt)p.step(dt,t>.13&&t<.23?{...input,throttle:false,brake:1}:input,true);
+  assert.equal(arcade.state.mode,'drift');assert.ok(Math.abs(nearestTrack(park,r.x,r.z).lateral)<7.5);
+  speeds.push(r.speed);
+ }
+ assert.ok(speeds[0]>23.5,speeds.join(' '));assert.ok(speeds[1]<36,speeds.join(' '));
+});
+
+test('a boost race changes the controls without replacing the saved choices',()=>{
  const game=readFileSync(new URL('../dist/game.mjs',import.meta.url),'utf8');
- const finish=game.match(/function finishTrial\(\)\{[\s\S]*?\n \}/)[0];
- assert.doesNotMatch(finish,/persist|settle|save\./);
- assert.match(game,/if\(trial\)\{finishTrial\(\);return;\}/);
- assert.match(game,/if\(!trial\)rememberPreference\('steering'/);
- assert.match(game,/if\(!trial\)rememberPreference\(name/);
+ assert.match(game,/if\(!boostRace\)rememberPreference\('steering'/);
+ assert.match(game,/if\(!boostRace\)rememberPreference\(name/);
+ assert.match(game,/recordIdOf\(COURSE_META,boostRace\?'boost':'normal'\)/);
+ assert.doesNotMatch(game,/[Tt]rial/);
 });

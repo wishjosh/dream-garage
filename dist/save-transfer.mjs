@@ -1,10 +1,10 @@
-import {normalizedExtension} from './race-coupes/save.mjs?v=looks-performance-1';
-import {COURSE_IDS} from './race-course-ids.mjs?v=marina-city-1';
-import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=looks-performance-1';
+import {normalizedExtension} from './race-coupes/save.mjs?v=boost-circuits-1';
+import {COURSE_IDS} from './race-course-ids.mjs?v=boost-circuits-1';
+import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=boost-circuits-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 
 import {CUPS, normalizeCups} from './race-cups.mjs?v=economy-2';
-import {normalizeMedals} from './course-medals.mjs?v=real-speed-1';
+import {normalizeMedals} from './course-medals.mjs?v=boost-circuits-1';
 
 // v2 starts with the December 2026 prize and price tables. The v1 record stays in the browser untouched.
 export const SAVE_KEY='hojin-city-gp:save:v2';

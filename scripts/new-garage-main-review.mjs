@@ -277,7 +277,7 @@ async function returnHome() {
   mainGarage('결과의 차고에서 꾸미기는 새 차고 홈');
   check('차고에서 수령한 상금과 메달 즉시 반영',
     garage('.race-notice').textContent.includes(lastPrize.toLocaleString('ko-KR') + ' C') &&
-    garage('.head-balance').textContent.includes(after.coins.toLocaleString('ko-KR')) && garage('[data-value=records]').textContent.includes('/ 15'));
+    garage('.head-balance').textContent.includes(after.coins.toLocaleString('ko-KR')) && garage('[data-value=records]').textContent.includes('/ 24'));
   await reload();
   check('재접속 후 장착·상금·기록 유지', equals(read(), after));
   const file = createTransfer(after);
@@ -396,7 +396,7 @@ async function shortage() {
     check('컵 보상 잠금',garage('[data-action=buy-look]').disabled && garage('[data-action=buy-look]').textContent.includes('클럽 컵'));
     await action('screen','home');
     await action('screen','records');
-    check('코스 기록 다섯 줄과 컵 네 개',garage('.records').children.length===5 && garage('.honours').children.length===4);
+    check('코스 기록 여덟 줄과 컵 네 개',garage('.record-groups').querySelectorAll('.record-row').length===8 && garage('.honours').children.length===4);
     await action('screen','home');
     await action('screen','cups');
     check('컵 네 개와 잠긴 컵',garage('.cup-cards').children.length===4 && garage('[data-value=club]').disabled);

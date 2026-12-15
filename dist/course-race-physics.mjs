@@ -1,8 +1,8 @@
 import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=real-speed-1';
 import {trackFrame,nearestTrack,angleDelta,clamp} from './race-core.mjs';
 import {vehicleConfig} from './race-handling.mjs?v=real-speed-1';
-import {itemById} from './garage-core.mjs?v=looks-performance-1';
-import {LEVELS} from './opponent-difficulty.mjs?v=real-speed-1';
+import {itemById} from './garage-core.mjs?v=boost-circuits-1';
+import {LEVELS,BOOST_RIVALS,boostLevel} from './opponent-difficulty.mjs?v=boost-circuits-1';
 import {raceGridPace} from './race-lab.mjs?v=cleanup-six-1';
 export {FIXED_DT};
 // Rivals use the same tyre, brake and engine simulation as the player.
@@ -14,12 +14,17 @@ export class RacePhysics extends CityPhysics{
    this.opponentLevel={...this.opponentLevel,gridPace:raceGridPace(this.opponentLevel.gridPace,racers.length)};
   }
   this.masterGrid=options.difficulty==='master';
+  let kit=null;
   if(this.masterGrid){
    this.opponentLevel={...this.opponentLevel,...this.opponentLevel.courses[track.id]};
    const engine=itemById('engine-gt');
-   const kit={force:engine.force,maxSpeed:engine.maxSpeed,grip:itemById('tires-grip').grip,brake:itemById('brakes-sport').brake};
-   for(const e of this.entries.slice(1))e.config=vehicleConfig(e.r.car,kit);
+   kit={force:engine.force,maxSpeed:engine.maxSpeed,grip:itemById('tires-grip').grip,brake:itemById('brakes-sport').brake};
   }
+  if(options.style==='boost'&&this.opponentLevel){
+   this.opponentLevel=boostLevel(this.opponentLevel);
+   kit=Object.fromEntries(Object.entries(BOOST_RIVALS.kit).map(([key,value])=>[key,value*(kit?.[key]??1)]));
+  }
+  if(kit)for(const e of this.entries.slice(1))e.config=vehicleConfig(e.r.car,kit);
  }
  route(e){
   const profile=e.index?this.opponentLevel:null;

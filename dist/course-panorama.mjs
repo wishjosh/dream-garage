@@ -12,6 +12,8 @@ export const PANORAMAS=Object.freeze({
   ahead:.38,sun:{longitude:.599,height:42},lift:.004,haze:'#b7cadb',sunlight:'#fff3df',skylight:'#dcebff',bounce:'#7d8558',ground:[1.05,1.55,1.15],leaves:[.95,.88,.95]},
  'speed-ring-circuit-1':{file:'desert',title:'Goegap',author:'Greg Zaal',page:'https://polyhaven.com/a/goegap',
   ahead:.18,sun:{longitude:.607,height:47},lift:.008,haze:'#c2ad94',sunlight:'#fff1d8',skylight:'#dfe8f4',bounce:'#8a7458',ground:[1.95,1.5,1.45]},
+ 'drift-park-1':{file:'sunset',title:'Qwantani Sunset',author:'Greg Zaal, Jarod Guest',page:'https://polyhaven.com/a/qwantani_sunset',
+  ahead:.56,sun:{longitude:.61,height:8},lift:.004,haze:'#cfc3b4',sunlight:'#ffd2a0',skylight:'#dfe3f2',bounce:'#8a6a45',ground:[1.62,1.2,.84],leaves:[1.05,.82,.55]},
  // The towers here reach 45 degrees above the horizon, so this photograph keeps a taller detailed band.
  'marina-city-1':{file:'downtown',title:'Portland Landing Pad',author:'Philip Modin',page:'https://polyhaven.com/a/portland_landing_pad',
   ahead:.44,sun:{longitude:.599,height:48},lift:.004,haze:'#aab0b8',sunlight:'#fff0dc',skylight:'#dde3ea',bounce:'#77736a',band:[989,2171]}
