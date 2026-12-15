@@ -1,4 +1,4 @@
-import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=g2-test-1';
+import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=g2-h2-test-1';
 import {drawing,patternPaths,stickerPaths} from './graphics.mjs?v=garage-coupes-1';
 import {CATALOG} from '../garage-core.mjs?v=boost-circuits-1';
 import {CUPS} from '../race-cups.mjs?v=economy-2';

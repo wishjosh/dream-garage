@@ -4,13 +4,14 @@ export const COLORS = {'#ed752e':'주황', '#edf1f4':'흰색', '#172937':'남색
 export const STICKERS = {none:'없음', star:'별', bolt:'번개', flame:'불꽃', crown:'왕관', rocket:'로켓', flag:'체커 깃발', moon:'달', mountain:'산'};
 export const WINGS = {
   'coupe-c':{none:'없음',stock:'원래 날개',low:'낮음',lip:'작은 꼬리'},
-  'coupe-d':{none:'없음',low:'낮음',high:'높음',lip:'작은 꼬리'},
+  'coupe-d':{none:'없음',low:'낮음',high:'원래 날개',lip:'작은 꼬리'},
 };
+export const defaultWing = car=>car==='coupe-c'?'stock':'high';
 export function normalizeWing(value,car){
   if(typeof value==='string' && Object.hasOwn(WINGS[car],value))return value;
-  return car==='coupe-c'?'stock':'high';
+  return defaultWing(car);
 }
-export const STOCK = {'coupe-c':'#f07a12', 'coupe-d':'#657b8d'};
+export const STOCK = {'coupe-c':'#f07a12', 'coupe-d':'#8fd11a'};
 // Prices in C. Options and cars that are not listed are free from the start.
 export const COSMETIC_PRICES = {
   pattern:{slash:300, twoTone:300, sash:300, checker:300, chevron:300, offset:300},

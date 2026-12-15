@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import {mkdir, readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {measureG2Fit} from './measure-g2-fit.mjs';
+import {measureCoupeFit} from './measure-coupe-fit.mjs';
 
 const tools = createRequire(path.resolve(process.argv[2] ?? '.', 'package.json'));
 const {NodeIO, Document, getBounds} = tools('@gltf-transform/core');
@@ -16,20 +16,12 @@ const dest = path.join(base, 'dist/assets/race-coupes');
 await mkdir(dest, {recursive:true});
 const io = new NodeIO();
 const hidden = /^(Skin|Carpet|Headliner.*|Seat.*|Pedal|Speaker|Belt.*|Screen.*|Wood|Chassis|Spring|Damper|Pad|Cast|Disc_Hat|Bolt|Steel)$/;
-const distantTrim = /^(Wiper|Seal|Disc|Tread_Sport|Cap|Sidewall|Arch|Mesh_Hex|Mesh_Chrome|Trim|Lamp_Wall|Frit|Caliper_Red|Alu|Alloy_Black)$/;
 const paint = /^(Paint_|Plate$)/;
-// Representative sRGB texels from the V12 donor's exterior maps.
-const texels={Plastic:[36,37,39],Tyre:[29,29,29],Tread_Sport:[30,30,30],Sidewall:[25,25,25],
-  Mesh_Hex:[26,27,29],Mesh_Chrome:[40,42,44],Carbon:[39,40,42],Trim:[26,27,29]};
-function linear(v){return ((v/255+.055)/1.055)**2.4;}
-
 const red = /^(LED_Red|Lens_Red|Lamp_RedDark)$/;
 
-function triangleBudget(name, wheel, far, count, nativeWing) {
+function triangleBudget(name, wheel, far, count) {
   if (!far) return Math.max(2, Math.floor(count * (paint.test(name) ? .53 : wheel ? .16 : .24)));
-  if (nativeWing) return Math.max(4, Math.floor(count * (paint.test(name) ? .24 : .12)));
-  if (paint.test(name)) return Math.max(2, Math.floor(count * .048));
-  return Math.max(4, Math.floor(count * (wheel ? .009 : .019)));
+  return Math.max(4, Math.floor(count * (paint.test(name) ? .25 : .12)));
 }
 
 // At 26 metres a closed tyre and a contrasting spoke face preserve a turning wheel silhouette.
@@ -74,8 +66,8 @@ function appendSurface(bin, prim, transform, far, wheel) {
     if (!weld.has(key)) { weld.set(key,pos.length/3); pos.push(...p); norm.push(...n); }
     return weld.get(key);
   });
-  let target = 3*triangleBudget(name,wheel,far,ids.length/3,transform.nativeWing);
-  if(far && (red.test(name)||name==='LED'||name==='Exhaust')) target=Math.max(target,96);
+  let target = 3*triangleBudget(name,wheel,far,ids.length/3);
+  if(far && (name==='LED'||name==='Exhaust')) target=Math.max(target,96);
   if(transform.wingPart) target=far?Math.min(ids.length,Math.max(target,270)):ids.length;
   const points = new Float32Array(pos);
   function simplify(index, budget){
@@ -85,7 +77,9 @@ function appendSurface(bin, prim, transform, far, wheel) {
     return result;
   }
   let reduced;
-  if(far && (paint.test(name)||name==='Carbon'||name==='Exhaust'||red.test(name))){
+  // The near tyre tread sets the visible rolling contact with the road.
+  if(name==='Tyre'||red.test(name)||target>=ids.length)reduced=ids;
+  else if(far && (paint.test(name)||name==='Carbon'||name==='Exhaust')){
     // Give disconnected panels, lamp halves and wing uprights their own budget.
     // A global collapse can otherwise erase a whole thin part at the rear.
     const parent=Array.from({length:points.length/3},(_,i)=>i);
@@ -135,11 +129,6 @@ function appendSurface(bin, prim, transform, far, wheel) {
   }else reduced=simplify(ids,target);
   const mapping = new Map();
   const color = mat.getBaseColorFactor().slice(0,3);
-  if (!transform.nativeWing) {
-    if (texels[name]) color.splice(0,3,...texels[name].map(linear));
-    if (name==='Glass') color.splice(0,3,.027,.042,.053);
-    if (name==='LED') color.splice(0,3,.64,.76,.80);
-  }
   for (const i of reduced) {
     if (!mapping.has(i)) {
       mapping.set(i,bin.pos.length/3);
@@ -152,18 +141,17 @@ function appendSurface(bin, prim, transform, far, wheel) {
     bin.idx.push(mapping.get(i));
   }
 }
-for (const [family,file] of [['c','g2'],['d','v12-grand-coupe']]) {
+for (const [family,file] of [['c','g2'],['d','h2']]) {
   const src = path.join(base,'scripts/coupe-sources',file+'.glb');
-  const bytes = await readFile(src);
-  const sourceAsset = JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12))).asset;
+  const title=file.toUpperCase();
   const srcDoc = await io.read(src);
-  const roots = srcDoc.getRoot().listScenes()[0].listChildren();
-  const source = family==='c'?roots.find(node=>node.getName()==='Body'):roots[0];
-  const wing = source.listChildren().find(node=>node.getName()==='StockWing');
-  const nativeWing = Boolean(wing);
-  if(family==='c'&&!nativeWing)throw Error('G2 requires a StockWing child of Body');
-  const wheelNodes = (nativeWing?roots:source.listChildren()).filter(node=>node.getName().startsWith('Wheel_'));
-  const {min,max} = getBounds(nativeWing?srcDoc.getRoot().listScenes()[0]:source);
+  const sourceScene=srcDoc.getRoot().listScenes()[0];
+  const roots=sourceScene.listChildren();
+  const source=roots.find(node=>node.getName()==='Body');
+  const wing=source?.listChildren().find(node=>node.getName()==='StockWing');
+  const wheelNodes=['FL','FR','RL','RR'].map(id=>roots.find(node=>node.getName()==='Wheel_'+id));
+  if(!source?.getMesh()||!wing?.getMesh()||wheelNodes.some(wheel=>!wheel?.getMesh()))throw Error('Incomplete '+title+' model');
+  const {min,max}=getBounds(sourceScene);
   const scale = 4.48/(max[2]-min[2]);
   const center = [(min[0]+max[0])/2,min[1],(min[2]+max[2])/2];
   let fit;
@@ -175,10 +163,10 @@ for (const [family,file] of [['c','g2'],['d','v12-grand-coupe']]) {
       const mesh = doc.createMesh(original.getName()), groups = new Map();
       for (const prim of original.listPrimitives()) {
         const name = prim.getMaterial().getName();
-        if (name==='Lens' || hidden.test(name) || (!nativeWing && far && distantTrim.test(name))) continue;
-        const kind = paint.test(name) && !(nativeWing && wheel) ? 'Paint' : red.test(name) ? 'Tail' : 'Finish';
+        if (name==='Lens' || hidden.test(name)) continue;
+        const kind = paint.test(name) && !wheel ? 'Paint' : red.test(name) ? 'Tail' : 'Finish';
         if (!groups.has(kind)) groups.set(kind,{pos:[],normal:[],color:[],idx:[]});
-        const transform={scale,center:wheel?[0,0,0]:center,nativeWing,wingPart};
+        const transform={scale,center:wheel?[0,0,0]:center,wingPart};
         appendSurface(groups.get(kind),prim,transform,far,wheel);
       }
       const attribute = (values,type) => doc.createAccessor().setBuffer(buffer).setType(type).setArray(values);
@@ -203,14 +191,10 @@ for (const [family,file] of [['c','g2'],['d','v12-grand-coupe']]) {
       scene.addChild(doc.createNode(wheel.getName()).setTranslation(origin).setRotation(wheel.getRotation())
         .setMesh(convertMesh(wheel.getMesh(),true)));
     }
-    if(wing){
-      const wingMesh=convertMesh(wing.getMesh(),false,true);
-      body.addChild(doc.createNode('StockWing').setMesh(wingMesh));
-      if(!far)fit=measureG2Fit({body:body.getMesh(),wing:wingMesh,source:source.getMesh(),scale,center});
-    }
-    const credit=nativeWing?{copyright:'G2 · 드림 개러지 자체 제작',extras:{title:'G2',author:'드림 개러지',fit}}:
-      {copyright:sourceAsset.copyright,extras:sourceAsset.extras};
-    Object.assign(doc.getRoot().getAsset(),credit);
+    const wingMesh=convertMesh(wing.getMesh(),false,true);
+    body.addChild(doc.createNode('StockWing').setMesh(wingMesh));
+    if(!far)fit=measureCoupeFit({body:body.getMesh(),wing:wingMesh,source:source.getMesh(),scale,center,title});
+    Object.assign(doc.getRoot().getAsset(),{copyright:title+' · 드림 개러지 자체 제작',extras:{title,author:'드림 개러지',fit}});
     const output=path.join(dest,family+'-'+(far?'far':'near')+'.glb');
     await io.write(output,doc);
     const triangles=doc.getRoot().listNodes().reduce((a,n)=>a+n.getMesh().listPrimitives().reduce((s,p)=>s+p.getIndices().getCount()/3,0),0);

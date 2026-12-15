@@ -2,7 +2,7 @@
 
 ## 두 쿠페와 내 차 꾸미기 · 2026-12-11
 
-차고에서 **트랙 쿠페**와 **그랜드 쿠페**를 고른다. 두 차는 같은 기본 성능으로 달린다. **외관**에서 색, 무늬 8종, 무늬 색 9종, 휠, 뒷날개, 차 번호(0~99), 스티커를 고르면 회전판에서 바로 보인다. **성능**에서는 엔진·타이어·브레이크를 비교해 고른다. 두 화면 모두 가진 것은 표시가 없고, 살 것은 가격, 컵 보상은 자물쇠와 컵 이름이 붙는다. 사면 바로 차에 적용된다. 트랙 쿠페의 뒷날개는 없음·원래 날개·낮음·작은 꼬리, 그랜드 쿠페는 없음·낮음·높음·작은 꼬리 중 무료로 고른다. 스티커는 8종과 없음이 있다. 차마다 따로 저장되며 같은 모습으로 출전한다.
+차고에서 **트랙 쿠페**와 **그랜드 쿠페**를 고른다. 두 차는 같은 기본 성능으로 달린다. **외관**에서 색, 무늬 8종, 무늬 색 9종, 휠, 뒷날개, 차 번호(0~99), 스티커를 고르면 회전판에서 바로 보인다. **성능**에서는 엔진·타이어·브레이크를 비교해 고른다. 두 화면 모두 가진 것은 표시가 없고, 살 것은 가격, 컵 보상은 자물쇠와 컵 이름이 붙는다. 사면 바로 차에 적용된다. 두 차의 뒷날개는 없음·원래 날개·낮음·작은 꼬리 중 고른다. 스티커는 8종과 없음이 있다. 차마다 따로 저장되며 같은 모습으로 출전한다.
 
 ## 새 차고 기본 적용 · 2026-12-07
 
@@ -44,7 +44,7 @@ npm test
 
 ## 사용한 자료
 
-- 트랙 쿠페 시험판은 자체 제작한 G2 모델을 사용합니다. 그랜드 쿠페는 vinish.dev의 V12 Grand Coupe를 CC BY 4.0으로 사용합니다. 게임에서 도색, 번호, 스티커, 휠과 날개를 바꿀 수 있습니다. [쿠페 출처와 사용 조건](dist/assets/race-coupes/NOTICE.txt)
+- 시험판의 트랙 쿠페 G2와 그랜드 쿠페 H2는 자체 제작한 모델을 사용합니다. 게임에서 도색, 번호, 스티커, 휠과 날개를 바꿀 수 있습니다. [쿠페 출처와 사용 조건](dist/assets/race-coupes/NOTICE.txt)
 - 해안 배경과 환경광은 Greg Zaal의 Poly Haven 사진을 사용합니다(CC0). [배경 자료](dist/studies/coastal-motion/NOTICE.txt)
 - 서킷과 마리나 시티의 모델·재질은 Poly Haven, ambientCG, Kenney의 CC0 자료입니다. [서킷](dist/studies/circuit-elevation/assets/NOTICE.txt) · [마리나 시티](dist/assets/marina-city/NOTICE.txt) · [도로](dist/assets/materials/LICENSE.txt)
 - 주행음은 domasx2의 CC0 자료이며, 3D 표시와 물리는 Three.js와 cannon-es(MIT)를 사용합니다. [주행음](dist/assets/audio/NOTICE.txt) · [Three.js](dist/vendor/THREE-LICENSE.txt) · [cannon-es](dist/vendor/CANNON-LICENSE.txt)

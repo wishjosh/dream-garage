@@ -1,4 +1,4 @@
-G2 · 드림 개러지 자체 제작 (Blender 모델·도장, 외부 모델과 텍스처 사용 없음)
+G2 및 H2 · 드림 개러지 자체 제작 (Blender 모델·도장, 외부 모델과 텍스처 사용 없음)
 원본 보관 자료 "Track Day Coupe" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, 수정함(원래 날개·받침 분리·면 수 줄임·원본 도장색 보존·무늬·번호·스티커·휠 색·부품)
-"V12 Grand Coupe" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, 수정함(면 수 줄임·원본 도장색 보존·무늬·번호·스티커·휠 색·부품)
+원본 보관 자료 "V12 Grand Coupe" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, 수정함(면 수 줄임·원본 도장색 보존·무늬·번호·스티커·휠 색·부품)
 https://creativecommons.org/licenses/by/4.0/
