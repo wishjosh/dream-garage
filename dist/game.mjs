@@ -33,7 +33,7 @@ import * as T from './vendor/three.module.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=cleanup-six-1';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
 import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=real-speed-1';
-import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=g2-exhaust-1';
+import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=h2-r3-1';
 import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
 import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=boost-circuits-1';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
@@ -573,7 +573,7 @@ async function boot(){
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=g2-h2-test-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=h2-r3-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},

@@ -79,8 +79,8 @@ function appendSurface(bin, prim, transform, far, wheel) {
   let reduced;
   // The near tyre tread sets the visible rolling contact with the road.
   if(name==='Tyre'||red.test(name)||target>=ids.length)reduced=ids;
-  else if(far && (paint.test(name)||name==='Carbon'||name==='Exhaust')){
-    // Give disconnected panels, lamp halves and wing uprights their own budget.
+  else if((far && paint.test(name)) || ((far || transform.h2Body) && (name==='Carbon'||name==='Exhaust'))){
+    // Give the far panels and H2's rear diffuser and exhaust their own budgets.
     // A global collapse can otherwise erase a whole thin part at the rear.
     const parent=Array.from({length:points.length/3},(_,i)=>i);
     function find(i){
@@ -115,11 +115,15 @@ function appendSurface(bin, prim, transform, far, wheel) {
     };
     reduced=[];
     for(const [component,indices] of groups){
+      const alternate=shell.get(component)??[];
+      const original=bounds(indices);
+      if(!far && (original[5]-transform.center[2])*transform.scale>=-1.7){
+        reduced.push(...alternate);
+        continue;
+      }
       const budget=Math.min(indices.length,Math.max(12,3*Math.round(target*indices.length/ids.length/3)));
       const vertices=Uint32Array.from(indices);
       let result=simplify(vertices,budget);
-      const alternate=shell.get(component)??[];
-      const original=bounds(vertices);
       const loss=candidate=>candidate.length?Math.max(...bounds(candidate).map((v,i)=>Math.abs(v-original[i]))):Infinity;
       if(loss(alternate)<loss(result))result=alternate;
       if(!result.length || loss(result)>.12)
@@ -166,7 +170,7 @@ for (const [family,file] of [['c','g2'],['d','h2']]) {
         if (name==='Lens' || hidden.test(name)) continue;
         const kind = paint.test(name) && !wheel ? 'Paint' : red.test(name) ? 'Tail' : 'Finish';
         if (!groups.has(kind)) groups.set(kind,{pos:[],normal:[],color:[],idx:[]});
-        const transform={scale,center:wheel?[0,0,0]:center,wingPart};
+        const transform={scale,center:wheel?[0,0,0]:center,wingPart,h2Body:file==='h2'&&!wheel&&!wingPart};
         appendSurface(groups.get(kind),prim,transform,far,wheel);
       }
       const attribute = (values,type) => doc.createAccessor().setBuffer(buffer).setType(type).setArray(values);

@@ -64,9 +64,13 @@ function carTraits(car) {
   return `<span class="car-stats">${Object.entries(traitNames).map(([key,name]) =>
     `<span class="car-stat"><small>${name}</small>${bar(CAR_TRAITS[car][key]-.9,.2)}</span>`).join('')}</span>`;
 }
+function vehicleImage(car) {
+  const version = car === 'coupe-d' ? 'h2-r3-1' : 'g2-h2-test-1';
+  return car + '.webp?v=' + version;
+}
 export function vehiclePicker(save, directory = './assets/', notice = '') {
   return `<section class="car-grid" aria-label="차량 목록">${COUPES.map(car => {
-    const image = car + '.webp?v=g2-h2-test-1';
+    const image = vehicleImage(car);
     const body = `<img src="${directory}${image}" alt="" width="360" height="200"><strong>${CAR_NAMES[car]}</strong><small>${kinds[car]}</small>${carTraits(car)}`;
     if (hasCar(save,car)) return `<button class="vehicle-card panel" data-action="car" data-value="${car}" ${pressed(car === save.car)}>${body}${car === save.car ? badge('check') : ''}</button>`;
     const price = CAR_PRICES[car], missing = price - save.coins;
@@ -213,7 +217,7 @@ export function mountMechanicalGarage(root, state, {
     const raised = screen === 'exterior' || screen === 'performance';
     stage.dataset.raised = String(raised);
     stage.setAttribute('aria-label', CAR_NAMES[save.car] + ' · 좌우로 끌거나 화살표 키로 회전');
-    stage.querySelector('.stage-fallback').src = assetDirectory + save.car + '.webp';
+    stage.querySelector('.stage-fallback').src = assetDirectory + vehicleImage(save.car);
     slot.append(stage);
     if (!suspended) view?.show(save.car, loadout, raised);
   }
