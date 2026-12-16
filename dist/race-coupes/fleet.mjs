@@ -1,17 +1,29 @@
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {frontSplitter,rearWing} from './parts.mjs?v=coupes-1';
-import {teamMaterial,doorPlate} from './livery.mjs?v=g2-test-1';
-import {CAR_NAMES} from '../vehicle-presentation.mjs?v=car-names-1';
-import {STOCK,WINGS,defaultWing,normalizeWing} from './customization.mjs?v=g2-h2-test-1';
+import {teamMaterial,doorPlate} from './livery.mjs?v=coupes-r2';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=coupes-r2';
+import {STOCK,WINGS,defaultWing,normalizeWing} from './customization.mjs?v=coupes-r2';
 import {itemById} from '../garage-core.mjs?v=boost-circuits-1';
 import {raceEntry} from './teams.mjs?v=garage-coupes-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();
+const down=new T.Vector3(0,-1,0);
+function heightAt(body,x,z) {
+  return new T.Raycaster(new T.Vector3(x,3,z),down).intersectObject(body,true)[0]?.point.y;
+}
+function roofNumber(body,z) {
+  const g=new T.PlaneGeometry(.78,.42,8,4);
+  g.rotateX(-Math.PI/2).rotateY(Math.PI).translate(0,0,z);
+  const p=g.attributes.position;
+  for(let i=0;i<p.count;i++) p.setY(i,(heightAt(body,p.getX(i),p.getZ(i))??1.06)+.006);
+  g.computeVertexNormals();
+  return g;
+}
 function load(family,detail) {
   const key=family+'-'+detail;
-  const version=family==='c'?'g2-360-1':'h2-360-1';
+  const version='coupes-r2';
   if(!cache.has(key)) cache.set(key,loader.loadAsync(new URL('../assets/race-coupes/'+key+'.glb?v='+version,import.meta.url).href)
     .then(({scene,asset})=>{
       scene.updateMatrixWorld(true);
@@ -33,9 +45,10 @@ export async function loadRaceCoupes({distant=true}={}) {
     if(!parts.has(family)) {
       const {mount}=near.spec, car='coupe-'+family;
       const pieces={};
+      if(family==='c')pieces.roof=roofNumber(near.body,near.spec.ink.roofZ);
       for(const style of ['extended','short']) pieces[style]=frontSplitter(style,mount);
       for(const style of Object.keys(WINGS[car])){
-        if(style!=='none' && style!==defaultWing(car)) pieces[style]=rearWing(style,mount);
+        if(style!=='none' && style!=='stock') pieces[style]=rearWing(style,mount);
       }
       parts.set(family,pieces);
     }
@@ -45,13 +58,15 @@ export async function loadRaceCoupes({distant=true}={}) {
     const base=color??STOCK[car], rgb=new T.Color(base);
     const tone=.2126*rgb.r+.7152*rgb.g+.0722*rgb.b;
     const player={...loadout,wing:normalizeWing(loadout.wing,car),number:String(loadout.number).padStart(2,'0'),stock:!color,base,
-      trim:tone>.37?'#172937':'#f7efd8',name:CAR_NAMES[car]};
+      trim:color ? (tone>.37?'#172937':'#edf1f4') : (choice==='c'?'#edf1f4':'#222c32'),
+      darkInk:choice==='c'?'#172937':'#222c32',name:CAR_NAMES[car]};
     const {family,team}=raceEntry(choice,index,player), spec=models[family].near.spec,pieces=parts.get(family);
     if(index && !plates.has(team.number)) plates.set(team.number,doorPlate(team));
     const texture=index?plates.get(team.number):doorPlate(team);
     const ink=teamMaterial(team,spec.ink,texture);
     ink.side=T.FrontSide;
-    const lamp=new T.MeshStandardMaterial({color:0x9c2118,emissive:0xff2a0c,emissiveIntensity:.12});
+    const roofInk=pieces.roof ? new T.MeshStandardMaterial({map:texture,alphaTest:.45,roughness:.55}) : null;
+    const lamp=new T.MeshStandardMaterial({color:0x9c2118,emissive:0xff2a0c,emissiveIntensity:.42});
     const wheelColor=!index && itemById(loadout.wheels)?.color;
     const rim=wheelColor ? new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.37}) : null;
     if(rim) rim.onBeforeCompile=shader=>{
@@ -67,6 +82,7 @@ export async function loadRaceCoupes({distant=true}={}) {
         if(m.material?.name==='Paint') m.material=ink;
         if(m.material?.name==='Tail') m.material=lamp;
       });
+      if(pieces.roof)body.add(new T.Mesh(pieces.roof,roofInk));
       const familyCar='coupe-'+family;
       const wing=index && family==='c'?defaultWing(familyCar):normalizeWing(team.wing,familyCar);
       const original=body.getObjectByName('StockWing');
@@ -98,7 +114,7 @@ export async function loadRaceCoupes({distant=true}={}) {
           wheel.quaternion.fromArray(pose.visualQuaternion??pose.quaternion);
           if(pose.rotation)wheel.rotateX(pose.rotation*spinCorrection[i]);
         });
-        lamp.emissiveIntensity=r.braking?2.65:.12;
+        lamp.emissiveIntensity=r.braking||r.driveMode==='reverse'?2.65:.42;
       }
       function sync(r) {
         body.position.set(r.x,r.y??.045,r.z);
@@ -111,6 +127,6 @@ export async function loadRaceCoupes({distant=true}={}) {
     const simple=allowSimple?variant(models[family].far):null;
     return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,
       hood:spec.hood,pipes:spec.pipes,number:team.number,name:team.name,family,
-      dispose(){ink.dispose();lamp.dispose();rim?.dispose();if(!index)texture.dispose();}};
+      dispose(){ink.dispose();lamp.dispose();roofInk?.dispose();rim?.dispose();if(!index)texture.dispose();}};
   };
 }

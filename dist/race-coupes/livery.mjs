@@ -2,46 +2,46 @@ import * as T from '../vendor/three.module.js';
 
 import {stickerPaths} from './graphics.mjs?v=garage-coupes-1';
 const stickerTextures=new Map();
-function stickerTexture(id) {
-  if(stickerTextures.has(id))return stickerTextures.get(id);
+function stickerTexture(id,ink) {
+  const key=id+ink;
+  if(stickerTextures.has(key))return stickerTextures.get(key);
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=128;
   const ctx=canvas.getContext('2d');
   if(id && id!=='none'){
     ctx.scale(4.5,4.5);ctx.translate(2,2);
     const path=new Path2D(stickerPaths[id]);
-    ctx.lineJoin='round';ctx.strokeStyle='#162432';ctx.lineWidth=2.2;ctx.stroke(path);
-    ctx.fillStyle='#fff3af';ctx.fill(path,'evenodd');
+    ctx.lineJoin='round';ctx.strokeStyle=ink;ctx.lineWidth=2.2;ctx.stroke(path);
+    ctx.fillStyle='#edf1f4';ctx.fill(path,'evenodd');
   }
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
-  stickerTextures.set(id,texture);return texture;
+  stickerTextures.set(key,texture);return texture;
 }
 const patterns=['twins','slash','twoTone','sash','checker','solid','chevron','offset'];
 export function doorPlate(team){
   const canvas=document.createElement('canvas');
   canvas.width=384;canvas.height=256;
   const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#111e29';ctx.fillRect(0,0,384,256);
-  ctx.fillStyle='#f6f2df';ctx.fillRect(7,7,370,242);
-  ctx.fillStyle='#12222d';ctx.fillRect(7,7,370,43);
-  ctx.fillStyle='#fffbea';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='bold 28px Arial';ctx.fillText('D R E A M   G A R A G E',192,31);
-  ctx.fillStyle='#12222d';ctx.font='italic 900 204px Arial';
-  ctx.fillText(team.number,186,161,337);
+  // Transparent race numerals, without a rectangular plaque or lettering.
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='italic 900 214px Arial';ctx.lineJoin='round';
+  ctx.lineWidth=23;ctx.strokeStyle=team.darkInk??'#172937';
+  ctx.strokeText(team.number,182,135,332);
+  ctx.fillStyle='#edf1f4';ctx.fillText(team.number,182,135,332);
   const texture=new T.CanvasTexture(canvas);
   texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
   return texture;
 }
 
 // All painted surfaces use metres in car space. Colour crosses panel joints
-// continuously, and the plates inherit the underlying door and deck curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,stickerY=tailY,doorSize=[.83,.40],tailSize=[.35,.205]},texture=doorPlate(team)){
+// continuously, and the numerals follow the door, bonnet and roof curvature.
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorSize=[.83,.40]},texture=doorPlate(team)){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.21,roughness:.38,side:T.DoubleSide});
   const uniforms={
-    stockPaint:{value:Boolean(team.stock)}, stickerMap:{value:stickerTexture(team.sticker??'none')},
+    stockPaint:{value:Boolean(team.stock)}, stickerMap:{value:stickerTexture(team.sticker??'none',team.darkInk??'#172937')},
     baseInk:{value:new T.Color(team.base)}, secondInk:{value:new T.Color(team.accent)},
-    keyline:{value:new T.Color(team.trim)}, plate:{value:texture}, doorSize:{value:new T.Vector2(...doorSize)}, rearSize:{value:new T.Vector2(...tailSize)},
-    stickerHeight:{value:stickerY}, tailHeight:{value:tailY}, design:{value:patterns.indexOf(team.pattern)}, placements:{value:new T.Vector4(doorY,hoodZ,roofZ,roofY)},
+    keyline:{value:new T.Color(team.trim)}, plate:{value:texture}, doorSize:{value:new T.Vector2(...doorSize)},
+    stickerHeight:{value:stickerY}, design:{value:patterns.indexOf(team.pattern)}, placements:{value:new T.Vector4(doorY,hoodZ,roofZ,roofY)},
   };
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
@@ -52,7 +52,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,stickerY=tailY,
       varying vec3 carPoint; varying vec3 carNormal;
       varying vec3 originalPaint; uniform bool stockPaint; uniform sampler2D stickerMap;
       uniform vec3 baseInk,secondInk,keyline;
-      uniform vec2 doorSize,rearSize; uniform float tailHeight,stickerHeight; uniform sampler2D plate; uniform int design; uniform vec4 placements;
+      uniform vec2 doorSize; uniform float stickerHeight; uniform sampler2D plate; uniform int design; uniform vec4 placements;
       float edge(float distance) {
         float aa=max(fwidth(distance),.001);
         return 1.0-smoothstep(-aa,aa,distance);
@@ -63,7 +63,8 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,stickerY=tailY,
       vec3 applyPlate(vec3 color,vec2 coords){
         vec2 halfSize=abs(coords)-.5;
         float inside=edge(max(halfSize.x,halfSize.y));
-        return mix(color,texture2D(plate,clamp(coords+.5,0.,1.)).rgb,inside);
+        vec4 digits=texture2D(plate,clamp(coords+.5,0.,1.));
+        return mix(color,digits.rgb,inside*digits.a);
       }
       vec3 paintCar(){
         vec3 p=carPoint;
@@ -93,8 +94,6 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,tailY,stickerY=tailY,
         }
         if(shoulder>.57 && abs(n.x)>.48){
           c=applyPlate(c,vec2(-sign(p.x)*(p.z+.03),p.y-placements.x)/doorSize);
-        }else if(p.z < -1.75 && n.z < -.57){
-          c=applyPlate(c,vec2(-p.x,p.y-tailHeight)/rearSize);
         }else if(n.y>.36){
           float roof=step(placements.w,p.y);
           float z=mix(placements.y,placements.z,roof);

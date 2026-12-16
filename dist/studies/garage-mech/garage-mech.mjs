@@ -7,13 +7,13 @@ import {offersStyle, raceCourse, RACE_STYLES, recordIdOf} from '../../race-cours
 import {courseDiagram} from '../../race-hud.mjs?v=real-speed-1';
 import {partDrawing} from './part-drawings.mjs?v=tuning-side-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=car-names-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=coupes-r2';
 import {createPreviewSession} from '../../garage-preview-core.mjs?v=boost-circuits-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 
-import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=economy-2';
+import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=coupes-r2';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=g2-h2-test-1';
+import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=coupes-r2';
 
 const kinds = {'coupe-c':'코너에 강해요','coupe-d':'직선이 빨라요'};
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'코너'};
@@ -65,7 +65,7 @@ function carTraits(car) {
     `<span class="car-stat"><small>${name}</small>${bar(CAR_TRAITS[car][key]-.9,.2)}</span>`).join('')}</span>`;
 }
 function vehicleImage(car) {
-  const version = car === 'coupe-d' ? 'h2-360-1' : 'g2-360-1';
+  const version = 'coupes-r2';
   return car + '.webp?v=' + version;
 }
 export function vehiclePicker(save, directory = './assets/', notice = '') {

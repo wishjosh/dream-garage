@@ -66,28 +66,23 @@ test('the study stage uses a gradient and has no workshop backdrop or lift posts
   for (const source of [css, ui, stage]) assert.doesNotMatch(source, /service-bay|lift-post|해안 정비소/);
 });
 
-test('the second coupe is for sale in the car list and can be chosen once bought', () => {
-  const app = garage(3200);
-  app.selectCar('coupe-d');
-  assert.equal(app.state.save.car, 'coupe-c');
-  let markup = vehiclePicker(app.state.save);
-  assert.match(markup, /src="\.\/assets\/coupe-c\.webp\?v=g2-360-1"/);
-  assert.match(markup, /src="\.\/assets\/coupe-d\.webp\?v=h2-360-1"/);
-  assert.match(markup, /data-value="coupe-c" aria-pressed="true"/);
-  assert.match(markup, /data-action="buy-car" data-value="coupe-d">3,000 C · 구매/);
+test('both cars are selectable in an empty garage at zero cost', () => {
+  const app = garage(0);
+  const markup = vehiclePicker(app.state.save);
+  assert.match(markup, /스프린트 쿠페/);
+  assert.match(markup, /그랜드 투어러/);
+  assert.doesNotMatch(markup, /buy-car|잠김|부족/);
   assert.equal((markup.match(/class="car-stat"/g) || []).length, 6);
-  assert.match(vehiclePicker({...app.state.save, coins: 2400}), /data-action="buy-car" data-value="coupe-d" disabled>[\s\S]*600 C 부족/);
-  assert.deepEqual(garage(2999).buyCar('coupe-d'), {ok: false, reason: 'funds', missing: 1});
-  assert.deepEqual(app.buyCar('coupe-d'), {ok: true, price: 3000});
-  assert.equal(app.state.save.coins, 200);
-  assert.equal(app.state.save.car, 'coupe-d');
-  assert.equal(app.buyCar('coupe-d').reason, 'owned');
-  markup = vehiclePicker(app.state.save);
-  assert.match(markup, /data-value="coupe-d" aria-pressed="true"/);
-  assert.equal((markup.match(/aria-pressed="true"/g) || []).length, 1);
-  assert.doesNotMatch(markup, /buy-car/);
-  app.selectCar('coupe-c');
-  assert.equal(app.state.save.car, 'coupe-c');
+  for(const car of ['coupe-d','coupe-c']){
+    assert.ok(markup.includes('./assets/'+car+'.webp?v=coupes-r2'));
+    app.selectCar(car);
+    assert.equal(app.state.save.car,car);
+    assert.equal(app.state.save.coins,0);
+    assert.deepEqual(app.state.save.unlocked,[]);
+    const selected=vehiclePicker(app.state.save);
+    assert.ok(selected.includes('data-value="'+car+'" aria-pressed="true"'));
+    assert.equal((selected.match(/aria-pressed="true"/g) || []).length,1);
+  }
 });
 
 test('paid looks are previewed, bought once and then free to wear on either car', () => {

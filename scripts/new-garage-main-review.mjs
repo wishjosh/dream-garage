@@ -114,8 +114,9 @@ async function open() {
 
 async function buy() {
   await action('cycle','prev');
-  check('한 대뿐이면 화살표가 차량 목록을 열고 둘째 차는 판매 중',
-    garage('.car-grid').children.length === 2 && garage('[data-action=buy-car]').textContent.includes('3,000 C'));
+  check('화살표로 그랜드 투어러를 바로 선택',read().cups.garageCoupes.car === 'coupe-d');
+  await action('screen','cars');
+  check('두 차 모두 무료',garage('.car-grid').children.length === 2 && !garage('[data-action=buy-car]'));
   await action('car', 'coupe-c');
   check('차량 선택 뒤 이전 차 선택도 보존', read().cups.garageCoupes.car === 'coupe-c' && read().car === 'tavaculo');
   await action('screen', 'exterior');

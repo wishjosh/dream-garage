@@ -23,19 +23,19 @@ import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './sele
 import {resetRetiredRecords} from './race-course-ids.mjs?v=boost-circuits-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=drift-boost-2';
-import {installSaveTransfer} from './save-transfer-ui.mjs?v=car-names-1';
-import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=boost-circuits-1';
-import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=boost-circuits-1';
+import {installSaveTransfer} from './save-transfer-ui.mjs?v=coupes-r2';
+import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=coupes-r2';
+import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=coupes-r2';
 import {createFineMotion} from './fine-motion.mjs?v=drift-boost-2';
 import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=real-speed-1';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import * as T from './vendor/three.module.js';
-import {CAR_NAMES} from './vehicle-presentation.mjs?v=car-names-1';
+import {CAR_NAMES} from './vehicle-presentation.mjs?v=coupes-r2';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
 import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=real-speed-1';
-import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=car-names-1';
-import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
-import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=boost-circuits-1';
+import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=coupes-r2';
+import {COUPES} from './race-coupes/customization.mjs?v=coupes-r2';
+import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=coupes-r2';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
 import {HDRLoader} from './studies/vehicle-compare/HDRLoader.js';
 import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=boost-circuits-1';
@@ -573,7 +573,7 @@ async function boot(){
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=car-names-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=coupes-r2');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},
