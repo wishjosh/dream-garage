@@ -7,7 +7,7 @@ import {viewNames} from './race-views.mjs?v=exterior-views-1';
 
 import {readCoupeGarage} from './race-coupes/save.mjs?v=boost-circuits-1';
 import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
-import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=cleanup-six-1';
+import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=car-names-1';
 const amount=value=>value.toLocaleString('ko-KR')+' C';
 const time=value=>Number.isFinite(value)?Math.floor(value/60)+':'+(value%60).toFixed(2).padStart(5,'0'):'아직 없어요';
 function el(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;}

@@ -7,7 +7,7 @@ import {offersStyle, raceCourse, RACE_STYLES, recordIdOf} from '../../race-cours
 import {courseDiagram} from '../../race-hud.mjs?v=real-speed-1';
 import {partDrawing} from './part-drawings.mjs?v=tuning-side-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=cleanup-six-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=car-names-1';
 import {createPreviewSession} from '../../garage-preview-core.mjs?v=boost-circuits-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 
