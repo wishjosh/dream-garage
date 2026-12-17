@@ -567,7 +567,8 @@ async function boot(){
   }catch{}
   const dialog=$(name);dialog.showModal();dialog.scrollTop=0;dialog.querySelector('h2').focus({preventScroll:true});});document.querySelector('[data-close="'+name+'"]').onclick=()=>$(name).close();}
  // iPhone browsers have no full screen for pages, so the button would only explain itself.
- $('fullscreen').hidden=!document.documentElement.requestFullscreen;
+ // The installed Android game already fills the screen when it opens.
+ $('fullscreen').hidden=!document.documentElement.requestFullscreen||matchMedia('(display-mode: fullscreen)').matches;
  const refreshSettings=installSegments();
  $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('fullscreen-status').hidden=false;}};
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});

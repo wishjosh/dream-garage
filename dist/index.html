@@ -10,6 +10,10 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/app-icon/apple-touch-icon.png?v=chase-icon-2">
   <meta name="apple-mobile-web-app-title" content="드림 개러지">
   <link rel="manifest" href="./manifest.webmanifest?v=chase-icon-2">
+  <script>
+    // An installed game fills the whole screen on Android. iPhones keep the browser icon, because their home-screen apps cannot see the saves made in Safari.
+    if (/Android/.test(navigator.userAgent)) document.querySelector('link[rel=manifest]').href = './manifest-android.webmanifest?v=android-full-1';
+  </script>
   <link rel="stylesheet" href="./style.css?v=settings-1">
   <link rel="stylesheet" href="./design-v1.css?v=settings-1">
   <link rel="stylesheet" href="./save-transfer.css?v=race-lab-1">
@@ -24,7 +28,7 @@
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=coupes-r2" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=android-full-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=game-controls-3">
   <link rel="stylesheet" href="./control-rails.css?v=portrait-controls-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
