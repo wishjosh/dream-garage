@@ -23,8 +23,9 @@ import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './sele
 import {resetRetiredRecords} from './race-course-ids.mjs?v=boost-circuits-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
 import {installCitySteering} from './city-steering.mjs?v=drift-boost-2';
-import {installSaveTransfer} from './save-transfer-ui.mjs?v=coupes-r2';
-import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=coupes-r2';
+import {installSaveTransfer} from './save-transfer-ui.mjs?v=save-reset-1';
+import {installSaveReset} from './save-reset-ui.mjs?v=save-reset-1';
+import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=save-reset-1';
 import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=coupes-r2';
 import {createFineMotion} from './fine-motion.mjs?v=drift-boost-2';
 import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=real-speed-1';
@@ -90,11 +91,13 @@ function startGame(){
  }catch{storageOK=false;saveWriteBlocked=true;}
  persist();
  // Save transfer is available while the 3D assets are loading.
- const transfer = installSaveTransfer({getSave:()=>save,onSaveChanged:next=>{
+ const adoptSave=next=>{
   saveRaw=localStorage.getItem(SAVE_KEY);
   save=readCoupeGarage(resetRetiredRecords(next));storageOK=true;saveWriteBlocked=false;saveConflict=false;
   persist();refreshTransferredSave();
- }});
+ };
+ const transfer = installSaveTransfer({getSave:()=>save,onSaveChanged:adoptSave});
+ installSaveReset({onSaveChanged:adoptSave});
  for (const button of document.querySelectorAll('#welcome [data-save-transfer-open], #new-garage-settings [data-save-transfer-open]')) {
   button.addEventListener('click', event => {
    event.stopImmediatePropagation();

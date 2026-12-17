@@ -1,6 +1,6 @@
 import {RACE_STYLES,recordIdOf} from './race-courses.mjs?v=boost-circuits-1';
 import {CATEGORIES,itemById} from './garage-core.mjs?v=boost-circuits-1';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=coupes-r2';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=save-reset-1';
 import {CUPS, cupById} from './race-cups.mjs?v=economy-2';
 import {MEDAL_LEVELS,MEDAL_TARGETS,medalCount} from './course-medals.mjs?v=boost-circuits-1';
 import {viewNames} from './race-views.mjs?v=exterior-views-1';
@@ -61,7 +61,7 @@ export function installSaveTransfer({getSave,onSaveChanged=()=>{}}){
   preview.append(saveCard(prepared.current.save,'지금 이 주소의 기록'),saveCard(prepared.save,restore?'되돌릴 기록':'불러올 파일의 기록'));
   preview.hidden=false;
   $('transfer-preview-note').hidden=false;
-  $('transfer-preview-note').textContent=restore?'지금 기록을 가져오기 전 기록으로 바꿉니다. 두 기록을 더하거나 합치지 않아요.':'파일의 기록으로 현재 기록을 바꿉니다. 상금과 물건을 더하거나 합치지 않아요. 현재 기록은 적용 전에 자동 백업합니다.';
+  $('transfer-preview-note').textContent=restore?'지금 기록을 보관해 둔 이전 기록으로 바꿉니다. 두 기록을 더하거나 합치지 않아요.':'파일의 기록으로 현재 기록을 바꿉니다. 상금과 물건을 더하거나 합치지 않아요. 현재 기록은 적용 전에 자동 백업합니다.';
   applyButton.textContent=restore?'이전 기록으로 되돌리기':'이 기록으로 바꾸기';applyButton.hidden=false;applyButton.disabled=false;cancelButton.hidden=false;
   notice(restore?'되돌릴 내용을 확인한 뒤 아래 버튼을 눌러 주세요.':'파일을 확인했어요. 아직 기록을 바꾸지 않았습니다.');
   preview.scrollIntoView({block:'start',behavior:'instant'});
@@ -101,7 +101,7 @@ export function installSaveTransfer({getSave,onSaveChanged=()=>{}}){
    clearPreview({clearFile:true});
    try{onSaveChanged(result.save);}catch{refresh();notice('기록은 저장했어요. 새로고침하면 옮긴 기록으로 열립니다.');return;}
    refresh();
-   notice(result.unchanged?'이미 같은 기록이에요. 상금과 물건을 중복해서 더하지 않았습니다.':prepared.kind==='restore'?'가져오기 전 기록으로 되돌렸어요. 차고에서 확인해 보세요.':'기록을 옮겼어요! 차고에서 상금과 꾸미기를 확인해 보세요.');
+   notice(result.unchanged?'이미 같은 기록이에요. 상금과 물건을 중복해서 더하지 않았습니다.':prepared.kind==='restore'?'보관해 둔 이전 기록으로 되돌렸어요. 차고에서 확인해 보세요.':'기록을 옮겼어요! 차고에서 상금과 꾸미기를 확인해 보세요.');
    $('transfer-status').focus();
   }catch(error){clearPreview({clearFile:true});refresh();notice(error.message||'기록을 바꾸지 못했어요. 현재 기록을 확인해 주세요.',true);$('transfer-status').focus();}
   finally{setBusy(false);refresh();}

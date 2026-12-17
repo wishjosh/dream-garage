@@ -7,6 +7,7 @@
   max-height: var(--ui-height); padding: 0; overflow: hidden;
 }
 #new-garage-settings[open] { display: flex; flex-direction: column; }
+#new-garage-settings:focus, #save-reset:focus { outline: none; }
 #new-garage-settings::backdrop { background: rgb(10 15 24 / .8); }
 .set-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 18px; flex: none; }
 .set-head h2 { margin: 0; font-size: var(--garage-heading); font-weight: 700; outline: none; }
@@ -55,11 +56,32 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-mi
 .set-close svg { width: 20px; height: 20px; }
 .set-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 #new-garage-settings .set-links button { padding: 6px 10px; border-radius: var(--garage-radius); word-break: keep-all; }
-.set-links button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.set-links #fullscreen[hidden] + button { grid-column: 1 / -1; }
+#new-garage-settings #save-reset-open { color: #ffb4a2; }
 #new-garage-settings [hidden], #pause-menu [hidden] { display: none !important; }
 #fullscreen-status { margin: 0; font-size: var(--garage-small); color: var(--garage-muted); }
 :is(#new-garage-settings, #pause-menu) :is(button, input):focus-visible { outline: 2px solid var(--garage-mint); outline-offset: 2px; }
 :is(#new-garage-settings, #pause-menu) button[data-pressed] { opacity: .78; scale: .97; }
+
+/* Starting over: one question, and the way back. */
+#save-reset {
+  width: min(380px, calc(100% - var(--ui-left) - var(--ui-right))); max-height: var(--ui-height); padding: 22px 20px 16px; overflow: auto;
+  color: var(--garage-ink); background: var(--garage-mid); border: 1px solid var(--garage-line); border-radius: 22px; box-shadow: 0 24px 70px #0009;
+  font: 500 var(--garage-text)/1.5 var(--garage-font); word-break: keep-all;
+}
+#save-reset::backdrop { background: rgb(10 15 24 / .8); }
+#save-reset h2 { margin: 0 0 10px; font-size: var(--garage-heading); font-weight: 700; outline: none; }
+#save-reset p { margin: 0 0 8px; }
+#save-reset-note { font-size: var(--garage-small); color: var(--garage-muted); }
+.reset-actions { display: flex; gap: 8px; margin-top: 16px; }
+#save-reset .reset-actions button {
+  flex: 1 1 0; width: auto; min-height: 50px; margin: 0; padding: 6px 10px; border-radius: var(--garage-radius); box-shadow: none; cursor: pointer; touch-action: manipulation;
+  font: 650 var(--garage-text)/1.2 var(--garage-font); color: var(--garage-ink); background: var(--garage-glass); border: 1px solid var(--garage-line);
+}
+#save-reset #save-reset-go { color: #3b0d05; background: #ff9d87; border-color: transparent; }
+#save-reset [hidden] { display: none !important; }
+#save-reset button:focus-visible { outline: 2px solid var(--garage-mint); outline-offset: 2px; }
+#save-reset button[data-pressed] { opacity: .78; scale: .97; }
 
 /* Pause: going on comes first, the choices that can change during a race follow. */
 #pause-menu .pause-panel {

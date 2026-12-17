@@ -28,12 +28,12 @@
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=android-full-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=save-reset-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=game-controls-3">
   <link rel="stylesheet" href="./control-rails.css?v=portrait-controls-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
   <link rel="stylesheet" href="./drift-boost.css?v=boost-circuits-1">
-  <link rel="stylesheet" href="./settings.css?v=drift-boost-1">
+  <link rel="stylesheet" href="./settings.css?v=save-reset-1">
 </head>
 <body>
   <div id="tap-progress" hidden><div class="tap-pill" role="status"><span>코스 불러오는 중</span></div></div>
@@ -114,11 +114,18 @@
         <button type="button" id="credits-open">만든 자료</button>
         <button type="button" id="new-garage-title-back">시작 화면</button>
         <button type="button" id="fullscreen">전체화면</button>
+        <button type="button" id="save-reset-open">기록 초기화</button>
       </div>
       <p id="fullscreen-status" role="status" hidden>이 브라우저에서는 가로로 돌려서 플레이해 주세요.</p>
       <!-- Filled in by the game and read by its review pages; the garage shows the same facts on its own screens. -->
       <div hidden><p id="garage-story"></p><div id="tuning-stats"></div><p id="race-course-info"></p><div id="best"></div></div>
     </div>
+  </dialog>
+  <dialog id="save-reset" aria-labelledby="save-reset-title">
+    <h2 id="save-reset-title" tabindex="-1" autofocus></h2>
+    <p id="save-reset-text"></p>
+    <p id="save-reset-note"></p>
+    <div class="reset-actions"><button type="button" id="save-reset-close"></button><button type="button" id="save-reset-go">초기화</button><button type="button" id="save-reset-undo">되돌리기</button></div>
   </dialog>
   <div id="pause-menu" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
     <section class="panel compact pause-panel">
@@ -175,7 +182,7 @@
         <section class="transfer-step"><h3><span>1</span>이 기록 내려받기</h3><p>이 주소의 상금·구매한 물건·차량별 꾸미기·최고 기록과 설정을 파일 하나에 담아요. 현재 기록의 백업으로 보관할 수도 있어요.</p><button id="transfer-export" class="primary" type="button">현재 기록 파일 내려받기</button></section>
         <section class="transfer-step"><h3><span>2</span>저장 파일 불러오기</h3><p>내려받은 파일을 골라 내용을 확인해 주세요. 파일을 고르는 것만으로 기록이 바뀌지는 않아요.</p><label class="transfer-small" for="transfer-file">드림 개러지 저장 파일 선택</label><input id="transfer-file" type="file" accept=".json,application/json,text/plain"></section>
       </div>
-      <section id="transfer-backup" class="transfer-backup" hidden><button id="transfer-restore" type="button">가져오기 전 기록 확인</button><p id="transfer-backup-note">가져오기 전에 보관한 기록이 있어요. 내용을 확인하고 되돌릴 수 있습니다.</p></section>
+      <section id="transfer-backup" class="transfer-backup" hidden><button id="transfer-restore" type="button">보관한 이전 기록 확인</button><p id="transfer-backup-note">가져오기나 초기화 전에 보관한 기록이 있어요. 내용을 확인하고 되돌릴 수 있습니다.</p></section>
       <div id="transfer-preview" class="transfer-preview" aria-label="현재 기록과 불러올 기록 비교" hidden></div>
       <p id="transfer-preview-note" hidden></p>
     </div>

@@ -110,6 +110,16 @@ export function prepareImport(storage,text){
  const parsed=parseTransfer(text),current=readSnapshot(storage);
  return {kind:'import',expectedRaw:current.raw,current,incoming:parsed.summary,save:parsed.save,exportedAt:parsed.exportedAt};
 }
+// Starting over is an import of an untouched save, so it makes the same backup first. How the player likes to drive stays.
+export function prepareReset(storage){
+ const current=readSnapshot(storage),{view,assist,auto}=current.save??normalizeSave(null);
+ const save=validateSave({...normalizeSave(null),view,assist,auto});
+ return {kind:'import',expectedRaw:current.raw,current,incoming:summarizeSave(save),save};
+}
+// Without anything earned there is nothing to reset, and an empty save must never replace the one kept backup.
+export function hasProgress(save){
+ return save.coins>0||save.races>0||save.owned.some(id=>itemById(id).price>0||itemById(id).cup)||!!save.cups.garageCoupes?.unlocked?.length;
+}
 function writeExact(storage,key,raw){
  if(raw===null)storage.removeItem(key);else storage.setItem(key,raw);
  if(storage.getItem(key)!==raw)throw Error('Storage verification failed');
