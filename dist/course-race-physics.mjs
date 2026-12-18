@@ -3,7 +3,7 @@ import {trackFrame,nearestTrack,angleDelta,clamp} from './race-core.mjs';
 import {vehicleConfig} from './race-handling.mjs?v=real-speed-1';
 import {itemById} from './garage-core.mjs?v=boost-circuits-1';
 import {LEVELS,BOOST_RIVALS,boostLevel} from './opponent-difficulty.mjs?v=boost-circuits-1';
-import {raceGridPace} from './race-lab.mjs?v=cleanup-six-1';
+import {raceGridPace} from './race-lab.mjs?v=mood-marina-1';
 export {FIXED_DT};
 // Rivals use the same tyre, brake and engine simulation as the player.
 export class RacePhysics extends CityPhysics{

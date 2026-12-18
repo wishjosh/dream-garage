@@ -1,6 +1,7 @@
 const settings = {
 
-  chase: ['current', 'near', 'adaptive'],
+  // The first choice is the one a new device starts with: the close view, while it is being tried out.
+  chase: ['near', 'current', 'adaptive'],
 };
 const key = name => 'dream-garage:race-lab:' + name + ':v1';
 

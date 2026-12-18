@@ -47,15 +47,15 @@ test('preferences are independent of the save and URL overrides are read only',t
  const storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
  Object.defineProperty(globalThis,'localStorage',{value:storage,configurable:true});
  const read=(name,query='')=>readRaceSetting(name,new URLSearchParams(query));
- assert.equal(read('chase'),'current');
- map.set('dream-garage:race-lab:cars:v1','8');rememberRaceSetting('chase','near');
+ assert.equal(read('chase'),'near');
+ map.set('dream-garage:race-lab:cars:v1','8');rememberRaceSetting('chase','current');
  for(const q of ['', 'cars=4','cars=8','qa=1&cars=99'])assert.equal(singleRaceCars(new URLSearchParams(q)),6);
  for(const n of [4,6,8])assert.equal(singleRaceCars(new URLSearchParams('qa=1&cars='+n)),n);
- assert.equal(read('chase','chase=adaptive'),'adaptive');assert.equal(read('chase'),'near');
- assert.equal(read('chase','chase=invalid'),'current');
+ assert.equal(read('chase','chase=adaptive'),'adaptive');assert.equal(read('chase'),'current');
+ assert.equal(read('chase','chase=invalid'),'near');
  assert.ok(!map.has('hojin-city-gp:save:v1')&&!map.has('hojin-city-gp:save:v2'));
  storage.getItem=()=>{throw Error('denied');};
- assert.equal(read('chase'),'current');
+ assert.equal(read('chase'),'near');
 });
 
 test('chase follows nearby cars across the finish line and holds before easing back',()=>{

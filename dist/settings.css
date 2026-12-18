@@ -116,4 +116,9 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-mi
   #pause-menu .pause-panel .set-group { grid-column: 1; grid-row: 3; align-self: start; }
   #pause-menu .pause-panel #fine-motion { grid-column: 2; grid-row: 1 / 4; align-self: center; }
   #pause-menu .pause-panel:has(#fine-motion[hidden]) .set-group { grid-column: 2; grid-row: 1 / 4; align-self: center; }
+  /* Trial: on Marina City the weather choice sits at the top of the second column. */
+  #pause-menu .pause-panel:has(#mood-group:not([hidden])) #mood-group { grid-column: 2; grid-row: 1 / 4; align-self: start; }
+  /* The fine motion choices follow it; 90px is the height of the one-row weather group and the gap. */
+  #pause-menu .pause-panel:has(#mood-group:not([hidden])) #fine-motion { align-self: start; margin-top: 90px; }
+  #pause-menu .pause-panel:has(#mood-group:not([hidden])):has(#fine-motion[hidden]) .set-group:not(#mood-group) { grid-column: 1; grid-row: 3; align-self: start; }
 }

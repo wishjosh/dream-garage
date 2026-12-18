@@ -32,11 +32,12 @@ export function panoramaView(spec,track){
  return {gridLongitude,sunDirection};
 }
 
-export function panoramaMaterial({overview,horizon,gridLongitude,lift,band=BAND}){
+// `tint` darkens the photograph and `night` adds a glow over the horizon and lit windows on its buildings.
+export function panoramaMaterial({overview,horizon,gridLongitude,lift,band=BAND,tint={value:new T.Color(1,1,1)}}){
  return new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,depthTest:false,fog:false,
   uniforms:{overview:{value:overview},horizon:{value:horizon},gridLongitude:{value:gridLongitude},lift:{value:lift},
-   low:{value:1-band[1]/4096},span:{value:(band[1]-band[0])/4096}},
+   low:{value:1-band[1]/4096},span:{value:(band[1]-band[0])/4096},tint,night:{value:0}},
   vertexShader:`
    varying vec3 direction;
    void main(){
@@ -46,7 +47,8 @@ export function panoramaMaterial({overview,horizon,gridLongitude,lift,band=BAND}
    }`,
   fragmentShader:`
    uniform sampler2D overview,horizon;
-   uniform float gridLongitude,lift,low,span;
+   uniform float gridLongitude,lift,low,span,night;
+   uniform vec3 tint;
    varying vec3 direction;
    void main(){
     const float pi=3.14159265359;
@@ -64,8 +66,22 @@ export function panoramaMaterial({overview,horizon,gridLongitude,lift,band=BAND}
     vec2 scale=vec2(1.,1./span);
     vec3 detail=textureGrad(horizon,vec2(u,t),dx*scale,dy*scale).rgb;
     float weight=smoothstep(0.,.075,t)*(1.-smoothstep(.925,1.,t));
-    gl_FragColor=vec4(mix(sky,detail,weight),1.);
+    vec3 colour=mix(sky,detail,weight);
+    gl_FragColor=vec4(colour*tint,1.);
     #include <colorspace_fragment>
+    if(night>0.){
+     float height=asin(clamp(d.y,-1.,1.))*57.2958;
+     // City light on low cloud, strongest at the horizon.
+     gl_FragColor.rgb+=night*vec3(.2,.135,.1)*exp(-max(height,0.)/8.)*smoothstep(-6.,0.,height);
+     // In the photograph buildings are darker than the sky; some of their windows are lit.
+     float building=(1.-smoothstep(.2,.42,dot(colour,vec3(.3,.6,.1))))*smoothstep(-1.5,.3,height);
+     vec2 grid=vec2(u*1300.,v*650.),room=floor(grid),inside=abs(fract(grid)-.5);
+     float chance=fract(sin(dot(room,vec2(12.9898,78.233)))*43758.5453);
+     // Whole stretches of a building are dark; in the others a few rooms are lit.
+     float busy=fract(sin(dot(floor(grid/vec2(11.,6.)),vec2(41.3,17.7)))*9631.7);
+     float lit=step(mix(1.02,.87,busy),chance)*smoothstep(.36,.2,inside.x)*smoothstep(.34,.18,inside.y);
+     gl_FragColor.rgb+=night*building*lit*mix(vec3(1.,.8,.52),vec3(.72,.86,1.),step(.975,chance))*(.3+.5*fract(chance*37.));
+    }
    }`
  });
 }
@@ -82,14 +98,14 @@ export async function addPanorama(scene,track,renderer,{sun,hemisphere,spec=PANO
  if(!spec)throw Error('No panorama for '+track.id);
  const width=renderer.capabilities.maxTextureSize>=8192?'8k':'4k';
  const [overview,horizon]=await Promise.all([photograph(spec.file+'.webp'),photograph(spec.file+'-horizon-'+width+'.webp')]);
- const view=panoramaView(spec,track);
- const sky=new T.Mesh(new T.SphereGeometry(1,64,32),panoramaMaterial({overview,horizon,gridLongitude:view.gridLongitude,lift:spec.lift,band:spec.band}));
+ const view=panoramaView(spec,track),tint={value:new T.Color(1,1,1)};
+ const sky=new T.Mesh(new T.SphereGeometry(1,64,32),panoramaMaterial({overview,horizon,gridLongitude:view.gridLongitude,lift:spec.lift,band:spec.band,tint}));
  sky.name='Course panorama';sky.renderOrder=-1000;sky.frustumCulled=false;
  scene.add(sky);
  scene.background=new T.Color(spec.haze);
  if(sun)sun.color.set(spec.sunlight);
  if(hemisphere){hemisphere.color.set(spec.skylight);hemisphere.groundColor.set(spec.bounce);}
- return {...view,overview,spec,stats:{panorama:spec.file,horizonWidth:horizon.image.width}};
+ return {...view,overview,spec,tint,skyMaterial:sky.material,stats:{panorama:spec.file,horizonWidth:horizon.image.width}};
 }
 
 // Makes drawn ground belong to the photograph. Close by it shows `texture` laid out in metres
@@ -98,7 +114,7 @@ export async function addPanorama(scene,track,renderer,{sun,hemisphere,spec=PANO
 export function blendGround(material,view,{texture,tile=5,gain=1,near=60,far=330}){
  material.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{photograph:{value:view.overview},photographAt:{value:new T.Vector2(view.gridLongitude,view.spec.lift)},
-   groundMap:{value:texture},groundScale:{value:new T.Vector2(1/tile,gain)},groundRange:{value:new T.Vector2(near,far)}});
+   groundMap:{value:texture},groundScale:{value:new T.Vector2(1/tile,gain)},groundRange:{value:new T.Vector2(near,far)},photographTint:view.tint});
   shader.vertexShader=shader.vertexShader
    .replace('#include <common>','#include <common>\nvarying vec3 groundPoint;')
    .replace('#include <fog_vertex>',`#include <fog_vertex>
@@ -111,7 +127,8 @@ export function blendGround(material,view,{texture,tile=5,gain=1,near=60,far=330
    .replace('#include <common>',`#include <common>
     varying vec3 groundPoint;
     uniform sampler2D photograph,groundMap;
-    uniform vec2 photographAt,groundScale,groundRange;`)
+    uniform vec2 photographAt,groundScale,groundRange;
+    uniform vec3 photographTint;`)
    .replace('#include <map_fragment>',`#include <map_fragment>
     vec2 groundUv=groundPoint.xz*groundScale.x;
     diffuseColor.rgb*=groundScale.y*sqrt(texture2D(groundMap,groundUv).rgb*texture2D(groundMap,groundUv.yx/7.3).rgb);`)
@@ -121,9 +138,9 @@ export function blendGround(material,view,{texture,tile=5,gain=1,near=60,far=330
     sight/=away;
     vec2 pictured=vec2(photographAt.x-atan(sight.x,sight.z)/6.28318531,.5+asin(clamp(sight.y,-1.,1.))/3.14159265-photographAt.y-.002);
     // The sky sphere is not tone mapped, so its colour joins after the ground has its final one.
-    gl_FragColor.rgb=mix(gl_FragColor.rgb,sRGBTransferOETF(vec4(textureLod(photograph,pictured,1.).rgb,1.)).rgb,smoothstep(groundRange.x,groundRange.y,away));`);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,sRGBTransferOETF(vec4(textureLod(photograph,pictured,1.).rgb*photographTint,1.)).rgb,smoothstep(groundRange.x,groundRange.y,away));`);
  };
- material.customProgramCacheKey=()=>'photographed-ground-1';
+ material.customProgramCacheKey=()=>'photographed-ground-2';
  return material;
 }
 
