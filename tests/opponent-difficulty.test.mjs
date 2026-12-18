@@ -50,6 +50,17 @@ test('master follows pro, uses the existing preference and defaults unknown valu
   assert.equal(readDifficulty(),'club');
 });
 
+test('pro keeps its leader but leaves room for places in the middle of the field',()=>{
+  const {club,pro,master}=LEVELS;
+  assert.equal(pro.gridPace.at(-1),1);
+  assert.deepEqual([pro.straight,pro.corner],[64,11.2]);
+  // The slowest pro rival runs behind the quickest club rival, and still ahead of the slowest one.
+  const slowest=level=>level.gridPace[0]*Math.sqrt(level.corner);
+  assert.ok(slowest(pro)<Math.sqrt(club.corner));
+  assert.ok(slowest(pro)>slowest(club));
+  assert.ok(slowest(master)>slowest(pro));
+});
+
 test('master opponents use exactly the player GT kit and physically attainable speed targets',()=>{
   const track=raceCourse('tour').create();
   const rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url)));

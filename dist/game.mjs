@@ -1,10 +1,10 @@
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=touch-controls-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=pro-spread-1';
 import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=touch-controls-1';
 import {createDriftEffects} from './drift-boost-visuals.mjs?v=drive-feel-1';
-import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=boost-circuits-1';
+import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=economy-2';
 import {MEDAL_LEVELS} from './course-medals.mjs?v=boost-circuits-1';
 import {createRaceSettlement} from './race-settlement.mjs?v=boost-circuits-1';
@@ -27,7 +27,7 @@ import {installCitySteering} from './city-steering.mjs?v=touch-controls-1';
 import {installSaveTransfer} from './save-transfer-ui.mjs?v=save-reset-1';
 import {installSaveReset} from './save-reset-ui.mjs?v=save-reset-1';
 import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=save-reset-1';
-import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=coupes-r2';
+import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=pro-spread-1';
 import {createFineMotion} from './fine-motion.mjs?v=drift-boost-2';
 import {createCameraFeel,applyCameraFeel} from './camera-feel.mjs?v=touch-controls-1';
 import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=camera-feel-1';
@@ -611,7 +611,7 @@ async function boot(){
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=drive-feel-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=pro-spread-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},
