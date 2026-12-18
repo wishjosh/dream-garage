@@ -521,12 +521,14 @@ async function boot(){
  }
  {
   const gears=$('feel-gears'),tyres=$('feel-tyres'),cam=$('feel-camera');
-  gears.value=readPreference('gears');gearsOn=gears.value==='on';
-  tyres.value=readPreference('tyres');tyresOn=tyres.value==='on';
-  cam.value=readPreference('camera');cameraFeel.enabled=cam.value==='on';
-  gears.onchange=()=>{gearsOn=gears.value==='on';physics?.setGearbox?.(gearsOn);rememberPreference('gears',gears.value);};
-  tyres.onchange=()=>{tyresOn=tyres.value==='on';if(!tyresOn)tyreLevel=0;rememberPreference('tyres',tyres.value);};
-  cam.onchange=()=>{cameraFeel.enabled=cam.value==='on';rememberPreference('camera',cam.value);updateCamera(true);};
+  // Switches, saved as 'on' or 'off' like before.
+  const onOff=input=>input.checked?'on':'off';
+  gears.checked=gearsOn=readPreference('gears')==='on';
+  tyres.checked=tyresOn=readPreference('tyres')==='on';
+  cam.checked=cameraFeel.enabled=readPreference('camera')==='on';
+  gears.onchange=()=>{gearsOn=gears.checked;physics?.setGearbox?.(gearsOn);rememberPreference('gears',onOff(gears));};
+  tyres.onchange=()=>{tyresOn=tyres.checked;if(!tyresOn)tyreLevel=0;rememberPreference('tyres',onOff(tyres));};
+  cam.onchange=()=>{cameraFeel.enabled=cam.checked;rememberPreference('camera',onOff(cam));updateCamera(true);};
  }
  for(const id of ['body-motion','pause-body-motion'])$(id).onchange=e=>{bodyMotion=e.target.checked;rememberPreference('body',bodyMotion?'on':'off');syncBodyOptions();if(physics){physics.presentationEnabled=bodyMotion;physics.entries.forEach(entry=>physics.sync(entry,false));syncVisuals();}updateCamera(true);};
  syncBodyOptions();

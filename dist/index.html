@@ -28,12 +28,12 @@
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=camera-feel-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=settings-tidy-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=game-controls-3">
   <link rel="stylesheet" href="./control-rails.css?v=portrait-controls-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
-  <link rel="stylesheet" href="./drift-boost.css?v=boost-circuits-1">
-  <link rel="stylesheet" href="./settings.css?v=camera-feel-1">
+  <link rel="stylesheet" href="./drift-boost.css?v=settings-tidy-1">
+  <link rel="stylesheet" href="./settings.css?v=settings-tidy-1">
 </head>
 <body>
   <div id="tap-progress" hidden><div class="tap-pill" role="status"><span>코스 불러오는 중</span></div></div>
@@ -131,7 +131,7 @@
     <section class="panel compact pause-panel">
       <div class="pause-title"><h2 id="pause-title">잠깐 쉬어요</h2><p id="pause-course-name"></p></div>
       <div class="pause-actions"><button id="resume" class="primary">계속 달리기</button><button id="restart" class="secondary">처음부터 다시</button><button id="back-menu" class="secondary">차고로 돌아가기</button></div>
-      <div class="set-group">
+      <div class="set-group"><h3>운전 · 소리</h3>
         <div class="set-row"><span class="set-name" id="pause-steering-name">조향 방식</span><select id="pause-steering-mode" data-segments aria-labelledby="pause-steering-name"><option value="buttons">좌우 버튼</option><option value="slide">엄지 슬라이드</option></select></div>
         <label class="set-row"><span class="set-name">차체 움직임</span><input type="checkbox" role="switch" class="switch" id="pause-body-motion" checked></label>
         <label class="set-row"><span class="set-name">주행·충돌 소리</span><input type="checkbox" role="switch" class="switch" id="pause-impact-audio" checked></label>
@@ -141,14 +141,14 @@
         <div class="set-row"><span class="set-name" id="mood-weather-name">날씨</span><select id="mood-weather" data-segments aria-labelledby="mood-weather-name"><option value="night">비 오는 밤</option><option value="day">낮</option></select></div>
       </div>
       <div class="set-group" id="fine-motion"><h3>잔움직임 · 시험 중</h3>
-        <div class="set-row"><span class="set-name" id="fine-road-name">노면 떨림</span><select id="fine-road" data-segments aria-labelledby="fine-road-name"><option value="off">끔</option><option value="soft" selected>은은</option><option value="strong">뚜렷</option><option value="bold">과장</option></select></div>
-        <div class="set-row"><span class="set-name" id="fine-kerb-name">연석 밟을 때</span><select id="fine-kerb" data-segments aria-labelledby="fine-kerb-name"><option value="off">끔</option><option value="soft">은은</option><option value="strong" selected>뚜렷</option><option value="bold">과장</option></select></div>
-        <div class="set-row"><span class="set-name" id="fine-sway-name">출렁이는 여운</span><select id="fine-sway" data-segments aria-labelledby="fine-sway-name"><option value="off">끔</option><option value="soft" selected>은은</option><option value="strong">뚜렷</option><option value="bold">과장</option></select></div>
+        <div class="set-row"><span class="set-name" id="fine-road-name">노면 떨림</span><select id="fine-road" data-segments aria-labelledby="fine-road-name"><option value="off">끔</option><option value="soft" selected>약</option><option value="strong">중</option><option value="bold">강</option></select></div>
+        <div class="set-row"><span class="set-name" id="fine-kerb-name">연석 밟을 때</span><select id="fine-kerb" data-segments aria-labelledby="fine-kerb-name"><option value="off">끔</option><option value="soft">약</option><option value="strong" selected>중</option><option value="bold">강</option></select></div>
+        <div class="set-row"><span class="set-name" id="fine-sway-name">출렁이는 여운</span><select id="fine-sway" data-segments aria-labelledby="fine-sway-name"><option value="off">끔</option><option value="soft" selected>약</option><option value="strong">중</option><option value="bold">강</option></select></div>
       </div>
       <div class="set-group" id="drive-feel"><h3>운전 질감 · 시험 중</h3>
-        <div class="set-row"><span class="set-name" id="feel-gears-name">기어 변속</span><select id="feel-gears" data-segments aria-labelledby="feel-gears-name"><option value="on">켬</option><option value="off">끔</option></select></div>
-        <div class="set-row"><span class="set-name" id="feel-tyres-name">타이어 소리·자국</span><select id="feel-tyres" data-segments aria-labelledby="feel-tyres-name"><option value="on">켬</option><option value="off">끔</option></select></div>
-        <div class="set-row"><span class="set-name" id="feel-camera-name">카메라 반응</span><select id="feel-camera" data-segments aria-labelledby="feel-camera-name"><option value="on">켬</option><option value="off">끔</option></select></div>
+        <label class="set-row"><span class="set-name">기어 변속</span><input type="checkbox" role="switch" class="switch" id="feel-gears" checked></label>
+        <label class="set-row"><span class="set-name">타이어 소리·자국</span><input type="checkbox" role="switch" class="switch" id="feel-tyres" checked></label>
+        <label class="set-row"><span class="set-name">카메라 반응</span><input type="checkbox" role="switch" class="switch" id="feel-camera" checked></label>
       </div>
       </div>
     </section>

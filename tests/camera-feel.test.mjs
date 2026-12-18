@@ -254,6 +254,5 @@ test('pause menu exposes feel-camera in drive-feel and remembers on/off preferen
   const groupStart = html.indexOf('id="drive-feel"');
   const groupEnd = html.indexOf('</div>\n      </div>\n    </section>');
   const group = html.slice(groupStart, groupEnd);
-  assert.match(group, /<span class="set-name" id="feel-camera-name">카메라 반응<\/span>/);
-  assert.match(group, /<select id="feel-camera" data-segments aria-labelledby="feel-camera-name"><option value="on">켬<\/option><option value="off">끔<\/option><\/select>/);
+  assert.match(group, /<label class="set-row"><span class="set-name">카메라 반응<\/span><input type="checkbox" role="switch" class="switch" id="feel-camera" checked><\/label>/);
 });

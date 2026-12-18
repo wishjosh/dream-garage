@@ -63,8 +63,5 @@ body[data-boost-race] #hud #rescue { bottom: calc(clamp(17px, 7dvh, 30px) + 150p
   body[data-boost-race] #hud #rescue { bottom: calc(25px + 150px + env(safe-area-inset-bottom)); }
 }
 
-/* Four strengths share one row. */
-#pause-menu #fine-motion .segments button { min-width: 40px; padding: 0 9px; }
-@media (max-width: 400px) { #pause-menu #fine-motion .segments button { min-width: 36px; padding: 0 6px; font-size: 12px; } }
 /* The fire burns right behind the speed figures, so they get a dark edge while it does. */
 body[data-boost-race]:has(#boost[data-state=on]) #hud #gt-speed { text-shadow: 0 0 2px #000, 0 0 4px #000, 0 0 8px #000, 0 0 12px #000; }
