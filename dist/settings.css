@@ -117,8 +117,10 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-mi
   #pause-menu .pause-actions { align-content: start; }
   #pause-menu .pause-panel > .set-group { grid-column: 1; grid-row: 3; align-self: start; }
   /* The second column holds the trial choices: fine motion, then driving feel. */
-  #pause-menu .pause-panel .pause-side { grid-column: 2; grid-row: 1 / 4; align-self: start; gap: 6px; }
+  /* It takes the height of the first column and scrolls when the trial groups need more (Marina City adds the weather). */
+  #pause-menu .pause-panel .pause-side { grid-column: 2; grid-row: 1 / 4; align-self: stretch; gap: 6px; height: 0; min-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  #pause-menu .pause-panel .pause-side::-webkit-scrollbar { display: none; }
+  #pause-menu .pause-panel .pause-side > .set-group { flex: none; }
   #pause-menu .pause-panel .pause-side .set-group h3 { margin-block: 0 2px; }
-  #pause-menu .pause-panel .pause-side .set-row { min-height: 40px; padding-block: 2px; }
-  #pause-menu .pause-panel .pause-side .segments button { min-height: 34px; padding-inline: 10px; }
+  #pause-menu .pause-panel .pause-side .set-row { min-height: 40px; }
 }
