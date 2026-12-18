@@ -8,7 +8,7 @@ import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mj
 import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=economy-2';
 import {MEDAL_LEVELS} from './course-medals.mjs?v=boost-circuits-1';
 import {createRaceSettlement} from './race-settlement.mjs?v=boost-circuits-1';
-import {createDrivingSound} from './driving-sound.mjs?v=drive-feel-1';
+import {createDrivingSound} from './driving-sound.mjs?v=engine-sound-1';
 import {tyreSlip,TYRE_FEEL} from './tyre-feel.mjs?v=drive-feel-1';
 import {createSpeedFeel} from './speed-feel.mjs?v=real-speed-1';
 import {presetLevels} from './speed-feel-effects.mjs?v=real-speed-1';

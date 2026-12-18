@@ -1,27 +1,49 @@
 import {drivingReadout} from './race-hud.mjs?v=drive-feel-1';
 import {tyreSlip} from './tyre-feel.mjs?v=drive-feel-1';
+import {ENGINE_WORKLET_NAME,createCrackleState,createEngineSynth,stepCrackle} from './engine-sound.mjs?v=engine-sound-1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-// Generic CC0 engine recording; pitch follows the same game RPM readout as the HUD.
-// This is feedback for driving, not a measured simulation of the named vehicles.
+// Synthesised six-cylinder engine layered over a light CC0 mechanical bed; pitch and load follow
+// the car's gearbox RPM and throttle state. Feedback for driving, not a measured car recording.
 export function drivingSoundState({player,active=false,throttle=false,view='chase',tyres=false}={}){
- if(!active||!player)return {active:false,rate:1,engine:0,road:0,cutoff:4000,roadHz:600,squeal:0,squealHz:900,lag:.06};
+ if(!active||!player)return {active:false,rate:1,rpm:1050,load:0,throttle:false,shifting:false,synth:0,engine:0,road:0,cutoff:4000,roadHz:600,squeal:0,squealHz:900,lag:.06};
  const readout=drivingReadout(player),speed=Number.isFinite(player.speed)?Math.max(0,player.speed):0;
- // While a gear changes the engine is briefly unloaded, so it drops in volume as well as pitch.
- const shifting=!!player.gearbox?.shifting,load=throttle?(shifting?.15:1):0,slip=clamp(Number(player.driftLevel)||0,0,1),rough=player.surface==='grass'?1.7:player.surface==='runoff'?1.2:1;
- const squeal=tyres?tyreSlip(player):0;
- return {active:true,rate:clamp(.65+readout.rpm/4600,.8,2.35),engine:.13+.10*load+.035*readout.ratio,road:clamp(speed/38,0,1)*.025*rough+slip*.04,cutoff:view==='cockpit'?1800:3600,roadHz:650+slip*750,
-  squeal:(view==='cockpit'?.05:.07)*squeal**1.5,squealHz:820+squeal*240,lag:shifting?.02:.06};
+ const rpm=Number.isFinite(readout.rpm)?clamp(readout.rpm,800,8600):1050;
+ // While a gear changes the engine is briefly unloaded, so it drops in volume and fullness as well as pitch.
+ const shifting=!!player.gearbox?.shifting,onThrottle=!!throttle,load=onThrottle?(shifting?.12:1):0;
+ const slip=clamp(Number(player.driftLevel)||0,0,1),rough=player.surface==='grass'?1.7:player.surface==='runoff'?1.2:1;
+ const squeal=tyres?tyreSlip(player):0,cutoff=view==='cockpit'?1800:view==='hood'?2900:3600;
+ return {active:true,rate:clamp(.65+rpm/4600,.8,2.35),rpm,load,throttle:onThrottle,shifting,synth:.28,
+  engine:.075+.165*load+.035*readout.ratio,road:clamp(speed/38,0,1)*.025*rough+slip*.04,cutoff,roadHz:650+slip*750,
+  squeal:(view==='cockpit'?.05:.07)*squeal**1.5,squealHz:820+squeal*240,lag:shifting?.02:.05};
 }
 export function speedSoundState(target,{rateScale=1,wind=0,crossing=0}={}){
- return {...target,rate:clamp(1+(target.rate-1)*rateScale,.65,3.1),wind:target.active?wind:0,crossing:target.active?crossing:0};
+ const baseRpm=Number.isFinite(target.rpm)?target.rpm:1050;
+ return {...target,rate:clamp(1+(target.rate-1)*rateScale,.65,3.1),
+  rpm:target.active?clamp(1050+(baseRpm-1050)*(1+(rateScale-1)*.35),800,8800):baseRpm,
+  wind:target.active?wind:0,crossing:target.active?crossing:0};
 }
-export function createDrivingSound({contextFactory=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),fetchAudio=()=>fetch(new URL('./assets/audio/engine-loop.wav',import.meta.url))}={}){
- let context=null,enabled=true,loading=null,buffer=null,nodes=null,status='locked',disposed=false,started=0;
- let target=drivingSoundState();
+export function createDrivingSound({
+ contextFactory=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),
+ fetchAudio=()=>fetch(new URL('./assets/audio/engine-loop.wav',import.meta.url)),
+ workletUrl=new URL('./engine-sound.mjs?v=engine-sound-1',import.meta.url),
+ workletNodeFactory=(ctx,name,options)=>new globalThis.AudioWorkletNode(ctx,name,options),
+}={}){
+ let context=null,enabled=true,loading=null,buffer=null,workletReady=false,nodes=null,status='locked',disposed=false,started=0,engineMode='none';
+ let target=drivingSoundState(),lastUpdateAt=null,crackle=createCrackleState();
  let shifts=null,downs=null;
- const quiet=()=>{shifts=downs=null;if(!nodes)return;nodes.master.gain.cancelScheduledValues(context.currentTime);nodes.master.gain.setValueAtTime(0,context.currentTime);for(const source of [nodes.engine,nodes.road,...(nodes.squealTone?[nodes.squealTone]:[])]){source.stop();source.disconnect();}for(const node of [nodes.engineGain,nodes.roadGain,nodes.engineFilter,nodes.roadFilter,nodes.master,nodes.limiter,...(nodes.squealNodes||[]),...(nodes.speedNodes||[])])node.disconnect();nodes=null;};
+ const isOffline=()=>typeof context?.startRendering==='function';
+ const quiet=()=>{
+  shifts=downs=null;lastUpdateAt=null;crackle=createCrackleState();
+  if(!nodes)return;
+  nodes.master.gain.cancelScheduledValues(context.currentTime);nodes.master.gain.setValueAtTime(0,context.currentTime);
+  if(nodes.synthNode){try{nodes.synthNode.port?.postMessage('stop');}catch{}nodes.synthNode.disconnect();}
+  if(nodes.scriptNode){nodes.scriptNode.onaudioprocess=null;nodes.scriptNode.disconnect();}
+  for(const source of [nodes.engine,nodes.road,...(nodes.squealTone?[nodes.squealTone]:[])]){source.stop();source.disconnect();}
+  for(const node of [nodes.engineGain,nodes.roadGain,nodes.engineFilter,nodes.roadFilter,nodes.master,nodes.limiter,...(nodes.squealNodes||[]),...(nodes.speedNodes||[])])node.disconnect();
+  nodes=null;
+ };
  function ensureNodes(){
-  if(nodes||!buffer||!enabled||disposed||!target.active||context?.state!=='running')return;
+  if(nodes||!buffer||!enabled||disposed||!target.active||(!isOffline()&&context?.state!=='running'))return;
   const engine=context.createBufferSource(),road=context.createBufferSource(),engineGain=context.createGain(),roadGain=context.createGain(),engineFilter=context.createBiquadFilter(),roadFilter=context.createBiquadFilter(),master=context.createGain(),limiter=context.createDynamicsCompressor();
   engine.buffer=buffer;engine.loop=true;
   const noise=context.createBuffer(1,context.sampleRate,context.sampleRate),data=noise.getChannelData(0);let seed=123456789,previous=0;
@@ -29,7 +51,20 @@ export function createDrivingSound({contextFactory=()=>new (globalThis.AudioCont
   road.buffer=noise;road.loop=true;engineFilter.type='lowpass';roadFilter.type='bandpass';roadFilter.Q.value=.55;
   master.gain.value=0;engineGain.gain.value=0;roadGain.gain.value=0;limiter.threshold.value=-12;limiter.knee.value=12;limiter.ratio.value=4;
   engine.connect(engineFilter).connect(engineGain).connect(master);road.connect(roadFilter).connect(roadGain).connect(master);master.connect(limiter).connect(context.destination);
-  nodes={engine,road,engineGain,roadGain,engineFilter,roadFilter,master,limiter,noise};
+  let synthNode=null,scriptNode=null,scriptSynth=null;
+  if(workletReady){
+   try{synthNode=workletNodeFactory(context,ENGINE_WORKLET_NAME,{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});synthNode.connect(master);engineMode='worklet';}
+   catch{synthNode=null;}
+  }
+  if(!synthNode&&typeof context.createScriptProcessor==='function'){
+   try{
+    scriptNode=context.createScriptProcessor(2048,1,1);scriptSynth=createEngineSynth(context.sampleRate);
+    scriptNode.onaudioprocess=event=>{scriptSynth.render(event.outputBuffer.getChannelData(0));};
+    scriptNode.connect(master);engineMode='script';
+   }catch{scriptNode=scriptSynth=null;}
+  }
+  if(!synthNode&&!scriptNode)engineMode='sample';
+  nodes={engine,road,engineGain,roadGain,engineFilter,roadFilter,master,limiter,noise,synthNode,scriptNode,scriptSynth};
   engine.start();road.start();started++;master.gain.setTargetAtTime(.65,context.currentTime,.04);
  }
  // Tyre squeal: a wavering tone near 900 Hz with a thin band of hiss on top. It is built the
@@ -62,8 +97,20 @@ export function createDrivingSound({contextFactory=()=>new (globalThis.AudioCont
  }
  function apply(){
   if(!enabled||!target.active||disposed){quiet();return;}
-  ensureNodes();if(!nodes)return;const at=context.currentTime;
-  for(const [param,value] of [[nodes.engine.playbackRate,target.rate],[nodes.engineGain.gain,target.engine],[nodes.roadGain.gain,target.road],[nodes.engineFilter.frequency,target.cutoff],[nodes.roadFilter.frequency,target.roadHz]])param.setTargetAtTime(value,at,target.lag??.06);
+  ensureNodes();if(!nodes)return;const at=context.currentTime,lag=target.lag??.05;
+  const bedGain=(nodes.synthNode||nodes.scriptSynth)?target.engine*.18:target.engine;
+  for(const [param,value] of [[nodes.engine.playbackRate,target.rate],[nodes.engineGain.gain,bedGain],[nodes.roadGain.gain,target.road],[nodes.engineFilter.frequency,target.cutoff],[nodes.roadFilter.frequency,target.roadHz]])param.setTargetAtTime(value,at,lag);
+  if(nodes.synthNode){
+   const p=nodes.synthNode.parameters;
+   p.get('rpm').setTargetAtTime(target.rpm,at,lag);
+   p.get('load').setTargetAtTime(target.load,at,target.load>.5?.035:.06);
+   p.get('throttle').setValueAtTime(target.throttle?1:0,at);
+   p.get('shift').setTargetAtTime(target.shifting?1:0,at,.015);
+   p.get('cutoff').setTargetAtTime(target.cutoff,at,.06);
+   p.get('level').setTargetAtTime(target.synth,at,.04);
+  }else if(nodes.scriptSynth){
+   nodes.scriptSynth.setTargets({rpm:target.rpm,load:target.load,throttle:target.throttle,shift:target.shifting?1:0,cutoff:target.cutoff,level:target.synth});
+  }
   updateSqueal();
   if(nodes.squealTone){nodes.squealGain.gain.setTargetAtTime(target.squeal||0,at,.05);nodes.squealTone.frequency.setTargetAtTime(target.squealHz||900,at,.08);}
   updateSpeedNodes();
@@ -93,23 +140,43 @@ export function createDrivingSound({contextFactory=()=>new (globalThis.AudioCont
   thump.onended=()=>{for(const node of [burst,tone,gain,thump,body])node.disconnect();};
  }
  function listen(state){
+  if(target.active&&enabled&&!disposed){
+   const now=context?.currentTime,dt=Number.isFinite(state.dt)?state.dt:(Number.isFinite(now)&&lastUpdateAt!==null&&now>lastUpdateAt?Math.min(.1,now-lastUpdateAt):1/60);
+   lastUpdateAt=Number.isFinite(now)?now:lastUpdateAt;
+   stepCrackle(crackle,{rpm:target.rpm,throttle:target.throttle,shifting:target.shifting,dt});
+  }
   const box=state.player?.gearbox;
   if(!box||!nodes||!target.active){shifts=downs=null;return;}
   if(shifts!==null&&box.shifts===shifts+1&&state.throttle)pop(true);
-  if(downs!==null&&box.downs===downs+1)pop(false);
+  if(downs!==null&&box.downs===downs+1){
+   pop(false);
+   const at=context.currentTime;
+   if(nodes.synthNode){const blip=nodes.synthNode.parameters.get('blip');blip.cancelScheduledValues(at);blip.setValueAtTime(.55,at);blip.setTargetAtTime(0,at+.018,.032);}
+   else if(nodes.scriptSynth)nodes.scriptSynth.triggerBlip(.55);
+  }
   shifts=box.shifts;downs=box.downs;
  }
  async function unlock(){
   if(!enabled||disposed)return;
   try{
-   context??=contextFactory();if(context.state!=='running')await context.resume();
-   if(!loading){status='loading';loading=(async()=>{const response=await fetchAudio();if(!response.ok)throw Error('Audio unavailable');buffer=await context.decodeAudioData(await response.arrayBuffer());status='ready';})().catch(()=>{status='unavailable';});}
+   context??=contextFactory();if(!isOffline()&&context.state!=='running')await context.resume();
+   if(!loading){
+    status='loading';
+    loading=(async()=>{
+     const workletLoad=context.audioWorklet?.addModule?Promise.resolve().then(()=>context.audioWorklet.addModule(workletUrl)).then(()=>true,()=>false):Promise.resolve(false);
+     const [loaded,response]=await Promise.all([workletLoad,fetchAudio()]);
+     workletReady=loaded;
+     if(!response.ok)throw Error('Audio unavailable');
+     buffer=await context.decodeAudioData(await response.arrayBuffer());
+     status='ready';
+    })().catch(()=>{status='unavailable';});
+   }
    await loading;apply();
   }catch{status='unavailable';quiet();}
  }
  return {unlock,update(state){target=drivingSoundState(state);if(state.speedEffects)target=speedSoundState(target,state.speedEffects);apply();listen(state);},stop(){target=drivingSoundState();quiet();},
   get enabled(){return enabled;},set enabled(value){enabled=!!value;if(!enabled)quiet();},
-  stats(){return {enabled,status,playing:!!nodes,started,rate:target.rate,squeal:target.squeal||0,...(target.wind===undefined?{}:{wind:target.wind,crossing:target.crossing,speedGraph:!!nodes?.speedNodes})};},
+  stats(){return {enabled,status,playing:!!nodes,started,engineMode,rate:target.rate,rpm:target.rpm,load:target.load,crackle:crackle.windowLeft>0,crackleEvents:crackle.events,squeal:target.squeal||0,...(target.wind===undefined?{}:{wind:target.wind,crossing:target.crossing,speedGraph:!!nodes?.speedNodes})};},
   dispose(){disposed=true;quiet();context?.close().catch(()=>{});}
  };
 }
