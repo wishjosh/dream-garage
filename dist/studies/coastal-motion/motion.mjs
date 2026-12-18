@@ -88,7 +88,7 @@ const hoodMounts={
 export function createCameraRig({tunedHood=false}={}){
   let heading=null,previousView=null;
   const forward=new T.Vector3(),side=new T.Vector3(),target=new T.Vector3();
-  return function setView({camera,racer,view,dt,snap,reduce,near=false,pull=0,hoodMount=null}){
+  return function setView({camera,racer,view,dt,snap,reduce,near=false,pull=0,hoodMount=null,response=null}){
     const {pitch,roll}=shellPose(racer,reduce);
     const speed=Math.min(Math.abs(racer.forwardSpeed||0),70);
     const blend=clamp(speed/31,0,1);
@@ -96,7 +96,9 @@ export function createCameraRig({tunedHood=false}={}){
     // Past 110 km/h the view keeps widening a little, so 200 looks faster than 150.
     const fast=reduce?0:clamp((speed-31)/29,0,1);
     const portrait=camera.aspect<1;
-    if(snap||previousView!==view||heading===null)heading=racer.heading;
+    const direct=Boolean(response?.active&&!reduce);
+    if(direct)heading=racer.heading+response.slideOffset;
+    else if(snap||previousView!==view||heading===null)heading=racer.heading;
     else heading+=angleDelta(racer.heading,heading)*(-Math.expm1(-dt*(reduce?16:9)));
     previousView=view;
     camera.up.copy(worldUp);
@@ -106,11 +108,11 @@ export function createCameraRig({tunedHood=false}={}){
       const distance=near?(portrait?7.25:5.6)+speedRatio*.35:(portrait?6.8:5.58)+speedRatio*.34;
       const carY=racer.y||0;
       const height=near?carY+(portrait?2.05:1.9):carY+(portrait?2.03:1.83)+pitch*.85-speedRatio*.17;
-      const cornerOffset=clamp(angleDelta(racer.heading,heading)*2.15,-.48,.48);
+      const cornerOffset=direct?0:clamp(angleDelta(racer.heading,heading)*2.15,-.48,.48);
       camera.position.set(racer.x,height+pull*.3,racer.z)
-        .addScaledVector(forward,-distance-pull*1.3).addScaledVector(side,reduce?0:-cornerOffset);
+        .addScaledVector(forward,-distance-pull*1.3).addScaledVector(side,direct?response.cameraSide:(reduce?0:-cornerOffset));
       target.set(racer.x,(racer.y||0)+(portrait?.84:.69),racer.z)
-        .addScaledVector(forward,4.5).addScaledVector(side,cornerOffset*.85);
+        .addScaledVector(forward,4.5).addScaledVector(side,direct?response.aimSide:cornerOffset*.85);
       camera.fov=(near?50+speedRatio*7:(portrait?49:48)+speedRatio*6.8)+fast*5;
     }else if(view==='hood'){
       forward.set(Math.sin(racer.heading),0,Math.cos(racer.heading));side.set(forward.z,0,-forward.x);
