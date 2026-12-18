@@ -21,7 +21,7 @@ async function size(width,height){frame.width=width;frame.height=height;frame.st
 function garage(){if(!q('#course-map').hidden)click('#map-resume');if(['race','countdown'].includes(snap().mode))click('#pause');if(snap().mode==='paused')click('#back-menu');if(snap().mode==='result')click('#result-menu');if(snap().screen==='welcome')click('#enter-garage');}
 function start(car,view){garage();garageUI.action('car',car);change('#view-select',view);garageUI.action('start');qa().advance(3.5,null);qa().advance(0,null);}
 function layout(){
- const targets=['#camera','#pause','#gt-map','#thumb-steering','#drive-lever',...[...d().querySelectorAll('[data-control]')].filter(visible).map(el=>'[data-control='+el.dataset.control+']')];
+ const targets=['#camera','#pause','#gt-map','#thumb-steering','#reverse',...[...d().querySelectorAll('[data-control]')].filter(visible).map(el=>'[data-control='+el.dataset.control+']')];
  const elements=['.gt-position','.gt-timing','#gt-speed','#gt-gear',...targets];
  const rects=elements.map(s=>({name:s,r:within(q(s))}));
  for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++)assert(!overlap(rects[i].r,rects[j].r),'겹침 '+rects[i].name+' / '+rects[j].name);

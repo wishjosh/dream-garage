@@ -139,6 +139,17 @@ body[data-controls-design=gt] #hud #drive-console.brake-light .pedal-faces::befo
   background: #ffb02e;
   box-shadow: 0 0 0 1px #3a2400, 0 0 12px 3px #ff9d2e99;
 }
+/* Each pedal also answers a press on its outer sides. The gap between the two stays empty. */
+body[data-controls-design=gt] #hud #drive-console :is(.brake,.throttle)::before {
+  content: '';
+  position: absolute;
+  inset: -20px 0 -8px;
+}
+body[data-controls-design=gt] #hud #drive-console .brake::before { left: -40px; top: -30px; }
+body[data-controls-design=gt] #hud #drive-console .throttle::before { right: calc(-54px - var(--ui-right)); }
+@media(orientation:portrait) {
+  body[data-controls-design=gt] #hud #drive-console .brake::before { left: -4px; }
+}
 @media(orientation:landscape) and (max-width:740px) {
   body[data-controls-design=gt] #hud #controls .drive-console {
     --brake-width: 66px;

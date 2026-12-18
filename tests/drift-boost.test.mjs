@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {BOOST,DRIFT,createArcade} from '../dist/drift-boost.mjs';
+import {GEARBOX,createGearbox} from '../dist/gearbox.mjs';
 import {RacePhysics} from '../dist/course-race-physics.mjs';
 import {raceCourse} from '../dist/race-courses.mjs';
 import {makeRacer,nearestTrack} from '../dist/race-core.mjs';
@@ -85,7 +86,8 @@ test('a long bend keeps its speed in a drift, but entering it fast still costs s
  for(const speed of [24,40]){
   // The hairpin of Drift Park turns right for about 220 m.
   const r=makeRacer(park,{car:'tavaculo',s:835,lane:-1}),p=new RacePhysics(park,[r],{tavaculo:roadRig},{raceRecovery:true,finishDriveThrough:true});
-  p.entries[0].s.u=speed;const arcade=createArcade(p),input={...turn,left:false,right:true};
+  // Arrive in the gear that fits the speed, not in first.
+  p.entries[0].s.u=speed;p.entries[0].s.gearbox={...createGearbox(),gear:GEARBOX.tops.findIndex(top=>speed<top)+1};const arcade=createArcade(p),input={...turn,left:false,right:true};
   for(let t=0;t<4;t+=dt)p.step(dt,t>.13&&t<.23?{...input,throttle:false,brake:1}:input,true);
   assert.equal(arcade.state.mode,'drift');assert.ok(Math.abs(nearestTrack(park,r.x,r.z).lateral)<7.5);
   speeds.push(r.speed);

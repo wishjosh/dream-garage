@@ -50,11 +50,12 @@ body[data-controls-design=gt] .gt-steer-line i{position:absolute;left:50%;top:-3
 body[data-controls-design=gt] #gt-steer-dot{position:absolute;left:50%;top:-3px;width:5px;height:5px;background:#fff;border-radius:50%;transform:translateX(-50%)}
 /* Quiet utility buttons, kept separate from live race information. */
 body[data-controls-design=gt] #hud .top-actions{position:absolute;top:var(--ui-top);right:var(--ui-right);display:flex;flex-direction:column-reverse;gap:4px;z-index:3}
-body[data-controls-design=gt] #hud .top-actions button,body[data-controls-design=gt] #hud #rescue,body[data-controls-design=gt] #hud #city-look button{width:44px;height:44px;min-height:44px;padding:0;border:1px solid #ffffff25;border-radius:50%;background:#0b14223d;color:white;box-shadow:none;backdrop-filter:none}
-body[data-controls-design=gt] #hud #camera{font-size:10px}
+body[data-controls-design=gt] #hud .top-actions button,body[data-controls-design=gt] #hud #rescue,body[data-controls-design=gt] #hud #reverse,body[data-controls-design=gt] #hud #city-look button{width:44px;height:44px;min-height:44px;padding:0;border:1px solid #ffffff25;border-radius:50%;background:#0b14223d;color:white;box-shadow:none;backdrop-filter:none}
+body[data-controls-design=gt] #hud :is(#camera,#rescue,#reverse){font-size:10px;font-weight:inherit}
 body[data-controls-design=gt] #hud #pause{font-size:20px}
-body[data-controls-design=gt] #hud #rescue{top:calc(var(--ui-top) + 96px)!important;left:auto!important;right:var(--ui-right)!important;bottom:auto!important;font-size:0;z-index:3}
-body[data-controls-design=gt] #hud #rescue:after{content:'↗';font:22px Arial}
+body[data-controls-design=gt] #hud #rescue{top:calc(var(--ui-top) + 96px)!important;left:auto!important;right:var(--ui-right)!important;bottom:auto!important;z-index:3}
+body[data-controls-design=gt] #hud #reverse{position:absolute;top:calc(var(--ui-top) + 144px);right:var(--ui-right);z-index:3;touch-action:none;user-select:none;-webkit-user-select:none}
+body[data-controls-design=gt] #hud #reverse.pressed{background:#edf5ffd9;border-color:#fff;color:#14212c}
 body[data-controls-design=gt] #hud #city-look{top:calc(var(--ui-top) + 76px);left:var(--ui-left);right:auto;transform:none;gap:5px;z-index:3}
 body[data-controls-design=gt] #hud #city-look button{font-size:0;width:44px;height:44px;background:#0b142226}
 body[data-controls-design=gt] #hud #city-look button:after{content:'‹';font:30px Arial}
@@ -87,12 +88,6 @@ body[data-controls-design=gt] #hud #drive-console .gas-text{left:75%}
 body[data-controls-design=gt] #hud #drive-console .brake-text{left:24%}
 body[data-controls-design=gt] #hud #drive-console[data-throttle=true] .gas-face{background:linear-gradient(90deg,#ffffff21,#0b142212);box-shadow:inset 0 -1px #fff6;filter:none}
 body[data-controls-design=gt] #hud #drive-console[data-brake=true] .brake-face{background:linear-gradient(90deg,#f46d622d,#0b142212);box-shadow:inset 0 -1px #f46d6299;filter:none}
-body[data-controls-design=gt] #hud #controls #drive-lever{width:44px;height:100%;border:0;border-radius:0;background:transparent}
-body[data-controls-design=gt] #hud .lever-rail{position:absolute;left:50%;top:13px;bottom:13px;width:1px;height:auto;background:#ffffff50}
-body[data-controls-design=gt] #hud .lever-knob{width:24px;height:6px;background:#d7e3f1;border:0;border-radius:1px;filter:none;transform:translate(-50%,-50%)!important}
-body[data-controls-design=gt] #hud .lever-label{font-size:8px;line-height:10px;color:#c3cfdf}
-body[data-controls-design=gt] #hud .lever-up{bottom:calc(100% - 7px)}
-body[data-controls-design=gt] #hud .lever-down{top:calc(100% + 4px)}
 @media(orientation:landscape) and (max-width:740px){
  body[data-controls-design=gt] #hud{--ui-left:max(12px,env(safe-area-inset-left));--ui-right:max(12px,env(safe-area-inset-right));--ui-top:max(10px,env(safe-area-inset-top));--gt-bottom:max(23px,env(safe-area-inset-bottom))}
  body[data-controls-design=gt] .gt-position{width:128px}body[data-controls-design=gt] .gt-progress-rail{width:128px}body[data-controls-design=gt] #gt-rank{font-size:32px}body[data-controls-design=gt] .gt-position i{margin:0 2px}
@@ -101,6 +96,11 @@ body[data-controls-design=gt] #hud .lever-down{top:calc(100% + 4px)}
  body[data-controls-design=gt] .gt-instrument{transform:translateX(-50%) scale(.75);transform-origin:bottom center}
  body[data-controls-design=gt] #hud #thumb-steering{width:23vw;height:55px!important}
  body[data-controls-design=gt] #hud #controls .drive-console{width:174px;height:116px}
+}
+/* Too short to stack them above the pedals. */
+@media(orientation:landscape) and (max-height:379px){
+ body[data-controls-design=gt] #hud #reverse{top:calc(var(--ui-top) + 96px);right:calc(var(--ui-right) + 48px)}
+ body[data-controls-design=gt] #hud #hood-mirrors #mirror-right{right:calc(var(--ui-right) + 100px)}
 }
 @media(orientation:portrait){
  body[data-controls-design=gt] #hud{--gt-notice-top:calc(var(--ui-top) + 138px)}
@@ -114,6 +114,7 @@ body[data-controls-design=gt] #hud .lever-down{top:calc(100% + 4px)}
  body[data-controls-design=gt] #gt-map svg{height:70px}
  body[data-controls-design=gt] #hud .top-actions{flex-direction:row;gap:6px}
  body[data-controls-design=gt] #hud #rescue{top:calc(var(--ui-top) + 156px)!important}
+ body[data-controls-design=gt] #hud #reverse{top:calc(var(--ui-top) + 156px);right:calc(var(--ui-right) + 50px)}
  body[data-controls-design=gt] #hud #city-look{top:calc(var(--ui-top) + 178px);right:auto;left:var(--ui-left);transform:none}
  body[data-controls-design=gt] .gt-instrument{bottom:calc(var(--gt-bottom) + 179px);transform:translateX(-50%) scale(.92);transform-origin:bottom center}
  body[data-controls-design=gt] #hud #controls{display:flex;align-items:end;height:auto}

@@ -6,8 +6,8 @@ import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=real-speed-1'
 // Flat city adapter. Tyres/integration are shared with the measured study.
 // Cannon solves wall/car impulses only; it does not add a second tyre model.
 import * as C from './vendor/cannon-es.js';
-import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=drive-feel-1';
-import {GEARBOX} from './gearbox.mjs?v=drive-feel-1';
+import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=touch-controls-1';
+import {GEARBOX} from './gearbox.mjs?v=touch-controls-1';
 import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=economy-2';
 import {wheelVisualPose} from './vehicle-physics.mjs?v=economy-2';
 export const FIXED_DT=DT;

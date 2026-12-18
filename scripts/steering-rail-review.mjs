@@ -29,7 +29,7 @@ function checkInstrumentLayout(game, instrument) {
     'Instrument is clipped');
   const steering = document.body.dataset.steering === 'buttons'
     ? ['[data-control=left]', '[data-control=right]'] : ['#thumb-steering'];
-  const controls = [...steering, '#drive-lever', '#drive-console .brake', '#drive-console .throttle'];
+  const controls = [...steering, '#reverse', '#drive-console .brake', '#drive-console .throttle'];
   for (const selector of controls) {
     const control = document.querySelector(selector);
     assert(visible(game, control), 'Missing control: ' + selector);
@@ -76,13 +76,12 @@ export function checkCompactChaseInstrument(game) {
 }
 
 export async function checkRails(game) {
-  const {document, __raceQA: qa} = game;
+  const {document} = game;
   const context = document.getElementById('world').getContext('webgl2');
   assert(context?.getContextAttributes()?.alpha === false, 'Expected an opaque WebGL context');
   assert(!document.getElementById('hud').hidden, 'Race controls are hidden');
   const controls = [
     {target: '#thumb-steering', rail: '.steering-rail', knob: '.thumb-knob', axis: 'x', size: 0},
-    {target: '#drive-lever', rail: '.lever-rail', knob: '.lever-knob', axis: 'y', size: 1},
   ];
   const results = [];
   for (const {target, rail: railSelector, knob: knobSelector, axis, size} of controls) {
@@ -115,7 +114,6 @@ export async function checkRails(game) {
       checkPosition(0);
       emit('pointermove', 6);
       checkPosition(6);
-      if (axis === 'y') assert(qa.snapshot().driveConsole.command === null, 'Lever dead zone did not hold');
       emit('pointermove', -halfRange - 15);
       const min = checkPosition(-halfRange);
       emit('pointermove', halfRange + 15);
@@ -130,5 +128,5 @@ export async function checkRails(game) {
     }
   }
   return {view: document.body.dataset.view, size: [game.innerWidth, game.innerHeight],
-    alpha: false, steering: results[0], lever: results[1]};
+    alpha: false, steering: results[0]};
 }

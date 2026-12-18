@@ -1,14 +1,14 @@
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=rain-night-1';
-import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=drive-feel-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=touch-controls-1';
+import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=touch-controls-1';
 import {createDriftEffects} from './drift-boost-visuals.mjs?v=drive-feel-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=boost-circuits-1';
 import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=economy-2';
 import {MEDAL_LEVELS} from './course-medals.mjs?v=boost-circuits-1';
 import {createRaceSettlement} from './race-settlement.mjs?v=boost-circuits-1';
-import {createDrivingSound} from './driving-sound.mjs?v=engine-sound-1';
+import {createDrivingSound} from './driving-sound.mjs?v=touch-controls-1';
 import {tyreSlip,TYRE_FEEL} from './tyre-feel.mjs?v=drive-feel-1';
 import {createSpeedFeel} from './speed-feel.mjs?v=real-speed-1';
 import {presetLevels} from './speed-feel-effects.mjs?v=real-speed-1';
@@ -16,26 +16,26 @@ import {readSpeedFeel,rememberSpeedFeel,SPEED_FEEL_CHOICES} from './speed-feel-p
 import {createFrameMeasure} from './studies/circuit-elevation/performance.mjs?v=cleanup-six-1';
 import {installRaceTouchGuard} from './race-touch-guard.mjs?v=race-safety-1';
 import {recoveryVisual} from './course-recovery.mjs?v=race-safety-1';
-import {installDriveConsole} from './drive-console.mjs?v=coastal-motion-1';
+import {installDriveConsole} from './drive-console.mjs?v=touch-controls-1';
 import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=drive-feel-1';
 import {createHoodMirrors} from './hood-mirrors.mjs?v=hood-mirrors-1';
 import {raceCue,createBrakeLight} from './race-advice.mjs?v=pedal-lamp-1';
 import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=boost-circuits-1';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=boost-circuits-1';
 import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
-import {installCitySteering} from './city-steering.mjs?v=drift-boost-2';
+import {installCitySteering} from './city-steering.mjs?v=touch-controls-1';
 import {installSaveTransfer} from './save-transfer-ui.mjs?v=save-reset-1';
 import {installSaveReset} from './save-reset-ui.mjs?v=save-reset-1';
 import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=save-reset-1';
 import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=coupes-r2';
 import {createFineMotion} from './fine-motion.mjs?v=drift-boost-2';
-import {createCameraFeel,applyCameraFeel} from './camera-feel.mjs?v=camera-feel-1';
+import {createCameraFeel,applyCameraFeel} from './camera-feel.mjs?v=touch-controls-1';
 import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=camera-feel-1';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import * as T from './vendor/three.module.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=coupes-r2';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
-import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=drive-feel-1';
+import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=touch-controls-1';
 import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=coupes-r2';
 import {COUPES} from './race-coupes/customization.mjs?v=coupes-r2';
 import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=coupes-r2';
@@ -153,7 +153,7 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=camera-feel-1'):null;
+ const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=touch-controls-1'):null;
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS});
  const groundHeight=courseScene.groundHeight;
@@ -586,7 +586,7 @@ async function boot(){
   b.onpointermove=e=>{if(!pointerZones.has(e.pointerId))return;e.preventDefault();const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-control]');const zone=hit?(hit.closest('.steering')?'steering':'pedals'):null;held.set(e.pointerId,zone===pointerZones.get(e.pointerId)?hit.dataset.control:null);paintControls();};
   const release=e=>{held.delete(e.pointerId);pointerZones.delete(e.pointerId);paintControls();};b.onpointerup=release;b.onpointercancel=release;b.onlostpointercapture=release;b.oncontextmenu=e=>e.preventDefault();
  }
- pedalConsole=installDriveConsole({canDrive:()=>['race','countdown'].includes(mode),followRail:true,onPointer:(id,key,active)=>{if(active)held.set(id,key);else held.delete(id);watchBrakeTap();paintControls();}});
+ pedalConsole=installDriveConsole({canDrive:()=>['race','countdown'].includes(mode),onPointer:(id,key,active)=>{if(active)held.set(id,key);else held.delete(id);watchBrakeTap();paintControls();}});
  addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||document.querySelector('dialog[open]'))return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyW','KeyA','KeyS','KeyD','KeyX','ShiftLeft','ShiftRight'].includes(e.code)){if(['race','countdown'].includes(mode)){e.preventDefault();keys.add(e.code);}}if(e.repeat)return;if(boostRace&&(e.code==='ShiftLeft'||e.code==='ShiftRight'))fireBoost();if(e.code==='KeyC' && ['race','countdown','paused'].includes(mode))switchView();if(['KeyP','Escape'].includes(e.code)){if(mode==='paused')resume();else setPause();}if(e.code==='KeyR' && mode==='race')$('rescue').click();});
  addEventListener('pagehide',()=>drivingSound.stop());addEventListener('visibilitychange',()=>{if(document.hidden)drivingSound.stop();});
  addEventListener('keyup',e=>keys.delete(e.code));
@@ -674,7 +674,7 @@ async function boot(){
    if(closing!==null){physics.route=()=>({steer:0});for(let i=0;i<100&&!recentImpact;i++)step(1/120,{steer:0});for(let i=0;i<7;i++)step(1/120,{steer:0});}
    syncVisuals();updateCamera(true);updateHUD();renderScene();return recentImpact;
   }};
- const {installRaceHud}=await import('./race-interface.mjs?v=pedal-lamp-1');
+ const {installRaceHud}=await import('./race-interface.mjs?v=touch-controls-1');
  raceHud=installRaceHud({exteriorOnly:true});
  // Asset loading can span a phone rotation before the resize listener exists.
  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;

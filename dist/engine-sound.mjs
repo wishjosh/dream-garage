@@ -208,7 +208,7 @@ export function createEngineSynth(sampleRate = 44100, {seed = 0x51f15e} = {}) {
     }
 
     // Three parallel damped exhaust pipe delay resonators shared by engine pulses and crackle pops.
-    const shiftCut = 1 - 0.56 * shift;
+    const shiftCut = 1 - 0.18 * shift;
     const engineGain = (0.38 + 0.62 * Math.pow(effLoad, 0.85)) * (0.68 + 0.58 * rpmNorm) * shiftCut;
     const pipeIn = shaped * engineGain + crackleSample;
 

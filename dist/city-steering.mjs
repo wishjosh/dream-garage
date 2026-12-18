@@ -1,8 +1,10 @@
-import {steeringGrip} from './drive-console.mjs?v=coastal-motion-1';
+import {steeringGrip} from './drive-console.mjs?v=touch-controls-1';
 const clamp=v=>Math.max(-1,Math.min(1,v));
-export function createSlide(){return{id:null,origin:0,range:1,value:0};}
-export function beginSlide(s,id,x,width){if(s.id!==null)return false;s.id=id;s.origin=x;s.range=72;s.value=0;return true;}
-export function moveSlide(s,id,x){if(id!==s.id)return;s.value=clamp((s.origin-x)/s.range);}
+export function createSlide(){return{id:null,origin:0,range:1,leftRange:1,value:0};}
+export function beginSlide(s,id,x,width){if(s.id!==null)return false;s.id=id;s.origin=x;s.range=s.leftRange=72;s.value=0;return true;}
+// A thumb that lands close to the screen edge has less room to the left, so full lock comes sooner there.
+export function fitSlide(s,range){s.range=range;s.leftRange=Math.min(range,Math.max(32,s.origin-8));}
+export function moveSlide(s,id,x){if(id!==s.id)return;const moved=s.origin-x;s.value=clamp(moved/(moved>0?s.leftRange:s.range));}
 export function releaseSlide(s,id=s.id){if(id!==s.id)return;s.id=null;s.value=0;}
 export function installCitySteering({canDrive,onChange,followRail=false,saved='slide',onMode=()=>{}}){
  const pad=document.getElementById('thumb-steering'),knob=pad.querySelector('.thumb-knob'),label=pad.querySelector('.thumb-caption');
@@ -26,7 +28,7 @@ export function installCitySteering({canDrive,onChange,followRail=false,saved='s
  let justBegan=false,adopt=false,touchOwned=false;
  const begin=e=>{
    if(!beginSlide(slide,e.pointerId,e.clientX,pad.clientWidth))return false;
-   if(followRail)slide.range=Math.max(1,rail.getBoundingClientRect().width/2);
+   if(followRail)fitSlide(slide,Math.max(1,rail.getBoundingClientRect().width/2));
    touchOwned=e.pointerType==='touch';justBegan=touchOwned;adopt=false;
    try{pad.setPointerCapture(e.pointerId);}catch{}
    paint();return true;

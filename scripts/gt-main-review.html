@@ -84,7 +84,7 @@ document.querySelector('#run').onclick=async()=>{
    q('#camera').click();qa.advance(0,{});
    check(name+' 시점 변경',qa.snapshot().view==='hood');
    frame.width=402;frame.height=874;await sleep(150);qa.advance(0,{});
-   const selectors=['.gt-instrument','#gt-map','.gt-position','.gt-timing','#thumb-steering','[data-control=throttle]','[data-control=brake]','#drive-lever'];
+   const selectors=['.gt-instrument','#gt-map','.gt-position','.gt-timing','#thumb-steering','[data-control=throttle]','[data-control=brake]','#reverse'];
    check(name+' 세로 화면',selectors.every(selector=>{
     const r=q(selector).getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=403&&r.bottom<=875;
    }));
@@ -104,7 +104,7 @@ document.querySelector('#run').onclick=async()=>{
     for(const view of ['hood','chase']) {
      if(qa.snapshot().view!==view)q('#camera').click();
      qa.advance(0,{});
-     const controls=['#thumb-steering','[data-control=brake]','[data-control=throttle]','#drive-lever'].map(sel=>q(sel).getBoundingClientRect());
+     const controls=['#thumb-steering','[data-control=brake]','[data-control=throttle]','#reverse'].map(sel=>q(sel).getBoundingClientRect());
      const instrument=q('.gt-instrument').getBoundingClientRect();
      // The arc, numbers and pedal meters must clear the controls. The background fades past those readings.
      const readings=[...d.querySelectorAll('.gt-tach,.gt-speed-group,.gt-gear-group,.gt-input-bars,.gt-flat-rpm')]

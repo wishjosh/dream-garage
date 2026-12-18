@@ -1,4 +1,4 @@
-@import url("../../control-rails.css?v=portrait-controls-1");
+@import url("../../control-rails.css?v=touch-controls-1");
 
 /* Keep the compact chase readout and the historical preview layout. */
 body.coastal-review:is([data-view=chase],[data-view=hood]):where(:not(.rail-controls[data-view=hood])) #gt-readout .gt-instrument {

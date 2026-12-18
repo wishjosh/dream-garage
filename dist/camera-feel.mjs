@@ -34,9 +34,9 @@ export const CAMERA_FEEL = Object.freeze({
   shakeRoll: .85 * deg,
   shakePitch: .6 * deg,
   hoodShakeScale: .45,
-  nodDuration: .17,
-  nodPitch: .48 * deg,
-  nodDrop: .014,
+  nodDuration: .22,
+  nodPitch: .24 * deg,
+  nodDrop: .007,
   hoodNodScale: .48,
 });
 

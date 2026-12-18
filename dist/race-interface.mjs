@@ -1,4 +1,4 @@
-import {installGrandTouringHud} from './studies/controls-hud/gt-hud.mjs?v=pedal-lamp-1';
+import {installGrandTouringHud} from './studies/controls-hud/gt-hud.mjs?v=touch-controls-1';
 
 export function installRaceHud({exteriorOnly = false} = {}) {
   const stylesheet = document.createElement('link');

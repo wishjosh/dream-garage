@@ -13,14 +13,16 @@ const launch=(vehicle,seconds)=>{
  return {s,trace};
 };
 
-test('the race car climbs through six gears and each upshift briefly cuts the push',()=>{
+test('the race car climbs through six gears and each upshift eases the push off and back',()=>{
  const {s,trace}=launch(RACE_CAR,40);
  assert.equal(s.gearbox.gear,6);assert.equal(s.gearbox.shifts,5);
  const first=trace.findIndex(p=>p.gear===2);
- const before=trace[first-3].accel,during=trace[first+3].accel,after=trace[first+Math.round(.3/DT)].accel;
- assert.ok(during<before*.5,`push during the shift ${during} vs ${before}`);
- assert.ok(after>during*2,'the push returns after the shift');
- assert.ok(trace[first+3].rpm<trace[first-3].rpm,'the engine drops in revs');
+ const at=seconds=>trace[first+Math.round(seconds/DT)];
+ const before=trace[first-3].accel,during=at(GEARBOX.shift/2).accel,after=at(GEARBOX.shift*1.5).accel;
+ assert.ok(during<before*.75&&during>before*.4,`push during the shift ${during} vs ${before}`);
+ assert.ok(after>during*1.25,'the push returns after the shift');
+ for(let t=0;t<GEARBOX.shift*1.5;t+=DT)assert.ok(Math.abs(at(t+DT).accel-at(t).accel)<before*.15,'the push never jumps');
+ assert.ok(at(GEARBOX.shift).rpm<trace[first-3].rpm,'the engine drops in revs');
  assert.ok(trace.every(p=>p.rpm<=GEARBOX.redline*1.03));
 });
 

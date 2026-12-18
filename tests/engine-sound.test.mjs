@@ -32,7 +32,7 @@ test('drivingSoundState exposes rpm, load contrast and gear-shift unloading', ()
   assert.equal(onGas.rpm, 5600);
   assert.equal(onGas.load, 1);
   assert.equal(offGas.load, 0);
-  assert.ok(midShift.load > 0 && midShift.load < 0.25);
+  assert.ok(midShift.load > 0.4 && midShift.load < 0.8);
   assert.ok(onGas.engine > offGas.engine && midShift.engine < onGas.engine);
 });
 

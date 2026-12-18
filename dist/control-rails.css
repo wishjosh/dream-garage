@@ -18,39 +18,27 @@ body:is(.rail-controls, .coastal-review) #hud #controls #thumb-steering::after {
 }
 body:is(.rail-controls, .coastal-review) #hud #controls #thumb-steering::before {left:6px;transform:translateY(-50%) rotate(-135deg);}
 body:is(.rail-controls, .coastal-review) #hud #controls #thumb-steering::after {right:6px;transform:translateY(-50%) rotate(45deg);}
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-lever {
-  right:0;width:50px!important;height:100%;padding:0;border:0;box-shadow:none;
-}
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-lever::before,
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-lever::after {content:none;}
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-lever .lever-rail {
-  position:absolute;left:50%;top:50%;bottom:auto;
-  height:clamp(64px,64%,104px)!important;width:2px!important;margin:0;padding:0;border:0;overflow:visible;
-  transform:translate(-50%,-50%);background:#d9e4e695;box-shadow:none;
-}
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-lever .lever-knob {
-  left:50%;width:24px!important;height:10px!important;margin:0;
-  border:1px solid #e0e9e9;border-radius:3px;background:#9dabae;
-}
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-lever .lever-knob::after {inset:3px 5px;background:#e1e9e7;}
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .shift-end {
-  display:grid;place-items:center;right:0;left:auto;bottom:auto;z-index:1;
+/* A press beside the bar steers too. The area stays above the phone's home gesture strip. */
+#thumb-steering .steer-zone {position:absolute;inset:-90px -40px -8px calc(-1*var(--ui-left, 0px));}
+body[data-boost-race] #thumb-steering .steer-zone {top:-18px;}
+/* Drift stands at the top of the right column, so the thumb on the gas has room beside the pedal. */
+body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .drift-end {
+  display:grid;place-items:center;right:0;left:auto;top:0;bottom:auto;z-index:1;
   width:50px!important;height:44px!important;box-sizing:border-box;margin:0;
   text-align:center;white-space:nowrap;font:600 10px/1.15 system-ui,sans-serif;letter-spacing:0;color:#f1f3ee;
   isolation:isolate;
 }
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .shift-end::before {
+body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .drift-end::before {
   content:'';position:absolute;inset:8px 1px;z-index:-1;border:1px solid #cad9d983;border-radius:5px;
   background:#172629de;box-shadow:0 1px 3px #07111485;
 }
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .lever-up {top:0;bottom:auto;}
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .lever-down {bottom:0;top:auto;}
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .shift-end[aria-pressed=true] {color:#162529;}
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .shift-end[aria-pressed=true]::before {background:#dfede7;border-color:#fff;}
+body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .drift-end[aria-pressed=true] {color:#162529;}
+body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .drift-end[aria-pressed=true]::before {background:#dfede7;border-color:#fff;}
 @media(orientation:portrait) {
   body:is(.rail-controls, .coastal-review) #hud #controls #thumb-steering {width:160px;min-width:160px;flex:0 0 160px;}
   body:is(.rail-controls, .coastal-review) #hud #controls #thumb-steering::before {left:-2px;}
   body:is(.rail-controls, .coastal-review) #hud #controls #thumb-steering::after {right:-2px;}
+  #thumb-steering .steer-zone {right:0;}
 }
 @media(orientation:portrait) and (max-width:389px) {
   /* Keep the full 72 px of physical travel on each side, clear of the brake below. */
