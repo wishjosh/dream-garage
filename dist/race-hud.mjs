@@ -11,8 +11,10 @@ const GEAR=41;
 export function drivingReadout(player){
  const kmh=Math.round(Math.max(0,Number.isFinite(player.speed)?player.speed:0)*3.6);
  const reverse=player.forwardSpeed<-.25||player.driveMode==='reverse';
- const gear=reverse?'R':kmh<1?'N':String(Math.min(6,Math.floor(kmh/GEAR)+1));
- const rpm=kmh<1?950:reverse?Math.min(8000,1200+kmh*170):1700+(kmh%GEAR)/GEAR*5900;
+ // A car with a gearbox reports its real gear and engine speed; otherwise both are drawn from speed.
+ const box=player.gearbox;
+ const gear=reverse?'R':kmh<1&&!(box?.rpm>1500)?'N':box?String(box.gear):String(Math.min(6,Math.floor(kmh/GEAR)+1));
+ const rpm=reverse?Math.min(8000,1200+kmh*170):box?box.rpm:kmh<1?950:1700+(kmh%GEAR)/GEAR*5900;
  return{kmh,gear,rpm,ratio:Math.max(0,Math.min(1,(rpm-900)/7100)),mode:reverse?'후진':'AT'};
 }
 export function nearbyCar(player,racers){

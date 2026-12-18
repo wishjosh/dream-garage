@@ -4,7 +4,7 @@ import {CUPS, nextCupRound} from '../../race-cups.mjs?v=economy-2';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=boost-circuits-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=boost-circuits-1';
 import {offersStyle, raceCourse, RACE_STYLES, recordIdOf} from '../../race-courses.mjs';
-import {courseDiagram} from '../../race-hud.mjs?v=real-speed-1';
+import {courseDiagram} from '../../race-hud.mjs?v=drive-feel-1';
 import {partDrawing} from './part-drawings.mjs?v=tuning-side-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
 import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=coupes-r2';

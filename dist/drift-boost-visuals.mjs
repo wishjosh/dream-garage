@@ -1,4 +1,4 @@
-// Boost race effects: tyre smoke while drifting and fire from both exhausts while boosting.
+// Race effects: tyre smoke while drifting or sliding, and fire from both exhausts while boosting.
 import * as T from './vendor/three.module.js';
 
 const COUNT=70,LIFE=.95;
@@ -57,10 +57,11 @@ export function createDriftEffects(scene){
  let next=0,wait=0,time=0;
  return {
   reset(){for(const p of puffs)p.age=LIFE;smoke.visible=fire.visible=false;heat.power.value=heat.burst.value=0;fire.removeFromParent();wait=0;},
-  step(dt,{racer,body,pipes,ground,height}){
+  // haze: smoke from an ordinary slide at the grip limit, on the same 0 to 1 scale as a drift.
+  step(dt,{racer,body,pipes,ground,height,haze=0}){
    time+=dt;wait-=dt;
    material.uniforms.height.value=height;
-   const slip=racer.driftLevel||0;
+   const slip=Math.max(racer.driftLevel||0,haze);
    if(slip>.45&&racer.wheels&&wait<=0&&dt>0){
     wait=.028;
     for(const wheel of racer.wheels.slice(2)){

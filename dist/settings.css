@@ -94,6 +94,8 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-mi
 #pause-menu .pause-title h2 { margin: 0; font-size: var(--garage-heading); font-weight: 700; }
 #pause-menu .pause-title p { margin: 2px 0 0; font-size: var(--garage-small); color: var(--garage-muted); }
 #pause-menu .pause-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#pause-menu .pause-side { display: flex; flex-direction: column; gap: 8px; }
+#pause-menu .pause-panel .pause-side > .set-group { align-self: stretch; }
 #pause-menu .pause-actions button {
   width: 100%; min-height: 50px; margin: 0; padding: 6px 10px; border-radius: var(--garage-radius); box-shadow: none;
   font: 650 var(--garage-text)/1.2 var(--garage-font); color: var(--garage-ink); background: var(--garage-glass); border: 1px solid var(--garage-line);
@@ -113,7 +115,9 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-mi
   .set-links { display: flex; } .set-links button { flex: 1 1 0; }
   #pause-menu .pause-panel { flex-basis: 700px; max-width: 700px; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto auto 1fr; padding: 14px; gap: 10px 14px; }
   #pause-menu .pause-actions { align-content: start; }
-  #pause-menu .pause-panel .set-group { grid-column: 1; grid-row: 3; align-self: start; }
-  #pause-menu .pause-panel #fine-motion { grid-column: 2; grid-row: 1 / 4; align-self: center; }
-  #pause-menu .pause-panel:has(#fine-motion[hidden]) .set-group { grid-column: 2; grid-row: 1 / 4; align-self: center; }
+  #pause-menu .pause-panel > .set-group { grid-column: 1; grid-row: 3; align-self: start; }
+  /* The second column holds the trial choices: fine motion, then driving feel. */
+  #pause-menu .pause-panel .pause-side { grid-column: 2; grid-row: 1 / 4; align-self: center; gap: 6px; }
+  #pause-menu .pause-panel .pause-side .set-group h3 { margin-block: 0 2px; }
+  #pause-menu .pause-panel .pause-side .set-row { min-height: 44px; }
 }

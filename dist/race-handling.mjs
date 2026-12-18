@@ -6,13 +6,14 @@ import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=real-speed-1'
 // Flat city adapter. Tyres/integration are shared with the measured study.
 // Cannon solves wall/car impulses only; it does not add a second tyre model.
 import * as C from './vendor/cannon-es.js';
-import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=real-speed-1';
+import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=drive-feel-1';
+import {GEARBOX} from './gearbox.mjs?v=drive-feel-1';
 import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=economy-2';
 import {wheelVisualPose} from './vehicle-physics.mjs?v=economy-2';
 export const FIXED_DT=DT;
 // A GT race car: about 550 hp, 1.3 t, slick tyres and a wing.
 export const RACE_CAR=Object.freeze({...CAR,engine:11800,brake:21000,maxSpeed:80,speedCap:90,
-  frontMu:1.40,rearMu:1.60,frontStiffness:108000,rearStiffness:186000,downforce:1.3,brakeTransfer:14});
+  frontMu:1.40,rearMu:1.60,frontStiffness:108000,rearStiffness:186000,downforce:1.3,brakeTransfer:14,gearbox:GEARBOX});
 export const VEHICLES=Object.freeze({
  tavaculo:RACE_CAR,
  // Legacy open-wheel game configuration.
@@ -133,7 +134,8 @@ export class RacePhysics{
   const bodyQ=q.clone(),tilt=new C.Quaternion();
   if(this.presentationEnabled){tilt.setFromEuler(e.motion.pitch,0,e.motion.roll,'XYZ');bodyQ.mult(tilt,bodyQ);}
   Object.assign(r,{x:s.x,z:s.z,y:.045,heading:s.heading,speed:Math.hypot(s.u,s.v),forwardSpeed:s.u,lateralSpeed:s.v,steer:s.steer/e.config.maxSteer,steeringAngle:s.steer,
-   velocity:[s.u*sh+s.v*ch,0,s.u*ch-s.v*sh],quaternion:[bodyQ.x,bodyQ.y,bodyQ.z,bodyQ.w],motion:{...e.motion,enabled:this.presentationEnabled},grounded:4,sliding:s.handling!=='grip',handling:s.handling,beta:s.beta,frontSlip:s.frontSlip,rearSlip:s.rearSlip,wheelSpin:-s.wheelAngle*.33/rig.radius});
+   velocity:[s.u*sh+s.v*ch,0,s.u*ch-s.v*sh],gearbox:e.config.gearbox&&s.gearbox?{gear:s.gearbox.gear,rpm:s.gearbox.rpm,shifting:s.gearbox.shiftLeft>0,shifts:s.gearbox.shifts,downs:s.gearbox.downs}:null,
+   tyreUse:Math.max(s.frontUse||0,s.rearUse||0),quaternion:[bodyQ.x,bodyQ.y,bodyQ.z,bodyQ.w],motion:{...e.motion,enabled:this.presentationEnabled},grounded:4,sliding:s.handling!=='grip',handling:s.handling,beta:s.beta,frontSlip:s.frontSlip,rearSlip:s.rearSlip,wheelSpin:-s.wheelAngle*.33/rig.radius});
   // All four wheels touch the flat city plane. This is geometry, not suspension.
   r.wheels=rig.wheels.map(w=>{const p=w.position,rotation=r.wheelSpin,steering=w.front?s.steer:0,pose=wheelVisualPose(q,steering,rotation);
    return{position:[s.x+p[0]*ch+p[2]*sh,p[1]+.045,s.z-p[0]*sh+p[2]*ch],...pose,quaternion:pose.visualQuaternion,rotation,suspension:0,contact:true};});
@@ -181,5 +183,7 @@ export class RacePhysics{
    if(speed>target+2&&d<distance)return ADVICE.corner;
   }return null;
  }
+ // Every car shifts gears, or none does, so the race stays even.
+ setGearbox(on){for(const e of this.entries)e.config.gearbox=on?GEARBOX:null;}
  dispose(){for(const b of [...this.world.bodies])this.world.removeBody(b);}
 }
