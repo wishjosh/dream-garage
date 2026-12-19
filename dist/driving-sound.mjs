@@ -1,5 +1,6 @@
 import {drivingReadout} from './race-hud.mjs?v=drive-feel-1';
 import {watchUpshifts} from './gearbox.mjs?v=shift-spark-1';
+import {playInSilentMode} from './phone-audio.mjs?v=phone-sound-1';
 import {tyreSlip} from './tyre-feel.mjs?v=shift-marks-1';
 import {ENGINE_WORKLET_NAME,createCrackleState,createEngineSynth,stepCrackle} from './engine-sound.mjs?v=shift-marks-1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -30,9 +31,10 @@ export function createDrivingSound({
  fetchAudio=()=>fetch(new URL('./assets/audio/engine-loop.wav',import.meta.url)),
  workletUrl=new URL('./engine-sound.mjs?v=shift-marks-1',import.meta.url),
  workletNodeFactory=(ctx,name,options)=>new globalThis.AudioWorkletNode(ctx,name,options),
+ clock=()=>performance.now(),session=globalThis.navigator?.audioSession,workletWait=4000,
 }={}){
  let context=null,enabled=true,loading=null,buffer=null,workletReady=false,nodes=null,status='locked',disposed=false,started=0,engineMode='none';
- let target=drivingSoundState(),lastUpdateAt=null,crackle=createCrackleState();
+ let target=drivingSoundState(),lastUpdateAt=null,crackle=createCrackleState(),askedAt=null,seen=null;
  const shifted=watchUpshifts();
  let downs=null;
  const isOffline=()=>typeof context?.startRendering==='function';
@@ -167,26 +169,65 @@ export function createDrivingSound({
   }
   downs=box.downs;
  }
- async function unlock(){
+ // An iPhone can leave the audio stopped for good after a call or a long time in the background:
+ // it ignores resume(), or says it is running while its clock stands still. Only a new context helps.
+ function isStuck(){
+  const now=clock();
+  if(context.state!=='running'){
+   seen=null;askedAt??=now;
+   return now-askedAt>1500;
+  }
+  askedAt=null;
+  const stuck=!!seen&&now-seen.at>1000&&context.currentTime===seen.time;
+  if(!seen||now-seen.at>1000)seen={at:now,time:context.currentTime};
+  return stuck;
+ }
+ function discard(){
+  quiet();context.close?.().catch(()=>{});
+  context=loading=buffer=askedAt=seen=null;workletReady=false;
+ }
+ // gesture: false for a moment at which a phone does not allow sound yet, so a refusal then proves nothing.
+ async function unlock({gesture=true}={}){
   if(!enabled||disposed)return;
   try{
-   context??=contextFactory();if(!isOffline()&&context.state!=='running')await context.resume();
+   playInSilentMode(true,session);
+   if(context&&gesture&&!isOffline()&&isStuck())discard();
+   const own=context??=contextFactory();
+   if(!isOffline()&&own.state!=='running')await own.resume();
+   if(own!==context||nodes)return;
    if(!loading){
     status='loading';
     loading=(async()=>{
-     const workletLoad=context.audioWorklet?.addModule?Promise.resolve().then(()=>context.audioWorklet.addModule(workletUrl)).then(()=>true,()=>false):Promise.resolve(false);
+     // The engine has a spare way to play, so a worklet that never answers must not hold everything back.
+     const workletLoad=own.audioWorklet?.addModule?Promise.race([Promise.resolve().then(()=>own.audioWorklet.addModule(workletUrl)).then(()=>true,()=>false),new Promise(resolve=>setTimeout(resolve,workletWait,false))]):Promise.resolve(false);
      const [loaded,response]=await Promise.all([workletLoad,fetchAudio()]);
-     workletReady=loaded;
      if(!response.ok)throw Error('Audio unavailable');
-     buffer=await context.decodeAudioData(await response.arrayBuffer());
-     status='ready';
-    })().catch(()=>{status='unavailable';});
+     const decoded=await own.decodeAudioData(await response.arrayBuffer());
+     if(own!==context)return;
+     workletReady=loaded;buffer=decoded;status='ready';
+    })().catch(()=>{if(own===context)status='unavailable';});
    }
    await loading;apply();
   }catch{status='unavailable';quiet();}
  }
- return {unlock,update(state){target=drivingSoundState(state);if(state.speedEffects)target=speedSoundState(target,state.speedEffects);apply();listen(state);},stop(){target=drivingSoundState();quiet();},
-  get enabled(){return enabled;},set enabled(value){enabled=!!value;if(!enabled)quiet();},
+ // Two short notes straight to the speaker, and what the phone did with them.
+ async function tryOut(){
+  if(!enabled||disposed)return {enabled};
+  unlock();
+  const own=context;if(!own)return {enabled};
+  const from=own.currentTime;
+  for(const [hz,wait] of [[880,.05],[1320,.22]]){
+   const tone=own.createOscillator(),gain=own.createGain(),at=from+wait;
+   tone.type='triangle';tone.frequency.value=hz;
+   gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.5,at+.01);gain.gain.setTargetAtTime(0,at+.06,.09);
+   tone.connect(gain).connect(own.destination);tone.start(at);tone.stop(at+.6);
+   tone.onended=()=>{tone.disconnect();gain.disconnect();};
+  }
+  await new Promise(resolve=>setTimeout(resolve,900));
+  return {enabled,state:own.state,moved:own.currentTime>from,session:session?.type??null,engine:status};
+ }
+ return {unlock,tryOut,get context(){return context;},update(state){target=drivingSoundState(state);if(state.speedEffects)target=speedSoundState(target,state.speedEffects);apply();listen(state);},stop(){target=drivingSoundState();quiet();},
+  get enabled(){return enabled;},set enabled(value){enabled=!!value;if(!enabled){quiet();playInSilentMode(false,session);}},
   stats(){return {enabled,status,playing:!!nodes,started,engineMode,rate:target.rate,rpm:target.rpm,load:target.load,crackle:crackle.windowLeft>0,crackleEvents:crackle.events,squeal:target.squeal||0,...(target.wind===undefined?{}:{wind:target.wind,crossing:target.crossing,speedGraph:!!nodes?.speedNodes})};},
   dispose(){disposed=true;quiet();context?.close().catch(()=>{});}
  };

@@ -28,12 +28,12 @@
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=shift-spark-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=phone-sound-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=touch-controls-1">
   <link rel="stylesheet" href="./control-rails.css?v=touch-controls-1">
   <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
   <link rel="stylesheet" href="./drift-boost.css?v=touch-controls-1">
-  <link rel="stylesheet" href="./settings.css?v=settings-tidy-1">
+  <link rel="stylesheet" href="./settings.css?v=phone-sound-1">
 </head>
 <body>
   <div id="tap-progress" hidden><div class="tap-pill" role="status"><span>코스 불러오는 중</span></div></div>
@@ -108,6 +108,7 @@
       </section>
       <section class="set-group set-sound"><h3>소리</h3>
         <label class="set-row"><span class="set-name">주행·충돌 소리</span><input type="checkbox" role="switch" class="switch" id="impact-audio" checked></label>
+        <div class="set-row"><span class="set-name">소리 확인<small id="sound-check-text" role="status">안 들릴 때 눌러 보세요</small></span><button type="button" class="set-try" id="sound-check">들어 보기</button></div>
       </section>
       <div class="set-links">
         <button type="button" id="help-open">조작 방법</button>

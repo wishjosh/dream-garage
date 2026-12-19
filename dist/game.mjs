@@ -1,14 +1,15 @@
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=shift-spark-1';
-import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=shift-spark-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=phone-sound-1';
+import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=phone-sound-1';
 import {createDriftEffects} from './drift-boost-visuals.mjs?v=shift-spark-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=economy-2';
 import {MEDAL_LEVELS} from './course-medals.mjs?v=boost-circuits-1';
 import {createRaceSettlement} from './race-settlement.mjs?v=boost-circuits-1';
-import {createDrivingSound} from './driving-sound.mjs?v=shift-spark-1';
+import {SOUND_GESTURES,soundReport} from './phone-audio.mjs?v=phone-sound-1';
+import {createDrivingSound} from './driving-sound.mjs?v=phone-sound-1';
 import {tyreSlip} from './tyre-feel.mjs?v=shift-marks-1';
 import {createSkidMarks} from './skid-marks.mjs?v=shift-marks-1';
 import {createSpeedFeel} from './speed-feel.mjs?v=car-weight-1';
@@ -23,7 +24,7 @@ import {createHoodMirrors} from './hood-mirrors.mjs?v=hood-mirrors-1';
 import {raceCue,createBrakeLight} from './race-advice.mjs?v=pedal-lamp-1';
 import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=boost-circuits-1';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=boost-circuits-1';
-import {createImpactSound} from './collision-feel.mjs?v=car-weight-1';
+import {createImpactSound} from './collision-feel.mjs?v=phone-sound-1';
 import {installCitySteering} from './city-steering.mjs?v=touch-controls-1';
 import {installSaveTransfer} from './save-transfer-ui.mjs?v=save-reset-1';
 import {installSaveReset} from './save-reset-ui.mjs?v=save-reset-1';
@@ -37,7 +38,7 @@ import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exter
 import * as T from './vendor/three.module.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=coupes-r2';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
-import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=shift-spark-1';
+import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=phone-sound-1';
 import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=coupes-r2';
 import {COUPES} from './race-coupes/customization.mjs?v=coupes-r2';
 import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=coupes-r2';
@@ -165,7 +166,7 @@ async function boot(){
  const shadowGeometry=new T.PlaneGeometry(3.6,6.0);
  let wheelInspection=false;
  let selected=save.car,view=save.view,mode='menu',count=0,elapsed=0,player,racers=[],visuals=[],toastTime=0,pausedFrom='race',physics=null;
- const impactSound=createImpactSound(),drivingSound=createDrivingSound();
+ const drivingSound=createDrivingSound(),impactSound=createImpactSound(()=>drivingSound.context);
  let settlement,lastRace=null,racingCup=null;
  // The boost race: steering buttons, drift and boost, with its own records and medals.
  let boostRace=false,arcade=null,driftEffects=null,boostView=0;
@@ -175,14 +176,14 @@ async function boot(){
  let raceStyle=['normal','boost'].reduce((chosen,style)=>offersStyle(COURSE_META.key,chosen)?chosen:style,readPreference('race'));
  let returnCourse=params.get('cup-return');
  const driveMeasure=createFrameMeasure();
- const unlockAudio = () => { impactSound.unlock();drivingSound.unlock(); };
- // The garage is silent. Unlock race audio on the trusted launch click, after contact feedback.
- addEventListener('pointerdown',()=>{if(mode!=='menu')unlockAudio();},{passive:true});
- addEventListener('click',event=>{
-  if(mode==='menu' && event.isTrusted && event.composedPath().some(el=>
-   el.dataset?.action==='start' || el.dataset?.action==='launch-cup'))unlockAudio();
- },{passive:true});
- addEventListener('keydown',unlockAudio,{passive:true});
+ // The garage is silent: there only the launch buttons wake the race audio. In a race every lift of a
+ // finger does, because a cup race starts on a fresh page and calls and app switches stop the sound.
+ addEventListener('pointerdown',()=>{if(mode!=='menu')drivingSound.unlock({gesture:false});},{passive:true});
+ for(const type of SOUND_GESTURES)addEventListener(type,event=>{
+  if(event.isTrusted && (mode!=='menu' || type==='keydown' || event.composedPath().some(el=>
+   el.dataset?.action==='start' || el.dataset?.action==='launch-cup')))drivingSound.unlock();
+ },{passive:true,capture:true});
+ $('sound-check').onclick=async()=>{$('sound-check-text').textContent='소리를 내고 있어요…';$('sound-check-text').textContent=soundReport(await drivingSound.tryOut());$('sound-check-text').scrollIntoView({block:'nearest'});};
  for(const id of ['impact-audio','pause-impact-audio'])$(id).onchange=e=>{setSound(e.target.checked);rememberPreference('sound',e.target.checked?'on':'off');if(e.target.checked)drivingSound.unlock();};
  function setSound(on){impactSound.enabled=drivingSound.enabled=on;for(const name of ['impact-audio','pause-impact-audio'])$(name).checked=on;}
  setSound(readPreference('sound')==='on');

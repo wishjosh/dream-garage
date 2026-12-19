@@ -1,6 +1,6 @@
-import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=shift-spark-1';
+import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=phone-sound-1';
 import {trackFrame,nearestTrack,angleDelta,clamp} from './race-core.mjs';
-import {vehicleConfig} from './race-handling.mjs?v=shift-spark-1';
+import {vehicleConfig} from './race-handling.mjs?v=phone-sound-1';
 import {itemById} from './garage-core.mjs?v=boost-circuits-1';
 import {LEVELS,BOOST_RIVALS,boostLevel} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {raceGridPace} from './race-lab.mjs?v=cleanup-six-1';

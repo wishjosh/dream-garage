@@ -19,9 +19,11 @@ export function kickBody(motion,heading,deltaX,deltaZ,car){
  // The road cars' quick nose-and-tail spring needs a harder knock for the same swing.
  motion.pitchVelocity+=clamp(-forward*.045,-.40,.40)*(car==='f2002'?scale:2.2);
 }
-export function createImpactSound(){
- let context=null,enabled=true,last=-10;
- return{set enabled(value){enabled=!!value;},unlock(){if(!enabled)return;try{context??=new (window.AudioContext||window.webkitAudioContext)();if(context.state==='suspended')context.resume().catch(()=>{});}catch{}},play(hit){
+// It plays through the driving sound's audio, so there is one thing for a phone to allow.
+export function createImpactSound(getContext){
+ let enabled=true,last=-10,used=null;
+ return{set enabled(value){enabled=!!value;},play(hit){
+  const context=getContext();if(context!==used){used=context;last=-10;}
   if(!enabled||!context||context.state!=='running'||context.currentTime-last<.12)return;last=context.currentTime;
   const duration=hit.level==='heavy'?.24:hit.level==='medium'?.14:.055,buffer=context.createBuffer(1,Math.ceil(context.sampleRate*duration),context.sampleRate),data=buffer.getChannelData(0);
   for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/data.length*5);

@@ -1,5 +1,5 @@
 import {RECOVERY,createRecovery,sampleRecovery,isCityWater,markRecovered} from './course-recovery.mjs?v=race-safety-1';
-import {contactClosing,impactLevel,recoverImpact,kickBody} from './collision-feel.mjs?v=car-weight-1';
+import {contactClosing,impactLevel,recoverImpact,kickBody} from './collision-feel.mjs?v=phone-sound-1';
 import {ADVICE} from './race-advice.mjs?v=pedal-lamp-1';
 import {assistedSteer,stabilize} from './driver-feel.mjs?v=shift-steer-1';
 import {poseOf,poseBetween} from './frame-smoothing.mjs?v=car-weight-1';

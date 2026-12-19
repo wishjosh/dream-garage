@@ -67,6 +67,11 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-mi
 :is(#new-garage-settings, #pause-menu) :is(button, input):focus-visible { outline: 2px solid var(--garage-mint); outline-offset: 2px; }
 :is(#new-garage-settings, #pause-menu) button[data-pressed] { opacity: .78; scale: .97; }
 
+#new-garage-settings .set-try {
+  flex: none; min-height: 40px; margin: 0; padding: 0 14px; border-radius: 99px; box-shadow: none; cursor: pointer; touch-action: manipulation;
+  font: 650 13px/1 var(--garage-font); color: var(--garage-ink); background: rgb(0 0 0 / .28); border: 1px solid var(--garage-line);
+}
+
 /* Starting over: one question, and the way back. */
 #save-reset {
   width: min(380px, calc(100% - var(--ui-left) - var(--ui-right))); max-height: var(--ui-height); padding: 22px 20px 16px; overflow: auto;
