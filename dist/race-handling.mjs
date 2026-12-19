@@ -7,8 +7,8 @@ import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=deeper-squat-
 // Flat city adapter. Tyres/integration are shared with the measured study.
 // Cannon solves wall/car impulses only; it does not add a second tyre model.
 import * as C from './vendor/cannon-es.js';
-import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=race-shift-1';
-import {GEARBOX,SHIFT_STYLES} from './gearbox.mjs?v=race-shift-1';
+import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=shift-spark-1';
+import {GEARBOX} from './gearbox.mjs?v=shift-spark-1';
 import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=economy-2';
 import {wheelVisualPose} from './vehicle-physics.mjs?v=economy-2';
 export const FIXED_DT=DT;
@@ -196,6 +196,6 @@ export class RacePhysics{
   }return null;
  }
  // Every car shifts gears the same way, or none does, so the race stays even.
- setGearbox(on,style='short'){for(const e of this.entries)e.config.gearbox=on?SHIFT_STYLES[style]??GEARBOX:null;}
+ setGearbox(on){for(const e of this.entries)e.config.gearbox=on?GEARBOX:null;}
  dispose(){for(const b of [...this.world.bodies])this.world.removeBody(b);}
 }

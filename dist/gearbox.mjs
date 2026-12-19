@@ -1,8 +1,7 @@
 // A six-speed automatic gearbox for the race car.
 // Each gear's top is the road speed (m/s) at which the engine reaches the red line.
 // In an upshift the push fades, then comes back stronger than before and settles.
-// The short shift works like a race car's: it is over before the push has gone.
-// The long one fades until the car only holds its speed.
+// It works like a race car's: it is over before the push has gone.
 // Downshifts happen while slowing and do not cut the drive.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const GEARBOX=Object.freeze({
@@ -17,11 +16,19 @@ export const GEARBOX=Object.freeze({
  // Keeps average push close to the old smooth engine; tuned by lap time.
  gain:.981,
 });
-// Two lengths to compare in the pause menu. Both reach 200 km/h in the same time.
-export const SHIFT_STYLES=Object.freeze({short:GEARBOX,long:Object.freeze({...GEARBOX,shift:.25,fall:.2,keep:0,rise:.05,gain:1.048})});
 // since: time since the last upshift ended. pull: push now as a share of the usual push.
 // surge: 0 to 1, how much of the extra push after an upshift reaches the road.
 export function createGearbox(){return{gear:1,shiftLeft:0,shiftFrom:0,rpm:GEARBOX.idle,shifts:0,downs:0,since:9,pull:1,surge:0};}
+// Tells the sound and the exhaust flash, once per upshift, that the push is coming back.
+// It counts shifts, so one that starts and ends between two drawn frames still shows.
+export function watchUpshifts(){
+ let seen=null;
+ return box=>{
+  if(!box){seen=null;return false;}
+  if(box.shifting)return false;
+  const done=seen!==null&&box.shifts>seen;seen=box.shifts;return done;
+ };
+}
 const ease=x=>{const k=clamp(x,0,1);return k*k*(3-2*k);};
 const spin=(box,gear,u)=>box.redline*Math.max(0,u)/box.tops[gear-1];
 // Advances the gearbox and returns the factor for the engine's push this step.

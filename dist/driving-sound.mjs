@@ -1,4 +1,5 @@
 import {drivingReadout} from './race-hud.mjs?v=drive-feel-1';
+import {watchUpshifts} from './gearbox.mjs?v=shift-spark-1';
 import {tyreSlip} from './tyre-feel.mjs?v=shift-marks-1';
 import {ENGINE_WORKLET_NAME,createCrackleState,createEngineSynth,stepCrackle} from './engine-sound.mjs?v=shift-marks-1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -32,10 +33,11 @@ export function createDrivingSound({
 }={}){
  let context=null,enabled=true,loading=null,buffer=null,workletReady=false,nodes=null,status='locked',disposed=false,started=0,engineMode='none';
  let target=drivingSoundState(),lastUpdateAt=null,crackle=createCrackleState();
- let shifting=false,downs=null;
+ const shifted=watchUpshifts();
+ let downs=null;
  const isOffline=()=>typeof context?.startRendering==='function';
  const quiet=()=>{
-  shifting=false;downs=null;lastUpdateAt=null;crackle=createCrackleState();
+  shifted(null);downs=null;lastUpdateAt=null;crackle=createCrackleState();
   if(!nodes)return;
   nodes.master.gain.cancelScheduledValues(context.currentTime);nodes.master.gain.setValueAtTime(0,context.currentTime);
   if(nodes.synthNode){try{nodes.synthNode.port?.postMessage('stop');}catch{}nodes.synthNode.disconnect();}
@@ -131,16 +133,22 @@ export function createDrivingSound({
    }
   }
  }
- // A short exhaust bark as the push returns after an upshift, and a softer blip on each downshift.
+ // A crisp exhaust crack as the push returns after an upshift, and a softer blip on each downshift.
+ // Phone speakers hardly play the thump, so the crack carries it there.
  function pop(up){
-  if(!nodes)return;const at=context.currentTime,burst=context.createBufferSource(),tone=context.createBiquadFilter(),gain=context.createGain(),thump=context.createOscillator(),body=context.createGain();
+  if(!nodes)return;const at=context.currentTime,burst=context.createBufferSource(),tone=context.createBiquadFilter(),gain=context.createGain(),crack=up&&context.createBiquadFilter(),snap=up&&context.createGain(),thump=context.createOscillator(),body=context.createGain();
   burst.buffer=nodes.noise;tone.type='lowpass';tone.frequency.value=up?900:1500;
-  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(up?.14:.10,at+.010);gain.gain.setTargetAtTime(0,at+.012,up?.03:.02);
+  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(up?.22:.10,at+.010);gain.gain.setTargetAtTime(0,at+.012,up?.03:.02);
   thump.type='sine';thump.frequency.setValueAtTime(up?110:150,at);thump.frequency.exponentialRampToValueAtTime(up?55:90,at+.08);
-  body.gain.setValueAtTime(0,at);body.gain.linearRampToValueAtTime(up?.11:.07,at+.008);body.gain.setTargetAtTime(0,at+.01,.035);
+  body.gain.setValueAtTime(0,at);body.gain.linearRampToValueAtTime(up?.2:.07,at+.008);body.gain.setTargetAtTime(0,at+.01,.035);
   burst.connect(tone).connect(gain).connect(nodes.master);thump.connect(body).connect(nodes.master);
+  if(up){
+   crack.type='bandpass';crack.frequency.value=2300;crack.Q.value=.8;
+   snap.gain.setValueAtTime(0,at);snap.gain.linearRampToValueAtTime(1.4,at+.002);snap.gain.setTargetAtTime(0,at+.004,.018);
+   burst.connect(crack).connect(snap).connect(nodes.master);
+  }
   burst.start(at,Math.random()*.8);burst.stop(at+.2);thump.start(at);thump.stop(at+.2);
-  thump.onended=()=>{for(const node of [burst,tone,gain,thump,body])node.disconnect();};
+  thump.onended=()=>{for(const node of [burst,tone,gain,crack,snap,thump,body])if(node)node.disconnect();};
  }
  function listen(state){
   if(target.active&&enabled&&!disposed){
@@ -149,15 +157,15 @@ export function createDrivingSound({
    stepCrackle(crackle,{rpm:target.rpm,throttle:target.throttle,shifting:target.shifting,dt});
   }
   const box=state.player?.gearbox;
-  if(!box||!nodes||!target.active){shifting=false;downs=null;return;}
-  if(shifting&&!box.shifting&&state.throttle)pop(true);
+  if(!box||!nodes||!target.active){shifted(null);downs=null;return;}
+  if(shifted(box)&&state.throttle)pop(true);
   if(downs!==null&&box.downs===downs+1){
    pop(false);
    const at=context.currentTime;
    if(nodes.synthNode){const blip=nodes.synthNode.parameters.get('blip');blip.cancelScheduledValues(at);blip.setValueAtTime(.55,at);blip.setTargetAtTime(0,at+.018,.032);}
    else if(nodes.scriptSynth)nodes.scriptSynth.triggerBlip(.55);
   }
-  shifting=!!box.shifting;downs=box.downs;
+  downs=box.downs;
  }
  async function unlock(){
   if(!enabled||disposed)return;

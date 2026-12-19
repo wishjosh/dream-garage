@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RACE_CAR} from '../dist/race-handling.mjs';
 import {createCar,stepCar,DT} from '../dist/handling-physics.mjs';
-import {SHIFT_STYLES} from '../dist/gearbox.mjs';
+import {GEARBOX,watchUpshifts} from '../dist/gearbox.mjs';
 import {drivingReadout} from '../dist/race-hud.mjs';
 import {tyreSlip} from '../dist/tyre-feel.mjs';
 import {createDrivingSound,drivingSoundState} from '../dist/driving-sound.mjs';
@@ -13,15 +13,15 @@ const launch=(vehicle,seconds)=>{
  return {s,trace};
 };
 
-for(const [name,box] of Object.entries(SHIFT_STYLES))test('upshift ('+name+'): the push fades as far as it should, then returns stronger and settles',()=>{
+test('upshift: it is over in about .15 s with part of the push kept, then the push returns stronger and settles',()=>{
+ const box=GEARBOX;assert.ok(box.shift+box.rise<=.15);
  const {s,trace}=launch({...RACE_CAR,gearbox:box},40);
  assert.equal(s.gearbox.gear,6);assert.equal(s.gearbox.shifts,5);
  for(const gear of [2,3,4]){
   const first=trace.findIndex(p=>p.gear===gear),at=seconds=>trace[first+Math.round(seconds/DT)];
   const before=trace[first-3].accel,span=trace.slice(first,first+Math.round((box.shift+box.rise)/DT)).map(p=>p.accel);
   const low=Math.min(...span)/before;
-  if(box.keep)assert.ok(low>.2&&low<.45,`part of the push stays in gear ${gear}: ${low}`);
-  else assert.ok(Math.abs(low)<.05,`steady speed in gear ${gear}: ${low}`);
+  assert.ok(low>.2&&low<.45,`part of the push stays in gear ${gear}: ${low}`);
   assert.ok(at(box.fall/2).accel>before*.2&&at(box.fall/2).accel<before*.85,'the push fades instead of stopping dead');
   const peak=Math.max(...trace.slice(first+Math.round(box.shift/DT),first+Math.round((box.shift+.3)/DT)).map(p=>p.accel));
   assert.ok(peak>before*1.15,`the push returns stronger in gear ${gear}: ${peak} vs ${before}`);
@@ -31,17 +31,19 @@ for(const [name,box] of Object.entries(SHIFT_STYLES))test('upshift ('+name+'): t
  assert.ok(trace.every(p=>p.rpm<=box.redline*1.03));
 });
 
-test('both shift lengths keep straight-line pace close to the smooth engine',()=>{
+test('gears keep straight-line pace close to the smooth engine',()=>{
  const time=(vehicle,kmh)=>{const s=createCar(0);let t=0;while(s.u<kmh/3.6&&t<30){stepCar(s,{throttle:1},DT,{walls:false,vehicle});t+=DT;}return t;};
  const smooth={...RACE_CAR,gearbox:null};
- for(const gearbox of Object.values(SHIFT_STYLES))for(const kmh of [100,200])assert.ok(Math.abs(time({...RACE_CAR,gearbox},kmh)-time(smooth,kmh))<.2,kmh+' km/h');
+ for(const kmh of [100,200])assert.ok(Math.abs(time(RACE_CAR,kmh)-time(smooth,kmh))<.2,kmh+' km/h');
 });
 
-test('the short shift is over in about .15 s, and neither length is quicker to 200 km/h',()=>{
- const {short,long}=SHIFT_STYLES;
- assert.ok(short.shift+short.rise<=.15);
- const time=gearbox=>{const s=createCar(0);let t=0;while(s.u<200/3.6&&t<30){stepCar(s,{throttle:1},DT,{walls:false,vehicle:{...RACE_CAR,gearbox}});t+=DT;}return t;};
- assert.ok(Math.abs(time(short)-time(long))<.03);
+test('the sound and the exhaust flash hear of every upshift once, even one between two frames',()=>{
+ const done=watchUpshifts(),at=(shifts,shifting=false)=>done({shifts,shifting});
+ assert.equal(at(3),false,'joining a car that already shifted is not a shift');
+ assert.equal(at(4,true),false);assert.equal(at(4,true),false);
+ assert.equal(at(4),true,'as the push returns');assert.equal(at(4),false);
+ assert.equal(at(5),true,'a whole shift between two frames');
+ assert.equal(done(null),false);assert.equal(at(0),false,'a new race starts clean');assert.equal(at(1),true);
 });
 
 test('slowing down drops gears without a cut, and the readout shows the real gear',()=>{
