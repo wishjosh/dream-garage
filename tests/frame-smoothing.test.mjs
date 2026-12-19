@@ -71,12 +71,32 @@ test('drawing between steps never changes the drive', () => {
   }
 });
 
-test('the tail sits down under power, comes level while the gears change, and sits again', () => {
+test('the tail sits down under power, eases up gently while the gears change, and sits again', () => {
+  const deg = 180 / Math.PI, s = createBodyMotion();
+  let fastest = 0;
+  const hold = (ax, seconds) => {
+    fastest = 0;
+    for (let i = 0; i < seconds * 120; i++) {
+      const before = s.pitch;
+      stepBodyMotion(s, {ax, speed: 25}, 'coupe-c', 1 / 120);
+      fastest = Math.max(fastest, (s.pitch - before) * 120 * deg);
+    }
+    return s.pitch * deg;
+  };
+  const driving = hold(6.5, 1);
+  assert.ok(driving < -1.5 && driving > -1.9);
+  const shifting = hold(0, .2);
+  assert.ok(shifting > driving + .4 && shifting < -.6, 'still sitting back when the push returns');
+  assert.ok(fastest < 8, 'the nose comes down slowly, not like braking');
+  const again = hold(8.3, .25);
+  assert.ok(again < driving && again > -2.3);
+  assert.ok(Math.abs(hold(0, 2)) < .01);
+});
+
+test('braking dips the nose at once, even straight from full power', () => {
   const deg = 180 / Math.PI, s = createBodyMotion();
   const hold = (ax, seconds) => { for (let i = 0; i < seconds * 120; i++) stepBodyMotion(s, {ax, speed: 25}, 'coupe-c', 1 / 120); return s.pitch * deg; };
-  assert.ok(hold(6.5, 1) < -2.4);
-  assert.ok(hold(0, .15) > -.5);
-  assert.ok(hold(8.3, .15) < -2.8);
-  assert.ok(Math.abs(hold(0, 1)) < .01);
+  hold(6.5, 1);
+  assert.ok(hold(-12, .15) > 2);
   assert.ok(hold(-16, 1) > 2 && s.pitch * deg < 3.2);
 });
