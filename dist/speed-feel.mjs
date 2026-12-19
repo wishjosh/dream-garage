@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {createMotionCue, LEVELS, markerPass, passingCar, presetLevels, speedPresentation} from './speed-feel-effects.mjs?v=real-speed-1';
-import {createEdgeStreaks, createRoadsideMarkers} from './speed-feel-visuals.mjs?v=real-speed-1';
+import {createMotionCue, LEVELS, markerPass, passingCar, presetLevels, speedPresentation} from './speed-feel-effects.mjs?v=shift-steer-1';
+import {createEdgeStreaks, createRoadsideMarkers} from './speed-feel-visuals.mjs?v=shift-steer-1';
 
 export function createSpeedFeel({scene, track, groundHeight, reducedMotion, level = 0}) {
   const motion = createMotionCue();
@@ -30,7 +30,8 @@ export function createSpeedFeel({scene, track, groundHeight, reducedMotion, leve
 
   function step(player, racers, dt) {
     if (!enabled) return;
-    motion.step(player.forwardSpeed, dt);
+    const box = player.gearbox;
+    motion.step(player.forwardSpeed, dt, Boolean(box && !player.braking && (box.pull < .97 || box.surge > .05)));
     if (!levels.sound) return;
     const {time} = motion.current;
     let strength = levels.markers && player.forwardSpeed > 14

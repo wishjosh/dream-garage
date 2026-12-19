@@ -68,3 +68,9 @@ test('corner advice is informational and disappears below the braking threshold'
  s.u=25;p.sync(p.entries[0],false);const before=JSON.stringify(s);assert.equal(p.advice(r),'코너 앞 · 브레이크');assert.equal(JSON.stringify(s),before);
  s.u=5;assert.equal(p.advice(r),null);r.heading+=Math.PI;assert.equal(p.advice(r),'반대 방향 · 도로 복귀');s.u=0;assert.equal(p.advice(r),null);p.dispose();
 });
+test('a small push of the thumb turns in clearly at corner speeds and stays calm at high speed',()=>{
+ const share=(raw,v)=>assistedSteer(raw,v,2.6,.46,false,12)/assistedSteer(1,v,2.6,.46,false,12),old=u=>{const x=(u-.025)/.975;return .55*x+.45*x*x*x;};
+ for(const v of [12,20,28])for(const raw of [.25,.5])assert.ok(share(raw,v)>old(raw)*1.18,`${raw} at ${v}`);
+ for(const raw of [.25,.5,.75])assert.ok(Math.abs(share(raw,50)-old(raw))<1e-9,'unchanged at 180 km/h');
+ assert.equal(share(1,20),1);
+});

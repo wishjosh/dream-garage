@@ -29,9 +29,16 @@ export function createMotionCue() {
   let time = 0;
   return {
     reset(speed) { previousSpeed = speed; acceleration = pulse = time = 0; },
-    step(speed, dt) {
+    // hold: during an upshift the push comes and goes in a blink. Following it would swing the
+    // camera in and out, so the cue keeps its value until the push is back to normal.
+    step(speed, dt, hold = false) {
       if (dt <= 0) return;
       time += dt;
+      if (hold) {
+        pulse *= Math.exp(-dt / .40);
+        previousSpeed = speed;
+        return;
+      }
       const old = Math.max(0, acceleration);
       const sample = clamp((speed - previousSpeed) / dt, -10, 9);
       acceleration += (sample - acceleration) * -Math.expm1(-dt / .11);

@@ -1,13 +1,13 @@
 import {RECOVERY,createRecovery,sampleRecovery,isCityWater,markRecovered} from './course-recovery.mjs?v=race-safety-1';
 import {contactClosing,impactLevel,recoverImpact,kickBody} from './collision-feel.mjs?v=city-tour-1';
 import {ADVICE} from './race-advice.mjs?v=pedal-lamp-1';
-import {assistedSteer,stabilize} from './driver-feel.mjs?v=real-speed-1';
+import {assistedSteer,stabilize} from './driver-feel.mjs?v=shift-steer-1';
 import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=real-speed-1';
 // Flat city adapter. Tyres/integration are shared with the measured study.
 // Cannon solves wall/car impulses only; it does not add a second tyre model.
 import * as C from './vendor/cannon-es.js';
-import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=shift-marks-1';
-import {GEARBOX,SHIFT_STYLES} from './gearbox.mjs?v=shift-marks-1';
+import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=shift-steer-1';
+import {GEARBOX,SHIFT_STYLES} from './gearbox.mjs?v=shift-steer-1';
 import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=economy-2';
 import {wheelVisualPose} from './vehicle-physics.mjs?v=economy-2';
 export const FIXED_DT=DT;

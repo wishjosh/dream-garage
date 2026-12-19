@@ -22,7 +22,7 @@ for(const [name,box] of Object.entries(SHIFT_STYLES))test('upshift ('+name+'): t
   assert.ok(Math.abs(Math.min(...span))<before*.05,`steady speed in gear ${gear}: ${Math.min(...span)} vs ${before}`);
   assert.ok(at(box.fall/2).accel>before*.2&&at(box.fall/2).accel<before*.8,'the push fades instead of stopping dead');
   const peak=Math.max(...trace.slice(first+Math.round(box.shift/DT),first+Math.round((box.shift+.3)/DT)).map(p=>p.accel));
-  assert.ok(peak>before*1.04,`the push returns stronger in gear ${gear}: ${peak} vs ${before}`);
+  assert.ok(peak>before*1.15,`the push returns stronger in gear ${gear}: ${peak} vs ${before}`);
   assert.ok(at(box.shift+1.1).accel<before,'the extra push settles');
   assert.ok(at(box.shift).rpm<trace[first-3].rpm,'the engine drops in revs');
  }

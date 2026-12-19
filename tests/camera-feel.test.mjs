@@ -1,3 +1,4 @@
+import {createMotionCue} from '../dist/speed-feel-effects.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -162,7 +163,7 @@ test('impact shake scales by hit level, is smaller on the bonnet, and decays to 
   assert.equal(settled.shakePitch, 0);
 });
 
-test('the camera never nods in an upshift; it slips back as the push returns and settles', () => {
+test('in an upshift the camera never drops back; the view widens as the push returns and settles', () => {
   const straight = makeStraightTrack();
   const base = {x: 0, z: 20, s: 20, heading: 0, forwardSpeed: 25, motion: {enabled: true, roll: 0, pitch: 0}};
   const racer = (pull, surge) => ({...base, gearbox: {gear: 2, rpm: 5100, shifting: pull < 1, shifts: 1, downs: 0, pull, surge}});
@@ -171,24 +172,39 @@ test('the camera never nods in an upshift; it slips back as the push returns and
   // While the push fades the camera stays put.
   for (let i = 0; i < 9; i++) feel.step(racer(.2, 0), 1 / 60);
   const fading = feel.evaluate({track: straight, racer: racer(.2, 0), view: 'chase'});
-  assert.equal(fading.surgeBack, 0);
-  assert.equal(fading.surgePitch, 0);
+  assert.equal(fading.surgeFov, 0);
+  assert.equal(fading.surgeForward, 0);
 
-  for (let i = 0; i < 8; i++) feel.step(racer(1.3, 1), 1 / 60);
-  const chase = {...feel.evaluate({track: straight, racer: racer(1.3, 1), view: 'chase'})};
-  const hood = {...feel.evaluate({track: straight, racer: racer(1.3, 1), view: 'hood'})};
-  assert.ok(chase.surgeBack > .1 && chase.surgeBack <= .3 && chase.surgePitch > 0);
-  assert.ok(hood.surgeBack > 0 && hood.surgeBack < chase.surgeBack * .5);
+  for (let i = 0; i < 8; i++) feel.step(racer(1.6, 1), 1 / 60);
+  const chase = {...feel.evaluate({track: straight, racer: racer(1.6, 1), view: 'chase'})};
+  const hood = {...feel.evaluate({track: straight, racer: racer(1.6, 1), view: 'hood'})};
+  assert.ok(chase.surgeFov > 1 && chase.surgeFov < 2);
+  assert.ok(hood.surgeFov > 0 && hood.surgeFov < chase.surgeFov && hood.surgeForward === 0);
 
-  // Applied, it moves the camera away from the car along its own view.
-  const camera = new T.PerspectiveCamera();
+  // Applied, the camera moves with the car, and the car keeps its size on screen.
+  const camera = new T.PerspectiveCamera(69), away = 6.9;
+  const size = () => 1 / ((away + camera.position.z) * Math.tan(camera.fov * Math.PI / 360));
+  const before = size();
   applyCameraFeel(camera, chase);
-  assert.ok(camera.position.z > .1 && camera.position.y === 0);
+  assert.ok(camera.position.z < -.1 && camera.position.y === 0 && camera.fov > 70);
+  assert.ok(Math.abs(size() / before - 1) < .006, `car size ${size() / before}`);
 
   for (let i = 0; i < 180; i++) feel.step(racer(1, 0), 1 / 60);
   const after = feel.evaluate({track: straight, racer: racer(1, 0), view: 'chase'});
-  assert.equal(after.surgeBack, 0);
-  assert.equal(after.surgePitch, 0);
+  assert.equal(after.surgeFov, 0);
+  assert.equal(after.surgeForward, 0);
+});
+
+test('the speed effect keeps the camera steady through an upshift and still answers the brakes', () => {
+  const cue = createMotionCue();
+  let speed = 20;
+  cue.reset(speed);
+  for (let i = 0; i < 60; i++) cue.step(speed += 6 / 60, 1 / 60);
+  const pulling = cue.current.acceleration;
+  for (let i = 0; i < 9; i++) cue.step(speed, 1 / 60, true);
+  assert.equal(cue.current.acceleration, pulling);
+  for (let i = 0; i < 20; i++) cue.step(speed -= 9 / 60, 1 / 60);
+  assert.ok(cue.current.acceleration < 0);
 });
 
 test('everything is zero when switched off or when reduced motion is active, matching today camera', () => {

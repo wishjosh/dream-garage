@@ -10,14 +10,14 @@ export const GEARBOX=Object.freeze({
  // Length of an upshift (s), and how much of it the push takes to fade out.
  shift:.15,fall:.12,
  // After the shift: time for the push to return (s), how much extra it brings, and how fast that fades (s).
- rise:.08,kick:.3,fade:.3,
+ rise:.05,kick:.7,fade:.22,
  // Drop a gear when the lower one would turn below this share of the red line.
  down:.74,
  // Keeps average push close to the old smooth engine; tuned by lap time.
- gain:1.045,
+ gain:1.009,
 });
 // Two lengths to compare in the pause menu. Both reach 200 km/h in the same time.
-export const SHIFT_STYLES=Object.freeze({short:GEARBOX,long:Object.freeze({...GEARBOX,shift:.25,fall:.2,rise:.1,kick:.35,gain:1.083})});
+export const SHIFT_STYLES=Object.freeze({short:GEARBOX,long:Object.freeze({...GEARBOX,shift:.25,fall:.2,gain:1.048})});
 // since: time since the last upshift ended. pull: push now as a share of the usual push.
 // surge: 0 to 1, how much of the extra push after an upshift reaches the road.
 export function createGearbox(){return{gear:1,shiftLeft:0,shiftFrom:0,rpm:GEARBOX.idle,shifts:0,downs:0,since:9,pull:1,surge:0};}
