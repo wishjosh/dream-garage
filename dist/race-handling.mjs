@@ -3,7 +3,7 @@ import {contactClosing,impactLevel,recoverImpact,kickBody} from './collision-fee
 import {ADVICE} from './race-advice.mjs?v=pedal-lamp-1';
 import {assistedSteer,stabilize} from './driver-feel.mjs?v=shift-steer-1';
 import {poseOf,poseBetween} from './frame-smoothing.mjs?v=car-weight-1';
-import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=calm-squat-1';
+import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=deeper-squat-1';
 // Flat city adapter. Tyres/integration are shared with the measured study.
 // Cannon solves wall/car impulses only; it does not add a second tyre model.
 import * as C from './vendor/cannon-es.js';

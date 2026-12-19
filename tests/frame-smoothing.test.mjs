@@ -84,12 +84,12 @@ test('the tail sits down under power, eases up gently while the gears change, an
     return s.pitch * deg;
   };
   const driving = hold(6.5, 1);
-  assert.ok(driving < -1.5 && driving > -1.9);
+  assert.ok(driving < -2.1 && driving > -2.3);
   const shifting = hold(0, .2);
-  assert.ok(shifting > driving + .4 && shifting < -.6, 'still sitting back when the push returns');
+  assert.ok(shifting > driving + .5 && shifting < -1, 'still sitting back when the push returns');
   assert.ok(fastest < 8, 'the nose comes down slowly, not like braking');
   const again = hold(8.3, .25);
-  assert.ok(again < driving && again > -2.3);
+  assert.ok(again < driving - .2 && again > -2.9);
   assert.ok(Math.abs(hold(0, 2)) < .01);
 });
 

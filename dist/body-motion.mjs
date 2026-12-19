@@ -1,7 +1,7 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rad=n=>n*Math.PI/180;
 export const BODY_FEEL=Object.freeze({
- tavaculo:Object.freeze({rollGain:rad(.41),pitchGain:rad(.40),maxRoll:rad(5.6),maxPitch:rad(3.1),squatGain:rad(.26),maxSquat:rad(2.6),squatLoad:.08,squatRelease:.18,frequency:10,pitchFrequency:22,damping:.78}),
+ tavaculo:Object.freeze({rollGain:rad(.41),pitchGain:rad(.40),maxRoll:rad(5.6),maxPitch:rad(3.1),squatGain:rad(.34),maxSquat:rad(3.1),squatLoad:.06,squatRelease:.22,frequency:10,pitchFrequency:22,damping:.78}),
  f2002:Object.freeze({rollGain:rad(.20),pitchGain:rad(.12),maxRoll:rad(1.6),maxPitch:rad(.9),maxSquat:rad(.9),frequency:15,pitchFrequency:15,damping:.9})
 });
 export function createBodyMotion(){return{roll:0,rollVelocity:0,pitch:0,pitchVelocity:0,squat:0};}
