@@ -12,7 +12,7 @@ const pivot=new T.Vector3(0,.46,.06),shifted=new T.Vector3();
 export function shellPose(racer,limitMotion=false){
   const active=racer.motion?.enabled&&!limitMotion;
   return {
-    pitch:active?clamp(racer.motion.pitch*1.23,-deg(3.1),deg(3.15)):0,
+    pitch:active?clamp(racer.motion.pitch,-deg(3.6),deg(3.15)):0,
     roll:active?clamp(racer.motion.roll*1.10,-deg(4.7),deg(4.7)):0,
   };
 }
@@ -107,7 +107,7 @@ export function createCameraRig({tunedHood=false}={}){
       forward.set(Math.sin(heading),0,Math.cos(heading));side.set(forward.z,0,-forward.x);
       const distance=near?(portrait?7.25:5.6)+speedRatio*.35:(portrait?6.8:5.58)+speedRatio*.34;
       const carY=racer.y||0;
-      const height=near?carY+(portrait?2.05:1.9):carY+(portrait?2.03:1.83)+pitch*.85-speedRatio*.17;
+      const height=near?carY+(portrait?2.05:1.9):carY+(portrait?2.03:1.83)-speedRatio*.17;
       const cornerOffset=direct?0:clamp(angleDelta(racer.heading,heading)*2.15,-.48,.48);
       camera.position.set(racer.x,height+pull*.3,racer.z)
         .addScaledVector(forward,-distance-pull*1.3).addScaledVector(side,direct?response.cameraSide:(reduce?0:-cornerOffset));
@@ -118,10 +118,10 @@ export function createCameraRig({tunedHood=false}={}){
       forward.set(Math.sin(racer.heading),0,Math.cos(racer.heading));side.set(forward.z,0,-forward.x);
       const mount=hoodMount||(tunedHood&&hoodMounts[racer.car])||originalHoodMount;
       const grade=tunedHood?-(racer.terrainPitch||0):0;
-      camera.position.set(racer.x,(racer.y||0)+mount.height+mount.forward*Math.sin(grade)-pitch*.27,racer.z)
+      camera.position.set(racer.x,(racer.y||0)+mount.height+mount.forward*Math.sin(grade)-pitch*.17,racer.z)
         .addScaledVector(forward,mount.forward).addScaledVector(side,mount.lateral);
       target.copy(camera.position).addScaledVector(forward,25).addScaledVector(side,clamp(racer.steeringAngle*speed*.11,-1.0,1.0));
-      target.y+=25*Math.tan(grade)-(tunedHood?.95:.34)-pitch*8;
+      target.y+=25*Math.tan(grade)-(tunedHood?.95:.34)-pitch*5;
       camera.up.addScaledVector(side,-roll*.23).normalize();
       camera.fov=(portrait?60:61)+speedRatio*4.2+fast*4;
     }else return;

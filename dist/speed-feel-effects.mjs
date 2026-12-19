@@ -6,9 +6,9 @@ export const EFFECTS = Object.freeze({
 export const PRESETS = ['지금', '약', '강'];
 
 export const LEVELS = Object.freeze([
-  {fov: 0, pulse: 0, closer: 0, lower: 0, lag: 0, hoodPitch: 0, shake: 0, lines: 0, opacity: 0, postHeight: 0, rate: 1, wind: 0, pass: 0},
-  {fov: 3.5, pulse: 1.6, closer: .46, lower: .22, lag: .32, hoodPitch: .65, shake: .045, lines: 7, opacity: .23, postHeight: .34, rate: 1.23, wind: .045, pass: .12},
-  {fov: 7, pulse: 3.2, closer: .88, lower: .40, lag: .58, hoodPitch: 1.25, shake: .09, lines: 12, opacity: .37, postHeight: .58, rate: 1.49, wind: .084, pass: .22},
+  {fov: 0, closer: 0, lower: 0, shake: 0, lines: 0, opacity: 0, postHeight: 0, rate: 1, wind: 0, pass: 0},
+  {fov: 3.5, closer: .46, lower: .22, shake: .045, lines: 7, opacity: .23, postHeight: .34, rate: 1.23, wind: .045, pass: .12},
+  {fov: 7, closer: .88, lower: .40, shake: .09, lines: 12, opacity: .37, postHeight: .58, rate: 1.49, wind: .084, pass: .22},
 ]);
 
 export const EDGE_WIDTH = .18;
@@ -21,43 +21,15 @@ export function presetOf(levels) {
   return PRESETS.findIndex((_, level) => Object.keys(EFFECTS).every(effect => levels[effect] === level));
 }
 
-// Keep the transient independent of throttle buttons and sample simulated time.
-export function createMotionCue() {
-  let previousSpeed = 0;
-  let acceleration = 0;
-  let pulse = 0;
-  let time = 0;
-  return {
-    reset(speed) { previousSpeed = speed; acceleration = pulse = time = 0; },
-    // hold: during an upshift the push comes and goes in a blink. Following it would swing the
-    // camera in and out, so the cue keeps its value until the push is back to normal.
-    step(speed, dt, hold = false) {
-      if (dt <= 0) return;
-      time += dt;
-      if (hold) {
-        pulse *= Math.exp(-dt / .40);
-        previousSpeed = speed;
-        return;
-      }
-      const old = Math.max(0, acceleration);
-      const sample = clamp((speed - previousSpeed) / dt, -10, 9);
-      acceleration += (sample - acceleration) * -Math.expm1(-dt / .11);
-      pulse = pulse * Math.exp(-dt / .40) + Math.max(0, Math.max(0, acceleration) - old) / 5.5;
-      previousSpeed = speed;
-    },
-    get current() { return {acceleration: clamp(acceleration / 5.8, -1, 1), pulse: clamp(pulse, 0, 1), time}; },
-  };
-}
-
-export function speedPresentation(levels, {speed, view, acceleration, pulse, time, reducedMotion}) {
+// Only speed itself moves the view. Speeding up, shifting and braking are left to the car.
+export function speedPresentation(levels, {speed, view, time, reducedMotion}) {
   const field = LEVELS[levels.fov], camera = LEVELS[levels.camera], edges = LEVELS[levels.edges];
   const ratio = clamp(speed / 42, 0, 1.25);
   const high = clamp((speed - 22) / 21, 0, 1.3);
   return {
-    extraFov: field.fov * ratio * ratio + field.pulse * pulse,
-    forward: view === 'chase' ? camera.closer - camera.lag * acceleration : 0,
+    extraFov: field.fov * ratio * ratio,
+    forward: view === 'chase' ? camera.closer : 0,
     vertical: view === 'chase' ? -camera.lower : 0,
-    pitch: view === 'hood' ? camera.hoodPitch * acceleration : 0,
     shake: reducedMotion ? 0 : edges.shake * high * Math.sin(time * 41),
     edgeStrength: edges.opacity * high,
     lines: edges.lines,

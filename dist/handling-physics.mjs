@@ -111,7 +111,8 @@ function substep(s,input={},dt=DT,{walls=true,vehicle=CAR}={}){
     if(outward>0){vx-=nx*outward*1.12;vz-=nz*outward*1.12;s.u=vx*sh+vz*ch;s.v=vx*ch-vz*sh;s.yawRate*=.7;
       if(outward>1&&s.collisionCooldown===0){s.hits++;s.collisionCooldown=.6;}}
   }
-  s.ax=mix(s.ax,ax,1-Math.exp(-dt*9));s.ay=mix(s.ay,ay,1-Math.exp(-dt*9));
+  // push: the pull of this very moment, for drawing the body.
+  s.push=ax;s.ax=mix(s.ax,ax,1-Math.exp(-dt*9));s.ay=mix(s.ay,ay,1-Math.exp(-dt*9));
   s.frontSlip=alphaF;s.rearSlip=alphaR;s.beta=Math.atan2(s.v,Math.max(1,Math.abs(s.u)));
   s.frontUse=Math.hypot(c.frontStiffness*alphaF,fxFront)/Math.max(1,frontCap);
   s.rearUse=Math.hypot(c.rearStiffness*alphaR,fxRear)/Math.max(1,rearCap);

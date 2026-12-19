@@ -1,4 +1,4 @@
-import {createMotionCue} from '../dist/speed-feel-effects.mjs';
+import {presetLevels, speedPresentation} from '../dist/speed-feel-effects.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -163,48 +163,25 @@ test('impact shake scales by hit level, is smaller on the bonnet, and decays to 
   assert.equal(settled.shakePitch, 0);
 });
 
-test('in an upshift the camera never drops back; the view widens as the push returns and settles', () => {
+test('speeding up, shifting and braking never move the camera: only the car shows them', () => {
   const straight = makeStraightTrack();
-  const base = {x: 0, z: 20, s: 20, heading: 0, forwardSpeed: 25, motion: {enabled: true, roll: 0, pitch: 0}};
-  const racer = (pull, surge) => ({...base, gearbox: {gear: 2, rpm: 5100, shifting: pull < 1, shifts: 1, downs: 0, pull, surge}});
-  const feel = createCameraFeel({enabled: true});
-
-  // While the push fades the camera stays put.
-  for (let i = 0; i < 9; i++) feel.step(racer(.2, 0), 1 / 60);
-  const fading = feel.evaluate({track: straight, racer: racer(.2, 0), view: 'chase'});
-  assert.equal(fading.surgeFov, 0);
-  assert.equal(fading.surgeForward, 0);
-
-  for (let i = 0; i < 8; i++) feel.step(racer(1.6, 1), 1 / 60);
-  const chase = {...feel.evaluate({track: straight, racer: racer(1.6, 1), view: 'chase'})};
-  const hood = {...feel.evaluate({track: straight, racer: racer(1.6, 1), view: 'hood'})};
-  assert.ok(chase.surgeFov > 1 && chase.surgeFov < 2);
-  assert.ok(hood.surgeFov > 0 && hood.surgeFov < chase.surgeFov && hood.surgeForward === 0);
-
-  // Applied, the camera moves with the car, and the car keeps its size on screen.
-  const camera = new T.PerspectiveCamera(69), away = 6.9;
-  const size = () => 1 / ((away + camera.position.z) * Math.tan(camera.fov * Math.PI / 360));
-  const before = size();
-  applyCameraFeel(camera, chase);
-  assert.ok(camera.position.z < -.1 && camera.position.y === 0 && camera.fov > 70);
-  assert.ok(Math.abs(size() / before - 1) < .006, `car size ${size() / before}`);
-
-  for (let i = 0; i < 180; i++) feel.step(racer(1, 0), 1 / 60);
-  const after = feel.evaluate({track: straight, racer: racer(1, 0), view: 'chase'});
-  assert.equal(after.surgeFov, 0);
-  assert.equal(after.surgeForward, 0);
-});
-
-test('the speed effect keeps the camera steady through an upshift and still answers the brakes', () => {
-  const cue = createMotionCue();
-  let speed = 20;
-  cue.reset(speed);
-  for (let i = 0; i < 60; i++) cue.step(speed += 6 / 60, 1 / 60);
-  const pulling = cue.current.acceleration;
-  for (let i = 0; i < 9; i++) cue.step(speed, 1 / 60, true);
-  assert.equal(cue.current.acceleration, pulling);
-  for (let i = 0; i < 20; i++) cue.step(speed -= 9 / 60, 1 / 60);
-  assert.ok(cue.current.acceleration < 0);
+  const racer = (pitch, pull, surge, braking) => ({x: 0, y: .045, z: 20, s: 20, heading: 0, forwardSpeed: 25, speed: 25, steeringAngle: 0, beta: 0,
+    braking, gearbox: {gear: 2, rpm: 5100, shifting: pull < 1, shifts: 1, downs: 0, pull, surge}, motion: {enabled: true, roll: 0, pitch}});
+  const states = [racer(0, 1, 0), racer(-.06, 1, 0), racer(0, 0, 0), racer(-.06, 1.7, 1), racer(.05, 1, 0, true)];
+  for (const near of [true, false]) {
+    const rig = createCameraRig({tunedHood: true}), feel = createCameraFeel({enabled: true});
+    const seen = states.map(r => {
+      const camera = new T.PerspectiveCamera(50, 844 / 390, .12, 700);
+      for (let i = 0; i < 12; i++) feel.step(r, 1 / 60);
+      const response = feel.evaluate({track: straight, racer: r, view: 'chase'});
+      rig({camera, racer: r, view: 'chase', dt: 1 / 60, snap: false, reduce: false, near, response});
+      applyCameraFeel(camera, response);
+      return [...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov];
+    });
+    for (const view of seen) assert.deepEqual(view, seen[0]);
+  }
+  const levels = presetLevels(2), at = {speed: 30, view: 'chase', time: 1, reducedMotion: false};
+  assert.deepEqual(speedPresentation(levels, {...at, acceleration: 1, pulse: 1}), speedPresentation(levels, at));
 });
 
 test('everything is zero when switched off or when reduced motion is active, matching today camera', () => {

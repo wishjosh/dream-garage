@@ -10,7 +10,7 @@ import {pitLayout,campusFacilities,layoutMeasurements} from './layout.mjs';
 import {prepareCircuitArt,installCircuitProps} from './art.mjs?v=garage-art-1';
 import * as T from '../../vendor/three.module.js';
 import {trackFrame} from '../../race-core.mjs';
-import {kerbStrip} from '../../fine-motion.mjs?v=drift-boost-2';
+import {kerbStrip} from '../../fine-motion.mjs?v=car-weight-1';
 import {DATA} from './data.mjs';
 import {terrainHeight,worldPoint,SITE,START_X} from './terrain.mjs';
 import {createPit,HOLD_Z} from './pit.mjs';

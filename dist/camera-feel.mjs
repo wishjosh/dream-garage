@@ -1,6 +1,6 @@
 // Direct race camera response: bend look-ahead, zero-lag car follow with slide angle,
-// gentle roll tilt in corners, decaying impact shake and a brief widening of the
-// view when the drive returns after an upshift.
+// gentle roll tilt in corners and decaying impact shake. Speeding up, shifting and
+// braking are shown by the car itself, so the camera has no answer of its own to them.
 import {angleDelta, clamp, mod} from './race-core.mjs?v=economy-2';
 
 const deg = Math.PI / 180;
@@ -35,13 +35,6 @@ export const CAMERA_FEEL = Object.freeze({
   shakeRoll: .85 * deg,
   shakePitch: .6 * deg,
   hoodShakeScale: .45,
-  // The road rushes by for a moment while the car keeps its size: the view widens and the
-  // camera moves up with the car by the matching amount. It must never drop back.
-  surgeFov: 1.7,
-  surgeForward: .21,
-  surgeRise: 14,
-  surgeFall: 5,
-  hoodSurgeScale: .6,
 });
 
 export const ZERO_CAMERA_FEEL = Object.freeze({
@@ -55,8 +48,6 @@ export const ZERO_CAMERA_FEEL = Object.freeze({
   shakeUp: 0,
   shakeRoll: 0,
   shakePitch: 0,
-  surgeFov: 0,
-  surgeForward: 0,
 });
 
 function tangentHeadingAt(track, s) {
@@ -162,7 +153,7 @@ export function impactShakeSample(state, view = 'chase', out = {side: 0, up: 0, 
 }
 
 export function createCameraFeel({enabled = true} = {}) {
-  let on = Boolean(enabled), slide = 0, surge = 0;
+  let on = Boolean(enabled), slide = 0;
   const hitState = {strength: 0, duration: 0, elapsed: 0, phase: 0};
   const shakeOut = {side: 0, up: 0, roll: 0, pitch: 0};
   const out = {...ZERO_CAMERA_FEEL};
@@ -170,11 +161,11 @@ export function createCameraFeel({enabled = true} = {}) {
   function clearOut() {
     out.active = false;
     out.bend = out.aimSide = out.cameraSide = out.slideOffset = out.rollTilt = 0;
-    out.shakeSide = out.shakeUp = out.shakeRoll = out.shakePitch = out.surgeFov = out.surgeForward = 0;
+    out.shakeSide = out.shakeUp = out.shakeRoll = out.shakePitch = 0;
   }
 
   function reset() {
-    slide = surge = 0;
+    slide = 0;
     hitState.strength = hitState.duration = hitState.elapsed = hitState.phase = 0;
     clearOut();
   }
@@ -197,7 +188,7 @@ export function createCameraFeel({enabled = true} = {}) {
 
   function step(racer, dt, {driftView = false, reduce = false} = {}) {
     if (!on || reduce) {
-      slide = surge = 0;
+      slide = 0;
       hitState.strength = 0;
       return;
     }
@@ -213,11 +204,6 @@ export function createCameraFeel({enabled = true} = {}) {
         hitState.strength = hitState.duration = hitState.elapsed = 0;
       }
     }
-
-    // Follows the extra push after an upshift.
-    const pushed = clamp(racer?.gearbox?.surge || 0, 0, 1);
-    surge += (pushed - surge) * -Math.expm1(-dt * (pushed > surge ? CAMERA_FEEL.surgeRise : CAMERA_FEEL.surgeFall));
-    if (surge < 1e-4) surge = 0;
   }
 
   function evaluate({track = null, racer = null, view = 'chase', portrait = false, reduce = false, driftView = false, snap = false} = {}) {
@@ -235,7 +221,6 @@ export function createCameraFeel({enabled = true} = {}) {
     const slideOffset = chase && !driftView ? slide : 0;
     const rollTilt = chase ? rollTiltAngle(racer, view) : 0;
     impactShakeSample(hitState, view, shakeOut);
-    const surgeScale = surge * (chase ? 1 : CAMERA_FEEL.hoodSurgeScale);
 
     out.active = true;
     out.bend = bend;
@@ -247,8 +232,6 @@ export function createCameraFeel({enabled = true} = {}) {
     out.shakeUp = shakeOut.up;
     out.shakeRoll = shakeOut.roll;
     out.shakePitch = shakeOut.pitch;
-    out.surgeFov = CAMERA_FEEL.surgeFov * surgeScale;
-    out.surgeForward = chase ? CAMERA_FEEL.surgeForward * surge : 0;
     return out;
   }
 
@@ -270,8 +253,6 @@ export function applyCameraFeel(camera, feel) {
   if (!feel?.active) return;
   if (feel.shakeSide) camera.translateX(feel.shakeSide);
   if (feel.shakeUp) camera.translateY(feel.shakeUp);
-  if (feel.surgeFov) camera.fov += feel.surgeFov;
-  if (feel.surgeForward) camera.translateZ(-feel.surgeForward);
   if (feel.shakePitch) camera.rotateX(feel.shakePitch);
   const rz = feel.rollTilt + feel.shakeRoll;
   if (rz) camera.rotateZ(rz);

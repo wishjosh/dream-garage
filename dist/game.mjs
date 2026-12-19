@@ -1,8 +1,8 @@
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=shift-steer-1';
-import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=shift-steer-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=car-weight-1';
+import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=car-weight-1';
 import {createDriftEffects} from './drift-boost-visuals.mjs?v=drive-feel-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=economy-2';
@@ -11,8 +11,8 @@ import {createRaceSettlement} from './race-settlement.mjs?v=boost-circuits-1';
 import {createDrivingSound} from './driving-sound.mjs?v=shift-marks-1';
 import {tyreSlip} from './tyre-feel.mjs?v=shift-marks-1';
 import {createSkidMarks} from './skid-marks.mjs?v=shift-marks-1';
-import {createSpeedFeel} from './speed-feel.mjs?v=shift-steer-1';
-import {presetLevels} from './speed-feel-effects.mjs?v=shift-steer-1';
+import {createSpeedFeel} from './speed-feel.mjs?v=car-weight-1';
+import {presetLevels} from './speed-feel-effects.mjs?v=car-weight-1';
 import {readSpeedFeel,rememberSpeedFeel,SPEED_FEEL_CHOICES} from './speed-feel-preference.mjs?v=perf-speed-1';
 import {createFrameMeasure} from './studies/circuit-elevation/performance.mjs?v=cleanup-six-1';
 import {installRaceTouchGuard} from './race-touch-guard.mjs?v=race-safety-1';
@@ -23,20 +23,21 @@ import {createHoodMirrors} from './hood-mirrors.mjs?v=hood-mirrors-1';
 import {raceCue,createBrakeLight} from './race-advice.mjs?v=pedal-lamp-1';
 import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=boost-circuits-1';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=boost-circuits-1';
-import {createImpactSound} from './collision-feel.mjs?v=city-tour-1';
+import {createImpactSound} from './collision-feel.mjs?v=car-weight-1';
 import {installCitySteering} from './city-steering.mjs?v=touch-controls-1';
 import {installSaveTransfer} from './save-transfer-ui.mjs?v=save-reset-1';
 import {installSaveReset} from './save-reset-ui.mjs?v=save-reset-1';
 import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=save-reset-1';
 import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=pro-spread-1';
-import {createFineMotion} from './fine-motion.mjs?v=drift-boost-2';
-import {createCameraFeel,applyCameraFeel} from './camera-feel.mjs?v=shift-steer-1';
-import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=camera-feel-1';
+import {createFineMotion} from './fine-motion.mjs?v=car-weight-1';
+import {createCameraFeel,applyCameraFeel} from './camera-feel.mjs?v=car-weight-1';
+import {createFrameClock} from './frame-smoothing.mjs?v=car-weight-1';
+import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=car-weight-1';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import * as T from './vendor/three.module.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=coupes-r2';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
-import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=shift-steer-1';
+import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=car-weight-1';
 import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=coupes-r2';
 import {COUPES} from './race-coupes/customization.mjs?v=coupes-r2';
 import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=coupes-r2';
@@ -47,7 +48,7 @@ import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-cit
 
 import {bindPress, createProgress, onTap} from './tap-feedback.mjs?v=pedal-lamp-1';
 import {installSegments} from './settings-ui.mjs?v=settings-1';
-import {readPreference, rememberPreference} from './drive-preferences.mjs?v=shift-marks-1';
+import {readPreference, rememberPreference} from './drive-preferences.mjs?v=car-weight-1';
 import {raceCourse,offersStyle,recordIdOf} from './race-courses.mjs';
 
 const $=id=>document.getElementById(id),canvas=$('world');
@@ -154,7 +155,7 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=touch-controls-1'):null;
+ const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=car-weight-1'):null;
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS});
  const groundHeight=courseScene.groundHeight;
@@ -169,7 +170,7 @@ async function boot(){
  // The boost race: steering buttons, drift and boost, with its own records and medals.
  let boostRace=false,arcade=null,driftEffects=null,boostView=0;
  // Gear shifts and tyre squeal can each be switched off to compare the feel. The choice stays on this device.
- let gearsOn=true,shiftStyle='short',tyresOn=true,tyreLevel=0;
+ let gearsOn=true,shiftStyle='long',tyresOn=true,tyreLevel=0;
  // How the next race is run. A course that is raced one way only decides for itself, without changing the choice.
  let raceStyle=['normal','boost'].reduce((chosen,style)=>offersStyle(COURSE_META.key,chosen)?chosen:style,readPreference('race'));
  let returnCourse=params.get('cup-return');
@@ -236,7 +237,7 @@ async function boot(){
   camera.position.copy(baseCameraPosition);
   // In a drift the nose points into the bend; the view stays with the way the car is going.
   const course=view==='chase'&&!wheelInspection?arcade?.course():null;
-  const seen=course==null?player:{...player,heading:course+arcade.state.slide*.3};
+  const seen=course==null?player:{...player,heading:player.heading-arcade.state.slide*.7};
   const direction=carDirection.set(Math.sin(seen.heading),0,Math.cos(seen.heading));
   if(wheelInspection){const right=cameraRight.set(direction.z,0,-direction.x);camera.up.set(0,1,0);camera.position.set(player.x,(player.y||0)+1.55,player.z).addScaledVector(direction,2.4).addScaledVector(right,3.7);const target=cameraTarget.set(player.x,(player.y||0)+.48,player.z).addScaledVector(direction,.45);camera.lookAt(target);camera.fov=46;camera.updateProjectionMatrix();baseCameraPosition.copy(camera.position);return;}
 
@@ -389,7 +390,7 @@ async function boot(){
   if(feedback === true) progress.run('일시정지 중',showPause,{button:$('pause')});
   else showPause();
  }
- function resume(){mapOpen=false;$('course-map').hidden=true;mode=pausedFrom;$('pause-menu').hidden=true;$('countdown').hidden=mode!=='countdown';last=performance.now();}
+ function resume(){mapOpen=false;$('course-map').hidden=true;mode=pausedFrom;$('pause-menu').hidden=true;$('countdown').hidden=mode!=='countdown';}
  function switchView(){save.view=view=nextRaceView(view);persist();updateCamera(true);speedFeel?.interrupt?.();speedFeel?.updateBoard?.();}
  // What the boost race changes on screen and in the controls. The player's own choices come back after it.
  function applyBoostRace(){
@@ -642,10 +643,11 @@ async function boot(){
   const effects=sound?.speedEffects;
   return {speedEffects:{rateScale:(effects?.rateScale??1)*1.18,wind:(effects?.wind??0)+.09,crossing:effects?.crossing??0}};
  }
- let last=performance.now(),lastDt=1/60,cameraDt=1/60,frameCount=0,avgFrame=16,poorFrames=0,clearFrames=0;
- function frame(now){cameraDt=clamp((now-last)/1000,0,.25);lastDt=clamp(cameraDt,0,.05);last=now;
+ let lastDt=1/60,cameraDt=1/60,frameCount=0,avgFrame=16,poorFrames=0,clearFrames=0;
+ const frameClock=createFrameClock();
+ function frame(now){cameraDt=clamp(frameClock(now),0,.25);lastDt=clamp(cameraDt,0,.05);
   if(mode==='menu'){requestAnimationFrame(frame);return;}
-  step(lastDt);syncVisuals();if(frameCount%3===0)updateHUD();updateCamera();courseScene.tick(lastDt);courseScene.mood?.frame({dt:lastDt,camera,racers,player});courseScene.update(physics?.merge,player);if(toastTime>0){toastTime-=lastDt;if(toastTime<=0)$('toast').classList.remove('visible');}renderScene();frameCount++;drivingSound.update({player,active:(mode==='race'||mode==='countdown')&&!document.hidden,throttle:mode==='race'&&(input.throttle||(save.auto&&!input.brake&&!input.reverse)),view,tyres:tyresOn,...boostSound(speedFeel?.sound(player))});driveMeasure.tick(now,{active:mode==='race',visible:!document.hidden,focused:document.hasFocus(),car:selected,view,width:innerWidth,height:innerHeight,ratio:renderer.getPixelRatio(),speed:player?.speed||0});
+  step(lastDt);physics?.present?.();syncVisuals();if(frameCount%3===0)updateHUD();updateCamera();courseScene.tick(lastDt);courseScene.mood?.frame({dt:lastDt,camera,racers,player});courseScene.update(physics?.merge,player);if(toastTime>0){toastTime-=lastDt;if(toastTime<=0)$('toast').classList.remove('visible');}renderScene();frameCount++;drivingSound.update({player,active:(mode==='race'||mode==='countdown')&&!document.hidden,throttle:mode==='race'&&(input.throttle||(save.auto&&!input.brake&&!input.reverse)),view,tyres:tyresOn,...boostSound(speedFeel?.sound(player))});driveMeasure.tick(now,{active:mode==='race',visible:!document.hidden,focused:document.hasFocus(),car:selected,view,width:innerWidth,height:innerHeight,ratio:renderer.getPixelRatio(),speed:player?.speed||0});
   speedFeel?.measure?.(now,mode,player,renderer.getPixelRatio());
   avgFrame=avgFrame*.98+lastDt*1000*.02;
   if(mode==='race' && avgFrame>34)poorFrames++;else poorFrames=Math.max(0,poorFrames-1);

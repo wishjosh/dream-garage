@@ -69,7 +69,8 @@ export function createFineMotion({track,kerbAt=()=>0}){
    target={heave:(ground[0]+ground[1]+ground[2]+ground[3])/4,
     pitch:-(ground[0]+ground[1]-ground[2]-ground[3])/2/BASE,roll:(ground[0]+ground[2]-ground[1]-ground[3])/2/TRACK};
    for(const key of ['heave','pitch','roll'])follow(c[key],target[key],17,.3);
-   follow(c.swayPitch,r.motion?.pitch||0,13,.2);
+   // Quick enough to keep step with a gear change, with one small rebound.
+   follow(c.swayPitch,r.motion?.pitch||0,30,.4);
    follow(c.swayRoll,r.motion?.roll||0,12,.2);
   }
   if(!target)return;

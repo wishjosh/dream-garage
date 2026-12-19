@@ -16,7 +16,8 @@ export function recoverImpact(s,dt,remaining){
 export function kickBody(motion,heading,deltaX,deltaZ,car){
  const side=deltaX*Math.cos(heading)-deltaZ*Math.sin(heading),forward=deltaX*Math.sin(heading)+deltaZ*Math.cos(heading),scale=car==='f2002'?.42:1;
  motion.rollVelocity+=clamp(-side*.065,-.55,.55)*scale;
- motion.pitchVelocity+=clamp(-forward*.045,-.40,.40)*scale;
+ // The road cars' quick nose-and-tail spring needs a harder knock for the same swing.
+ motion.pitchVelocity+=clamp(-forward*.045,-.40,.40)*(car==='f2002'?scale:2.2);
 }
 export function createImpactSound(){
  let context=null,enabled=true,last=-10;

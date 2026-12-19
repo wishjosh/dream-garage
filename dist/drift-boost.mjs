@@ -2,10 +2,10 @@
 // while turning, and a boost filled by drifting. It wraps the player's car only. The ordinary
 // race, the rivals and the tyre model are untouched.
 import {clamp,angleDelta,trackFrame,nearestTrack} from './race-core.mjs?v=economy-2';
-import {DT} from './handling-physics.mjs?v=shift-steer-1';
-import {steerGrip} from './race-handling.mjs?v=shift-steer-1';
+import {DT} from './handling-physics.mjs?v=car-weight-1';
+import {steerGrip} from './race-handling.mjs?v=car-weight-1';
 import {assistedSteer} from './driver-feel.mjs?v=shift-steer-1';
-import {stepBodyMotion} from './body-motion.mjs?v=real-speed-1';
+import {stepBodyMotion} from './body-motion.mjs?v=car-weight-1';
 
 const deg=Math.PI/180;
 export const DRIFT=Object.freeze({
@@ -125,7 +125,7 @@ export function createArcade(physics){
   s.x+=speed*Math.sin(state.course)*DT;s.z+=speed*Math.cos(state.course)*DT;
   // The front wheels point where the car is going, against the slide.
   s.steer+=(clamp(-state.slide*.55,-.3,.3)-s.steer)*(1-Math.exp(-DT*12));
-  s.ax+=(ax-s.ax)*(1-Math.exp(-DT*9));s.ay+=(pull-s.ay)*(1-Math.exp(-DT*9));
+  s.push=ax;s.ax+=(ax-s.ax)*(1-Math.exp(-DT*9));s.ay+=(pull-s.ay)*(1-Math.exp(-DT*9));
   s.gas=gas;s.braking=Number(input.brake)||0;s.reverse=false;s.reverseBlocked=false;s.powerSlip=0;
   s.beta=-state.slide;s.handling='oversteer';s.time+=DT;s.wheelAngle+=s.u*DT/.33;
   if(drifting){
@@ -165,7 +165,7 @@ export function createArcade(physics){
   }else{
    slideStep(s,input,turn,place);
    shakeOff(s,e.impactRecovery);e.impactRecovery=Math.max(0,e.impactRecovery-DT);
-   stepBodyMotion(e.motion,{ax:s.ax,ay:s.ay,speed:Math.hypot(s.u,s.v)},e.r.car,DT);
+   stepBodyMotion(e.motion,{ax:s.push,ay:s.ay,speed:Math.hypot(s.u,s.v)},e.r.car,DT);
    Object.assign(e.r,{rawSteer:turn,commandedSteer:0,stabilityAssist:!!assist,drifting:state.mode==='drift',driftLevel:Math.min(1,Math.abs(state.slide)/DRIFT.angle),reverseBlocked:false,driveMode:input.brake?'brake':input.throttle?'forward':'coast',braking:!!input.brake});
   }
   if(state.boost){

@@ -1,12 +1,13 @@
 import {RECOVERY,createRecovery,sampleRecovery,isCityWater,markRecovered} from './course-recovery.mjs?v=race-safety-1';
-import {contactClosing,impactLevel,recoverImpact,kickBody} from './collision-feel.mjs?v=city-tour-1';
+import {contactClosing,impactLevel,recoverImpact,kickBody} from './collision-feel.mjs?v=car-weight-1';
 import {ADVICE} from './race-advice.mjs?v=pedal-lamp-1';
 import {assistedSteer,stabilize} from './driver-feel.mjs?v=shift-steer-1';
-import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=real-speed-1';
+import {poseOf,poseBetween} from './frame-smoothing.mjs?v=car-weight-1';
+import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=car-weight-1';
 // Flat city adapter. Tyres/integration are shared with the measured study.
 // Cannon solves wall/car impulses only; it does not add a second tyre model.
 import * as C from './vendor/cannon-es.js';
-import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=shift-steer-1';
+import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=car-weight-1';
 import {GEARBOX,SHIFT_STYLES} from './gearbox.mjs?v=shift-steer-1';
 import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=economy-2';
 import {wheelVisualPose} from './vehicle-physics.mjs?v=economy-2';
@@ -85,7 +86,7 @@ export class RacePhysics{
   stepCar(s,{steer,throttle,brake,reverse:input.reverse},DT,{walls:false,vehicle});
   if(assist&&!input.wheelCommand)stabilize(s,{neutral:Math.abs(rawSteer)<.025,brake:brake>0,reverse:input.reverse,driftLevel:e.driftLevel},DT);
   recoverImpact(s,DT,e.impactRecovery);e.impactRecovery=Math.max(0,e.impactRecovery-DT);
-  stepBodyMotion(e.motion,{ax:s.ax,ay:s.ay,speed:Math.hypot(s.u,s.v)},e.r.car,DT);
+  stepBodyMotion(e.motion,{ax:s.push??0,ay:s.ay,speed:Math.hypot(s.u,s.v)},e.r.car,DT);
   e.r.rawSteer=rawSteer;e.r.commandedSteer=steer;e.r.stabilityAssist=!!assist;
   e.r.drifting=drifting;e.r.driftLevel=e.driftLevel;
   e.r.reverseBlocked=s.reverseBlocked;e.r.driveMode=s.reverse?'reverse':brake||s.reverseBlocked?'brake':throttle?'forward':'coast';e.r.braking=brake>0;
@@ -130,6 +131,7 @@ export class RacePhysics{
   }
  }
  sync(e,progress=true){
+  e.pose=null;
   const{s,r,rig}=e,sh=Math.sin(s.heading),ch=Math.cos(s.heading),q=new C.Quaternion();q.setFromAxisAngle(UP,s.heading);
   const bodyQ=q.clone(),tilt=new C.Quaternion();
   if(this.presentationEnabled){tilt.setFromEuler(e.motion.pitch,0,e.motion.roll,'XYZ');bodyQ.mult(tilt,bodyQ);}
@@ -148,11 +150,20 @@ export class RacePhysics{
    if(!r.missedRoute)recordProgress(r,this.track,near.s);
   }}
  }
+ // Draws every car between its last two steps, by the time left over since the last one.
+ // Only the picture moves: the next step starts again from the exact state.
+ present(){
+  const t=clamp(this.accumulator/DT,0,1);
+  for(const e of this.entries)if(e.pose)Object.assign(e.r,poseBetween(e.lastPose,e.pose,t));
+ }
  step(dt,input={},assist=true){
+  for(const e of this.entries)if(e.pose)Object.assign(e.r,e.pose);
   this.accumulator+=clamp(dt,0,.1);this.hits=[];this.recoveries=[];let steps=0;
   while(this.accumulator+1e-10>=DT&&steps<12){
+   for(const e of this.entries)e.lastPose=e.pose;
    for(const e of this.entries)this.drive(e,e.index?(e.r.finished&&!this.finishDriveThrough?{brake:1}:this.route(e)):this.time<e.recovery.holdUntil?{brake:1}:input,e.index?false:assist);
    this.collisions();this.time+=DT;this.entries.forEach(e=>this.sync(e));this.checkRecovery();this.accumulator-=DT;steps++;
+   for(const e of this.entries){e.pose=poseOf(e.r);e.lastPose??=e.pose;}
   }
   return{steps,hits:this.hits,recoveries:this.recoveries};
  }

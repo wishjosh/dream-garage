@@ -5,7 +5,7 @@ import {RACE_COURSES, raceCourse} from '../dist/race-courses.mjs';
 import {angleDelta, nearestTrack, trackFrame} from '../dist/race-core.mjs';
 import {drivingSoundState, speedSoundState} from '../dist/driving-sound.mjs';
 import {
-  createMotionCue, EDGE_WIDTH, EFFECTS, markerPass, passingCar, presetLevels, presetOf,
+  EDGE_WIDTH, EFFECTS, markerPass, passingCar, presetLevels, presetOf,
   speedPresentation,
 } from '../dist/speed-feel-effects.mjs';
 import {createRoadsideMarkers} from '../dist/speed-feel-visuals.mjs';
@@ -47,21 +47,6 @@ test('reduced motion keeps edge streaks and turns off camera shake', () => {
   assert.equal(reduced.shake, 0);
   assert.equal(reduced.edgeStrength, normal.edgeStrength);
   assert.ok(1 - 2 * EDGE_WIDTH >= .64 - Number.EPSILON);
-});
-
-test('acceleration produces a transient and braking moves the chase camera forward', () => {
-  const motion = createMotionCue();
-  motion.reset(10);
-  for (let i = 1; i <= 20; i++) motion.step(10 + i * .10, 1 / 60);
-  const early = motion.current.pulse;
-  for (let i = 21; i <= 150; i++) motion.step(10 + i * .10, 1 / 60);
-  assert.ok(early > .45);
-  assert.ok(motion.current.pulse < .05);
-  const strong = presetLevels(2);
-  const accelerating = speedPresentation(strong, cue);
-  assert.ok(speedPresentation(strong, {...cue, acceleration: -.7}).forward > accelerating.forward);
-  assert.ok(speedPresentation(strong, {...cue, view: 'hood'}).pitch > 0);
-  assert.equal(speedPresentation(strong, cue).pitch, 0);
 });
 
 test('roadside markers stay in one rendering mesh and never modify course geometry', () => {
