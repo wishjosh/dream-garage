@@ -2,8 +2,8 @@
 // while turning, and a boost filled by drifting. It wraps the player's car only. The ordinary
 // race, the rivals and the tyre model are untouched.
 import {clamp,angleDelta,trackFrame,nearestTrack} from './race-core.mjs?v=economy-2';
-import {DT} from './handling-physics.mjs?v=car-weight-1';
-import {steerGrip} from './race-handling.mjs?v=deeper-squat-1';
+import {DT} from './handling-physics.mjs?v=race-shift-1';
+import {steerGrip} from './race-handling.mjs?v=race-shift-1';
 import {assistedSteer} from './driver-feel.mjs?v=shift-steer-1';
 import {stepBodyMotion} from './body-motion.mjs?v=deeper-squat-1';
 
