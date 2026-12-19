@@ -6,8 +6,8 @@ import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=real-speed-1'
 // Flat city adapter. Tyres/integration are shared with the measured study.
 // Cannon solves wall/car impulses only; it does not add a second tyre model.
 import * as C from './vendor/cannon-es.js';
-import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=touch-controls-1';
-import {GEARBOX} from './gearbox.mjs?v=touch-controls-1';
+import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=shift-marks-1';
+import {GEARBOX,SHIFT_STYLES} from './gearbox.mjs?v=shift-marks-1';
 import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=economy-2';
 import {wheelVisualPose} from './vehicle-physics.mjs?v=economy-2';
 export const FIXED_DT=DT;
@@ -134,7 +134,8 @@ export class RacePhysics{
   const bodyQ=q.clone(),tilt=new C.Quaternion();
   if(this.presentationEnabled){tilt.setFromEuler(e.motion.pitch,0,e.motion.roll,'XYZ');bodyQ.mult(tilt,bodyQ);}
   Object.assign(r,{x:s.x,z:s.z,y:.045,heading:s.heading,speed:Math.hypot(s.u,s.v),forwardSpeed:s.u,lateralSpeed:s.v,steer:s.steer/e.config.maxSteer,steeringAngle:s.steer,
-   velocity:[s.u*sh+s.v*ch,0,s.u*ch-s.v*sh],gearbox:e.config.gearbox&&s.gearbox?{gear:s.gearbox.gear,rpm:s.gearbox.rpm,shifting:s.gearbox.shiftLeft>0,shifts:s.gearbox.shifts,downs:s.gearbox.downs}:null,
+   velocity:[s.u*sh+s.v*ch,0,s.u*ch-s.v*sh],gearbox:e.config.gearbox&&s.gearbox?{gear:s.gearbox.gear,rpm:s.gearbox.rpm,shifting:s.gearbox.shiftLeft>0,shifts:s.gearbox.shifts,downs:s.gearbox.downs,pull:s.gearbox.pull,surge:s.gearbox.surge}:null,
+   brakeUse:s.braking?Math.abs(s.frontLongitudinal||0)/Math.max(1,s.frontCapacity):0,
    tyreUse:Math.max(s.frontUse||0,s.rearUse||0),quaternion:[bodyQ.x,bodyQ.y,bodyQ.z,bodyQ.w],motion:{...e.motion,enabled:this.presentationEnabled},grounded:4,sliding:s.handling!=='grip',handling:s.handling,beta:s.beta,frontSlip:s.frontSlip,rearSlip:s.rearSlip,wheelSpin:-s.wheelAngle*.33/rig.radius});
   // All four wheels touch the flat city plane. This is geometry, not suspension.
   r.wheels=rig.wheels.map(w=>{const p=w.position,rotation=r.wheelSpin,steering=w.front?s.steer:0,pose=wheelVisualPose(q,steering,rotation);
@@ -183,7 +184,7 @@ export class RacePhysics{
    if(speed>target+2&&d<distance)return ADVICE.corner;
   }return null;
  }
- // Every car shifts gears, or none does, so the race stays even.
- setGearbox(on){for(const e of this.entries)e.config.gearbox=on?GEARBOX:null;}
+ // Every car shifts gears the same way, or none does, so the race stays even.
+ setGearbox(on,style='short'){for(const e of this.entries)e.config.gearbox=on?SHIFT_STYLES[style]??GEARBOX:null;}
  dispose(){for(const b of [...this.world.bodies])this.world.removeBody(b);}
 }

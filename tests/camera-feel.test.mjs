@@ -162,34 +162,33 @@ test('impact shake scales by hit level, is smaller on the bonnet, and decays to 
   assert.equal(settled.shakePitch, 0);
 });
 
-test('upshift nod triggers once per upshift, is smaller on the bonnet, and settles to zero', () => {
+test('the camera never nods in an upshift; it slips back as the push returns and settles', () => {
   const straight = makeStraightTrack();
   const base = {x: 0, z: 20, s: 20, heading: 0, forwardSpeed: 25, motion: {enabled: true, roll: 0, pitch: 0}};
+  const racer = (pull, surge) => ({...base, gearbox: {gear: 2, rpm: 5100, shifting: pull < 1, shifts: 1, downs: 0, pull, surge}});
   const feel = createCameraFeel({enabled: true});
 
-  const g1 = {...base, gearbox: {gear: 1, rpm: 7200, shifting: false, shifts: 0, downs: 0}};
-  feel.step(g1, 1 / 60);
-  assert.equal(feel.evaluate({track: straight, racer: g1, view: 'chase'}).nodPitch, 0);
+  // While the push fades the camera stays put.
+  for (let i = 0; i < 9; i++) feel.step(racer(.2, 0), 1 / 60);
+  const fading = feel.evaluate({track: straight, racer: racer(.2, 0), view: 'chase'});
+  assert.equal(fading.surgeBack, 0);
+  assert.equal(fading.surgePitch, 0);
 
-  // Upshift to 2nd gear triggers a small nod.
-  const g2 = {...base, gearbox: {gear: 2, rpm: 5100, shifting: true, shifts: 1, downs: 0}};
-  feel.step(g2, 1 / 60);
-  const chaseNod = {...feel.evaluate({track: straight, racer: g2, view: 'chase'})};
-  const hoodNod = {...feel.evaluate({track: straight, racer: g2, view: 'hood'})};
-  assert.ok(chaseNod.nodPitch > 0 && chaseNod.nodDrop > 0);
-  assert.ok(hoodNod.nodPitch > 0 && hoodNod.nodPitch < chaseNod.nodPitch * .6);
-  assert.equal(hoodNod.aimSide, 0);
-  assert.equal(hoodNod.rollTilt, 0);
+  for (let i = 0; i < 8; i++) feel.step(racer(1.3, 1), 1 / 60);
+  const chase = {...feel.evaluate({track: straight, racer: racer(1.3, 1), view: 'chase'})};
+  const hood = {...feel.evaluate({track: straight, racer: racer(1.3, 1), view: 'hood'})};
+  assert.ok(chase.surgeBack > .1 && chase.surgeBack <= .3 && chase.surgePitch > 0);
+  assert.ok(hood.surgeBack > 0 && hood.surgeBack < chase.surgeBack * .5);
 
-  for (let i = 0; i < 20; i++) feel.step(g2, 1 / 60);
-  const after = feel.evaluate({track: straight, racer: g2, view: 'chase'});
-  assert.equal(after.nodPitch, 0);
-  assert.equal(after.nodDrop, 0);
+  // Applied, it moves the camera away from the car along its own view.
+  const camera = new T.PerspectiveCamera();
+  applyCameraFeel(camera, chase);
+  assert.ok(camera.position.z > .1 && camera.position.y === 0);
 
-  // Downshift does not nod.
-  const down = {...base, gearbox: {gear: 1, rpm: 6400, shifting: false, shifts: 1, downs: 1}};
-  feel.step(down, 1 / 60);
-  assert.equal(feel.evaluate({track: straight, racer: down, view: 'chase'}).nodPitch, 0);
+  for (let i = 0; i < 180; i++) feel.step(racer(1, 0), 1 / 60);
+  const after = feel.evaluate({track: straight, racer: racer(1, 0), view: 'chase'});
+  assert.equal(after.surgeBack, 0);
+  assert.equal(after.surgePitch, 0);
 });
 
 test('everything is zero when switched off or when reduced motion is active, matching today camera', () => {
@@ -197,7 +196,7 @@ test('everything is zero when switched off or when reduced motion is active, mat
   const racer = {
     x: 0, y: .045, z: 10, s: 10,
     heading: .25, forwardSpeed: 32, speed: 32, steeringAngle: .12, beta: .18,
-    gearbox: {gear: 2, rpm: 6000, shifting: true, shifts: 1, downs: 0},
+    gearbox: {gear: 2, rpm: 6000, shifting: false, shifts: 1, downs: 0, pull: 1.3, surge: 1},
     motion: {enabled: true, roll: .08, pitch: .02},
   };
 

@@ -100,9 +100,9 @@ export function createEngineSynth(sampleRate = 44100, {seed = 0x51f15e} = {}) {
   const crackle = createCrackleState({seed});
   const rng = {seed: (seed ^ 0x9e3779b9) >>> 0};
 
-  let targetRpm = 1050, targetLoad = 0, targetShift = 0, targetCutoff = 3200, targetLevel = 0;
+  let targetRpm = 1050, targetLoad = 0, targetShift = 0, targetSurge = 0, targetCutoff = 3200, targetLevel = 0;
   let throttleOn = false, blip = 0;
-  let rpm = 1050, load = 0, shift = 0, cutoff = 2200, level = 0;
+  let rpm = 1050, load = 0, shift = 0, surge = 0, cutoff = 2200, level = 0;
   let cyclePhase = 0, lastCyl = -1, cylRough = 1, wander = 0;
   let airLp = 0, airHp = 0, dcX = 0, dcY = 0, lowLp = 0, outLp1 = 0, outLp2 = 0;
   let popEnv = 0, popSlewed = 0, popDecayMul = 0.998, popFreq = 180, popPhase = 0, popNoiseLp = 0;
@@ -114,6 +114,7 @@ export function createEngineSynth(sampleRate = 44100, {seed = 0x51f15e} = {}) {
     if (typeof next.throttle === 'boolean') throttleOn = next.throttle;
     else if (Number.isFinite(next.throttle)) throttleOn = next.throttle >= 0.5;
     if (Number.isFinite(next.shift)) targetShift = clamp(next.shift, 0, 1);
+    if (Number.isFinite(next.surge)) targetSurge = clamp(next.surge, 0, 1);
     if (Number.isFinite(next.cutoff)) targetCutoff = clamp(next.cutoff, 700, 5500);
     if (Number.isFinite(next.level)) targetLevel = clamp(next.level, 0, 1.5);
     if (Number.isFinite(next.blip) && next.blip > blip) blip = clamp(next.blip, 0, 1);
@@ -127,6 +128,7 @@ export function createEngineSynth(sampleRate = 44100, {seed = 0x51f15e} = {}) {
     rpm += (targetRpm - rpm) * alphaRpm;
     load += (targetLoad - load) * (targetLoad > load ? alphaLoadUp : alphaLoadDown);
     shift += (targetShift - shift) * alphaShift;
+    surge += (targetSurge - surge) * alphaLevel;
     level += (targetLevel - level) * alphaLevel;
     cutoff += (targetCutoff - cutoff) * alphaLevel;
     blip *= blipDecay;
@@ -232,7 +234,8 @@ export function createEngineSynth(sampleRate = 44100, {seed = 0x51f15e} = {}) {
     dcY = dcOut;
 
     lowLp += (dcOut - lowLp) * lowShelfAlpha;
-    const bassShelf = -0.28 + 0.72 * effLoad * (1 - 0.42 * rpmNorm);
+    // The extra push after an upshift adds more low end.
+    const bassShelf = -0.28 + 0.72 * effLoad * (1 - 0.42 * rpmNorm) + 0.45 * surge;
     const shelved = dcOut + lowLp * bassShelf;
 
     // Smooth two-pole low-pass keeps prolonged racing free of harsh high fizz.
@@ -270,6 +273,7 @@ if (typeof AudioWorkletProcessor === 'function' && typeof registerProcessor === 
         {name: 'load', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'k-rate'},
         {name: 'throttle', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'k-rate'},
         {name: 'shift', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'k-rate'},
+        {name: 'surge', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'k-rate'},
         {name: 'cutoff', defaultValue: 3200, minValue: 600, maxValue: 6000, automationRate: 'k-rate'},
         {name: 'level', defaultValue: 0, minValue: 0, maxValue: 1.5, automationRate: 'k-rate'},
         {name: 'blip', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'k-rate'},
@@ -292,6 +296,7 @@ if (typeof AudioWorkletProcessor === 'function' && typeof registerProcessor === 
         load: parameters.load[0],
         throttle: parameters.throttle[0] >= 0.5,
         shift: parameters.shift[0],
+        surge: parameters.surge[0],
         cutoff: parameters.cutoff[0],
         level: parameters.level[0],
         blip: parameters.blip[0],

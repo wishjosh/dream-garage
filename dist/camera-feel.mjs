@@ -1,5 +1,6 @@
 // Direct race camera response: bend look-ahead, zero-lag car follow with slide angle,
-// gentle roll tilt in corners, decaying impact shake and upshift nod.
+// gentle roll tilt in corners, decaying impact shake and a small push back
+// when the drive returns after an upshift.
 import {angleDelta, clamp, mod} from './race-core.mjs?v=economy-2';
 
 const deg = Math.PI / 180;
@@ -34,10 +35,11 @@ export const CAMERA_FEEL = Object.freeze({
   shakeRoll: .85 * deg,
   shakePitch: .6 * deg,
   hoodShakeScale: .45,
-  nodDuration: .22,
-  nodPitch: .24 * deg,
-  nodDrop: .007,
-  hoodNodScale: .48,
+  surgeBack: .3,
+  surgePitch: .14 * deg,
+  surgeRise: 15,
+  surgeFall: 6,
+  hoodSurgeScale: .2,
 });
 
 export const ZERO_CAMERA_FEEL = Object.freeze({
@@ -51,8 +53,8 @@ export const ZERO_CAMERA_FEEL = Object.freeze({
   shakeUp: 0,
   shakeRoll: 0,
   shakePitch: 0,
-  nodPitch: 0,
-  nodDrop: 0,
+  surgeBack: 0,
+  surgePitch: 0,
 });
 
 function tangentHeadingAt(track, s) {
@@ -157,35 +159,20 @@ export function impactShakeSample(state, view = 'chase', out = {side: 0, up: 0, 
   return out;
 }
 
-export function shiftNodSample(elapsed, view = 'chase', out = {pitch: 0, drop: 0}) {
-  if (!(elapsed > 0) || elapsed >= CAMERA_FEEL.nodDuration) {
-    out.pitch = out.drop = 0;
-    return out;
-  }
-  const scale = view === 'hood' ? CAMERA_FEEL.hoodNodScale : 1;
-  const wave = Math.sin(Math.PI * (elapsed / CAMERA_FEEL.nodDuration)) * scale;
-  out.pitch = CAMERA_FEEL.nodPitch * wave;
-  out.drop = CAMERA_FEEL.nodDrop * wave;
-  return out;
-}
-
 export function createCameraFeel({enabled = true} = {}) {
-  let on = Boolean(enabled), slide = 0, lastShifts = null, nodElapsed = -1;
+  let on = Boolean(enabled), slide = 0, surge = 0;
   const hitState = {strength: 0, duration: 0, elapsed: 0, phase: 0};
   const shakeOut = {side: 0, up: 0, roll: 0, pitch: 0};
-  const nodOut = {pitch: 0, drop: 0};
   const out = {...ZERO_CAMERA_FEEL};
 
   function clearOut() {
     out.active = false;
     out.bend = out.aimSide = out.cameraSide = out.slideOffset = out.rollTilt = 0;
-    out.shakeSide = out.shakeUp = out.shakeRoll = out.shakePitch = out.nodPitch = out.nodDrop = 0;
+    out.shakeSide = out.shakeUp = out.shakeRoll = out.shakePitch = out.surgeBack = out.surgePitch = 0;
   }
 
   function reset() {
-    slide = 0;
-    lastShifts = null;
-    nodElapsed = -1;
+    slide = surge = 0;
     hitState.strength = hitState.duration = hitState.elapsed = hitState.phase = 0;
     clearOut();
   }
@@ -208,10 +195,8 @@ export function createCameraFeel({enabled = true} = {}) {
 
   function step(racer, dt, {driftView = false, reduce = false} = {}) {
     if (!on || reduce) {
-      slide = 0;
-      nodElapsed = -1;
+      slide = surge = 0;
       hitState.strength = 0;
-      lastShifts = racer?.gearbox ? racer.gearbox.shifts : null;
       return;
     }
     if (!(dt > 0)) return;
@@ -227,22 +212,10 @@ export function createCameraFeel({enabled = true} = {}) {
       }
     }
 
-    const box = racer?.gearbox;
-    if (!box) {
-      lastShifts = null;
-      nodElapsed = -1;
-    } else {
-      if (lastShifts === null || box.shifts < lastShifts) {
-        lastShifts = box.shifts;
-      } else if (box.shifts > lastShifts) {
-        lastShifts = box.shifts;
-        nodElapsed = 0;
-      }
-      if (nodElapsed >= 0) {
-        nodElapsed += dt;
-        if (nodElapsed >= CAMERA_FEEL.nodDuration) nodElapsed = -1;
-      }
-    }
+    // The car leaves the camera a little behind while the extra push after an upshift lasts.
+    const pushed = clamp(racer?.gearbox?.surge || 0, 0, 1);
+    surge += (pushed - surge) * -Math.expm1(-dt * (pushed > surge ? CAMERA_FEEL.surgeRise : CAMERA_FEEL.surgeFall));
+    if (surge < 1e-4) surge = 0;
   }
 
   function evaluate({track = null, racer = null, view = 'chase', portrait = false, reduce = false, driftView = false, snap = false} = {}) {
@@ -260,7 +233,7 @@ export function createCameraFeel({enabled = true} = {}) {
     const slideOffset = chase && !driftView ? slide : 0;
     const rollTilt = chase ? rollTiltAngle(racer, view) : 0;
     impactShakeSample(hitState, view, shakeOut);
-    shiftNodSample(nodElapsed, view, nodOut);
+    const surgeScale = surge * (chase ? 1 : CAMERA_FEEL.hoodSurgeScale);
 
     out.active = true;
     out.bend = bend;
@@ -272,8 +245,8 @@ export function createCameraFeel({enabled = true} = {}) {
     out.shakeUp = shakeOut.up;
     out.shakeRoll = shakeOut.roll;
     out.shakePitch = shakeOut.pitch;
-    out.nodPitch = nodOut.pitch;
-    out.nodDrop = nodOut.drop;
+    out.surgeBack = CAMERA_FEEL.surgeBack * surgeScale;
+    out.surgePitch = CAMERA_FEEL.surgePitch * surgeScale;
     return out;
   }
 
@@ -294,9 +267,9 @@ export function createCameraFeel({enabled = true} = {}) {
 export function applyCameraFeel(camera, feel) {
   if (!feel?.active) return;
   if (feel.shakeSide) camera.translateX(feel.shakeSide);
-  const dy = feel.shakeUp - feel.nodDrop;
-  if (dy) camera.translateY(dy);
-  const rx = feel.shakePitch - feel.nodPitch;
+  if (feel.shakeUp) camera.translateY(feel.shakeUp);
+  if (feel.surgeBack) camera.translateZ(feel.surgeBack);
+  const rx = feel.shakePitch + feel.surgePitch;
   if (rx) camera.rotateX(rx);
   const rz = feel.rollTilt + feel.shakeRoll;
   if (rz) camera.rotateZ(rz);

@@ -8,6 +8,7 @@ const CHOICES = Object.freeze({
   kerb: ['strong', 'soft', 'bold', 'off'],
   sway: ['soft', 'strong', 'bold', 'off'],
   gears: ['on', 'off'],
+  shift: ['short', 'long'],
   tyres: ['on', 'off'],
   camera: ['on', 'off'],
   mood: ['night', 'day'],

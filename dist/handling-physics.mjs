@@ -1,6 +1,6 @@
 // Shared by both control variants. SI units; positive steering/yaw is driver left.
 // A planar two-axle model for the game.
-import {stepGearbox} from './gearbox.mjs?v=touch-controls-1';
+import {stepGearbox} from './gearbox.mjs?v=shift-marks-1';
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DT=1/120;
 export const CAR=Object.freeze({mass:1320,a:1.45,b:1.15,height:.46,inertia:2350,
@@ -56,9 +56,10 @@ function substep(s,input={},dt=DT,{walls=true,vehicle=CAR}={}){
   const weight=c.mass*9.81+(c.downforce??0)*speed*speed;
   const frontLoad=clamp(weight*c.b/L-transfer,2000*c.mass/CAR.mass,weight-2000*c.mass/CAR.mass);
   const rearLoad=weight-frontLoad,frontCap=frontLoad*c.frontMu,rearBase=rearLoad*c.rearMu;
-  // With a gearbox the push follows the gear and dips while it shifts; without one it is smooth.
-  const geared=c.gearbox&&!s.reverse?stepGearbox(s,c.gearbox,s.gas,dt):1;
-  const drive=(s.reverse?-c.engine*.32:s.u<-.2?0:c.engine*geared)*s.gas*clamp(1-(speed/c.maxSpeed)**4,0,1);
+  // With a gearbox the push follows the gear and fades to a steady speed while it shifts; without one it is smooth.
+  const reach=s.gas*clamp(1-(speed/c.maxSpeed)**4,0,1);
+  const geared=c.gearbox&&!s.reverse?stepGearbox(s,c.gearbox,s.gas,dt,speed*(c.mass*.018+.46*speed)/Math.max(1,c.engine*reach)):1;
+  const drive=(s.reverse?-c.engine*.32:s.u<-.2?0:c.engine*geared)*reach;
   const stopping=brake||(s.reverseBlocked?1:0)||(!reverse&&s.u<-.2&&gas ? .65 : 0);
   const brakeForce=stopping*c.brake*Math.tanh(s.u*3);
   // Game-tuned driven-tyre post-peak loss: build progressively only under high

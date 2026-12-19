@@ -1,6 +1,6 @@
 import {drivingReadout} from './race-hud.mjs?v=drive-feel-1';
-import {tyreSlip} from './tyre-feel.mjs?v=drive-feel-1';
-import {ENGINE_WORKLET_NAME,createCrackleState,createEngineSynth,stepCrackle} from './engine-sound.mjs?v=touch-controls-1';
+import {tyreSlip} from './tyre-feel.mjs?v=shift-marks-1';
+import {ENGINE_WORKLET_NAME,createCrackleState,createEngineSynth,stepCrackle} from './engine-sound.mjs?v=shift-marks-1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // Synthesised six-cylinder engine layered over a light CC0 mechanical bed; pitch and load follow
 // the car's gearbox RPM and throttle state. Feedback for driving, not a measured car recording.
@@ -8,12 +8,14 @@ export function drivingSoundState({player,active=false,throttle=false,view='chas
  if(!active||!player)return {active:false,rate:1,rpm:1050,load:0,throttle:false,shifting:false,synth:0,engine:0,road:0,cutoff:4000,roadHz:600,squeal:0,squealHz:900,lag:.06};
  const readout=drivingReadout(player),speed=Number.isFinite(player.speed)?Math.max(0,player.speed):0;
  const rpm=Number.isFinite(readout.rpm)?clamp(readout.rpm,800,8600):1050;
- // While a gear changes the engine is briefly unloaded, so it dips a little in volume and fullness as the pitch drops.
- const shifting=!!player.gearbox?.shifting,onThrottle=!!throttle,load=onThrottle?(shifting?.62:1):0;
+ // The sound follows the push: in an upshift it softens as the pitch drops but never stops,
+ // and it comes back fuller while the extra push lasts.
+ const box=player.gearbox,shifting=!!box?.shifting,onThrottle=!!throttle;
+ const pull=clamp(box?.pull??(shifting?.2:1),0,1),surge=onThrottle?clamp(box?.surge||0,0,1):0,load=onThrottle?.5+.5*pull:0;
  const slip=clamp(Number(player.driftLevel)||0,0,1),rough=player.surface==='grass'?1.7:player.surface==='runoff'?1.2:1;
  const squeal=tyres?tyreSlip(player):0,cutoff=view==='cockpit'?1800:view==='hood'?2900:3600;
- return {active:true,rate:clamp(.65+rpm/4600,.8,2.35),rpm,load,throttle:onThrottle,shifting,synth:.28,
-  engine:.075+.165*load+.035*readout.ratio,road:clamp(speed/38,0,1)*.025*rough+slip*.04,cutoff,roadHz:650+slip*750,
+ return {active:true,rate:clamp(.65+rpm/4600,.8,2.35),rpm,load,throttle:onThrottle,shifting,unload:onThrottle?1-pull:0,surge,synth:.28*(1+.18*surge),
+  engine:.075+.165*load+.035*readout.ratio+.03*surge,road:clamp(speed/38,0,1)*.025*rough+slip*.04,cutoff,roadHz:650+slip*750,
   squeal:(view==='cockpit'?.05:.07)*squeal**1.5,squealHz:820+squeal*240,lag:shifting?.035:.05};
 }
 export function speedSoundState(target,{rateScale=1,wind=0,crossing=0}={}){
@@ -25,15 +27,15 @@ export function speedSoundState(target,{rateScale=1,wind=0,crossing=0}={}){
 export function createDrivingSound({
  contextFactory=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),
  fetchAudio=()=>fetch(new URL('./assets/audio/engine-loop.wav',import.meta.url)),
- workletUrl=new URL('./engine-sound.mjs?v=touch-controls-1',import.meta.url),
+ workletUrl=new URL('./engine-sound.mjs?v=shift-marks-1',import.meta.url),
  workletNodeFactory=(ctx,name,options)=>new globalThis.AudioWorkletNode(ctx,name,options),
 }={}){
  let context=null,enabled=true,loading=null,buffer=null,workletReady=false,nodes=null,status='locked',disposed=false,started=0,engineMode='none';
  let target=drivingSoundState(),lastUpdateAt=null,crackle=createCrackleState();
- let shifts=null,downs=null;
+ let shifting=false,downs=null;
  const isOffline=()=>typeof context?.startRendering==='function';
  const quiet=()=>{
-  shifts=downs=null;lastUpdateAt=null;crackle=createCrackleState();
+  shifting=false;downs=null;lastUpdateAt=null;crackle=createCrackleState();
   if(!nodes)return;
   nodes.master.gain.cancelScheduledValues(context.currentTime);nodes.master.gain.setValueAtTime(0,context.currentTime);
   if(nodes.synthNode){try{nodes.synthNode.port?.postMessage('stop');}catch{}nodes.synthNode.disconnect();}
@@ -105,11 +107,12 @@ export function createDrivingSound({
    p.get('rpm').setTargetAtTime(target.rpm,at,lag);
    p.get('load').setTargetAtTime(target.load,at,target.load>.5?.035:.06);
    p.get('throttle').setValueAtTime(target.throttle?1:0,at);
-   p.get('shift').setTargetAtTime(target.shifting?1:0,at,.03);
+   p.get('shift').setTargetAtTime(target.unload||0,at,.03);
+   p.get('surge').setTargetAtTime(target.surge||0,at,.04);
    p.get('cutoff').setTargetAtTime(target.cutoff,at,.06);
    p.get('level').setTargetAtTime(target.synth,at,.04);
   }else if(nodes.scriptSynth){
-   nodes.scriptSynth.setTargets({rpm:target.rpm,load:target.load,throttle:target.throttle,shift:target.shifting?1:0,cutoff:target.cutoff,level:target.synth});
+   nodes.scriptSynth.setTargets({rpm:target.rpm,load:target.load,throttle:target.throttle,shift:target.unload||0,surge:target.surge||0,cutoff:target.cutoff,level:target.synth});
   }
   updateSqueal();
   if(nodes.squealTone){nodes.squealGain.gain.setTargetAtTime(target.squeal||0,at,.05);nodes.squealTone.frequency.setTargetAtTime(target.squealHz||900,at,.08);}
@@ -128,7 +131,7 @@ export function createDrivingSound({
    }
   }
  }
- // A short exhaust bark on each upshift under power, and a softer blip on each downshift.
+ // A short exhaust bark as the push returns after an upshift, and a softer blip on each downshift.
  function pop(up){
   if(!nodes)return;const at=context.currentTime,burst=context.createBufferSource(),tone=context.createBiquadFilter(),gain=context.createGain(),thump=context.createOscillator(),body=context.createGain();
   burst.buffer=nodes.noise;tone.type='lowpass';tone.frequency.value=up?900:1500;
@@ -146,15 +149,15 @@ export function createDrivingSound({
    stepCrackle(crackle,{rpm:target.rpm,throttle:target.throttle,shifting:target.shifting,dt});
   }
   const box=state.player?.gearbox;
-  if(!box||!nodes||!target.active){shifts=downs=null;return;}
-  if(shifts!==null&&box.shifts===shifts+1&&state.throttle)pop(true);
+  if(!box||!nodes||!target.active){shifting=false;downs=null;return;}
+  if(shifting&&!box.shifting&&state.throttle)pop(true);
   if(downs!==null&&box.downs===downs+1){
    pop(false);
    const at=context.currentTime;
    if(nodes.synthNode){const blip=nodes.synthNode.parameters.get('blip');blip.cancelScheduledValues(at);blip.setValueAtTime(.55,at);blip.setTargetAtTime(0,at+.018,.032);}
    else if(nodes.scriptSynth)nodes.scriptSynth.triggerBlip(.55);
   }
-  shifts=box.shifts;downs=box.downs;
+  shifting=!!box.shifting;downs=box.downs;
  }
  async function unlock(){
   if(!enabled||disposed)return;

@@ -30,7 +30,7 @@ test('settings and the pause menu show every choice as named buttons or switches
  const settings=part('<dialog id="new-garage-settings"','<div id="pause-menu"'),pause=part('<div id="pause-menu"','<div id="course-map"');
  for(const [html,selects,switches] of [
   [settings,['steering-mode','view-select','lab-chase','speed-feel-select'],['assist','auto-throttle','body-motion','impact-audio']],
-  [pause,['pause-steering-mode','fine-road','fine-kerb','fine-sway','mood-weather'],['pause-body-motion','pause-impact-audio','feel-gears','feel-tyres','feel-camera']]]){
+  [pause,['pause-steering-mode','fine-road','fine-kerb','fine-sway','mood-weather','feel-shift'],['pause-body-motion','pause-impact-audio','feel-gears','feel-tyres','feel-camera']]]){
   for(const id of selects){
    const name=html.match(new RegExp('<select id="'+id+'" data-segments aria-labelledby="([^"]+)"'))?.[1];
    assert.ok(name&&html.includes('id="'+name+'"'),id);

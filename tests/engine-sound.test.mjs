@@ -147,7 +147,7 @@ test('createDrivingSound uses AudioWorklet when available and falls back to Scri
     fetchAudio: async () => ({ok: true, arrayBuffer: async () => new ArrayBuffer(1)}),
     workletNodeFactory: (_, name) => {
       assert.equal(name, ENGINE_WORKLET_NAME);
-      workletParams = new Map(['rpm', 'load', 'throttle', 'shift', 'cutoff', 'level', 'blip'].map(k => [k, param()]));
+      workletParams = new Map(['rpm', 'load', 'throttle', 'shift', 'surge', 'cutoff', 'level', 'blip'].map(k => [k, param()]));
       return {...baseNode(), parameters: workletParams, port: {postMessage(m) { workletMessages.push(m); }}};
     },
   });

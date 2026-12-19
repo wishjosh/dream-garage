@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RACE_CAR} from '../dist/race-handling.mjs';
 import {createCar,stepCar,DT} from '../dist/handling-physics.mjs';
-import {GEARBOX} from '../dist/gearbox.mjs';
+import {SHIFT_STYLES} from '../dist/gearbox.mjs';
 import {drivingReadout} from '../dist/race-hud.mjs';
 import {tyreSlip} from '../dist/tyre-feel.mjs';
 import {createDrivingSound,drivingSoundState} from '../dist/driving-sound.mjs';
@@ -13,23 +13,26 @@ const launch=(vehicle,seconds)=>{
  return {s,trace};
 };
 
-test('the race car climbs through six gears and each upshift eases the push off and back',()=>{
- const {s,trace}=launch(RACE_CAR,40);
+for(const [name,box] of Object.entries(SHIFT_STYLES))test('upshift ('+name+'): the push fades to a steady speed, then returns stronger and settles',()=>{
+ const {s,trace}=launch({...RACE_CAR,gearbox:box},40);
  assert.equal(s.gearbox.gear,6);assert.equal(s.gearbox.shifts,5);
- const first=trace.findIndex(p=>p.gear===2);
- const at=seconds=>trace[first+Math.round(seconds/DT)];
- const before=trace[first-3].accel,during=at(GEARBOX.shift/2).accel,after=at(GEARBOX.shift*1.5).accel;
- assert.ok(during<before*.75&&during>before*.4,`push during the shift ${during} vs ${before}`);
- assert.ok(after>during*1.25,'the push returns after the shift');
- for(let t=0;t<GEARBOX.shift*1.5;t+=DT)assert.ok(Math.abs(at(t+DT).accel-at(t).accel)<before*.15,'the push never jumps');
- assert.ok(at(GEARBOX.shift).rpm<trace[first-3].rpm,'the engine drops in revs');
- assert.ok(trace.every(p=>p.rpm<=GEARBOX.redline*1.03));
+ for(const gear of [2,3,4]){
+  const first=trace.findIndex(p=>p.gear===gear),at=seconds=>trace[first+Math.round(seconds/DT)];
+  const before=trace[first-3].accel,span=trace.slice(first,first+Math.round((box.shift+box.rise)/DT)).map(p=>p.accel);
+  assert.ok(Math.abs(Math.min(...span))<before*.05,`steady speed in gear ${gear}: ${Math.min(...span)} vs ${before}`);
+  assert.ok(at(box.fall/2).accel>before*.2&&at(box.fall/2).accel<before*.8,'the push fades instead of stopping dead');
+  const peak=Math.max(...trace.slice(first+Math.round(box.shift/DT),first+Math.round((box.shift+.3)/DT)).map(p=>p.accel));
+  assert.ok(peak>before*1.04,`the push returns stronger in gear ${gear}: ${peak} vs ${before}`);
+  assert.ok(at(box.shift+1.1).accel<before,'the extra push settles');
+  assert.ok(at(box.shift).rpm<trace[first-3].rpm,'the engine drops in revs');
+ }
+ assert.ok(trace.every(p=>p.rpm<=box.redline*1.03));
 });
 
-test('gears keep straight-line pace close to the smooth engine',()=>{
+test('both shift lengths keep straight-line pace close to the smooth engine',()=>{
  const time=(vehicle,kmh)=>{const s=createCar(0);let t=0;while(s.u<kmh/3.6&&t<30){stepCar(s,{throttle:1},DT,{walls:false,vehicle});t+=DT;}return t;};
  const smooth={...RACE_CAR,gearbox:null};
- for(const kmh of [100,200])assert.ok(Math.abs(time(RACE_CAR,kmh)-time(smooth,kmh))<.2,kmh+' km/h');
+ for(const gearbox of Object.values(SHIFT_STYLES))for(const kmh of [100,200])assert.ok(Math.abs(time({...RACE_CAR,gearbox},kmh)-time(smooth,kmh))<.2,kmh+' km/h');
 });
 
 test('slowing down drops gears without a cut, and the readout shows the real gear',()=>{
@@ -58,6 +61,10 @@ test('sound: squeal only when switched on, and a shift unloads the engine',()=>{
  assert.ok(drivingSoundState({active:true,throttle:true,player,tyres:true}).squeal>.03);
  const pulling=drivingSoundState({active:true,throttle:true,player}),shifting=drivingSoundState({active:true,throttle:true,player:{...player,gearbox:{...player.gearbox,shifting:true}}});
  assert.ok(shifting.engine<pulling.engine);
+ // It softens with the push, never stops, and comes back fuller than before.
+ const at=(pull,surge=0)=>drivingSoundState({active:true,throttle:true,player:{...player,gearbox:{...player.gearbox,shifting:pull<1,pull,surge}}});
+ assert.ok(at(.5).engine<at(1).engine&&at(0).engine<at(.5).engine&&at(0).load>=.5);
+ assert.ok(at(1.3,1).engine>at(1).engine&&at(1.3,1).synth>at(1).synth&&at(1).synth===pulling.synth);
 });
 
 test('squeal and shift sounds are added once and torn down with the session',async()=>{
@@ -76,7 +83,9 @@ test('squeal and shift sounds are added once and torn down with the session',asy
  assert.ok(audio.stats().squeal>0);
  const count=sources.length;
  audio.update({active:true,throttle:true,tyres:true,player:{...player,gearbox:{...player.gearbox,gear:3,shifts:2,shifting:true}}});
- assert.equal(sources.length,count+2,'an upshift adds one short bark');
+ assert.equal(sources.length,count,'no bark while the push fades');
+ for(let i=0;i<2;i++)audio.update({active:true,throttle:true,tyres:true,player:{...player,gearbox:{...player.gearbox,gear:3,shifts:2,shifting:false}}});
+ assert.equal(sources.length,count+2,'one short bark as the push returns');
  audio.stop();
  assert.ok(sources.slice(0,count).every(s=>s.stopped===1));
  audio.dispose();
