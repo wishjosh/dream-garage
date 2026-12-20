@@ -1,10 +1,10 @@
 // Only the display follows the curved rail. Driving still uses the same 72px input.
 const clamp=v=>Math.max(-1,Math.min(1,v));
 export function steeringGrip(value){const n=clamp(-value);return{left:50+37*n,top:17+66*(n*.82)**2};}
-// What a finger drives after moving onto `hit`. A finger may slide between the pedals and the
-// drift button, but reverse answers only a press that began on the reverse button itself.
+// What a finger drives after moving onto `hit`. A finger may slide between the pedals, but
+// reverse answers only a press that began on the reverse button itself.
 export function driveTarget(began,hit){return hit==='reverse'&&began!=='reverse'?null:hit||null;}
-// Pedals and the drift button sit in the console; the reverse button stands next to 복귀.
+// The pedals sit in the console; the reverse button stands next to 복귀.
 export function installDriveConsole({canDrive,onPointer}){
  const root=document.getElementById('drive-console'),reverse=document.getElementById('reverse');
  const boxes={steer:[38,593,1030,791],brake:[1069,571,1411,787],gas:[1451,388,1600,787],grip:[1175,120,1441,242]};
@@ -20,7 +20,7 @@ export function installDriveConsole({canDrive,onPointer}){
   el.onpointermove=e=>{const p=pointers.get(e.pointerId);if(!p)return;e.preventDefault();const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drive-target]');drive(p,targets.includes(hit)?hit.dataset.driveTarget:null);};
   for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,e=>release(e.pointerId));
   el.oncontextmenu=e=>e.preventDefault();
-  if(target!=='reverse'&&target!=='drift')continue;
+  if(target!=='reverse')continue;
   const id='key-'+target;
   el.onkeydown=e=>{
    if(!['Enter',' '].includes(e.key)||!canDrive())return;

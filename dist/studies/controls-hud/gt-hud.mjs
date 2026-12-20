@@ -2,7 +2,7 @@ import {mapProjection} from '../../race-hud.mjs';
 
 // Original vector instruments; all values come from the running game.
 export function installGrandTouringHud({exteriorOnly = false} = {}) {
- const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./gt-hud.css?v=touch-controls-1',import.meta.url).href;document.head.append(sheet);
+ const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./gt-hud.css?v=boost-guide-1',import.meta.url).href;document.head.append(sheet);
  const pedalsSheet = document.createElement('link');
  pedalsSheet.rel = 'stylesheet';
  pedalsSheet.href = new URL('../../race-pedals.css?v=touch-controls-1', import.meta.url).href;

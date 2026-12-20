@@ -29,13 +29,14 @@
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=sunset-ui-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=boost-guide-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=touch-controls-1">
-  <link rel="stylesheet" href="./control-rails.css?v=touch-controls-1">
+  <link rel="stylesheet" href="./control-rails.css?v=boost-guide-1">
   <link rel="stylesheet" href="./opening.css?v=sunset-ui-1">
-  <link rel="stylesheet" href="./drift-boost.css?v=touch-controls-1">
+  <link rel="stylesheet" href="./drift-boost.css?v=boost-guide-1">
   <link rel="stylesheet" href="./settings.css?v=sunset-ui-1">
   <link rel="stylesheet" href="./result.css?v=sunset-ui-1">
+  <link rel="stylesheet" href="./drift-guide.css?v=boost-guide-1">
 </head>
 <body>
   <div id="tap-progress" hidden><div class="tap-pill" role="status"><span>코스 불러오는 중</span></div></div>
@@ -62,9 +63,8 @@
     <div id="controls" aria-label="운전 조작">
       <div id="thumb-steering" role="slider" tabindex="0" aria-label="좌우 드래그 조향" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" hidden><span class="steer-zone"></span><span class="console-art steering-rail" data-console-art="steer"></span><span class="console-art thumb-knob" data-console-art="grip"></span><span class="thumb-caption">조향</span></div><div class="steering"><button data-control="left" aria-label="왼쪽으로 조향" aria-pressed="false"><svg class="control-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M23 16H8M15 7l-9 9 9 9"/></svg><span class="control-label">왼쪽</span></button><button data-control="right" aria-label="오른쪽으로 조향" aria-pressed="false"><svg class="control-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 16H24M17 7l9 9 -9 9"/></svg><span class="control-label">오른쪽</span></button></div>
       <button id="boost" type="button" aria-label="부스터 0개" hidden><span class="boost-plate"></span><span class="boost-ring"></span><b>부스터</b><svg class="boost-flame" viewBox="0 0 20 24" aria-hidden="true"><path d="M10.8 1c.6 4-1.6 5.6-3.6 8C5.6 10.9 4 12.7 4 15.6 4 20 6.9 23 10.2 23S17 20.2 17 15.9c0-2.6-1.3-4.6-2.5-6-.2 1.7-.9 2.7-1.9 3.2.7-4.5.6-9.1-1.8-12.1z"/><path d="M10.4 13.5c.2 2-2.6 2.9-2.6 5.4 0 1.8 1.2 3.1 2.7 3.1s2.7-1.3 2.7-3.2c0-2.1-1.6-3.2-2.8-5.3z"/></svg><svg class="boost-flame" viewBox="0 0 20 24" aria-hidden="true"><path d="M10.8 1c.6 4-1.6 5.6-3.6 8C5.6 10.9 4 12.7 4 15.6 4 20 6.9 23 10.2 23S17 20.2 17 15.9c0-2.6-1.3-4.6-2.5-6-.2 1.7-.9 2.7-1.9 3.2.7-4.5.6-9.1-1.8-12.1z"/><path d="M10.4 13.5c.2 2-2.6 2.9-2.6 5.4 0 1.8 1.2 3.1 2.7 3.1s2.7-1.3 2.7-3.2c0-2.1-1.6-3.2-2.8-5.3z"/></svg><span class="boost-cells"><span class="boost-fill"></span></span></button>
-      <div id="drive-console" class="pedals drive-console" aria-label="가속·브레이크·드리프트">
+      <div id="drive-console" class="pedals drive-console" aria-label="가속·브레이크">
         <div class="pedal-faces"><span class="console-art brake-face" data-console-art="brake"></span><span class="console-art gas-face" data-console-art="gas"></span><button data-control="brake" data-drive-target="brake" class="brake" aria-label="브레이크" aria-pressed="false"></button><button data-control="throttle" data-drive-target="throttle" class="throttle" aria-label="가속" aria-pressed="false"></button><span class="pedal-text brake-text">브레이크</span><span class="pedal-text gas-text">가속</span></div>
-        <button type="button" data-drive-target="drift" class="drift-end" aria-label="드리프트" aria-pressed="false">드리프트</button>
       </div>
     </div>
     <button id="rescue" type="button" aria-label="도로로 복귀">복귀</button>
@@ -134,7 +134,7 @@
   <div id="pause-menu" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
     <section class="panel compact pause-panel">
       <div class="pause-title"><h2 id="pause-title">잠깐 쉬어요</h2><p id="pause-course-name"></p></div>
-      <div class="pause-actions"><button id="resume" class="primary">계속 달리기</button><button id="restart" class="secondary">처음부터 다시</button><button id="back-menu" class="secondary">차고로 돌아가기</button></div>
+      <div class="pause-actions"><button id="resume" class="primary">계속 달리기</button><button id="restart" class="secondary">처음부터 다시</button><button id="back-menu" class="secondary">차고로 돌아가기</button><button id="drift-guide-open" class="secondary">드리프트 방법</button></div>
       <div class="set-group"><h3>운전 · 소리</h3>
         <div class="set-row"><span class="set-name" id="pause-steering-name">조향 방식</span><select id="pause-steering-mode" data-segments aria-labelledby="pause-steering-name"><option value="buttons">좌우 버튼</option><option value="slide">엄지 슬라이드</option></select></div>
         <label class="set-row"><span class="set-name">차체 움직임</span><input type="checkbox" role="switch" class="switch" id="pause-body-motion" checked></label>
@@ -198,14 +198,23 @@
     </div>
     <footer class="transfer-footer"><p id="transfer-status" class="transfer-status" role="status" aria-live="polite" tabindex="-1"></p><div class="transfer-actions"><button id="transfer-cancel" type="button" hidden>취소</button><button id="transfer-apply" type="button" hidden disabled>이 기록으로 바꾸기</button></div></footer>
   </dialog>
+  <dialog id="drift-guide" aria-labelledby="drift-guide-title">
+    <h2 id="drift-guide-title" tabindex="-1">드리프트로 부스터를 채워요</h2>
+    <ol>
+      <li><svg viewBox="0 0 160 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="edge" d="M44 96V62Q44 27 80 27H172"/><path class="road" d="M44 96V62Q44 27 80 27H172"/><path class="line" d="M44 96V62Q44 27 80 27H172"/><path class="go" d="M44 40q2-12 12-14M50 22l7 3.500l-4.500 6"/><g transform="translate(44 66) rotate(0)"><rect class="car" x="-7" y="-13" width="14" height="26" rx="4.5"/><path class="glass" d="M-4.6-4h9.2l-1 4h-7.2zM-3.6 7h7.2l.8 3h-8.8z"/></g></svg><span class="hands"><span><i>왼손</i><b>←</b><b data-on>→</b></span><span><i>오른손</i><b>브레이크</b><b data-on>가속</b></span></span><strong>방향 누르고 있기</strong><p>코너가 끝날 때까지 떼지 않아요.</p></li>
+      <li><svg viewBox="0 0 160 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="edge" d="M44 96V62Q44 27 80 27H172"/><path class="road" d="M44 96V62Q44 27 80 27H172"/><path class="line" d="M44 96V62Q44 27 80 27H172"/><g transform="translate(48 47) rotate(18)"><path class="stop" d="M-5.5 14h3.5M2 14h3.5"/><rect class="car" x="-7" y="-13" width="14" height="26" rx="4.5"/><path class="glass" d="M-4.6-4h9.2l-1 4h-7.2zM-3.6 7h7.2l.8 3h-8.8z"/></g></svg><span class="hands"><span><i>왼손</i><b>←</b><b data-on>→</b></span><span><i>오른손</i><b data-tap>브레이크</b><b>가속</b></span></span><strong>브레이크를 톡!</strong><p>짧게 눌렀다 떼요. 길면 속도만 줄어요.</p></li>
+      <li><svg viewBox="0 0 160 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="edge" d="M44 96V62Q44 27 80 27H172"/><path class="road" d="M44 96V62Q44 27 80 27H172"/><path class="line" d="M44 96V62Q44 27 80 27H172"/><path class="skid" d="M41 62Q42 36 62 30M50 64Q51 44 68 37"/><circle class="smoke" cx="50" cy="38" r="6"/><circle class="smoke" cx="43" cy="49" r="4.500"/><g transform="translate(70 30) rotate(98)"><rect class="car" x="-7" y="-13" width="14" height="26" rx="4.5"/><path class="glass" d="M-4.6-4h9.2l-1 4h-7.2zM-3.6 7h7.2l.8 3h-8.8z"/></g><g class="gauge"><rect x="92" y="60" width="60" height="9" rx="4.500"/><rect class="full" x="92" y="60" width="38" height="9" rx="4.500"/></g></svg><span class="hands"><span><i>왼손</i><b>←</b><b data-on>→</b></span><span><i>오른손</i><b>브레이크</b><b data-on>가속</b></span></span><strong>바로 다시 가속</strong><p>미끄러지는 동안 부스터가 차요.</p></li>
+      <li><svg viewBox="0 0 160 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="edge" d="M-10 44H172"/><path class="road" d="M-10 44H172"/><path class="line" d="M-10 44H172"/><path class="rush" d="M8 33h26M2 44h22M12 55h24"/><g transform="translate(104 44) rotate(90)"><path class="fire" d="M-5 14q-1 9 1.500 16q2.500-7 1.500-16zM2 14q-1 9 1.500 16q2.500-7 1.500-16z"/><rect class="car" x="-7" y="-13" width="14" height="26" rx="4.5"/><path class="glass" d="M-4.6-4h9.2l-1 4h-7.2zM-3.6 7h7.2l.8 3h-8.8z"/></g></svg><span class="hands"><span><i>왼손</i><b data-on>부스터</b></span><span><i>오른손</i><b>브레이크</b><b data-on>가속</b></span></span><strong>곧은 길에서 부스터</strong><p>버튼에 불꽃이 켜지면 눌러요.</p></li>
+    </ol>
+    <div class="guide-end"><p>속도가 시속 45 km를 넘어야 시작돼요. 방향을 떼면 끝나요.<span class="guide-again"> 이 안내는 일시정지에서 다시 볼 수 있어요.</span><span class="guide-keys"> PC: 방향키 · 브레이크 ↓ · 부스터 Shift</span></p><button type="button" id="drift-guide-go">알겠어요</button></div>
+  </dialog>
   <dialog id="help" aria-labelledby="help-title"><h2 id="help-title" tabindex="-1">두 엄지로 달려요</h2>
   <p><b>왼손은 조향, 오른손은 가속·브레이크.</b> 조향 막대와 페달은 조금 벗어난 근처를 눌러도 움직여요. 가속과 브레이크 사이로 손가락을 옮길 수 있어요. 손을 떼면 조향은 가운데로 돌아오고 페달은 풀려요.</p>
   <p>차고·일시정지에서 <b>좌우 버튼 / 엄지 슬라이드</b>를 고를 수 있어요. 슬라이드는 누른 자리에서 좌우로 밀고, 같은 위치에서 각도를 유지해요. 손을 떼면 중앙으로 돌아와요. 조향 선택은 현재 탭에서 유지돼요. 공정하게 비교하려면 같은 운전 보조 설정으로 처음부터 다시 달려 보세요.</p><p><b>가속:</b> 누르면 달리고, 떼면 관성으로 굴러가요. <b>브레이크:</b> 코너 전에 속도를 줄여요. 가속과 겹치면 브레이크가 우선이에요.</p>
   <p><b>후진:</b> ‘복귀’ 옆의 ‘후진’을 누르고 있어요. 멈춘 상태에서는 천천히 뒤로 가요. 달리는 중에 누르면 먼저 멈춰요. 손을 뗐다가 다시 눌러야 후진해요. 후진 중에는 자동 가속도 멈춰요.</p>
-  <p><b>드리프트는 선택 기술!</b> 속도가 붙었을 때 조향하면서 ‘드리프트’를 누르면 차가 옆으로 미끄러져요. 드리프트는 가속도 겸하므로 오른손을 가속에서 드리프트로 옮기면 돼요. 놓고 가속으로 돌아오면 다시 접지하며 달려요. 보통 주행만으로도 완주할 수 있어요.</p>
-  <p><b>부스터 경주:</b> 경주 설정에서 ‘부스터’를 고르면 클럽 서킷·리듬 링크·드리프트 파크를 달려요. 좌우 버튼으로 달리다가, 방향을 누른 채 브레이크를 톡 치면 드리프트가 시작돼요. 드리프트하는 동안 부스터가 차고, 곧은 길에서 ‘부스터’ 버튼을 누르면 잠깐 더 빨라져요. 기록과 메달은 일반 경주와 따로 남고, 컵 대회는 일반 경주로 열려요. PC에서는 Shift가 부스터예요.</p>
+  <p><b>부스터 경주:</b> 경주 설정에서 ‘부스터’를 고르면 클럽 서킷·리듬 링크·드리프트 파크를 달려요. 드리프트는 이 경주에서만 써요. 방향을 누른 채 브레이크를 톡 치면 차가 옆으로 미끄러지면서 부스터가 차고, 곧은 길에서 ‘부스터’ 버튼을 누르면 잠깐 더 빨라져요. 그림 안내는 경주 설정과 일시정지의 ‘드리프트 방법’에 있어요. 기록과 메달은 일반 경주와 따로 남고, 컵 대회는 일반 경주로 열려요. PC에서는 Shift가 부스터예요.</p>
   <p>운전 보조·자동 가속은 차고에서 골라요. 운전 보조는 고속 조향과 미끄러짐 회복을 돕고 자동으로 코스를 돌지는 않아요. 브레이크 페달 위에 주황색 등이 켜지면 곧 코너예요. 등이 꺼질 때까지 속도를 줄여 주세요. 물에 빠지거나 코스에서 크게 벗어나면 잠시 뒤 마지막 안전 지점으로 자동 복귀해요. 짧은 깜빡임이 복귀를 알려줘요. 다른 차와 겹치면 빈자리가 생길 때 복귀해요. ‘복귀’ 버튼은 직접 도로로 돌아가고 싶을 때 눌러요. 차고나 일시정지에서 차체 움직임을 끄고 비교할 수 있어요. 차체는 가속·제동·코너 힘에 반응하고 바퀴는 도로를 붙잡아요.</p>
-  <p>PC: 방향키/WASD · 브레이크 ↓/S/Space · 후진 X · 드리프트 Shift · 시점 C · 일시정지 P · 복귀 R</p>
+  <p>PC: 방향키/WASD · 브레이크 ↓/S/Space · 후진 X · 부스터 Shift · 시점 C · 일시정지 P · 복귀 R</p>
   <p>입문 난이도의 1~6위 상금은 400 / 280 / 200 / 120 / 80 / 40 C예요. 상대가 강할수록 상금이 커져요(클럽 1.25배 · 프로 1.5배 · 마스터 2배). 모은 상금으로 차고의 ‘외관’에서 색·휠·무늬·스티커·날개를, ‘성능’에서 엔진·타이어·브레이크를 사요. 새 차는 차고에서 차 이름을 눌러 사요. 진행은 이 브라우저에 저장돼요.</p>
   <button class="primary" data-close="help">알겠어요</button></dialog>
   <dialog id="credits" aria-labelledby="credits-title"><h2 id="credits-title" tabindex="-1">함께 만든 게임</h2><a id="credits-content" href="./credits.html?v=intro-chase-1" target="_blank" rel="noopener">자료 출처 열기</a><button class="primary" data-close="credits">닫기</button></dialog>

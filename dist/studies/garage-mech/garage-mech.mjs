@@ -141,7 +141,7 @@ function setupPage({save, course, difficulty, style}) {
   const options = courses(style), selected = options.find(c => c.key === course);
   return `<div class="setup-grid"><div class="race-style"><div class="level-strip" role="group" aria-label="경주 방식">${Object.entries(RACE_STYLES).map(([key,{name}])=>
       `<button data-action="style" data-value="${key}" ${pressed(key===style)}>${key===style?icon('check'):''}${name}</button>`).join('')}</div>
-      <small>${style === 'boost' ? '드리프트로 부스터를 채워 달려요' : '깔끔한 코너링으로 겨뤄요'}</small></div>
+      <small>${style === 'boost' ? '드리프트로 부스터를 채워 달려요' : '깔끔한 코너링으로 겨뤄요'}</small>${style === 'boost' ? '<button class="guide-link" data-action="drift-guide">드리프트 방법</button>' : ''}</div>
     <section class="courses" data-style="${style}" aria-label="경주 코스">${options.map(c =>
     `<button class="course panel" data-action="course" data-value="${c.key}" ${pressed(c.key===course)}>
       <span class="map">${c.diagram}</span><strong>${c.shortName}</strong><span class="course-meta"><small>${c.km} km</small>${medals(save,c.record)}</span>${c.key===course?badge('check'):''}</button>`).join('')}</section>
@@ -184,6 +184,7 @@ export function mountMechanicalGarage(root, state, {
   assetDirectory = './assets/',
   start,
   launchCup,
+  onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
   loadStage = canvas => import('./garage-mech-stage.mjs?v=sunset-ui-1').then(module => module.createGarageStage(canvas)),
@@ -326,6 +327,7 @@ export function mountMechanicalGarage(root, state, {
       case 'start': return start();
       case 'settings': onSettings(); break;
       case 'launch-cup': return launchCup(value);
+      case 'drift-guide': onDriftGuide(); break;
       case 'look-group': lookGroup = value; trying = null; notice = ''; render(); break;
       case 'look': chooseLook(value); break;
       case 'buy-look': buyLook(); break;

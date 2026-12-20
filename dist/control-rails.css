@@ -21,19 +21,6 @@ body:is(.rail-controls, .coastal-review) #hud #controls #thumb-steering::after {
 /* A press beside the bar steers too. The area stays above the phone's home gesture strip. */
 #thumb-steering .steer-zone {position:absolute;inset:-90px -40px -8px calc(-1*var(--ui-left, 0px));}
 body[data-boost-race] #thumb-steering .steer-zone {top:-18px;}
-/* Drift stands at the top of the right column, so the thumb on the gas has room beside the pedal. */
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .drift-end {
-  display:grid;place-items:center;right:0;left:auto;top:0;bottom:auto;z-index:1;
-  width:50px!important;height:44px!important;box-sizing:border-box;margin:0;
-  text-align:center;white-space:nowrap;font:600 10px/1.15 system-ui,sans-serif;letter-spacing:0;color:#f1f3ee;
-  isolation:isolate;
-}
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .drift-end::before {
-  content:'';position:absolute;inset:8px 1px;z-index:-1;border:1px solid #cad9d983;border-radius:5px;
-  background:#172629de;box-shadow:0 1px 3px #07111485;
-}
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .drift-end[aria-pressed=true] {color:#162529;}
-body:is(.rail-controls, .coastal-review) #hud #controls #drive-console .drift-end[aria-pressed=true]::before {background:#dfede7;border-color:#fff;}
 @media(orientation:portrait) {
   body:is(.rail-controls, .coastal-review) #hud #controls #thumb-steering {width:160px;min-width:160px;flex:0 0 160px;}
   body:is(.rail-controls, .coastal-review) #hud #controls #thumb-steering::before {left:-2px;}

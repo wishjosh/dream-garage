@@ -119,6 +119,7 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .level-strip button { background:none; border-color:transparent; }
 .race-style { display:flex; align-items:center; gap:10px; }
 .race-style button { min-width:76px; }
+.guide-link { margin-left:auto; min-height:44px; padding:6px 16px; border-radius:100px; white-space:nowrap; }
 .cup-link { justify-content:center; }
 .race-actions .start { margin-left:auto; width:31%; min-height:52px; }
 .cup-cards { grid-template-columns:repeat(4,minmax(0,1fr)); }

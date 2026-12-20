@@ -52,8 +52,6 @@ body #hud #controls #boost[data-state=on] { --edge: #ffe0a3; --cell: linear-grad
 @keyframes boost-shine { 0% { transform: translateX(-100%); opacity: 1; } 55%, 100% { transform: translateX(100%); opacity: 1; } }
 @keyframes boost-rush { to { transform: translateX(-40px); } }
 @media (prefers-reduced-motion: reduce) { #boost .boost-plate::after { animation: none !important; } }
-/* The brake starts the drift here. */
-body[data-boost-race]:is(.rail-controls, .coastal-review) #hud #controls #drive-console .drift-end { display: none; }
 body[data-boost-race] #hud #rescue { bottom: calc(clamp(17px, 7dvh, 30px) + 150px + env(safe-area-inset-bottom)); }
 @media (orientation: portrait) {
   /* Buttons steer with the left thumb, so the pedals belong under the right one. */

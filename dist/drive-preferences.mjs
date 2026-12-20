@@ -11,6 +11,7 @@ const CHOICES = Object.freeze({
   tyres: ['on', 'off'],
   camera: ['on', 'off'],
   mood: ['night', 'day'],
+  guide: ['new', 'seen'],
 });
 export const preferenceKey = name => 'dream-garage:drive:' + name + ':v1';
 

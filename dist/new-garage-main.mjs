@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=sunset-ui-1';
+import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=boost-guide-1';
 import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=sunset-ui-1';
 
 function stylesheet(path, parent) {
@@ -82,7 +82,7 @@ function sharedStageRenderer(renderer, canvas) {
   };
 }
 
-export async function installNewGarage({renderer, fleet, state, start, launchCup, cupLabel, progress, onTitle, refreshSettings = () => {}}) {
+export async function installNewGarage({renderer, fleet, state, start, launchCup, cupLabel, progress, onTitle, onDriftGuide, refreshSettings = () => {}}) {
   const host = document.createElement('div');
   host.id = 'new-garage';
   host.hidden = true;
@@ -106,7 +106,7 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
   const ui = mountMechanicalGarage(root, state, {
     assetDirectory: new URL('./studies/garage-mech/assets/', import.meta.url).href,
     start,
-    launchCup, cupLabel, progress,
+    launchCup, cupLabel, progress, onDriftGuide,
     onSettings: () => {
       refreshSettings();
       settings.showModal();
@@ -116,7 +116,7 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
   });
   await Promise.all([
     stylesheet('./new-garage-main.css?v=sunset-ui-1', document.head),
-    stylesheet('./studies/garage-mech/garage-mech.css?v=sunset-ui-1', shadow),
+    stylesheet('./studies/garage-mech/garage-mech.css?v=boost-guide-1', shadow),
   ]);
 
   return {

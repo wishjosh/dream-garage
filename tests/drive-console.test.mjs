@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {driveTarget,steeringGrip} from '../dist/drive-console.mjs';
-test('a finger slides between the pedals and drift, but reverse needs its own press',()=>{
- assert.equal(driveTarget('throttle','brake'),'brake');assert.equal(driveTarget('brake','drift'),'drift');
+test('a finger slides between the pedals, but reverse needs its own press',()=>{
+ assert.equal(driveTarget('throttle','brake'),'brake');assert.equal(driveTarget('brake','throttle'),'throttle');
  assert.equal(driveTarget('throttle','reverse'),null);assert.equal(driveTarget('reverse','reverse'),'reverse');
  assert.equal(driveTarget('throttle',null),null);
 });

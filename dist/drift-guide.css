@@ -1,0 +1,78 @@
+/* How a drift works: four pictures in the order the thumbs do it. Orange keys are the ones being pressed. */
+#drift-guide {
+  box-sizing: border-box; width: min(800px, calc(100% - var(--ui-left) - var(--ui-right))); max-width: none; padding: 16px;
+  color: var(--garage-ink); background: var(--garage-mid); border: 1px solid var(--garage-line); border-radius: 22px;
+  font: 500 var(--garage-text)/1.35 var(--garage-font); text-align: left; word-break: keep-all; overflow: auto; overscroll-behavior: contain;
+}
+#drift-guide::backdrop { background: rgb(19 13 14 / .72); }
+#drift-guide h2 { margin: 0 0 12px; font-size: var(--garage-heading); font-weight: 750; line-height: 1.3; outline: none; }
+#drift-guide ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: step; }
+#drift-guide li { min-width: 0; margin: 0; color: inherit; counter-increment: step; }
+#drift-guide svg { display: block; width: 100%; height: auto; border-radius: 12px; background: #33402a; }
+#drift-guide svg * { fill: none; }
+#drift-guide .edge { stroke: var(--garage-ink); stroke-width: 37; }
+#drift-guide .road { stroke: #4a4245; stroke-width: 33; }
+#drift-guide .line { stroke: #ffffff5c; stroke-width: 1.5; stroke-dasharray: 7 7; }
+#drift-guide svg .car { fill: #f57321; stroke: #2b1004; stroke-width: 1; }
+#drift-guide svg .glass { fill: #2b1d1b; }
+#drift-guide .stop { stroke: #ff3b30; stroke-width: 3.5; stroke-linecap: round; }
+#drift-guide .go { stroke: var(--garage-pick); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#drift-guide .skid { stroke: #171112; stroke-width: 3; stroke-linecap: round; }
+#drift-guide svg .smoke { fill: #ffffff80; }
+#drift-guide .rush { stroke: #ffffffb0; stroke-width: 2; stroke-linecap: round; }
+#drift-guide svg .fire { fill: #5fd4ff; }
+#drift-guide .gauge rect { fill: #0a1016; }
+#drift-guide .gauge .full { fill: #38b6ff; }
+
+#drift-guide .hands { display: grid; gap: 4px; margin: 8px 0; }
+#drift-guide .hands > span { display: flex; align-items: center; gap: 4px; }
+#drift-guide .hands i { width: 3.2em; flex: none; font-style: normal; font-size: var(--garage-small); color: var(--garage-muted); }
+#drift-guide .hands b {
+  min-width: 24px; box-sizing: border-box; padding: 3px 7px; border-radius: 7px; text-align: center; white-space: nowrap;
+  font-size: var(--garage-small); font-weight: 600; line-height: 1.25; color: var(--garage-muted); background: var(--garage-glass);
+}
+#drift-guide .hands :is([data-on], [data-tap]) { color: var(--garage-on-go); background: var(--garage-go); font-weight: 800; }
+#drift-guide .hands [data-tap] { animation: guide-tap 1.5s ease-out infinite; }
+@keyframes guide-tap { 0% { box-shadow: 0 0 0 0 var(--garage-go); } 45%, 100% { box-shadow: 0 0 0 9px transparent; } }
+
+#drift-guide strong { display: block; color: inherit; font-size: var(--garage-text); font-weight: 750; line-height: 1.3; }
+#drift-guide strong::before { content: counter(step) '. '; }
+#drift-guide li p { margin: 2px 0 0; font-size: 13px; color: var(--garage-muted); }
+#drift-guide .guide-end { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+#drift-guide .guide-end p { flex: 1; margin: 0; font-size: var(--garage-small); color: var(--garage-muted); }
+#drift-guide-go {
+  flex: none; min-width: 170px; min-height: 50px; padding: 6px 20px; border: 0; border-radius: 99px; cursor: pointer; touch-action: manipulation;
+  font: 750 16px/1.2 var(--garage-font); color: var(--garage-on-go); background: var(--garage-go);
+}
+#drift-guide-go:focus-visible { outline: 2px solid var(--garage-ink); outline-offset: 2px; }
+#drift-guide-go[data-pressed] { opacity: .78; scale: .97; }
+#drift-guide .guide-keys { display: none; }
+@media (hover: hover) and (pointer: fine) { #drift-guide .guide-keys { display: inline; } }
+
+/* Only the boost race has this move. */
+body:not([data-boost-race]) #drift-guide-open { display: none; }
+#pause-menu #drift-guide-open { grid-column: 1 / -1; min-height: 44px; }
+
+@media (orientation: portrait) {
+  #drift-guide ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+  #drift-guide .guide-end { flex-direction: column; align-items: stretch; gap: 10px; }
+}
+@media (orientation: landscape) and (max-height: 450px) {
+  #drift-guide { padding: 12px 16px; }
+  #drift-guide h2 { margin-bottom: 8px; }
+  #drift-guide svg { aspect-ratio: 160 / 74; }
+  #drift-guide .hands { margin: 6px 0; gap: 3px; }
+  #drift-guide .guide-end { margin-top: 8px; }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  #drift-guide { padding: 8px 14px; }
+  #drift-guide h2 { margin-bottom: 5px; font-size: 16px; }
+  #drift-guide svg { aspect-ratio: 160 / 62; }
+  #drift-guide .hands { margin: 4px 0; gap: 2px; }
+  #drift-guide .hands > span { gap: 3px; }
+  #drift-guide .hands i { width: 3em; }
+  #drift-guide .hands b { padding: 2px 5px; }
+  #drift-guide .guide-end { margin-top: 5px; }
+  #drift-guide-go { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { #drift-guide .hands [data-tap] { animation: none; } }

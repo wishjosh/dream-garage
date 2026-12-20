@@ -18,14 +18,14 @@ import {readSpeedFeel,rememberSpeedFeel,SPEED_FEEL_CHOICES} from './speed-feel-p
 import {createFrameMeasure} from './studies/circuit-elevation/performance.mjs?v=cleanup-six-1';
 import {installRaceTouchGuard} from './race-touch-guard.mjs?v=race-safety-1';
 import {recoveryVisual} from './course-recovery.mjs?v=race-safety-1';
-import {installDriveConsole} from './drive-console.mjs?v=touch-controls-1';
+import {installDriveConsole} from './drive-console.mjs?v=boost-guide-1';
 import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=sunset-ui-1';
 import {createHoodMirrors} from './hood-mirrors.mjs?v=hood-mirrors-1';
 import {raceCue,createBrakeLight} from './race-advice.mjs?v=pedal-lamp-1';
 import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=boost-circuits-1';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=boost-circuits-1';
 import {createImpactSound} from './collision-feel.mjs?v=phone-sound-1';
-import {installCitySteering} from './city-steering.mjs?v=touch-controls-1';
+import {installCitySteering} from './city-steering.mjs?v=boost-guide-1';
 import {installSaveTransfer} from './save-transfer-ui.mjs?v=save-reset-1';
 import {installSaveReset} from './save-reset-ui.mjs?v=save-reset-1';
 import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=save-reset-1';
@@ -49,7 +49,7 @@ import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-cit
 
 import {bindPress, createProgress, onTap} from './tap-feedback.mjs?v=pedal-lamp-1';
 import {installSegments} from './settings-ui.mjs?v=settings-1';
-import {readPreference, rememberPreference} from './drive-preferences.mjs?v=shift-spark-1';
+import {readPreference, rememberPreference} from './drive-preferences.mjs?v=boost-guide-1';
 import {raceCourse,offersStyle,recordIdOf} from './race-courses.mjs';
 
 const $=id=>document.getElementById(id),canvas=$('world');
@@ -156,7 +156,7 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=car-weight-1'):null;
+ const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=boost-guide-1'):null;
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS});
  const groundHeight=courseScene.groundHeight;
@@ -188,7 +188,7 @@ async function boot(){
  function setSound(on){impactSound.enabled=drivingSound.enabled=on;for(const name of ['impact-audio','pause-impact-audio'])$(name).checked=on;}
  setSound(readPreference('sound')==='on');
  let steeringControl=null,pedalConsole=null,recentImpact=null,raceHud=null;
- const input={left:false,right:false,throttle:false,brake:false,reverse:false,drift:false};const held=new Map(),pointerZones=new Map(),keys=new Set();
+ const input={left:false,right:false,throttle:false,brake:false,reverse:false};const held=new Map(),pointerZones=new Map(),keys=new Set();
  let speedFeelChoice=readSpeedFeel();
  const speedFeelInput=$('speed-feel-select');
  const speedFeelContext={scene,track,groundHeight,reducedMotion:reducedRecoveryMotion};
@@ -289,7 +289,7 @@ async function boot(){
  }
  const skidMarks=createSkidMarks({groundHeight});scene.add(skidMarks.mesh);
  function clearInput(){steeringControl?.clear();pedalConsole?.clear();held.clear();pointerZones.clear();keys.clear();Object.keys(input).forEach(k=>input[k]=false);document.querySelectorAll('[data-control]').forEach(b=>{b.classList.remove('pressed');b.setAttribute('aria-pressed','false');});pedalConsole?.paint(input);}
- function readInput(){for(const k of Object.keys(input))input[k]=[...held.values()].includes(k);input.left ||= keys.has('ArrowLeft')||keys.has('KeyA');input.right ||=keys.has('ArrowRight')||keys.has('KeyD');input.throttle ||=keys.has('ArrowUp')||keys.has('KeyW');input.brake ||=keys.has('ArrowDown')||keys.has('KeyS')||keys.has('Space');input.reverse ||=keys.has('KeyX');input.drift ||=keys.has('ShiftLeft')||keys.has('ShiftRight');raceHud?.input(input,input.left?1:input.right?-1:(steeringControl?.value||0));pedalConsole?.paint(input);}
+ function readInput(){for(const k of Object.keys(input))input[k]=[...held.values()].includes(k);input.left ||= keys.has('ArrowLeft')||keys.has('KeyA');input.right ||=keys.has('ArrowRight')||keys.has('KeyD');input.throttle ||=keys.has('ArrowUp')||keys.has('KeyW');input.brake ||=keys.has('ArrowDown')||keys.has('KeyS')||keys.has('Space');input.reverse ||=keys.has('KeyX');raceHud?.input(input,input.left?1:input.right?-1:(steeringControl?.value||0));pedalConsole?.paint(input);}
  function showToast(message){$('toast').textContent=message;$('toast').classList.add('visible');toastTime=2.5;}
  let mapOpen=false;
  async function resetRace(){
@@ -327,6 +327,8 @@ async function boot(){
   chaseDistance.reset(nearbyTraffic(player,racers,length));
   speedFeel?.reset(player);fineMotion.reset();cameraFeel.reset();
   elapsed=0;settlement=createRaceSettlement(recordIdOf(COURSE_META,boostRace?'boost':'normal'),{medals:true,cupRound:racingCup,courseKey:COURSE_META.key,difficulty:cup?.difficulty??difficulty});drivingSound.stop();if(COURSE_META.key==='circuit')renderer.shadowMap.needsUpdate=true;count=3.3;clearInput();mode='countdown';$('welcome').hidden=true;$('pause-menu').hidden=$('result').hidden=true;$('hud').hidden=false;$('countdown').hidden=false;syncVisuals();updateCamera(true);persist();
+  // The first boost race waits on the grid while its one new move is explained.
+  if(boostRace&&readPreference('guide')==='new'){pausedFrom=mode;mode='paused';$('countdown').hidden=true;showDriftGuide('알겠어요, 출발!',resume);}
  }
  function disposeVisuals(){
   for(const v of visuals){scene.remove(v.root);v.simple?.dispose?.();v.coupe?.dispose();v.rendering.dispose();}
@@ -391,6 +393,13 @@ async function boot(){
   if(feedback === true) progress.run('일시정지 중',showPause,{button:$('pause')});
   else showPause();
  }
+ // The drift guide opens by itself once, and from the race setup and the pause menu whenever it is wanted.
+ function showDriftGuide(label='알겠어요',then=()=>{}){
+  const guide=$('drift-guide');$('drift-guide-go').textContent=label;
+  guide.onclose=()=>{rememberPreference('guide','seen');then();};
+  guide.showModal();guide.scrollTop=0;$('drift-guide-title').focus({preventScroll:true});
+ }
+ onTap($('drift-guide-go'),()=>$('drift-guide').close());onTap($('drift-guide-open'),()=>showDriftGuide());
  function resume(){mapOpen=false;$('course-map').hidden=true;mode=pausedFrom;$('pause-menu').hidden=true;$('countdown').hidden=mode!=='countdown';}
  function switchView(){save.view=view=nextRaceView(view);persist();updateCamera(true);speedFeel?.interrupt?.();speedFeel?.updateBoard?.();}
  // What the boost race changes on screen and in the controls. The player's own choices come back after it.
@@ -615,7 +624,7 @@ async function boot(){
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=sunset-ui-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=boost-guide-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},
@@ -633,7 +642,7 @@ async function boot(){
     coupe.full.addEventListener('release',()=>coupe.dispose());
     return coupe.full;
   }};
-  newGarage=await installNewGarage({renderer,fleet:stageFleet,state,start:startRace,launchCup,cupLabel,progress,onTitle:showTitle,refreshSettings});
+  newGarage=await installNewGarage({renderer,fleet:stageFleet,state,start:startRace,launchCup,cupLabel,progress,onTitle:showTitle,onDriftGuide:()=>showDriftGuide(),refreshSettings});
  refreshTransferredSave=()=>{
   selected=save.car;view=save.view;lastRace=null;
   $('new-garage-settings').close();toMenu();
@@ -679,7 +688,7 @@ async function boot(){
    if(closing!==null){physics.route=()=>({steer:0});for(let i=0;i<100&&!recentImpact;i++)step(1/120,{steer:0});for(let i=0;i<7;i++)step(1/120,{steer:0});}
    syncVisuals();updateCamera(true);updateHUD();renderScene();return recentImpact;
   }};
- const {installRaceHud}=await import('./race-interface.mjs?v=touch-controls-1');
+ const {installRaceHud}=await import('./race-interface.mjs?v=boost-guide-1');
  raceHud=installRaceHud({exteriorOnly:true});
  // Asset loading can span a phone rotation before the resize listener exists.
  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;
