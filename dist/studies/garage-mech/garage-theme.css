@@ -1,13 +1,18 @@
 :root, :host {
-  --garage-deep: #0a0f18;
-  --garage-mid: #121b29;
-  --garage-light: #24364f;
-  --garage-ink: #eef3f7;
-  --garage-muted: #bdc9d7;
-  --garage-mint: #8ff4d1;
-  --garage-on-mint: #09261e;
-  --garage-glass: rgba(255,255,255,.07);
-  --garage-line: rgba(255,255,255,.18);
+  /* The colours of the app icon: a sunset road. Orange asks to be pressed, lime marks what is
+     chosen or mine, gold is prize money and medals. */
+  --garage-deep: #130d0e;
+  --garage-mid: #221718;
+  --garage-light: #5a3529;
+  --garage-ink: #faf1e2;
+  --garage-muted: #d2c1b1;
+  --garage-go: #ff8a3a;
+  --garage-on-go: #2b1004;
+  --garage-pick: #b7db4b;
+  --garage-on-pick: #1b2405;
+  --garage-gold: #ffcf7d;
+  --garage-glass: rgba(255,236,214,.08);
+  --garage-line: rgba(255,232,206,.2);
   --garage-font: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --garage-small: 12px;
   --garage-text: 14px;

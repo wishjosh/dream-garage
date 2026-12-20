@@ -7,13 +7,13 @@ import {CATALOG} from '../../garage-core.mjs?v=boost-circuits-1';
 
 export function createTurntable() {
   const turntable = new T.Group();
-  const deck = new T.MeshStandardMaterial({color: '#101b29', metalness: .08, roughness: 1});
+  const deck = new T.MeshStandardMaterial({color: '#2c1a15', metalness: .08, roughness: 1});
   const radius = 2.85;
   const body = new T.Mesh(new T.CylinderGeometry(radius, radius, .025, 96), deck);
   body.position.y = -.0125;
   turntable.add(body);
   const ring = new T.Mesh(new T.TorusGeometry(radius, .011, 8, 96),
-    new T.MeshBasicMaterial({color: '#8ff4d1', transparent: true, opacity: .43}));
+    new T.MeshBasicMaterial({color: '#ff8a3a', transparent: true, opacity: .43}));
   ring.rotation.x = -Math.PI / 2;
   turntable.add(ring);
 
@@ -39,7 +39,7 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
   scene.add(turntable, new T.HemisphereLight('#edf3fa', '#6d747d', 1.4));
   const keyLight = new T.DirectionalLight('#f4f8ff', 2.15);
   keyLight.position.set(-4, 5, 3);
-  const fill = new T.DirectionalLight('#d5e5ff', 1.22);
+  const fill = new T.DirectionalLight('#ffe6d2', 1.22);
   fill.position.set(5, 3, -2);
   scene.add(keyLight, fill);
 

@@ -1,7 +1,7 @@
 #welcome {
   --entry-paper: #f4eada;
-  --entry-base: #13212b;
-  --entry-blue: #0663de;
+  --entry-base: #1c1314;
+  --entry-go: #ff8a3a;
   position: fixed;
   inset: 0;
   isolation: isolate;
@@ -23,7 +23,7 @@
   object-position: 56% 50%;
 }
 .entry-shade {
-  background: linear-gradient(0deg, #101b23b8, #101b2380 10%, transparent 31%);
+  background: linear-gradient(0deg, #1a1112b8, #1a111280 10%, transparent 31%);
 }
 .entry-mark {
   position: absolute;
@@ -48,7 +48,7 @@
   display: block;
   height: 3px;
   overflow: hidden;
-  background: #a7b6bb70;
+  background: #d2c1b170;
   margin-top: 8px;
 }
 .entry-track::after {
@@ -56,7 +56,7 @@
   display: block;
   width: 42%;
   height: 100%;
-  background: var(--entry-blue);
+  background: var(--entry-go);
   animation: entry-travel 1.5s ease-in-out infinite alternate;
 }
 @keyframes entry-travel { to { transform: translateX(138%); } }
@@ -65,11 +65,11 @@
   width: 100%;
   min-height: 44px;
   padding: 8px 16px;
-  color: #fff;
-  background: var(--entry-blue);
+  color: #2b1004;
+  background: var(--entry-go);
   border: 0;
-  border-radius: 4px;
-  font: 650 14px system-ui, sans-serif;
+  border-radius: 99px;
+  font: 750 15px system-ui, sans-serif;
 }
 #enter-garage:disabled { display: none; }
 #welcome.entry-ready .entry-loading { display: none; }
@@ -83,8 +83,8 @@
   height: 44px;
   padding: 0;
   color: var(--entry-paper);
-  background: #13212bbd;
-  border: 1px solid #a7b6bb66;
+  background: #1c1314bd;
+  border: 1px solid #d2c1b166;
   border-radius: 50%;
 }
 .entry-transfer svg { width: 21px; height: 21px; }
@@ -92,8 +92,8 @@
 #welcome button:focus-visible { outline: 2px solid var(--entry-paper); outline-offset: 3px; }
 @media (orientation: portrait) {
   .entry-shade {
-    background: linear-gradient(0deg, #101b23bd, transparent 25%),
-                linear-gradient(180deg, #101b2359, transparent 27%);
+    background: linear-gradient(0deg, #1a1112bd, transparent 25%),
+                linear-gradient(180deg, #1a111259, transparent 27%);
   }
   .entry-mark { left: 7.5%; top: max(13%, env(safe-area-inset-top)); bottom: auto; width: 85%; }
   .entry-action { left: 8%; right: 8%; bottom: max(7.4%, env(safe-area-inset-bottom)); width: auto; }

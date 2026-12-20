@@ -8,7 +8,7 @@
 }
 #new-garage-settings[open] { display: flex; flex-direction: column; }
 #new-garage-settings:focus, #save-reset:focus { outline: none; }
-#new-garage-settings::backdrop { background: rgb(10 15 24 / .8); }
+#new-garage-settings::backdrop { background: rgb(19 13 14 / .84); }
 .set-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 18px; flex: none; }
 .set-head h2 { margin: 0; font-size: var(--garage-heading); font-weight: 700; outline: none; }
 .set-head form { margin: 0; }
@@ -21,7 +21,7 @@
   min-width: 0; padding: 4px 12px; text-align: left;
   background: var(--garage-glass); border: 1px solid var(--garage-line); border-radius: var(--garage-radius);
 }
-.set-group h3 { margin: 6px 0 0; font-size: var(--garage-small); font-weight: 700; color: var(--garage-mint); }
+.set-group h3 { margin: 6px 0 0; font-size: var(--garage-small); font-weight: 700; color: var(--garage-gold); }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 0; }
 .set-row + .set-row { border-top: 1px solid rgb(255 255 255 / .08); }
 .set-name { flex: 1 1 0; min-width: 0; font-size: var(--garage-text); font-weight: 650; word-break: keep-all; }
@@ -38,7 +38,7 @@ label.set-row { cursor: pointer; touch-action: manipulation; -webkit-tap-highlig
   background: none; box-shadow: none; color: var(--garage-muted);
   font: 650 13px/1 var(--garage-font); white-space: nowrap; cursor: pointer; touch-action: manipulation;
 }
-.segments button[aria-checked=true], #pause-menu .segments button[aria-checked=true] { background: var(--garage-mint); color: var(--garage-on-mint); }
+.segments button[aria-checked=true], #pause-menu .segments button[aria-checked=true] { background: var(--garage-pick); color: var(--garage-on-pick); }
 
 input.switch {
   appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 50px; height: 30px; margin: 0;
@@ -48,8 +48,8 @@ input.switch::before {
   content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%;
   background: var(--garage-muted); transition: translate .15s, background .15s;
 }
-input.switch:checked { background: var(--garage-mint); border-color: var(--garage-mint); }
-input.switch:checked::before { translate: 20px 0; background: var(--garage-on-mint); }
+input.switch:checked { background: var(--garage-pick); border-color: var(--garage-pick); }
+input.switch:checked::before { translate: 20px 0; background: var(--garage-on-pick); }
 @media (prefers-reduced-motion: reduce) { input.switch, input.switch::before { transition: none; } }
 
 #new-garage-settings .set-close, #new-garage-settings .set-links button {
@@ -64,7 +64,7 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-mi
 #new-garage-settings #save-reset-open { color: #ffb4a2; }
 #new-garage-settings [hidden], #pause-menu [hidden] { display: none !important; }
 #fullscreen-status { margin: 0; font-size: var(--garage-small); color: var(--garage-muted); }
-:is(#new-garage-settings, #pause-menu) :is(button, input):focus-visible { outline: 2px solid var(--garage-mint); outline-offset: 2px; }
+:is(#new-garage-settings, #pause-menu) :is(button, input):focus-visible { outline: 2px solid var(--garage-ink); outline-offset: 2px; }
 :is(#new-garage-settings, #pause-menu) button[data-pressed] { opacity: .78; scale: .97; }
 
 #new-garage-settings .set-try {
@@ -78,7 +78,7 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-mi
   color: var(--garage-ink); background: var(--garage-mid); border: 1px solid var(--garage-line); border-radius: 22px; box-shadow: 0 24px 70px #0009;
   font: 500 var(--garage-text)/1.5 var(--garage-font); word-break: keep-all;
 }
-#save-reset::backdrop { background: rgb(10 15 24 / .8); }
+#save-reset::backdrop { background: rgb(19 13 14 / .84); }
 #save-reset h2 { margin: 0 0 10px; font-size: var(--garage-heading); font-weight: 700; outline: none; }
 #save-reset p { margin: 0 0 8px; }
 #save-reset-note { font-size: var(--garage-small); color: var(--garage-muted); }
@@ -89,7 +89,7 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-mi
 }
 #save-reset #save-reset-go { color: #3b0d05; background: #ff9d87; border-color: transparent; }
 #save-reset [hidden] { display: none !important; }
-#save-reset button:focus-visible { outline: 2px solid var(--garage-mint); outline-offset: 2px; }
+#save-reset button:focus-visible { outline: 2px solid var(--garage-ink); outline-offset: 2px; }
 #save-reset button[data-pressed] { opacity: .78; scale: .97; }
 
 /* Pause: going on comes first, the choices that can change during a race follow. */
@@ -98,7 +98,6 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-mi
   color: var(--garage-ink); background: var(--garage-mid); border: 1px solid var(--garage-line); border-radius: 22px;
   font: 500 var(--garage-text)/1.35 var(--garage-font); scrollbar-width: none;
 }
-#pause-menu .pause-panel::before { display: none; }
 #pause-menu .pause-title { padding: 0 6px; text-align: left; }
 #pause-menu .pause-title h2 { margin: 0; font-size: var(--garage-heading); font-weight: 700; }
 #pause-menu .pause-title p { margin: 2px 0 0; font-size: var(--garage-small); color: var(--garage-muted); }
@@ -111,7 +110,7 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-mi
 }
 #pause-menu .pause-actions .primary {
   grid-column: 1 / -1; min-height: 54px; border-radius: 99px; border-color: transparent;
-  font-size: 16px; font-weight: 700; color: var(--garage-on-mint); background: var(--garage-mint);
+  font-size: 16px; font-weight: 700; color: var(--garage-on-go); background: var(--garage-go);
 }
 
 @media (orientation: landscape) and (max-height: 600px) {

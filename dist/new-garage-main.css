@@ -1,9 +1,7 @@
-@import url("./studies/garage-mech/garage-theme.css?v=garage-c-1");
+@import url("./studies/garage-mech/garage-theme.css?v=sunset-ui-1");
 
 #new-garage {
   position: fixed; inset: 0; z-index: 3; overflow: auto;
   overscroll-behavior: contain; background: var(--garage-deep);
 }
 #new-garage[hidden] { display: none; }
-#result-course-name { font-size: 12px; color: #c3dacc; }
-#result-course { width: 100%; min-height: 44px; margin-top: 8px; }

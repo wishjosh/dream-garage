@@ -4,8 +4,8 @@ import {CUPS, nextCupRound} from '../../race-cups.mjs?v=economy-2';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=boost-circuits-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
 import {offersStyle, raceCourse, RACE_STYLES, recordIdOf} from '../../race-courses.mjs';
-import {courseDiagram} from '../../race-hud.mjs?v=drive-feel-1';
-import {partDrawing} from './part-drawings.mjs?v=tuning-side-1';
+import {courseDiagram} from '../../race-hud.mjs?v=sunset-ui-1';
+import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
 import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=coupes-r2';
 import {createPreviewSession} from '../../garage-preview-core.mjs?v=boost-circuits-1';
@@ -186,7 +186,7 @@ export function mountMechanicalGarage(root, state, {
   launchCup,
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=boost-circuits-1').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=sunset-ui-1').then(module => module.createGarageStage(canvas)),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();

@@ -3,37 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-  <meta name="theme-color" content="#13212b">
+  <meta name="theme-color" content="#1c1314">
   <meta name="description" content="꿈꾸던 차를 만들고, 도시를 달려라! 차고에서 차를 고르고 경주 상금으로 도색·휠·파츠를 꾸미는 스마트폰 레이싱.">
   <title>드림 개러지: 스피드 그랑프리</title>
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/app-icon/icon-192.png?v=chase-icon-2">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/app-icon/apple-touch-icon.png?v=chase-icon-2">
   <meta name="apple-mobile-web-app-title" content="드림 개러지">
-  <link rel="manifest" href="./manifest.webmanifest?v=chase-icon-2">
+  <link rel="manifest" href="./manifest.webmanifest?v=sunset-ui-1">
   <script>
     // An installed game fills the whole screen on Android. iPhones keep the browser icon, because their home-screen apps cannot see the saves made in Safari.
-    if (/Android/.test(navigator.userAgent)) document.querySelector('link[rel=manifest]').href = './manifest-android.webmanifest?v=android-full-1';
+    if (/Android/.test(navigator.userAgent)) document.querySelector('link[rel=manifest]').href = './manifest-android.webmanifest?v=sunset-ui-1';
   </script>
-  <link rel="stylesheet" href="./style.css?v=settings-1">
-  <link rel="stylesheet" href="./design-v1.css?v=settings-1">
-  <link rel="stylesheet" href="./save-transfer.css?v=race-lab-1">
-  <link rel="stylesheet" href="./responsive-ui.css?v=settings-1">
-  <link rel="stylesheet" href="./race-hud.css?v=hood-mirrors-1">
+  <link rel="stylesheet" href="./studies/garage-mech/garage-theme.css?v=sunset-ui-1">
+  <link rel="stylesheet" href="./style.css?v=sunset-ui-1">
+  <link rel="stylesheet" href="./design-v1.css?v=sunset-ui-1">
+  <link rel="stylesheet" href="./save-transfer.css?v=sunset-ui-1">
+  <link rel="stylesheet" href="./responsive-ui.css?v=sunset-ui-1">
+  <link rel="stylesheet" href="./race-hud.css?v=sunset-ui-1">
   <link rel="stylesheet" href="./drive-console.css?v=touch-controls-1">
   <link rel="stylesheet" href="./race-safety.css?v=brake-light-1">
-  <link rel="stylesheet" href="./tap-feedback.css?v=tap-1">
+  <link rel="stylesheet" href="./tap-feedback.css?v=sunset-ui-1">
   <script>
     const entryParams = new URLSearchParams(location.search);
     if (['garage','setup','cups'].includes(entryParams.get('screen')) || entryParams.has('launch-cup') || entryParams.has('cup-return')) {
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=phone-sound-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=sunset-ui-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=touch-controls-1">
   <link rel="stylesheet" href="./control-rails.css?v=touch-controls-1">
-  <link rel="stylesheet" href="./opening.css?v=coastal-opening-1">
+  <link rel="stylesheet" href="./opening.css?v=sunset-ui-1">
   <link rel="stylesheet" href="./drift-boost.css?v=touch-controls-1">
-  <link rel="stylesheet" href="./settings.css?v=phone-sound-1">
+  <link rel="stylesheet" href="./settings.css?v=sunset-ui-1">
+  <link rel="stylesheet" href="./result.css?v=sunset-ui-1">
 </head>
 <body>
   <div id="tap-progress" hidden><div class="tap-pill" role="status"><span>코스 불러오는 중</span></div></div>
@@ -159,29 +161,25 @@
     <section class="panel course-panel"><div class="course-heading"><h2 id="course-title">클럽 서킷</h2><span>일시정지 · 전체 코스</span></div><canvas id="full-map" width="720" height="520" aria-label="전체 서킷과 내 차·상대 차량 위치"></canvas><div class="course-legend"><b>▲ 내 차 · 진행 방향</b><i>● 상대 차량</i><small>▣ 출발·결승선</small></div><button id="map-resume" class="primary">계속 달리기</button></section>
   </div>
   <div id="result" class="overlay" hidden>
-    <section class="panel compact race-result" aria-labelledby="result-title">
-      <h2 id="result-title">완주했어요!</h2>
-      <div class="result-summary">
-        <div id="result-rank"></div>
-        <div class="result-lap">
-          <p id="result-course-name"></p>
-          <p id="result-time"></p>
-        </div>
-        <div class="prize"><small>이번 상금</small><strong id="prize"></strong></div>
+    <div class="result-flash" aria-hidden="true"><strong id="flash-rank"></strong><span id="flash-time"></span></div>
+    <section class="result-panel" aria-labelledby="result-title">
+      <div class="result-main">
+        <p id="result-course-name"></p>
+        <h2 id="result-title">완주했어요!</h2>
+        <div class="result-place"><strong id="result-rank"></strong><span id="result-time"></span></div>
+        <p id="record-note"></p>
+        <p id="medal-note" hidden></p>
       </div>
-      <p id="total-prize"></p>
-      <p id="record-note"></p>
-      <p id="medal-note" hidden></p>
-      <ol id="race-order" aria-label="경주 순위" hidden></ol>
-      <section id="cup-result" aria-labelledby="cup-result-title" hidden>
-        <h3 id="cup-result-title"></h3>
-        <ol id="cup-standings"></ol>
+      <div class="result-order">
+        <h3 id="order-title">경주 순위</h3>
+        <ol id="race-order" aria-labelledby="order-title"></ol>
         <p id="cup-reward" hidden></p>
-      </section>
+      </div>
+      <div class="prize"><div><span id="prize-parts"></span><small id="total-prize"></small></div><strong id="prize"></strong></div>
       <div class="result-actions">
         <button id="again" class="primary">한 번 더 달리기</button>
-        <button id="result-course" class="secondary">다른 코스 고르기</button>
-        <button id="result-menu" class="secondary">차고로 돌아가기</button>
+        <button id="result-course">다른 코스</button>
+        <button id="result-menu">차고로</button>
       </div>
     </section>
   </div>

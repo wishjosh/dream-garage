@@ -126,7 +126,7 @@ export async function loadRaceCoupes({distant=true}={}) {
     const near=variant(models[family].near);
     const simple=allowSimple?variant(models[family].far):null;
     return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,
-      hood:spec.hood,pipes:spec.pipes,number:team.number,name:team.name,family,
+      hood:spec.hood,pipes:spec.pipes,number:team.number,name:team.name,color:team.base,family,
       dispose(){ink.dispose();lamp.dispose();roofInk?.dispose();rim?.dispose();if(!index)texture.dispose();}};
   };
 }

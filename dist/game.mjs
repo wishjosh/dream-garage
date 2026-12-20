@@ -3,13 +3,13 @@ import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
 import {loadCourseRuntime} from './course-runtime.mjs?v=phone-sound-1';
 import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=phone-sound-1';
-import {createDriftEffects} from './drift-boost-visuals.mjs?v=shift-spark-1';
+import {createDriftEffects} from './drift-boost-visuals.mjs?v=sunset-ui-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=economy-2';
 import {MEDAL_LEVELS} from './course-medals.mjs?v=boost-circuits-1';
 import {createRaceSettlement} from './race-settlement.mjs?v=boost-circuits-1';
 import {SOUND_GESTURES,soundReport} from './phone-audio.mjs?v=phone-sound-1';
-import {createDrivingSound} from './driving-sound.mjs?v=phone-sound-1';
+import {createDrivingSound} from './driving-sound.mjs?v=sunset-ui-1';
 import {tyreSlip} from './tyre-feel.mjs?v=shift-marks-1';
 import {createSkidMarks} from './skid-marks.mjs?v=shift-marks-1';
 import {createSpeedFeel} from './speed-feel.mjs?v=car-weight-1';
@@ -19,7 +19,7 @@ import {createFrameMeasure} from './studies/circuit-elevation/performance.mjs?v=
 import {installRaceTouchGuard} from './race-touch-guard.mjs?v=race-safety-1';
 import {recoveryVisual} from './course-recovery.mjs?v=race-safety-1';
 import {installDriveConsole} from './drive-console.mjs?v=touch-controls-1';
-import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=drive-feel-1';
+import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=sunset-ui-1';
 import {createHoodMirrors} from './hood-mirrors.mjs?v=hood-mirrors-1';
 import {raceCue,createBrakeLight} from './race-advice.mjs?v=pedal-lamp-1';
 import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=boost-circuits-1';
@@ -39,7 +39,7 @@ import * as T from './vendor/three.module.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=coupes-r2';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
 import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=phone-sound-1';
-import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=coupes-r2';
+import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=sunset-ui-1';
 import {COUPES} from './race-coupes/customization.mjs?v=coupes-r2';
 import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=coupes-r2';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
@@ -424,54 +424,57 @@ async function boot(){
   $('medal-note').hidden=!medal;
   if(medal){
    const earned=MEDAL_LEVELS[medal.level-1],next=MEDAL_LEVELS[medal.level];
-   const target=next?next.name+'까지 '+(Math.ceil(medal.next*10)/10).toFixed(1)+'초':'';
-   $('medal-note').textContent=[earned&&earned.mark+' '+earned.name+'메달'+(medal.bonus?' 획득!':' 보유'),target,medal.bonus?'메달 상금 +'+medal.bonus.toLocaleString()+' C':''].filter(Boolean).join(' · ');
+   const target=next?next.name+'메달까지 '+(Math.ceil(medal.next*10)/10).toFixed(1)+'초':'';
+   $('medal-note').textContent=[earned&&earned.mark+' '+earned.name+'메달'+(medal.bonus?' 획득!':' 보유'),target].filter(Boolean).join(' · ');
   }
-  $('result-title').textContent=rank===1?'우승했어요!':'멋지게 완주했어요!';$('result-rank').textContent=rank+'위';$('result-course-name').textContent=COURSE_NAME+(boostRace?' · 부스터 · ':' · 한 바퀴 · ')+LEVELS[racingCup?cupById(racingCup.id).difficulty:difficulty].name;$('result-time').textContent='완주 기록 '+formatTime(elapsed);
-  $('prize').textContent='+'+prize.toLocaleString()+' C';$('total-prize').textContent='모은 상금 '+save.coins.toLocaleString()+' C';
+  $('result-title').textContent=rank===1?'우승했어요!':'멋지게 완주했어요!';$('result-rank').textContent=rank+'위';$('result-course-name').textContent=COURSE_NAME+(boostRace?' · 부스터 · ':' · 한 바퀴 · ')+LEVELS[racingCup?cupById(racingCup.id).difficulty:difficulty].name;$('result-time').innerHTML='<small>완주 기록</small>'+formatTime(elapsed);$('flash-rank').textContent=rank+'위';$('flash-time').textContent=formatTime(elapsed);
+  $('prize').textContent='+'+prize.toLocaleString()+' C';$('prize-parts').textContent=prizeParts(result);$('total-prize').textContent='모은 상금 '+save.coins.toLocaleString()+' C';
   $('record-note').textContent=(storageOK?(Number.isFinite(previousBest)?record?'이 차의 최고 기록보다 '+(previousBest-elapsed).toFixed(2)+'초 빨랐어요.':'이 차의 최고 기록까지 '+Math.max(0,elapsed-previousBest).toFixed(2)+'초 남았어요.':'이 코스에서 이 차의 첫 기록을 남겼어요.'):(saveConflict?'다른 탭에서 기록이 바뀌었어요. 이 탭을 다시 열어 주세요.':'이 브라우저에서는 기록을 저장할 수 없어요.'))+(boostRace?' 드리프트 '+arcade.state.drifts+'번 · 부스터 '+arcade.state.boosts+'번':'');
-  const orderList=$('race-order');
-  orderList.hidden=Boolean(cup)||racers.length===4;
-  orderList.replaceChildren();
-  if(!orderList.hidden){
-   for(const [index,id] of cupRaceOrder(player,racers,rank).entries()){
-    const row=document.createElement('li');
-    row.dataset.player=String(id==='player');
-    row.textContent=(index+1)+'위  '+resultName(id);
-    orderList.append(row);
-   }
-  }
-  $('result').classList.toggle('large-grid',racers.length>4);
-  showCupResult(cup);
-  $('result').hidden=false;$('result').querySelector('.compact').scrollTop=0;$('again').focus({preventScroll:true});
+  showOrder(cup?cup.standings:cupRaceOrder(player,racers,rank).map(id=>({id})));
+  showCupResult(cup);showResult();
  }
+ // What the prize is made of: the total already holds the medal and cup money.
+ function prizeParts({basePrize,medal,cup}){
+  const parts=[['경주',basePrize],['메달',medal?.bonus],['컵 우승',cup?.bonus]].filter(([name,amount])=>amount||name==='경주');
+  return parts.length>1?parts.map(([name,amount])=>name+' '+amount.toLocaleString()).join(' + '):'이번 상금';
+ }
+ // One list for both: the order of this race, or the cup standings with their points.
+ function showOrder(entries){
+  $('race-order').replaceChildren(...entries.map(({id,points},index)=>{
+   const row=document.createElement('li'),dot=document.createElement('i');
+   row.dataset.player=String(id==='player');
+   dot.style.setProperty('--car',visuals[resultIndex(id)]?.coupe?.color??'#999');
+   const cell=(text,name='')=>{const span=document.createElement('span');span.textContent=text;span.className=name;return span;};
+   row.append(cell((index+1)+'위'),dot,cell(resultName(id),'who'),cell(points===undefined?'':points+'점'));
+   return row;
+  }));
+ }
+ // Place and time stand alone for a moment, which also keeps a thumb still on the pedal off the buttons.
+ let resultTimer=0;
+ function settleResult(){clearTimeout(resultTimer);delete $('result').dataset.flash;if(mode==='result')$('again').focus({preventScroll:true});}
+ function showResult(){
+  const box=$('result');box.hidden=false;box.scrollTop=0;
+  if(reducedRecoveryMotion.matches){settleResult();return;}
+  box.dataset.flash='';clearTimeout(resultTimer);resultTimer=setTimeout(settleResult,1300);
+ }
+ $('result').addEventListener('click',()=>{if('flash' in $('result').dataset)settleResult();});
+ const resultIndex=id=>id==='player'?0:Number(id.slice(-1))+1;
  function resultName(id){
-  const index=id==='player'?0:Number(id.slice(-1))+1;
+  const index=resultIndex(id);
   const team=visuals[index]?.coupe;
   return team?(id==='player'?'내 차 · ':'')+team.number+'번 · '+team.name:(id==='player'?'내 차':'상대 '+index);
  }
  function showCupResult(result){
-  $('cup-result').hidden=!result;
-  $('result').classList.toggle('cup-race-result',Boolean(result));
   $('again').disabled=Boolean(result&&!storageOK);
   $('again').textContent=result?(result.complete?'컵 다시 달리기':'다음 경기'):'한 번 더 달리기';
-  $('result-course').textContent=result?'컵 대회 보기':'다른 코스 고르기';
+  $('result-course').textContent=result?'컵 대회':'다른 코스';
+  $('cup-reward').hidden=true;$('order-title').textContent='경주 순위';
   if(!result)return;
-  const {cup,standings,place,complete,firstWin,unlocked,bonus}=result;
+  const {cup,place,complete,firstWin,unlocked}=result;
   if(complete)$('result-title').textContent=place===1?'컵 우승했어요!':place<=3?'시상대에 올랐어요!':'컵을 완주했어요!';
-  $('cup-result-title').textContent=cup.name+' · '+(complete?'최종 '+place+'위':(racingCup.index+1)+'/'+cup.courses.length+'경기 종합 순위');
-  const marks=complete?['★','◆','▲']:[];
-  $('cup-standings').replaceChildren(...standings.map(({id,points},index)=>{
-   const row=document.createElement('li');
-   row.dataset.player=String(id==='player');
-   const name=resultName(id);
-   for(const text of [(marks[index]?marks[index]+' ':'')+(index+1)+'위',name,points+'점']){
-    const cell=document.createElement('span');cell.textContent=text;row.append(cell);
-   }
-   return row;
-  }));
+  $('order-title').textContent=cup.name+' · '+(complete?'최종 '+place+'위':(racingCup.index+1)+'/'+cup.courses.length+'경기 종합 순위');
   $('cup-reward').hidden=!(firstWin&&storageOK);
-  if(firstWin)$('cup-reward').textContent=[itemById(cup.reward).name+' 획득',bonus&&'우승 상금 +'+bonus.toLocaleString()+' C',unlocked?.name&&unlocked.name+' 열림'].filter(Boolean).join(' · ');
+  if(firstWin)$('cup-reward').textContent=[itemById(cup.reward).name+' 획득',unlocked?.name&&unlocked.name+' 열림'].filter(Boolean).join(' · ');
  }
  function step(dt,forcedInput=null){
   if(mode==='countdown'){count-=dt;$('countdown').textContent=count>.3?Math.ceil(count-.3):'GO!';if(count<=0){mode='race';$('countdown').hidden=true;if(boostRace&&!Object.keys(save.courseBest).some(id=>id.startsWith('boost:'))){showToast('방향을 누른 채 브레이크를 톡! 드리프트로 부스터를 채워요');toastTime=6;}}return;}
@@ -480,10 +483,10 @@ async function boot(){
   if(result.steps>0){const simDt=result.steps*FIXED_DT;speedFeel?.step(player,racers,simDt);fineMotion.step(racers.filter((r,i)=>visuals[i]?.detail!=='simple'),simDt);cameraFeel.step(player,simDt,{driftView:Boolean(arcade?.course()),reduce:reducedRecoveryMotion.matches||!bodyMotion});}
   for(const hit of result.hits)if(hit.id===player.id){recentImpact={...hit};impactSound.play(hit);cameraFeel.hit(hit);}
   racers.slice(1).forEach(r=>finishRacer(r,track,elapsed));
-  driftEffects?.step(dt,{racer:player,body:visuals[0].body,pipes:visuals[0].coupe.pipes,ground:groundHeight,height:innerHeight*renderer.getPixelRatio(),haze:tyreLevel*.8,throttle:!!drive.throttle});
+  driftEffects?.step(dt,{racer:player,body:visuals[0].body,pipes:visuals[0].coupe.pipes,ground:groundHeight,height:innerHeight*renderer.getPixelRatio(),haze:tyreLevel*.8,throttle:!!drive.throttle,dark:COURSE_META.key==='marina'&&$('mood-weather').value==='night'});
   if(finishRacer(player,track,elapsed))finish();
  }
- const compactMap=createCircuitMap($('map'),track),fullMap=createCircuitMap($('full-map'),track);
+ const compactMap=createCircuitMap($('map'),track),fullMap=createCircuitMap($('full-map'),track,{path:'#b7db4b',mine:'#cdee6a'});
  function openMap(){
   if(!['race','countdown'].includes(mode))return;
   setPause();mapOpen=true;$('pause-menu').hidden=true;$('course-map').hidden=false;
@@ -612,7 +615,7 @@ async function boot(){
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=pro-spread-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=sunset-ui-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},

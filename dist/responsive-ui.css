@@ -6,12 +6,12 @@
  --ui-right:max(12px,env(safe-area-inset-right,0px));
  --ui-height:calc(100dvh - var(--ui-top) - var(--ui-bottom));
 }
-#pause-menu,#result,#fatal{
+#pause-menu,#fatal{
  display:flex;align-items:center;justify-content:center;
  padding:var(--ui-top) var(--ui-right) var(--ui-bottom) var(--ui-left);
  overflow:hidden;
 }
-#pause-menu .compact,#result .compact,#fatal .compact{
+#pause-menu .compact,#fatal .compact{
  flex:0 1 470px;min-width:0;min-height:0;width:100%;max-width:470px;
  max-height:var(--ui-height);overflow-y:auto;overflow-x:hidden;
  overscroll-behavior:contain;scrollbar-width:thin;scroll-padding:16px;
@@ -19,107 +19,9 @@
 }
 .compact button{min-height:44px;white-space:normal}
 /* In portrait the pedals sit right behind the last menu buttons: take them away. */
-body:has(:is(#pause-menu,#result,#course-map):not([hidden])) #hud #controls{visibility:hidden}
+body:has(:is(#pause-menu,#course-map):not([hidden])) #hud #controls{visibility:hidden}
 
 
-#result .race-result{
- flex-basis:540px;
- max-width:540px;
- padding:clamp(16px,4vw,24px);
-}
-.race-result h2{
- font-size:clamp(23px,4vw,28px);
- margin:0 0 12px;
-}
-.race-result .result-summary{
- display:grid;
- grid-template-columns:auto minmax(0,1fr);
- align-items:center;
- gap:8px 14px;
-}
-.race-result #result-rank{
- font-size:clamp(36px,7vw,54px);
- line-height:1.15;
- white-space:nowrap;
-}
-.race-result .result-lap{
- text-align:left;
-}
-.race-result #result-course-name,
-.race-result #result-time{
- margin:0;
-}
-.race-result #result-time{
- color:#edf7ff;
- font-weight:700;
-}
-.race-result .prize{
- grid-column:1 / -1;
- margin:0;
- padding:8px 12px;
-}
-.race-result .prize strong{
- font-size:26px;
-}
-.race-result #total-prize,
-.race-result #record-note,
-.race-result #medal-note{
- margin:6px 0;
- font-size:13px;
- line-height:1.4;
-}
-.race-result #cup-result { margin-top:6px; text-align:left; }
-.race-result #cup-result-title, .race-result #cup-reward { font-size:13px; line-height:1.3; margin:4px 0; }
-.race-result #cup-standings {
- list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 8px;
- font-size:13px;
-}
-.race-result #cup-standings li {
- display:grid; grid-template-columns:auto 1fr auto; gap:4px; align-items:center;
- background:#18263a; border-radius:5px; padding:2px 6px;
-}
-.race-result #cup-standings [data-player=true] { background:#30486a; font-weight:800; }
-.race-result #cup-reward { color:#ffe3a1; font-weight:700; }
-.race-result #medal-note{color:#ffe3a1;font-weight:700}
-.race-result .result-actions{
- display:grid;
- gap:8px;
- margin-top:14px;
-}
-.race-result .result-actions button,
-.race-result #result-course{
- width:100%;
- min-height:44px;
- margin:0;
- padding:8px;
-}
-.race-result .result-actions .primary{
- margin-bottom:4px;
-}
-@media(orientation:landscape) and (max-height:440px){
- #result.cup-race-result .race-result{padding:10px 16px}
- .cup-race-result .race-result h2{font-size:23px;margin-bottom:3px}
- .cup-race-result .race-result .prize{padding:6px 12px}
- .cup-race-result .race-result .result-actions{margin-top:6px}
- .cup-race-result .race-result #total-prize,
- .cup-race-result .race-result #record-note,
- .cup-race-result .race-result #medal-note{margin:3px 0;line-height:1.25}
- .cup-race-result .race-result #result-rank{font-size:44px}
-}
-@media(orientation:landscape) and (min-width:540px){
- .race-result .result-summary{
-  grid-template-columns:auto minmax(0,1fr) auto;
- }
- .race-result .prize{
-  grid-column:auto;
- }
- .race-result .result-actions{
-  grid-template-columns:repeat(3,minmax(0,1fr));
- }
- .race-result .result-actions .primary{
-  margin-bottom:0;
- }
-}
 .welcome-overlay{
  display:flex;align-items:flex-start;justify-content:flex-start;
  padding:var(--ui-top) max(4vw,var(--ui-right)) var(--ui-bottom) max(4vw,var(--ui-left));
@@ -163,9 +65,8 @@ dialog{
 @media(max-height:350px){
  .welcome-card{padding:8px;max-width:430px}.welcome-card h1{font-size:32px;margin:8px 0}
  .welcome-card::after{display:none}
- #pause-menu .compact,#result .compact,#fatal .compact{padding:14px 18px}
+ #pause-menu .compact,#fatal .compact{padding:14px 18px}
  .compact h2{font-size:23px}
- #result-rank{font-size:42px}
 }
 @media(max-width:350px){
  .welcome-card h1{font-size:34px}.welcome-card .welcome-loop{font-size:10px}
@@ -186,23 +87,5 @@ body[data-near-chase] #hud #gt-readout .gt-instrument {
 #countdown[data-grid]:not([data-grid=""])::after {
  content: attr(data-grid); position: absolute; top: calc(50% + 44px); left: 0; width: 100%; font: 700 14px/1.4 system-ui; text-align: center;
 }
-#race-order:not([hidden]) {
- display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2px 8px;
- list-style: none; margin: 6px 0; padding: 0; font: 500 14px/1.35 system-ui;
-}
-#race-order li { border-radius: 4px; background:#18263a; padding: 1px 6px; }
-#race-order [data-player=true] { background:#30486a; font-weight: 800; }
-#result.large-grid .race-result { padding: 10px 14px; }
-#result.large-grid h2 { margin-bottom: 4px; }
-#result.large-grid .result-actions { margin-top: 6px; gap: 4px; }
-@media (orientation:landscape) {
- #race-order:not([hidden]) { grid-template-columns: repeat(4,minmax(0,1fr)); }
-}
 /* Centre dialogs inside the safe rectangle, including asymmetric notches. */
 dialog{inset:var(--ui-top) var(--ui-right) var(--ui-bottom) var(--ui-left);margin:auto}
-
-@media (orientation:landscape) and (max-height:380px) {
- #result.large-grid .race-result { padding-block: 6px; }
- #result.large-grid #total-prize, #result.large-grid #record-note,
- #result.large-grid #medal-note { margin-block: 2px; line-height: 1.25; }
-}

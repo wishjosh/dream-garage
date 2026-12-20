@@ -28,7 +28,7 @@ export function nearbyCar(player,racers){
  }
  return result;
 }
-export function createCircuitMap(canvas,track){
+export function createCircuitMap(canvas,track,{path='#8ff4d1',mine='#a2ffdc'}={}){
  const context=canvas.getContext('2d'),{width,height}=canvas;
  const projection=mapProjection(track.bounds,width,height,22),points=track.frames.map(f=>projection.point(f.x,f.z));
  // Static course is cached; live passes draw only progress and four markers.
@@ -41,10 +41,10 @@ export function createCircuitMap(canvas,track){
   context.clearRect(0,0,width,height);context.drawImage(base,0,0);
   if(!player)return;
   const progress=Math.max(0,Math.min(1,player.distance/track.length));
-  context.strokeStyle='#8ff4d1';context.lineWidth=5;context.lineJoin='round';context.beginPath();
+  context.strokeStyle=path;context.lineWidth=5;context.lineJoin='round';context.beginPath();
   const count=Math.floor(progress*(points.length-1));for(let i=0;i<=count;i++)i?context.lineTo(...points[i]):context.moveTo(...points[i]);context.stroke();
   for(const r of racers){if(r===player)continue;const p=projection.point(r.x,r.z);context.fillStyle='#ffc0cd';context.strokeStyle='#102536';context.lineWidth=2;context.beginPath();context.arc(...p,4.2,0,Math.PI*2);context.fill();context.stroke();}
-  const p=projection.point(player.x,player.z);context.save();context.translate(...p);context.rotate(projection.heading(player));context.beginPath();context.moveTo(0,-9);context.lineTo(6.5,6);context.lineTo(0,3);context.lineTo(-6.5,6);context.closePath();context.fillStyle='#a2ffdc';context.strokeStyle='#071824';context.lineWidth=2;context.fill();context.stroke();context.restore();
+  const p=projection.point(player.x,player.z);context.save();context.translate(...p);context.rotate(projection.heading(player));context.beginPath();context.moveTo(0,-9);context.lineTo(6.5,6);context.lineTo(0,3);context.lineTo(-6.5,6);context.closePath();context.fillStyle=mine;context.strokeStyle='#071824';context.lineWidth=2;context.fill();context.stroke();context.restore();
  }
  return{draw,projection};
 }
