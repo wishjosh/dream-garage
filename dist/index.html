@@ -29,7 +29,7 @@
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=boost-guide-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=course-tour-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=touch-controls-1">
   <link rel="stylesheet" href="./control-rails.css?v=boost-guide-1">
   <link rel="stylesheet" href="./opening.css?v=sunset-ui-1">
@@ -141,7 +141,7 @@
         <label class="set-row"><span class="set-name">주행·충돌 소리</span><input type="checkbox" role="switch" class="switch" id="pause-impact-audio" checked></label>
       </div>
       <div class="pause-side">
-      <div class="set-group" id="mood-group" hidden><h3>분위기 · 시험 중</h3>
+      <div class="set-group" id="mood-group" hidden><h3>분위기</h3>
         <div class="set-row"><span class="set-name" id="mood-weather-name">날씨</span><select id="mood-weather" data-segments aria-labelledby="mood-weather-name"><option value="night">비 오는 밤</option><option value="day">낮</option></select></div>
       </div>
       <div class="set-group" id="fine-motion"><h3>잔움직임 · 시험 중</h3>

@@ -1,8 +1,9 @@
 import * as T from './vendor/three.module.js';
 import {angleDelta,nearestTrack,trackFrame} from './race-core.mjs';
-import {plantTrees,seeded,seedOf,sponsorBoards} from './course-scenery.mjs?v=ground-blend-1';
+import {plantTrees,seeded,seedOf,sponsorBoards} from './course-scenery.mjs?v=course-tour-1';
 import {kerbStrip} from './fine-motion.mjs?v=car-weight-1';
 import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panorama.mjs?v=rain-night-1';
+import {faceOf,addFace,pitBay} from './course-faces.mjs?v=course-tour-1';
 
 const asphaltURL=new URL('./assets/materials/asphalt-color.jpg',import.meta.url).href;
 
@@ -97,15 +98,18 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  const {field:fieldMap,trees:treeMap}=await groundPictures(renderer);
  const ground=blendGround(mat('#ffffff',{roughness:1}),view,{texture:fieldMap}),shoulder=mat('#969183'),road=mat('#b7b9bb',{map:asphalt});
  const white=mat('#f2eee1'),concrete=mat('#bdbcb3'),steel=mat('#46545b'),glass=mat('#536e75'),rail=mat('#c9cfd1',{roughness:.5,metalness:.25});
+ const face=faceOf(track.id),faceRandom=seeded(seedOf(track.id)+3);
+ const mats={white,steel,glass,concrete,plaster:mat('#ece5d6'),wood:mat('#7a5638'),darkWood:mat('#4b3526'),brick:mat('#9c4a36'),ribbed:mat('#ffffff',{roughness:.6,metalness:.2})};
  const unit=new T.BoxGeometry();
  const batches=new Map();
- function box(material,x,y,z,w,h,d,yaw=0,color=null){
+ // roll tips a box sideways (about the direction of the course), for roofs.
+ function box(material,x,y,z,w,h,d,yaw=0,color=null,roll=0){
   if(!batches.has(material))batches.set(material,[]);
-  batches.get(material).push({x,y,z,w,h,d,yaw,color});
+  batches.get(material).push({x,y,z,w,h,d,yaw,color,roll});
  }
- function trackside(s,lateral,y,w,h,d,material,color){
+ function trackside(s,lateral,y,w,h,d,material,color,roll=0){
   const f=trackFrame(track,s);
-  box(material,f.x+f.rx*lateral,y,f.z+f.rz*lateral,w,h,d,Math.atan2(f.tx,f.tz),color);
+  box(material,f.x+f.rx*lateral,y,f.z+f.rz*lateral,w,h,d,Math.atan2(f.tx,f.tz),color,roll);
  }
 
  const {xmin,xmax,zmin,zmax}=track.bounds;
@@ -125,10 +129,10 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  const count=Math.floor(track.length/5);
  const spacing=track.length/count;
  // Each rail runs from joint to joint, so it stays unbroken around the outside of a bend.
- function guardRail(s,lateral,y,w,h){
-  const a=trackFrame(track,s-spacing/2),b=trackFrame(track,s+spacing/2);
+ function guardRail(s,lateral,y,w,h,step=spacing,material=rail){
+  const a=trackFrame(track,s-step/2),b=trackFrame(track,s+step/2);
   const ax=a.x+a.rx*lateral,az=a.z+a.rz*lateral,bx=b.x+b.rx*lateral,bz=b.z+b.rz*lateral;
-  box(rail,(ax+bx)/2,y,(az+bz)/2,w,h,Math.hypot(bx-ax,bz-az)+.04,Math.atan2(bx-ax,bz-az));
+  box(material,(ax+bx)/2,y,(az+bz)/2,w,h,Math.hypot(bx-ax,bz-az)+.04,Math.atan2(bx-ax,bz-az));
  }
  for(let i=0;i<count;i++){
   const s=i*spacing;
@@ -167,25 +171,36 @@ export async function buildFlatCircuit(scene,track,{renderer}){
    const x=f.x+f.rx*side*18,z=f.z+f.rz*side*18;
    if(nearestTrack(track,x,z).distance<14)continue;
    trackside(s,side*17,.025,15,.05,7.96,shoulder);
-   if(side===1){
-    trackside(s,side*18,1.65,7.2,3.3,7.9,concrete);
-    trackside(s,side*14.33,1.35,.17,2.55,5.7,steel);
-    trackside(s,side*18,3.46,8.0,.28,7.95,steel);
-    trackside(s,side*18,3.92,6.8,.64,7.85,glass);
+   if(side===1)pitBay(face,s,trackside,mats,faceRandom);
+   else if(face.stand==='containers'){
+    // Containers in a row with people sitting on the roof.
+    trackside(s,side*17.2,1.3,2.44,2.6,7.6,mats.ribbed,['#2f6f8f','#b8432f','#d99a2b','#3f7f4f'][i%4]);
+    trackside(s,side*17.2,2.66,2.6,.12,7.7,steel);
+    for(let seat=0;seat<10;seat++){
+     if(crowd()<.35)continue;
+     trackside(s-3.2+seat*.68+crowd()*.2,side*(16.6+crowd()*1.2),2.98,.40,.64,.34,white,shirts[Math.floor(crowd()*shirts.length)]);
+    }
    }else{
-    for(let step=0;step<5;step++){
+    const terrace=face.stand==='terrace',tread=terrace?mats.wood:concrete,edge=terrace?mats.darkWood:steel,rows=terrace?3:5,empty=terrace?.55:.22;
+    for(let step=0;step<rows;step++){
      const rise=.48+step*.49;
-     trackside(s,side*(15.1+step*1.02),rise/2,1.1,rise,7.98,concrete);
-     trackside(s,side*(15.1+step*1.02),rise+.10,.66,.20,7.48,steel);
+     trackside(s,side*(15.1+step*1.02),rise/2,1.1,rise,7.98,tread);
+     trackside(s,side*(15.1+step*1.02),rise+.10,.66,.20,7.48,edge);
      // Spectators: small seated figures in mixed colours, a few seats left empty.
      for(let seat=0;seat<12;seat++){
-      if(crowd()<.22)continue;
+      if(crowd()<empty)continue;
       const along=s-3.5+seat*.62+crowd()*.2;
       trackside(along,side*(15.1+step*1.02),rise+.52,.40,.64,.34,white,shirts[Math.floor(crowd()*shirts.length)]);
      }
     }
-    trackside(s,side*19.8,2.4,.2,4.8,.2,steel);
-    trackside(s,side*17.6,4.83,6.4,.18,7.98,steel);
+    if(terrace){
+     // A wooden roof over the terrace.
+     trackside(s,side*17.4,3.4,4.6,.24,8.1,mats.darkWood,null,side*.18);
+     for(const along of [-3.6,3.6])trackside(s+along,side*19.3,1.75,.2,3.4,.2,mats.wood);
+    }else{
+     trackside(s,side*19.8,2.4,.2,4.8,.2,steel);
+     trackside(s,side*17.6,4.83,6.4,.18,7.98,steel);
+    }
    }
   }
  }
@@ -208,12 +223,14 @@ export async function buildFlatCircuit(scene,track,{renderer}){
   signs.computeBoundingSphere();
   scene.add(signs);
  }
+ // The place's own buildings and props join the same batches as the rest of the course.
+ const faceScene=addFace(scene,track,face,{box,trackside,guardRail,mats,turns});
  for(const [material,items] of batches){
   const mesh=new T.InstancedMesh(unit,material,items.length);
-  items.forEach(({x,y,z,w,h,d,yaw,color},i)=>{
+  items.forEach(({x,y,z,w,h,d,yaw,color,roll},i)=>{
    o.position.set(x,y,z);
    o.scale.set(w,h,d);
-   o.rotation.y=yaw;
+   o.rotation.set(0,yaw,roll,'YZX');
    o.updateMatrix();
    mesh.setMatrixAt(i,o.matrix);
    if(color)mesh.setColorAt(i,new T.Color(color));
@@ -221,7 +238,7 @@ export async function buildFlatCircuit(scene,track,{renderer}){
   scene.add(mesh);
  }
  // The pit buildings and the stand line the first 60 m; boards and trees stay clear of them.
- const sponsors=sponsorBoards(scene,track,{renderer,bottom:.45,skip:s=>s<64||s>track.length-10});
+ const sponsors=sponsorBoards(scene,track,{renderer,bottom:.45,skip:s=>s<64||s>track.length-10,brands:face.brands,every:face.every});
  const trees=plantTrees(scene,track,{picture:treeMap,leaves:view.spec.leaves});
- return {groundHeight:()=>0,kerbAt:(s,lateral)=>kerbStrip(lateral,7.395,7.865,.038),tick(){},update(){},stats:()=>({kind:'flat-circuit',turnBoards:turns.length*2,sponsors,trees,...view.stats})};
+ return {groundHeight:()=>0,kerbAt:(s,lateral)=>kerbStrip(lateral,7.395,7.865,.038),tick:dt=>faceScene.tick(dt),update(){},stats:()=>({kind:'flat-circuit',turnBoards:turns.length*2,sponsors,trees,...faceScene.stats,...view.stats})};
 }

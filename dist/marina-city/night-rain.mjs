@@ -1,7 +1,8 @@
 import * as T from '../vendor/three.module.js';
 
 // A rainy night for Marina City, built from cheap parts so a phone can draw it:
-// no extra render passes, five real lights, and every glow is a flat picture added to the screen.
+// no extra render passes, one real light (the player's headlamp) besides the sky and the moon, and every
+// other glow is a flat picture added to the screen.
 // `HALO` is the glare around a lamp, `IMAGE` is its long reflection on the wet road
 // (a picture of the lamp placed as far below the road as the lamp is above it),
 // and `POOL` is the patch of road a lamp lights up.
@@ -133,7 +134,7 @@ const NIGHT=Object.freeze({
 
 // `parts` are the pieces of the scene that look different at night.
 export function createNightRain({scene,track,renderer,lamps,parts}){
- const {sun,hemisphere,view,skyMaterial,road,pavement,ground,tower,warm,water,signs}=parts;
+ const {sun,hemisphere,view,skyMaterial,road,pavement,ground,towers,warm,shops,water,signs}=parts;
  const uniforms={density:{value:NIGHT.fogDensity},focus:{value:0},trackLength:{value:track.length},reach:{value:190}};
  const lampColor=new T.Color(NIGHT.lamp),headColor=new T.Color(NIGHT.headlamp),tailColor=new T.Color(NIGHT.tail);
  const group=new T.Group();group.name='Rainy night';scene.add(group);
@@ -147,13 +148,12 @@ export function createNightRain({scene,track,renderer,lamps,parts}){
  for(const name of ['halo','image','pool'])layers[name].commit();
  for(const layer of Object.values(layers))group.add(layer.mesh);
 
- // Four real lamps follow the car: the two pairs it is driving between. They put moving highlights on the paint.
- const rows=lamps.length/2,spacing=track.length/rows;
- const lights=Array.from({length:4},()=>new T.PointLight(NIGHT.lamp,0,48,1.6));
+ // Street lamps are pictures only (glare, reflection and a lit patch of road). Real lights are costly on a
+ // phone because every point on the screen adds up every one of them, so only the player's headlamp is real.
  const headlight=new T.SpotLight(NIGHT.headlamp,0,60,.5,.75,1.3);
- group.add(...lights,headlight,headlight.target);
+ group.add(headlight,headlight.target);
 
- const drops=1800,plane=new T.PlaneGeometry(1,1),rainGeometry=new T.InstancedBufferGeometry(),seeds=new Float32Array(drops*3);
+ const drops=1100,plane=new T.PlaneGeometry(1,1),rainGeometry=new T.InstancedBufferGeometry(),seeds=new Float32Array(drops*3);
  let n=7;const random=()=>{n=(n*16807)%2147483647;return n/2147483647;};
  for(let i=0;i<seeds.length;i++)seeds[i]=random();
  rainGeometry.index=plane.index;rainGeometry.setAttribute('position',plane.attributes.position);
@@ -163,12 +163,12 @@ export function createNightRain({scene,track,renderer,lamps,parts}){
   blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false}));
  rain.frustumCulled=false;rain.name='Rain';group.add(rain);
 
- const windows=litWindows();
+ const windows=towers.map((_,i)=>litWindows(i));
  const day={exposure:renderer.toneMappingExposure,environment:scene.environmentIntensity,fog:scene.fog.color.clone(),fogDensity:scene.fog.density,
   sky:hemisphere.color.clone(),skyGround:hemisphere.groundColor.clone(),skyPower:hemisphere.intensity,sun:sun.color.clone(),sunPower:sun.intensity,
   road:{color:road.color.clone(),roughness:road.roughness,normal:road.normalScale.x},pavement:{color:pavement.color.clone(),roughness:pavement.roughness},
-  ground:{color:ground.color.clone(),roughness:ground.roughness},tower:{map:tower.emissiveMap,emissive:tower.emissive.clone(),power:tower.emissiveIntensity},
-  warm:warm.emissiveIntensity,signs:signs.map(sign=>sign.color.clone())};
+  ground:{color:ground.color.clone(),roughness:ground.roughness},towers:towers.map(tower=>({map:tower.emissiveMap,emissive:tower.emissive.clone(),power:tower.emissiveIntensity})),
+  warm:warm.emissiveIntensity,shops:shops.emissiveIntensity,signs:signs.map(sign=>sign.color.clone())};
  let on=false;
  function set(night){
   on=night;group.visible=night;
@@ -184,11 +184,11 @@ export function createNightRain({scene,track,renderer,lamps,parts}){
   road.color.copy(night?new T.Color('#5f6266'):day.road.color);road.roughness=night?.3:day.road.roughness;road.normalScale.setScalar(night?.32:day.road.normal);
   pavement.color.copy(night?new T.Color('#33322f'):day.pavement.color);pavement.roughness=night?.42:day.pavement.roughness;
   ground.color.copy(night?new T.Color('#2b2c2f'):day.ground.color);ground.roughness=night?.5:day.ground.roughness;
-  tower.emissiveMap=night?windows:day.tower.map;tower.emissive.copy(night?new T.Color('#ffffff'):day.tower.emissive);tower.emissiveIntensity=night?.5:day.tower.power;
-  warm.emissiveIntensity=night?7:day.warm;
-  water.uniforms.shade.value=night?.16:1;
+  towers.forEach((tower,i)=>{const was=day.towers[i];tower.emissiveMap=night?windows[i]:was.map;tower.emissive.copy(night?new T.Color('#ffffff'):was.emissive);tower.emissiveIntensity=night?.5:was.power;tower.needsUpdate=true;});
+  warm.emissiveIntensity=night?7:day.warm;shops.emissiveIntensity=night?.7:day.shops;
+  water.uniforms.shade.value=night?.16:1;water.uniforms.night.value=night?1:0;
   signs.forEach((sign,i)=>sign.color.copy(day.signs[i]).multiplyScalar(night?.55:1));
-  for(const light of [...lights,headlight])light.visible=night;
+  headlight.visible=night;
  }
 
  const previous=new T.Vector3(),velocity=new T.Vector3(),fall=new T.Vector3(1.2,-11,.6),relative=new T.Vector3();
@@ -199,12 +199,6 @@ export function createNightRain({scene,track,renderer,lamps,parts}){
  function frame({dt,camera,racers,player}){
   if(!on||!player)return;
   uniforms.focus.value=player.s;
-  // The two rows of lamps around a point just ahead of the car share the real lights between them.
-  const ahead=((player.s+18)%track.length+track.length)%track.length,row=Math.floor(ahead/spacing),share=ahead/spacing-row;
-  for(let i=0;i<4;i++){
-   const lamp=lamps[((row+(i>>1))%rows)*2+(i&1)],light=lights[i];
-   light.position.set(lamp.x,lamp.y-.4,lamp.z);light.intensity=((i>>1)?share:1-share)*150;
-  }
   if(moved&&dt>0)velocity.lerp(relative.copy(camera.position).sub(previous).divideScalar(dt),.25);
   previous.copy(camera.position);moved=true;
   rainUniforms.origin.value.copy(camera.position);rainUniforms.origin.value.y+=3.5;
@@ -243,12 +237,12 @@ export function createNightRain({scene,track,renderer,lamps,parts}){
  return {set,frame,get on(){return on;}};
 }
 
-// A few lit rooms on each tower floor, drawn once.
-function litWindows(){
+// A few lit rooms on each tower floor, drawn once; each tower style lights a different pattern of rooms.
+function litWindows(style=0){
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=512;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#05070a';ctx.fillRect(0,0,256,512);
  for(let y=0;y<32;y++)for(let x=0;x<12;x++){
-  const n=(x*29+y*47+x*y*7)%23;
+  const n=(x*29+y*47+x*y*7+style*13)%23;
   if(n>3)continue;
   ctx.fillStyle=n<2?'#ffe2ad':n<3?'#f5c98b':'#bfd8f0';
   ctx.globalAlpha=n%2?.9:.55;

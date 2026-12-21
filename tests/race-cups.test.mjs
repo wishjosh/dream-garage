@@ -27,7 +27,7 @@ test('all four cups use the requested courses, difficulties and first-win bonuse
   assert.deepEqual(CUPS.map(cup=>cup.difficulty),['rookie','club','pro','master']);
   assert.deepEqual(CUPS.map(cup=>cup.bonus),[500,800,1200,2000]);
   assert.deepEqual(CUPS[3].courses,CUPS[2].courses);
-  assert.deepEqual(CUPS[2].courses,['tour','rhythm','braking','circuit','marina']);
+  assert.deepEqual(CUPS[2].courses,['tour','rhythm','circuit','braking','marina']);
   assert.deepEqual(CUP_POINTS,[10,6,4,2,1,0,0,0]);
   assert.deepEqual(CUPS.map(cup=>cupOpen(normalizeSave(null).cups,cup.id)),[true,false,false,false]);
 });

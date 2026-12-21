@@ -105,17 +105,19 @@ function sponsorAtlas(renderer){
 
 // One mesh of boards standing just behind the wall on straight parts of the lap.
 // skip(s) keeps places such as the pit lane and the grandstand clear.
-export function sponsorBoards(scene,track,{renderer,lateral=9.42,bottom=1.3,height=1.15,length=6.2,gap=.9,skip=()=>false}={}){
+// brands: which sponsors this course shows (indexes into SPONSORS); every: one group of three boards in this many,
+// so a course has a few clusters of boards instead of a wall of them all the way round.
+export function sponsorBoards(scene,track,{renderer,lateral=9.42,bottom=1.3,height=1.15,length=6.2,gap=.9,skip=()=>false,brands=SPONSORS.map((_,i)=>i),every=1}={}){
  const position=[],uv=[],index=[];
  const pitch=length+gap,count=Math.floor(track.length/pitch);
  let boards=0;
  for(let i=0;i<count;i++){
   const s=i*track.length/count;
-  if(skip(s))continue;
+  if(skip(s)||Math.floor(i/3)%every)continue;
   const before=trackFrame(track,s-length),after=trackFrame(track,s+length);
   if(Math.abs(before.tx*after.tz-before.tz*after.tx)>.035)continue;
   const a=trackFrame(track,s-length/2),b=trackFrame(track,s+length/2);
-  const sponsor=Math.floor(i/3)%SPONSORS.length,v0=1-(sponsor+1)/SPONSORS.length,v1=1-sponsor/SPONSORS.length;
+  const sponsor=brands[Math.floor(i/3/every)%brands.length],v0=1-(sponsor+1)/SPONSORS.length,v1=1-sponsor/SPONSORS.length;
   for(const side of [-1,1]){
    // Read left to right from the track: positive lateral is the driver's left, where text runs with the lap.
    const [from,to]=side>0?[a,b]:[b,a];

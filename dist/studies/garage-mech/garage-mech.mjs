@@ -1,19 +1,19 @@
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=boost-circuits-1';
-import {CUPS, nextCupRound} from '../../race-cups.mjs?v=economy-2';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=course-tour-1';
+import {CUPS, nextCupRound} from '../../race-cups.mjs?v=course-tour-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=boost-circuits-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
-import {offersStyle, raceCourse, RACE_STYLES, recordIdOf} from '../../race-courses.mjs';
+import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs';
 import {courseDiagram} from '../../race-hud.mjs?v=sunset-ui-1';
 import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
 import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=coupes-r2';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=boost-circuits-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=course-tour-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 
 import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=coupes-r2';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=coupes-r2';
+import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=course-tour-1';
 
 const kinds = {'coupe-c':'코너에 강해요','coupe-d':'직선이 빨라요'};
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'코너'};
@@ -144,7 +144,7 @@ function setupPage({save, course, difficulty, style}) {
       <small>${style === 'boost' ? '드리프트로 부스터를 채워 달려요' : '깔끔한 코너링으로 겨뤄요'}</small>${style === 'boost' ? '<button class="guide-link" data-action="drift-guide">드리프트 방법</button>' : ''}</div>
     <section class="courses" data-style="${style}" aria-label="경주 코스">${options.map(c =>
     `<button class="course panel" data-action="course" data-value="${c.key}" ${pressed(c.key===course)}>
-      <span class="map">${c.diagram}</span><strong>${c.shortName}</strong><span class="course-meta"><small>${c.km} km</small>${medals(save,c.record)}</span>${c.key===course?badge('check'):''}</button>`).join('')}</section>
+      <span class="map">${c.diagram}</span><strong>${c.shortName}</strong><small class="place">${WORLD_TOUR[c.key].place} · ${WORLD_TOUR[c.key].time}</small><span class="course-meta"><small>${c.km} km</small>${medals(save,c.record)}</span>${c.key===course?badge('check'):''}</button>`).join('')}</section>
     <p class="target">${icon('medal')}<span>${targetLine(save,selected.record)}</span><span class="prize-hint">${icon('coin')}1위 상금 ${cash(placePrize(1,difficulty))}</span></p>
     <div class="race-actions"><div class="level-strip" role="group" aria-label="상대차 난이도">${Object.entries(LEVELS).map(([key,level])=>
       `<button data-action="difficulty" data-value="${key}" ${pressed(key===difficulty)}>${key===difficulty?icon('check'):''}${level.name}</button>`).join('')}</div>
@@ -187,7 +187,7 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=sunset-ui-1').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=course-tour-1').then(module => module.createGarageStage(canvas)),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();

@@ -1,5 +1,5 @@
-import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS} from '../race-course-ids.mjs?v=boost-circuits-1';
-import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=boost-circuits-1';
+import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS} from '../race-course-ids.mjs?v=course-tour-1';
+import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=course-tour-1';
 import {COUPES, hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=coupes-r2';
 
 const compatible = CARS.filter(car=>car!=='f2002');

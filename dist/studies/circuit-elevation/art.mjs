@@ -12,9 +12,9 @@ async function loadArt(){
  const [ground,wall,roadMaps,barrier,fence,tyre,opacity]=await Promise.all([
   maps('grass_ground',7/2.51),maps('concrete_wall_001',1),
   Promise.all(['color','normal','roughness'].map(n=>loader.loadAsync('./assets/materials/asphalt-'+n+'.jpg'))),
-  new GLTFLoader().loadAsync(base+'concrete_road_barrier/barrier-study.gltf'),
-  new GLTFLoader().loadAsync(base+'modular_chainlink_fence/modular_chainlink_fence.gltf'),
-  new GLTFLoader().loadAsync(base+'old_tyre/old_tyre.gltf'),
+  new GLTFLoader().loadAsync(base+'concrete_road_barrier/barrier-study-low.gltf'),
+  new GLTFLoader().loadAsync(base+'modular_chainlink_fence/modular_chainlink_fence-low.gltf'),
+  new GLTFLoader().loadAsync(base+'old_tyre/old_tyre-low.gltf'),
   loader.loadAsync(base+'modular_chainlink_fence/textures/wire_opacity.png')
  ]);
  roadMaps.forEach((t,i)=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(7/3,7/3);t.anisotropy=4;if(i===0)t.colorSpace=T.SRGBColorSpace;});
@@ -59,5 +59,5 @@ export function installCircuitProps(scene,art,layout=pitLayout()){
  const tyre=parts(art.tyre,Math.PI/2),tyres=[];
  for(const z of (layout.id==='compact'?[316,340,364]:[310,342,374]))for(let column=0;column<3;column++)for(let row=0;row<4;row++)tyres.push({x:layout.front-3+column*.65,z:z-START_X,y:.11+row*tyre.size.y,angle:(row+column)*.6});
  instances(tyre,tyres,'Poly Haven spare tyres');counts.tyres=tyres.length;
- return{...counts,source:'Poly Haven CC0',bounds,barrierTriangles:7573,download:'local 1K textures',fenceAlphaTest:.5};
+ return{...counts,source:'Poly Haven CC0',bounds,barrierTriangles:1762,download:'local 1K textures',fenceAlphaTest:.5};
 }

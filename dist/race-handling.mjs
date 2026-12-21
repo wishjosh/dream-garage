@@ -7,6 +7,7 @@ import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=deeper-squat-
 // Flat city adapter. Tyres/integration are shared with the measured study.
 // Cannon solves wall/car impulses only; it does not add a second tyre model.
 import * as C from './vendor/cannon-es.js';
+import {RaceBroadphase,RaceContacts} from './race-broadphase.mjs?v=course-tour-1';
 import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=shift-spark-1';
 import {GEARBOX} from './gearbox.mjs?v=shift-spark-1';
 import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=economy-2';
@@ -33,7 +34,7 @@ export class RacePhysics{
  constructor(track,racers,rigs,{barriers=true,playerTuning=null,autoRecovery=false,raceRecovery=false,finishDriveThrough=false}={}){
   Object.assign(this,{track,racers,rigs,accumulator:0,time:0,entries:[],hits:[],recoveries:[],autoRecovery,raceRecovery,finishDriveThrough,presentationEnabled:true});
   this.world=new C.World({gravity:new C.Vec3(0,0,0),allowSleep:false});
-  this.world.broadphase=new C.SAPBroadphase(this.world);this.world.solver.iterations=12;
+  this.world.broadphase=new RaceBroadphase(this.world);this.world.collisionMatrix=new RaceContacts();this.world.collisionMatrixPrevious=new RaceContacts();this.world.solver.iterations=12;
   this.world.defaultContactMaterial.friction=.12;this.world.defaultContactMaterial.restitution=.08;
   if(barriers)this.addBarriers();
   racers.forEach((r,index)=>{

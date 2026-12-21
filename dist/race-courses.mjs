@@ -1,19 +1,31 @@
-import {MARINA_COURSE} from './marina-city/plan.mjs?v=course-guide-1';
+import {MARINA_COURSE} from './marina-city/plan.mjs?v=course-tour-1';
 import {CIRCUIT_COURSE} from './circuit-course.mjs?v=course-guide-1';
 import {createCourse as createTour,COURSES as TOUR} from './studies/city-geometry/courses.mjs?v=course-guide-1';
 import {COURSES,createCourse} from './studies/course-geometry/courses.mjs?v=course-guide-1';
 import {createDriftPark} from './drift-park.mjs?v=boost-circuits-1';
-import {raceRecordId} from './race-course-ids.mjs?v=boost-circuits-1';
+import {raceRecordId} from './race-course-ids.mjs?v=course-tour-1';
 const tour=TOUR[0];
 function flatCircuit(create,name){
  return ()=>({...create(),name,waterAt:()=>false});
 }
-export const RACE_COURSES=Object.freeze([
+// The courses are one world tour, raced from morning to night. `leg` is the order of the tour, `place` the
+// photographed place each course looks out on and `time` the light it is raced in. Drift Park is a side trip.
+export const WORLD_TOUR=Object.freeze({
+ tour:{leg:1,place:'네덜란드 들판',time:'오전'},
+ rhythm:{leg:2,place:'알프스 골짜기',time:'한낮'},
+ circuit:{leg:3,place:'남아프리카 사막',time:'오후'},
+ braking:{leg:4,place:'케이프 해안',time:'해 질 녘'},
+ marina:{leg:5,place:'항구 도시',time:'비 오는 밤'},
+ park:{leg:0,place:'드라켄즈버그 초원',time:'노을'},
+});
+export const tourLine=key=>{const t=WORLD_TOUR[key];return t?(t.leg?'투어 '+t.leg:'번외')+' · '+t.place+' · '+t.time:'';};
+const byLeg=courses=>[...courses].sort((a,b)=>WORLD_TOUR[a.key].leg-WORLD_TOUR[b.key].leg);
+export const RACE_COURSES=Object.freeze(byLeg([
  {key:'tour',id:'city-geometry-1',name:'클럽 서킷',shortName:'클럽 서킷',type:'경주장 · 입문',description:tour.description,focus:'여섯 코너에서 감속과 조향 연결',sectors:tour.sectors.map(([at,name,sign],index)=>({at,name:index===0?'출발 직선':name,sign})),create:flatCircuit(createTour,'클럽 서킷')},
  ...COURSES.filter(c=>c.id!=='speed').map(c=>({...c,key:c.id,id:'geometry-'+c.id+'-1',shortName:c.name,type:'경주장 · '+c.type,focus:c.tag,sectors:c.sectors.map(([at,name,sign])=>({at,name,sign})),create:flatCircuit(()=>createCourse(c.id),c.name)})),
  CIRCUIT_COURSE,
  MARINA_COURSE
-]);
+]));
 // Laid out for the boost race and raced only there.
 const DRIFT_PARK={key:'park',id:'drift-park-1',name:'드리프트 파크',shortName:'드리프트 파크',type:'경주장 · 부스터형',description:'크게 도는 코너에서 드리프트로 부스터를 채우고, 이어지는 긴 직선에서 써요.',focus:'긴 코너에서 채우고 직선에서 쓰기',
  sectors:[[0,'출발 직선','DRIFT PARK'],[.08,'첫 큰 코너','FILL THE BOOST'],[.38,'긴 되돌이 코너','HOLD THE DRIFT'],[.55,'좌우 연결','CHANGE DIRECTION'],[.70,'긴 직선','USE THE BOOST'],[.85,'마지막 코너','LAST DRIFT']].map(([at,name,sign])=>({at,name,sign})),

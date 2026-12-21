@@ -4,7 +4,7 @@ import {frontSplitter,rearWing} from './parts.mjs?v=coupes-1';
 import {teamMaterial,doorPlate} from './livery.mjs?v=coupes-r2';
 import {CAR_NAMES} from '../vehicle-presentation.mjs?v=coupes-r2';
 import {STOCK,WINGS,defaultWing,normalizeWing} from './customization.mjs?v=coupes-r2';
-import {itemById} from '../garage-core.mjs?v=boost-circuits-1';
+import {itemById} from '../garage-core.mjs?v=course-tour-1';
 import {raceEntry} from './teams.mjs?v=garage-coupes-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();

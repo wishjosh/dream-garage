@@ -1,4 +1,4 @@
-import {raceCourse} from './race-courses.mjs?v=boost-circuits-1';
+import {raceCourse} from './race-courses.mjs?v=course-tour-1';
 const params=new URLSearchParams(globalThis.location?.search||'');
 export const COURSE_META=raceCourse(params.get('study')==='speed-feel'?'braking':params.get('course'));
 export const COURSE_ID=COURSE_META.id,COURSE_NAME=COURSE_META.name,SECTORS=COURSE_META.sectors;

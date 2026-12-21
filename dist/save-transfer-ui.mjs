@@ -1,11 +1,11 @@
-import {RACE_STYLES,recordIdOf} from './race-courses.mjs?v=boost-circuits-1';
-import {CATEGORIES,itemById} from './garage-core.mjs?v=boost-circuits-1';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=save-reset-1';
-import {CUPS, cupById} from './race-cups.mjs?v=economy-2';
+import {RACE_STYLES,recordIdOf} from './race-courses.mjs?v=course-tour-1';
+import {CATEGORIES,itemById} from './garage-core.mjs?v=course-tour-1';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=course-tour-1';
+import {CUPS, cupById} from './race-cups.mjs?v=course-tour-1';
 import {MEDAL_LEVELS,MEDAL_TARGETS,medalCount} from './course-medals.mjs?v=boost-circuits-1';
 import {viewNames} from './race-views.mjs?v=exterior-views-1';
 
-import {readCoupeGarage} from './race-coupes/save.mjs?v=coupes-r2';
+import {readCoupeGarage} from './race-coupes/save.mjs?v=course-tour-1';
 import {COUPES} from './race-coupes/customization.mjs?v=coupes-r2';
 import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=coupes-r2';
 const amount=value=>value.toLocaleString('ko-KR')+' C';

@@ -3,7 +3,7 @@ import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
 import {addPanorama,blendGround} from '../course-panorama.mjs?v=rain-night-1';
-import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=rain-night-1';
+import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=course-tour-1';
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;
 const assets=new URL('../assets/',import.meta.url).href;
 export async function buildMarinaCity(scene,track,{renderer}){
@@ -31,7 +31,18 @@ export async function buildMarinaCity(scene,track,{renderer}){
  // Open ground is worn asphalt, like the lots in the photograph.
  mats.ground=blendGround(std('#a9aaa4'),view,{texture:asphalt,tile:6,gain:1.7,near:120,far:520});
  box(2200,.3,2100,50,-.5,100,mats.ground);
- const water=new T.ShaderMaterial({uniforms:{time:{value:0},shade:{value:1}},vertexShader:'varying vec3 world; void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}',fragmentShader:'uniform float time,shade;varying vec3 world;void main(){float r=sin(world.x*.51+sin(world.z*.32)+time*.5)*sin(world.z*.88-time*.2);float bands=pow(max(0.,sin(world.z*.135+world.x*.018+time*.1)),12.);vec3 c=mix(vec3(.13,.25,.29),vec3(.27,.38,.42),.5+r*.18)+bands*.025;gl_FragColor=vec4(c*shade,1.);}',side:T.DoubleSide});
+ // Water reads as water from a low car: seen at a glancing angle it mirrors the sky, and at night the city's
+ // lights break into short shimmering streaks on it.
+ const water=new T.ShaderMaterial({uniforms:{time:{value:0},shade:{value:1},night:{value:0}},vertexShader:'varying vec3 world; void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}',fragmentShader:`uniform float time,shade,night;varying vec3 world;
+  void main(){float r=sin(world.x*.51+sin(world.z*.32)+time*.5)*sin(world.z*.88-time*.2);float bands=pow(max(0.,sin(world.z*.135+world.x*.018+time*.1)),12.);
+   vec3 c=mix(vec3(.13,.25,.29),vec3(.27,.38,.42),.5+r*.18)+bands*.025;
+   vec3 eye=normalize(cameraPosition-world);float glance=pow(1.-abs(eye.y),4.);
+   vec3 sky=mix(vec3(.62,.7,.76),vec3(.11,.15,.24),night);
+   c=mix(c*shade,sky,glance*.75);
+   float ripple=sin(world.x*1.7+time*1.3+sin(world.z*.9))*sin(world.z*2.3-time*.8);
+   float streak=smoothstep(.55,.95,ripple)*smoothstep(.2,.8,sin(world.x*.045+1.3)*sin(world.x*.13)+.4);
+   c+=night*streak*vec3(1.,.72,.42)*.55*glance;
+   gl_FragColor=vec4(c,1.);}`,side:T.DoubleSide});
  WATER.forEach(p=>polygon(p,-.1,water));
  for(const street of STREETS){const a=street.a,b=street.b,l=Math.hypot(b[0]-a[0],b[1]-a[1]),angle=Math.atan2(b[0]-a[0],b[1]-a[1]);box(street.width+7,.18,l,(a[0]+b[0])/2,-.06,(a[1]+b[1])/2,mats.pavement,angle);const nx=(b[1]-a[1])/l*street.width/2,nz=-(b[0]-a[0])/l*street.width/2;polygon([[a[0]-nx,a[1]-nz],[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz]],.044,mats.road);}
  function ribbon(width,y,mat){const v=[],uv=[],idx=[],n=track.frames.length;for(let i=0;i<=n;i++){const f=track.frames[i%n];for(const side of [-1,1]){v.push(f.x+f.rx*width*side,y,f.z+f.rz*width*side);uv.push((side+1)*width/3,i/n*track.length/3);}if(i<n){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.renderOrder=GROUND_ORDER;scene.add(m);}
@@ -43,17 +54,34 @@ export async function buildMarinaCity(scene,track,{renderer}){
  for(const street of STREETS){const dx=street.b[0]-street.a[0],dz=street.b[1]-street.a[1],len=Math.hypot(dx,dz),tx=dx/len,tz=dz/len;for(let s=20;s<len;s+=40){const x=street.a[0]+tx*s,z=street.a[1]+tz*s;if(nearestTrack(track,x,z).distance<13||inWater(x,z))continue;box(.15,.012,8,x,.052,z,mats.paint,Math.atan2(tx,tz));}}
  // Low, planted blocks form a civic district rather than a ring of buildings.
  for(const b of BLOCKS){box(b.w+7,.2,b.d+7,b.x,-.01,b.z,mats.pavement);if(b.kind==='park'){box(b.w,.08,b.d,b.x,.12,b.z,mats.grass);box(5,.1,b.d,b.x,.19,b.z,mats.stone);box(b.w,.1,4,b.x,.2,b.z,mats.stone);}}
- function windowMap(){const c=document.createElement('canvas');c.width=256;c.height=512;const ctx=c.getContext('2d');ctx.fillStyle='#697b83';ctx.fillRect(0,0,256,512);for(let y=0;y<32;y++)for(let x=0;x<12;x++){const n=(x*13+y*19)%17;ctx.fillStyle=n<2?'#b8ab8e':n<8?'#566c78':'#71858e';ctx.fillRect(x*21+2,y*16+2,18,12);}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t;}
- const windows=windowMap(),towerMat=std('#c5cbd0',{map:windows,emissiveMap:windows,emissive:'#a18c70',emissiveIntensity:.16,metalness:.5,roughness:.37});
+ // Three tower styles, so the skyline is not one building repeated: blue glass in a grid, warm stone with
+ // punched windows, and dark glass in long bands.
+ const TOWER_STYLES=[
+  {wall:'#697b83',glass:['#b8ab8e','#566c78','#71858e'],cols:12,rows:32,gap:[3,4],tint:'#c5cbd0',metal:.5,rough:.37},
+  {wall:'#b3a58f',glass:['#d8c59c','#3f4d55','#55646b'],cols:8,rows:26,gap:[10,8],tint:'#d6d0c4',metal:.1,rough:.7},
+  {wall:'#2f3b42',glass:['#a99b80','#4b6370','#5c7480'],cols:24,rows:30,gap:[1,7],tint:'#aebac2',metal:.65,rough:.25}];
+ function windowMap({wall,glass,cols,rows,gap}){const c=document.createElement('canvas');c.width=256;c.height=512;const ctx=c.getContext('2d');ctx.fillStyle=wall;ctx.fillRect(0,0,256,512);const cw=256/cols,ch=512/rows;for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const n=(x*13+y*19)%17;ctx.fillStyle=n<2?glass[0]:n<8?glass[1]:glass[2];ctx.fillRect(x*cw+gap[0]/2,y*ch+gap[1]/2,cw-gap[0],ch-gap[1]);}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t;}
+ const towerMats=TOWER_STYLES.map(style=>{const windows=windowMap(style);return std(style.tint,{map:windows,emissiveMap:windows,emissive:'#a18c70',emissiveIntensity:.16,metalness:style.metal,roughness:style.rough});});
+ // Shop windows along the ground floor, lit at night.
+ mats.shops=std('#46545a',{emissive:'#ffcf8a',emissiveIntensity:.12,metalness:.3,roughness:.3});
+ // One window per 8 m shop, about two in three lit, with a strip of wall between neighbours.
+ let shopCount=0;
+ function shopFronts(w,d,x,z,y=2.2){
+  const face=(length,place)=>{const n=Math.max(1,Math.floor(length/8)),pitch=length/n;for(let i=0;i<n;i++){const lit=(shopCount++*7)%3!==0;place(-length/2+(i+.5)*pitch,pitch*.8,lit?mats.shops:mats.glass);}};
+  for(const side of [-1,1]){
+   face(w*.92,(at,width,mat)=>box(width,2.4,.12,x+at,y,z+side*(d/2+.07),mat));
+   face(d*.92,(at,width,mat)=>box(.12,2.4,width,x+side*(w/2+.07),y,z+at,mat));
+  }
+ }
  const facadePlacements=[];
  for(const [bi,b] of BLOCKS.entries()){
   if(b.kind==='park')continue;
   if(b.kind==='office'){
-   const cols=b.w>180?3:2;for(let k=0;k<cols;k++){const x=b.x+(k-(cols-1)/2)*(b.w/cols),w=b.w/cols*.62,d=b.d*.52,h=b.h*(.72+.19*((bi+k)%3));box(w+10,7,d+14,x,3.6,b.z,mats.concrete);box(w,h,d,x,h/2+7,b.z,towerMat);box(w*.85,3,d*.85,x,h+8,b.z,mats.metal);for(let y=17;y<h;y+=20)box(w+.3,.3,d+.3,x,y,b.z,mats.metal);for(const side of [-1,1])box(.5,h,.6,x+side*w/2,h/2+7,b.z+d/2+.05,mats.stone);}
+   const cols=b.w>180?3:2;for(let k=0;k<cols;k++){const x=b.x+(k-(cols-1)/2)*(b.w/cols),w=b.w/cols*.62,d=b.d*.52,h=b.h*(.72+.19*((bi+k)%3));const towerMat=towerMats[(bi+k)%towerMats.length];box(w+10,7,d+14,x,3.6,b.z,mats.concrete);shopFronts(w+10,d+14,x,b.z);box(w,h,d,x,h/2+7,b.z,towerMat);if((bi+k)%2)box(w*.7,h*.12,d*.7,x,h+7+h*.06,b.z,towerMat);box(w*.85,3,d*.85,x,h+8,b.z,mats.metal);for(let y=17;y<h;y+=20)box(w+.3,.3,d+.3,x,y,b.z,mats.metal);for(const side of [-1,1])box(.5,h,.6,x+side*w/2,h/2+7,b.z+d/2+.05,mats.stone);}
   }else if(b.kind==='civic'){
    box(82,11,54,b.x,5.6,b.z,mats.concrete);box(94,1.2,64,b.x,11.7,b.z,mats.stone);for(let k=-4;k<=4;k++)box(1.1,8,1.1,b.x+k*9,4.6,b.z-32,mats.stone);box(88,.4,13,b.x,.3,b.z-32,mats.stone);box(58,8,1,b.x,4.8,b.z-27.2,mats.glass);
   }else{
-   const w=b.w*.34,d=b.d*.52;for(const side of [-1,1]){const x=b.x+side*b.w*.24,h=b.h*(side===1?1:.83);box(w,h,d,x,h/2+.2,b.z,mats.concrete);box(w+1,.45,d+1,x,h+.4,b.z,mats.stone);for(let y=3.2;y<h;y+=3.4){box(w+.4,.16,d+.4,x,y,b.z,mats.stone);for(const front of [-1,1]){if(['old-north','old-square'].includes(b.id)&&front===-1&&y<10){for(let k=0;k<8;k++)facadePlacements.push({x:x-12+k*3+1.5,y:y-3,z:b.z+front*(d/2+.06),angle:Math.PI});}else{box(w*.88,2.2,.06,x,y-1.1,b.z+front*(d/2+.06),mats.glass);for(let k=-3;k<=3;k++)box(.3,2.5,.15,x+k*w/8,y-1.1,b.z+front*(d/2+.1),mats.stone);}}}box(w*.9,.35,3.5,x,3,b.z-d/2-1.7,mats.metal);}
+   const w=b.w*.34,d=b.d*.52;for(const side of [-1,1]){const x=b.x+side*b.w*.24,h=b.h*(side===1?1:.83);box(w,h,d,x,h/2+.2,b.z,mats.concrete);shopFronts(w,d,x,b.z,1.4);box(w+1,.45,d+1,x,h+.4,b.z,mats.stone);for(let y=3.2;y<h;y+=3.4){box(w+.4,.16,d+.4,x,y,b.z,mats.stone);for(const front of [-1,1]){if(['old-north','old-square'].includes(b.id)&&front===-1&&y<10){for(let k=0;k<8;k++)facadePlacements.push({x:x-12+k*3+1.5,y:y-3,z:b.z+front*(d/2+.06),angle:Math.PI});}else{box(w*.88,2.2,.06,x,y-1.1,b.z+front*(d/2+.06),mats.glass);for(let k=-3;k<=3;k++)box(.3,2.5,.15,x+k*w/8,y-1.1,b.z+front*(d/2+.1),mats.stone);}}}box(w*.9,.35,3.5,x,3,b.z-d/2-1.7,mats.metal);}
   }
  }
  // Original detailed facade modules: wall, inset windows and cornice kept together.
@@ -61,12 +89,19 @@ export async function buildMarinaCity(scene,track,{renderer}){
  template.traverse(m=>{if(!m.isMesh)return;const geo=m.geometry.clone().applyMatrix4(m.matrixWorld),inst=new T.InstancedMesh(geo,m.material,facadePlacements.length),o=new T.Object3D();facadePlacements.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.y=p.angle;o.updateMatrix();inst.setMatrixAt(i,o.matrix);});inst.computeBoundingSphere();inst.name='Poly Haven original facade modules';scene.add(inst);});
  // The far skyline is the photographed downtown; only buildings beside the streets are modelled.
  // Three terraced towers and an elevated garden are a fictional waterfront landmark.
- for(const x of [20,92,164]){box(32,145,43,x,72.5,610,towerMat);for(let y=12;y<145;y+=12)box(33,.6,44,x,y,610,mats.stone);}box(207,5,52,92,149,610,mats.stone);box(198,.6,44,92,152,610,mats.grass);
+ for(const x of [20,92,164]){box(32,145,43,x,72.5,610,towerMats[2]);for(let y=12;y<145;y+=12)box(33,.6,44,x,y,610,mats.stone);}box(207,5,52,92,149,610,mats.stone);box(198,.6,44,92,152,610,mats.grass);
  // Bridge rails and repeated steel frames expose the water channel below.
  box(22,1,90,300,-.5,220,mats.concrete);for(const side of [-1,1]){box(.28,1.2,87,300+side*12.5,.7,220,mats.stone);for(let z=178;z<263;z+=7){box(.25,5,.25,300+side*12.8,2.5,z,mats.metal);box(.18,.18,8.7,300+side*12.8,2.6,z+3.5,mats.metal);}}
  // Bay edge, broad promenade and correctly scaled seats.
  for(let x=-65;x<235;x+=5){box(5,.8,1.1,x,-.1,274,mats.concrete);box(.07,1.1,.07,x,.85,276,mats.metal);}box(303,.07,.07,85,1.38,276,mats.metal);box(306,.13,11,85,.01,281,mats.pavement);
  for(let x=-50;x<220;x+=35){box(2,.15,.58,x,.53,280,mats.metal);box(.08,.5,.5,x-.75,.25,280,mats.metal);box(.08,.5,.5,x+.75,.25,280,mats.metal);}
+ // A marina: yachts moored along the bay edge, their masts showing above the railing from the course.
+ const boats=[];
+ for(let x=-55;x<150;x+=19){const z=255+(Math.abs(x)%3)*2,l=8+(Math.abs(x*7)%5),angle=Math.PI/2+((x/19)%2?.05:-.05);boats.push({x,z});
+  box(2.9,.9,l,x,.25,z,mats.white,angle);box(2.2,.35,l*.92,x,.82,z,mats.stone,angle);box(2,1.1,l*.38,x,1.5,z,mats.white,angle);box(2.05,.42,l*.36,x,1.55,z,mats.glass,angle);
+  if((x/19)%2===0)box(.12,9+l*.4,.12,x,(9+l*.4)/2+.9,z,mats.metal);box(.5,.18,.6,x,2.1,z,mats.warm,angle);}
+ // Lamps along the bay edge; at night their light lies on the water.
+ const bayLamps=[];for(let x=-60;x<230;x+=32){box(.12,6,.12,x,3,277,mats.metal);box(.7,.18,.7,x,6,277,mats.warm);bayLamps.push({x,y:6,z:277,s:-1});}
  // Pit building: 4 m doors, 6 m floor height, behind the start boulevard.
  box(126,6,17,-110,3.1,-319,mats.concrete);box(132,.5,21,-110,6.4,-318,mats.stone);box(115,2.2,12,-110,7.5,-320,mats.glass);
  for(let i=0;i<18;i++){box(4,3.8,.12,-168+i*6.8,2.05,-310.4,mats.metal);box(4,.12,.2,-168+i*6.8,4.05,-310.3,mats.warm);}box(132,.05,10,-110,.04,-302,mats.pavement);
@@ -97,6 +132,6 @@ export async function buildMarinaCity(scene,track,{renderer}){
  const wheel=new T.Group();wheel.position.set(365,36,105);wheel.rotation.y=.6;scene.add(wheel);const rim=new T.Mesh(new T.TorusGeometry(30,.18,5,64),mats.white);wheel.add(rim);const vv=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2;vv.push(0,0,0,Math.cos(a)*30,Math.sin(a)*30,0);const c=new T.Mesh(new T.BoxGeometry(2.1,1.7,2),mats.glass);c.position.set(Math.cos(a)*30,Math.sin(a)*30,0);wheel.add(c);}const spokes=new T.BufferGeometry();spokes.setAttribute('position',new T.Float32BufferAttribute(vv,3));wheel.add(new T.LineSegments(spokes,new T.LineBasicMaterial({color:'#bfc4c3'})));box(.65,35,.65,357,17.5,105,mats.white);box(.65,35,.65,373,17.5,105,mats.white);
  for(const mat of [mats.road,mats.pavement,mats.ground,mats.grass,mats.paint])flat.add(mat);
  flush();
- const mood=createNightRain({scene,track,renderer,lamps,parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,road:mats.road,pavement:mats.pavement,ground:mats.ground,tower:towerMat,warm:mats.warm,water,signs}});
- return{mood,groundHeight:()=>0,update(){},tick:dt=>{water.uniforms.time.value+=dt;},stats:()=>({kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadePlacements.length,trees:trees.length,bridge:'flat playable deck over visual channel'})};
+ const mood=createNightRain({scene,track,renderer,lamps:[...lamps,...bayLamps],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,road:mats.road,pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:mats.shops,water,signs}});
+ return{mood,groundHeight:()=>0,update(){},tick:dt=>{water.uniforms.time.value+=dt;},stats:()=>({kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadePlacements.length,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
 }

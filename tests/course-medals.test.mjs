@@ -17,7 +17,8 @@ function race(save, seconds, rank = 1, car = 'tavaculo') {
 }
 
 test('every course and boost race has descending, inclusive bronze, silver and gold goals', () => {
-  assert.deepEqual(Object.keys(MEDAL_TARGETS), [...ACTIVE_COURSE_IDS, ...BOOST_RECORD_IDS]);
+  // The world tour decides the course order; the medal table only has to cover every course.
+  assert.deepEqual(Object.keys(MEDAL_TARGETS).sort(), [...ACTIVE_COURSE_IDS, ...BOOST_RECORD_IDS].sort());
   for (const [id, goals] of Object.entries(MEDAL_TARGETS)) {
     for (const [index, goal] of goals.entries()) {
       assert.equal(medalLevel(id, goal), index + 1);

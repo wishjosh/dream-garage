@@ -7,7 +7,7 @@ import {STAND,PARKING,spectatorVariant,spectatorStats} from './spectators.mjs';
 import {drawSpectators} from './spectator-scene.mjs';
 import {FACILITY_BUILDINGS,FACILITY_YARDS,FACILITY_ACCESS,facilityStats,facilityVariant} from './facilities.mjs';
 import {pitLayout,campusFacilities,layoutMeasurements} from './layout.mjs';
-import {prepareCircuitArt,installCircuitProps} from './art.mjs?v=garage-art-1';
+import {prepareCircuitArt,installCircuitProps} from './art.mjs?v=course-tour-1';
 import * as T from '../../vendor/three.module.js';
 import {trackFrame} from '../../race-core.mjs';
 import {kerbStrip} from '../../fine-motion.mjs?v=car-weight-1';
