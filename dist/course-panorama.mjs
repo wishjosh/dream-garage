@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {trackFrame} from './race-core.mjs';
+import {deepSky} from './deep-look.mjs';
 
 // Each course looks out on one photographed place. `ahead` is the part of the photograph
 // (as a share of the full turn) seen straight down the start straight; `sun` is where the
@@ -50,6 +51,7 @@ export function panoramaMaterial({overview,horizon,gridLongitude,lift,band=BAND,
    uniform float gridLongitude,lift,low,span,night;
    uniform vec3 tint;
    varying vec3 direction;
+   ${deepSky}
    void main(){
     const float pi=3.14159265359;
     vec3 d=normalize(direction);
@@ -67,7 +69,7 @@ export function panoramaMaterial({overview,horizon,gridLongitude,lift,band=BAND,
     vec3 detail=textureGrad(horizon,vec2(u,t),dx*scale,dy*scale).rgb;
     float weight=smoothstep(0.,.075,t)*(1.-smoothstep(.925,1.,t));
     vec3 colour=mix(sky,detail,weight);
-    gl_FragColor=vec4(colour*tint,1.);
+    gl_FragColor=vec4(deepSky(colour,d.y)*tint,1.);
     #include <colorspace_fragment>
     if(night>0.){
      float height=asin(clamp(d.y,-1.,1.))*57.2958;
@@ -128,7 +130,8 @@ export function blendGround(material,view,{texture,tile=5,gain=1,near=60,far=330
     varying vec3 groundPoint;
     uniform sampler2D photograph,groundMap;
     uniform vec2 photographAt,groundScale,groundRange;
-    uniform vec3 photographTint;`)
+    uniform vec3 photographTint;
+    ${deepSky}`)
    .replace('#include <map_fragment>',`#include <map_fragment>
     vec2 groundUv=groundPoint.xz*groundScale.x;
     diffuseColor.rgb*=groundScale.y*sqrt(texture2D(groundMap,groundUv).rgb*texture2D(groundMap,groundUv.yx/7.3).rgb);`)
@@ -138,7 +141,7 @@ export function blendGround(material,view,{texture,tile=5,gain=1,near=60,far=330
     sight/=away;
     vec2 pictured=vec2(photographAt.x-atan(sight.x,sight.z)/6.28318531,.5+asin(clamp(sight.y,-1.,1.))/3.14159265-photographAt.y-.002);
     // The sky sphere is not tone mapped, so its colour joins after the ground has its final one.
-    gl_FragColor.rgb=mix(gl_FragColor.rgb,sRGBTransferOETF(vec4(textureLod(photograph,pictured,1.).rgb*photographTint,1.)).rgb,smoothstep(groundRange.x,groundRange.y,away));`);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,sRGBTransferOETF(vec4(deepSky(textureLod(photograph,pictured,1.).rgb,sight.y)*photographTint,1.)).rgb,smoothstep(groundRange.x,groundRange.y,away));`);
  };
  material.customProgramCacheKey=()=>'photographed-ground-2';
  return material;

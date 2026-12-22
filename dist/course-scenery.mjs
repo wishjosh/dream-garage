@@ -1,3 +1,4 @@
+import {deepSky} from './deep-look.mjs';
 import * as T from './vendor/three.module.js';
 import {nearestTrack,trackFrame} from './race-core.mjs';
 
@@ -40,11 +41,12 @@ const foliage=({picture,leaves})=>new T.ShaderMaterial({
  fragmentShader:`
   uniform sampler2D picture;uniform vec3 leaves;
   varying vec2 at;varying float shade;
+  ${deepSky}
   void main(){
    vec4 leaf=texture2D(picture,at);
    float cover=clamp((leaf.a-.4)/max(fwidth(leaf.a),.0001)+.5,0.,1.);
    if(cover<.05)discard;
-   gl_FragColor=vec4(leaf.rgb*leaves*shade,cover);
+   gl_FragColor=vec4(deepSky(leaf.rgb*leaves*shade,0.),cover);
    #include <colorspace_fragment>
   }`
 });

@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.js';
+import {glowReach} from './deep-look.mjs';
 import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=course-tour-1';
 import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=course-tour-1';
 
@@ -27,7 +28,7 @@ function stageBackdrop(canvas) {
   return () => {
     const root = canvas.closest('#garage-study');
     const area = root.getBoundingClientRect(), box = canvas.getBoundingClientRect();
-    const geometry = [area.width, area.height, box.width, box.height, box.x-area.x, box.y-area.y].join('/');
+    const geometry = [area.width, area.height, box.width, box.height, box.x-area.x, box.y-area.y, root.style.cssText].join('/');
     if (geometry === lastGeometry) return texture;
     lastGeometry = geometry;
     const css = getComputedStyle(root);
@@ -36,7 +37,7 @@ function stageBackdrop(canvas) {
     context.setTransform(area.width*.58*Math.SQRT2*image.width/box.width, 0, 0,
       area.height*.62*Math.SQRT2*image.height/box.height, x, y);
     const gradient = context.createRadialGradient(0,0,0,0,0,1);
-    for (const [stop, tone] of [[0,'light'],[.48,'mid'],[1,'deep']]) {
+    for (const [stop, tone] of [[0,'light'],[glowReach,'mid'],[1,'deep']]) {
       gradient.addColorStop(stop, css.getPropertyValue('--garage-'+tone).trim());
     }
     context.fillStyle = gradient;

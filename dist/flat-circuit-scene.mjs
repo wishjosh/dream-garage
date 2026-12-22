@@ -3,6 +3,7 @@ import {angleDelta,nearestTrack,trackFrame} from './race-core.mjs';
 import {plantTrees,seeded,seedOf,sponsorBoards} from './course-scenery.mjs?v=course-tour-1';
 import {kerbStrip} from './fine-motion.mjs?v=car-weight-1';
 import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panorama.mjs?v=rain-night-1';
+import {deepenLight} from './deep-look.mjs';
 import {faceOf,addFace,pitBay} from './course-faces.mjs?v=course-tour-1';
 
 const asphaltURL=new URL('./assets/materials/asphalt-color.jpg',import.meta.url).href;
@@ -116,6 +117,7 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  // Wide enough that its edge is always beyond the haze.
  const span=Math.max(xmax-xmin,zmax-zmin)+1500;
  ground.color.setRGB(...view.spec.ground);
+ deepenLight(track.id,{sun,hemisphere,scene,ground});
  const field=new T.Mesh(new T.PlaneGeometry(span,span),ground);
  field.rotation.x=-Math.PI/2;
  field.position.set((xmin+xmax)/2,0,(zmin+zmax)/2);
