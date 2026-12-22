@@ -44,6 +44,10 @@ test('every open course looks out on its own photographed panorama, lit from the
   files.add(spec.file);
   for(const name of [spec.file+'.webp',spec.file+'-horizon-4k.webp',spec.file+'-horizon-8k.webp'])assert.ok(existsSync(new URL('../dist/assets/panoramas/'+name,import.meta.url)),name);
   assert.match(spec.page,/^https:\/\/polyhaven\.com\/a\//);
+  if(spec.night){
+   for(const end of ['.webp','-horizon-4k.webp','-horizon-8k.webp'])assert.ok(existsSync(new URL('../dist/assets/panoramas/'+spec.night.file+end,import.meta.url)),spec.night.file+end);
+   assert.ok(notice.includes(spec.night.title)&&notice.includes(spec.night.author)&&notice.includes(spec.night.page),key+' at night');
+  }
   assert.ok(notice.includes(spec.title)&&notice.includes(spec.author)&&notice.includes(spec.page),key);
   const {gridLongitude,sunDirection}=panoramaView(spec,track);
   assert.ok(Math.abs(sunDirection.length()-1)<1e-9);
@@ -81,13 +85,16 @@ test('the panorama stays behind everything, never moves with the camera and sets
 
 test('drawn ground takes the photographed colours and runs into the photograph at the horizon',()=>{
  const overview=new T.Texture(),texture=new T.Texture();
- const view={overview,gridLongitude:.3,spec:{lift:.004}};
+ const pictures={overview:{value:overview},longitude:{value:.3},plain:{value:0}},view={pictures,spec:{lift:.004}};
  const material=blendGround(new T.MeshStandardMaterial(),view,{texture,tile:5,near:60,far:330});
  const shader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
  material.onBeforeCompile(shader);
  assert.equal(shader.uniforms.photograph.value,overview);
  assert.equal(shader.uniforms.groundMap.value,texture);
- assert.deepEqual(shader.uniforms.photographAt.value.toArray(),[.3,.004]);
+ assert.equal(shader.uniforms.photographLongitude.value,.3);assert.equal(shader.uniforms.photographLift.value,.004);
+ // The sky and the ground share these, so changing to the night photograph changes both.
+ const night=new T.Texture();pictures.overview.value=night;pictures.plain.value=1;
+ assert.equal(shader.uniforms.photograph.value,night);assert.equal(shader.uniforms.photographPlain.value,1);
  // Every hook must still exist in the bundled three.js, or the ground silently falls back to a flat colour.
  assert.match(shader.vertexShader,/groundPoint=\(modelMatrix\*groundAt\)\.xyz/);
  assert.match(shader.fragmentShader,/texture2D\(groundMap,groundUv\)/);

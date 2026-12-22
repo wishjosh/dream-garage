@@ -2,8 +2,11 @@ import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
-import {addPanorama,blendGround} from '../course-panorama.mjs?v=deep-color-1';
-import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=deep-color-1';
+import {addPanorama,blendGround} from '../course-panorama.mjs?v=marina-shanghai-1';
+import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=marina-shanghai-1';
+import {addNightStreet} from './night-street.mjs?v=marina-shanghai-1';
+// Sketch switch: ?marina=photo shows the night photograph, ?marina=street also builds up the start straight.
+const sketch=typeof location==='undefined'?null:new URLSearchParams(location.search).get('marina');
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;
 const assets=new URL('../assets/',import.meta.url).href;
 export async function buildMarinaCity(scene,track,{renderer}){
@@ -11,7 +14,8 @@ export async function buildMarinaCity(scene,track,{renderer}){
  const sky=new T.HemisphereLight('#c6d9ed','#74705f',2.1);scene.add(sky);
  const sun=new T.DirectionalLight('#ffe0b9',2.3);scene.add(sun);
  // A photographed downtown surrounds the city; the sun lights the streets from the same side.
- const view=await addPanorama(scene,track,renderer,{sun,hemisphere:sky});
+ const view=await addPanorama(scene,track,renderer,{sun,hemisphere:sky,night:sketch==='photo'||sketch==='street'});
+ const built=sketch==='street';
  scene.fog=new T.FogExp2(view.spec.haze,.0005);sun.position.copy(view.sunDirection).multiplyScalar(300);
  const texLoader=new T.TextureLoader(),gltf=new GLTFLoader();
  async function texture(url,color=false,repeat=1){const t=await texLoader.loadAsync(url);if(color)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
@@ -79,7 +83,7 @@ export async function buildMarinaCity(scene,track,{renderer}){
  for(const [bi,b] of BLOCKS.entries()){
   if(b.kind==='park')continue;
   if(b.kind==='office'){
-   const cols=b.w>180?3:2;for(let k=0;k<cols;k++){const x=b.x+(k-(cols-1)/2)*(b.w/cols),w=b.w/cols*.62,d=b.d*.52,h=b.h*(.72+.19*((bi+k)%3));const towerMat=towerMats[(bi+k)%towerMats.length];box(w+10,7,d+14,x,3.6,b.z,mats.concrete);shopFronts(w+10,d+14,x,b.z);box(w,h,d,x,h/2+7,b.z,towerMat);if((bi+k)%2)box(w*.7,h*.12,d*.7,x,h+7+h*.06,b.z,towerMat);box(w*.85,3,d*.85,x,h+8,b.z,mats.metal);for(let y=17;y<h;y+=20)box(w+.3,.3,d+.3,x,y,b.z,mats.metal);for(const side of [-1,1])box(.5,h,.6,x+side*w/2,h/2+7,b.z+d/2+.05,mats.stone);}
+   const cols=b.w>180?3:2;for(let k=0;k<cols;k++){const x=b.x+(k-(cols-1)/2)*(b.w/cols),w=b.w/cols*.62,d=b.d*.52,h=b.h*(.72+.19*((bi+k)%3))*(built&&b.id.startsWith('tower-')?.5:1);const towerMat=towerMats[(bi+k)%towerMats.length];box(w+10,7,d+14,x,3.6,b.z,mats.concrete);shopFronts(w+10,d+14,x,b.z);box(w,h,d,x,h/2+7,b.z,towerMat);if((bi+k)%2)box(w*.7,h*.12,d*.7,x,h+7+h*.06,b.z,towerMat);box(w*.85,3,d*.85,x,h+8,b.z,mats.metal);for(let y=17;y<h;y+=20)box(w+.3,.3,d+.3,x,y,b.z,mats.metal);for(const side of [-1,1])box(.5,h,.6,x+side*w/2,h/2+7,b.z+d/2+.05,mats.stone);}
   }else if(b.kind==='civic'){
    box(82,11,54,b.x,5.6,b.z,mats.concrete);box(94,1.2,64,b.x,11.7,b.z,mats.stone);for(let k=-4;k<=4;k++)box(1.1,8,1.1,b.x+k*9,4.6,b.z-32,mats.stone);box(88,.4,13,b.x,.3,b.z-32,mats.stone);box(58,8,1,b.x,4.8,b.z-27.2,mats.glass);
   }else{
@@ -109,7 +113,7 @@ export async function buildMarinaCity(scene,track,{renderer}){
  for(let i=0;i<18;i++){box(4,3.8,.12,-168+i*6.8,2.05,-310.4,mats.metal);box(4,.12,.2,-168+i*6.8,4.05,-310.3,mats.warm);}box(132,.05,10,-110,.04,-302,mats.pavement);
  // Tropical trees are reused CC0 Kenney models, normalized by their actual bounds.
  const trees=[];for(const b of BLOCKS.filter(b=>b.kind==='park'))for(let x=b.x-b.w/2+10;x<b.x+b.w/2;x+=24)for(const side of [-1,1])trees.push({x,z:b.z+side*(b.d/2-10),h:7.5+(Math.abs(x)%4)});
- for(let x=-300;x<210;x+=30)trees.push({x,z:-263,h:8.5});for(let x=-60;x<220;x+=28)trees.push({x,z:283,h:8});
+ if(!built)for(let x=-300;x<210;x+=30)trees.push({x,z:-263,h:8.5});for(let x=-60;x<220;x+=28)trees.push({x,z:283,h:8});
  const palmTrees=Array.from({length:8},(_,i)=>({x:350+(i%2)*48,z:60+Math.floor(i/2)*28,h:9+(i%3)}));
  const palmRoot=palm.scene;palmRoot.updateMatrixWorld(true);const pb=new T.Box3().setFromObject(palmRoot),height=pb.max.y-pb.min.y,center=pb.getCenter(new T.Vector3());palmRoot.traverse(m=>{if(!m.isMesh)return;const g=m.geometry.clone().applyMatrix4(m.matrixWorld);g.translate(-center.x,-pb.min.y,-center.z);const mat=m.material.clone();mat.roughness=.95;mat.color.set('#a4a17c');const inst=new T.InstancedMesh(g,mat,palmTrees.length),o=new T.Object3D();palmTrees.forEach((p,i)=>{o.position.set(p.x,.18,p.z);o.rotation.y=i*.9;o.scale.setScalar(p.h/height);o.updateMatrix();inst.setMatrixAt(i,o.matrix);});inst.computeBoundingSphere();scene.add(inst);});
 
@@ -132,8 +136,9 @@ export async function buildMarinaCity(scene,track,{renderer}){
  for(const turn of track.turns){for(const distance of [100,50]){const f=trackFrame(track,turn.s-distance),p=sign(String(distance),1.6,1);p.position.set(f.x-f.rx*10.2,2,f.z-f.rz*10.2);p.rotation.y=Math.atan2(f.tx,f.tz)+Math.PI;scene.add(p);}const f=trackFrame(track,turn.s-8),p=sign(turn.direction>0?'› ›':'‹ ‹',2.4,1);p.position.set(f.x-f.rx*10.5,2.3,f.z-f.rz*10.5);p.rotation.y=Math.atan2(f.tx,f.tz)+Math.PI;scene.add(p);}
  // A light observation wheel is readable from the channel, without branded geometry.
  const wheel=new T.Group();wheel.position.set(365,36,105);wheel.rotation.y=.6;scene.add(wheel);const rim=new T.Mesh(new T.TorusGeometry(30,.18,5,64),mats.white);wheel.add(rim);const vv=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2;vv.push(0,0,0,Math.cos(a)*30,Math.sin(a)*30,0);const c=new T.Mesh(new T.BoxGeometry(2.1,1.7,2),mats.glass);c.position.set(Math.cos(a)*30,Math.sin(a)*30,0);wheel.add(c);}const spokes=new T.BufferGeometry();spokes.setAttribute('position',new T.Float32BufferAttribute(vv,3));wheel.add(new T.LineSegments(spokes,new T.LineBasicMaterial({color:'#bfc4c3'})));box(.65,35,.65,357,17.5,105,mats.white);box(.65,35,.65,373,17.5,105,mats.white);
+ const street=built?addNightStreet({scene,track,box,mats,renderer}):null;
  for(const mat of [mats.road,mats.pavement,mats.ground,mats.grass,mats.paint])flat.add(mat);
  flush();
- const mood=createNightRain({scene,track,renderer,lamps:[...lamps,...bayLamps],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,road:mats.road,pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water,signs}});
+ const mood=createNightRain({scene,track,renderer,lamps:[...lamps,...bayLamps],glows:street?.glows,neon:street?.neon,parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,road:mats.road,pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water,signs}});
  return{mood,groundHeight:()=>0,update(){},tick:dt=>{water.uniforms.time.value+=dt;},stats:()=>({kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadePlacements.length,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
 }

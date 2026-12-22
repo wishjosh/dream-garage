@@ -134,18 +134,25 @@ const NIGHT=Object.freeze({
 });
 
 // `parts` are the pieces of the scene that look different at night.
-export function createNightRain({scene,track,renderer,lamps,parts}){
+export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=[]}){
  const {sun,hemisphere,view,skyMaterial,road,pavement,ground,towers,warm,shops,water,signs}=parts;
  const uniforms={density:{value:NIGHT.fogDensity},focus:{value:0},trackLength:{value:track.length},reach:{value:190}};
  const lampColors=NIGHT.lamps.map(lamp=>new T.Color(lamp)),headColor=new T.Color(NIGHT.headlamp),tailColor=new T.Color(NIGHT.tail);
  const group=new T.Group();group.name='Rainy night';scene.add(group);
- const layers={halo:glowLayer(HALO,lamps.length,uniforms),image:glowLayer(IMAGE,lamps.length,uniforms),pool:glowLayer(POOL,lamps.length,uniforms),
+ const layers={halo:glowLayer(HALO,lamps.length+glows.length,uniforms),image:glowLayer(IMAGE,lamps.length+glows.length,uniforms),pool:glowLayer(POOL,lamps.length+glows.length,uniforms),
   carHalo:glowLayer(HALO,32,uniforms),carImage:glowLayer(IMAGE,32,uniforms),carPool:glowLayer(POOL,8,uniforms)};
  for(const [i,lamp] of lamps.entries()){
   const lampColor=lampColors[i%lampColors.length];
   layers.halo.add({x:lamp.x,y:lamp.y-.15,z:lamp.z,w:5.2,h:5.2,color:lampColor,power:.85,s:lamp.s});
   addImage(layers.image,{x:lamp.x,z:lamp.z,height:lamp.y,width:2.6,length:16,color:lampColor,power:.42,s:lamp.s});
   layers.pool.add({x:lamp.x,y:.085,z:lamp.z,w:26,h:26,color:lampColor,power:.2,s:lamp.s});
+ }
+ // Shop windows and neon beside the start straight: a wide soft glare and a coloured streak on the wet road.
+ for(const glow of glows){
+  const color=new T.Color(glow.color);
+  layers.halo.add({x:glow.x,y:glow.y,z:glow.z,w:glow.size,h:glow.size,color,power:.32,s:glow.s});
+  addImage(layers.image,{x:glow.x,z:glow.z,height:glow.y,width:glow.width,length:11,color,power:.34,s:glow.s});
+  layers.pool.add({x:glow.x,y:.085,z:glow.z+glow.side*4,w:13,h:13,color,power:.2,s:glow.s});
  }
  for(const name of ['halo','image','pool'])layers[name].commit();
  for(const layer of Object.values(layers))group.add(layer.mesh);
@@ -181,7 +188,11 @@ export function createNightRain({scene,track,renderer,lamps,parts}){
   hemisphere.color.copy(night?new T.Color(NIGHT.sky):day.sky);hemisphere.groundColor.copy(night?new T.Color(NIGHT.skyGround):day.skyGround);
   hemisphere.intensity=night?NIGHT.skyPower:day.skyPower;
   sun.color.copy(night?new T.Color(NIGHT.moon):day.sun);sun.intensity=night?NIGHT.moonPower:day.sunPower;
-  view.tint.value.setRGB(...(night?NIGHT.photograph:[1,1,1]));skyMaterial.uniforms.night.value=night?1:0;
+  // With its own night photograph the sky needs no darkening and no drawn windows.
+  view.atNight?.(night);
+  view.tint.value.setRGB(...(night&&!view.atNight?NIGHT.photograph:[1,1,1]));skyMaterial.uniforms.night.value=night&&!view.atNight?1:0;
+  if(night&&view.atNight)scene.fog.color.set(view.spec.night.haze);
+  for(const part of neon)part.set(night);
   // Wet asphalt is darker and smoother, with the grain still breaking up what it reflects.
   road.color.copy(night?new T.Color('#5f6266'):day.road.color);road.roughness=night?.3:day.road.roughness;road.normalScale.setScalar(night?.32:day.road.normal);
   pavement.color.copy(night?new T.Color('#33322f'):day.pavement.color);pavement.roughness=night?.42:day.pavement.roughness;

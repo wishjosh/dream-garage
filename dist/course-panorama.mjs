@@ -18,7 +18,9 @@ export const PANORAMAS=Object.freeze({
   ahead:.56,sun:{longitude:.61,height:8},lift:.004,haze:'#8a6a5a',sunlight:'#ffc08a',skylight:'#a9b4ee',bounce:'#7a5232',sunPower:3,skyPower:.85,ground:[1.2,.88,.52],leaves:[1.05,.82,.55]},
  // The towers here reach 45 degrees above the horizon, so this photograph keeps a taller detailed band.
  'marina-city-1':{file:'downtown',title:'Portland Landing Pad',author:'Philip Modin',page:'https://polyhaven.com/a/portland_landing_pad',
-  ahead:.44,sun:{longitude:.599,height:48},lift:.004,haze:'#6d7a8c',sunlight:'#ffe0b0',skylight:'#a9c4f0',bounce:'#5a5750',sunPower:3.6,skyPower:1.35,band:[989,2171]}
+  ahead:.44,sun:{longitude:.599,height:48},lift:.004,haze:'#6d7a8c',sunlight:'#ffe0b0',skylight:'#a9c4f0',bounce:'#5a5750',sunPower:3.6,skyPower:1.35,band:[989,2171],
+  // The night has its own photograph, turned so the far bank stands at the end of the start straight.
+  night:{file:'harbour-night',title:'Shanghai Bund',author:'Greg Zaal',page:'https://polyhaven.com/a/shanghai_bund',ahead:.64,haze:'#141229'}}
 });
 
 // Rows of the 8192 x 4096 source kept at full detail around the horizon: first row, row after the last.
@@ -35,10 +37,10 @@ export function panoramaView(spec,track){
 }
 
 // `tint` darkens the photograph and `night` adds a glow over the horizon and lit windows on its buildings.
-export function panoramaMaterial({overview,horizon,gridLongitude,lift,band=BAND,tint={value:new T.Color(1,1,1)}}){
+export function panoramaMaterial({overview,horizon,gridLongitude,plain={value:0},lift,band=BAND,tint={value:new T.Color(1,1,1)}}){
  return new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,depthTest:false,fog:false,
-  uniforms:{overview:{value:overview},horizon:{value:horizon},gridLongitude:{value:gridLongitude},lift:{value:lift},
+  uniforms:{overview,horizon,gridLongitude,plain,lift:{value:lift},
    low:{value:1-band[1]/4096},span:{value:(band[1]-band[0])/4096},tint,night:{value:0}},
   vertexShader:`
    varying vec3 direction;
@@ -49,7 +51,7 @@ export function panoramaMaterial({overview,horizon,gridLongitude,lift,band=BAND,
    }`,
   fragmentShader:`
    uniform sampler2D overview,horizon;
-   uniform float gridLongitude,lift,low,span,night;
+   uniform float gridLongitude,lift,low,span,night,plain;
    uniform vec3 tint;
    varying vec3 direction;
    ${deepSky}
@@ -70,7 +72,7 @@ export function panoramaMaterial({overview,horizon,gridLongitude,lift,band=BAND,
     vec3 detail=textureGrad(horizon,vec2(u,t),dx*scale,dy*scale).rgb;
     float weight=smoothstep(0.,.075,t)*(1.-smoothstep(.925,1.,t));
     vec3 colour=mix(sky,detail,weight);
-    gl_FragColor=vec4(deepSky(colour,d.y)*tint,1.);
+    gl_FragColor=vec4(mix(deepSky(colour,d.y),colour,plain)*tint,1.);
     #include <colorspace_fragment>
     if(night>0.){
      float height=asin(clamp(d.y,-1.,1.))*57.2958;
@@ -97,18 +99,26 @@ async function photograph(file){
 }
 
 // Adds the photographed surroundings and lights the scene to match them.
-export async function addPanorama(scene,track,renderer,{sun,hemisphere,spec=PANORAMAS[track.id]}={}){
+export async function addPanorama(scene,track,renderer,{sun,hemisphere,night=false,spec=PANORAMAS[track.id]}={}){
  if(!spec)throw Error('No panorama for '+track.id);
  const width=renderer.capabilities.maxTextureSize>=8192?'8k':'4k';
  const [overview,horizon]=await Promise.all([photograph(spec.file+'.webp'),photograph(spec.file+'-horizon-'+width+'.webp')]);
  const view=panoramaView(spec,track),tint={value:new T.Color(1,1,1)};
- const sky=new T.Mesh(new T.SphereGeometry(1,64,32),panoramaMaterial({overview,horizon,gridLongitude:view.gridLongitude,lift:spec.lift,band:spec.band,tint}));
+ // Shared by the sky and the ground that runs into it, so changing the photograph changes both.
+ const pictures={overview:{value:overview},horizon:{value:horizon},longitude:{value:view.gridLongitude},plain:{value:0}};
+ const sky=new T.Mesh(new T.SphereGeometry(1,64,32),panoramaMaterial({overview:pictures.overview,horizon:pictures.horizon,gridLongitude:pictures.longitude,plain:pictures.plain,lift:spec.lift,band:spec.band,tint}));
  sky.name='Course panorama';sky.renderOrder=-1000;sky.frustumCulled=false;
  scene.add(sky);
  scene.background=new T.Color(spec.haze);
  if(sun){sun.color.set(spec.sunlight);sun.intensity=spec.sunPower;}
  if(hemisphere){hemisphere.intensity=spec.skyPower;hemisphere.color.set(spec.skylight);hemisphere.groundColor.set(spec.bounce);}
- return {...view,overview,spec,tint,skyMaterial:sky.material,stats:{panorama:spec.file,horizonWidth:horizon.image.width}};
+ let atNight=null;
+ if(night&&spec.night){
+  const [dark,darkHorizon]=await Promise.all([photograph(spec.night.file+'.webp'),photograph(spec.night.file+'-horizon-'+width+'.webp')]);
+  // The night photograph is already as deep as it should be.
+  atNight=on=>{pictures.plain.value=on?1:0;pictures.overview.value=on?dark:overview;pictures.horizon.value=on?darkHorizon:horizon;pictures.longitude.value=view.gridLongitude+(on?spec.night.ahead-spec.ahead:0);};
+ }
+ return {...view,pictures,atNight,spec,tint,skyMaterial:sky.material,stats:{panorama:spec.file,horizonWidth:horizon.image.width}};
 }
 
 // Makes drawn ground belong to the photograph. Close by it shows `texture` laid out in metres
@@ -116,7 +126,7 @@ export async function addPanorama(scene,track,renderer,{sun,hemisphere,spec=PANO
 // turns into the photographed ground on the same line of sight, so no edge shows at the horizon.
 export function blendGround(material,view,{texture,tile=5,gain=1,near=60,far=330}){
  material.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{photograph:{value:view.overview},photographAt:{value:new T.Vector2(view.gridLongitude,view.spec.lift)},
+  Object.assign(shader.uniforms,{photograph:view.pictures.overview,photographLongitude:view.pictures.longitude,photographPlain:view.pictures.plain,photographLift:{value:view.spec.lift},
    groundMap:{value:texture},groundScale:{value:new T.Vector2(1/tile,gain)},groundRange:{value:new T.Vector2(near,far)},photographTint:view.tint});
   shader.vertexShader=shader.vertexShader
    .replace('#include <common>','#include <common>\nvarying vec3 groundPoint;')
@@ -130,7 +140,8 @@ export function blendGround(material,view,{texture,tile=5,gain=1,near=60,far=330
    .replace('#include <common>',`#include <common>
     varying vec3 groundPoint;
     uniform sampler2D photograph,groundMap;
-    uniform vec2 photographAt,groundScale,groundRange;
+    uniform float photographLongitude,photographLift,photographPlain;
+    uniform vec2 groundScale,groundRange;
     uniform vec3 photographTint;
     ${deepSky}`)
    .replace('#include <map_fragment>',`#include <map_fragment>
@@ -140,11 +151,12 @@ export function blendGround(material,view,{texture,tile=5,gain=1,near=60,far=330
     vec3 sight=groundPoint-cameraPosition;
     float away=length(sight);
     sight/=away;
-    vec2 pictured=vec2(photographAt.x-atan(sight.x,sight.z)/6.28318531,.5+asin(clamp(sight.y,-1.,1.))/3.14159265-photographAt.y-.002);
+    vec2 pictured=vec2(photographLongitude-atan(sight.x,sight.z)/6.28318531,.5+asin(clamp(sight.y,-1.,1.))/3.14159265-photographLift-.002);
+    vec3 far=textureLod(photograph,pictured,1.).rgb;
     // The sky sphere is not tone mapped, so its colour joins after the ground has its final one.
-    gl_FragColor.rgb=mix(gl_FragColor.rgb,sRGBTransferOETF(vec4(deepSky(textureLod(photograph,pictured,1.).rgb,sight.y)*photographTint,1.)).rgb,smoothstep(groundRange.x,groundRange.y,away));`);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,sRGBTransferOETF(vec4(mix(deepSky(far,sight.y),far,photographPlain)*photographTint,1.)).rgb,smoothstep(groundRange.x,groundRange.y,away));`);
  };
- material.customProgramCacheKey=()=>'photographed-ground-3';
+ material.customProgramCacheKey=()=>'photographed-ground-5';
  return material;
 }
 

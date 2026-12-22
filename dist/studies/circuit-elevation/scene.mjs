@@ -1,6 +1,6 @@
 import {surfaceHeight,surfaceTriangles} from './surface-mesh.mjs';
 import {applyDaylight,groundTint,installBackdrop} from './daylight.mjs?v=garage-art-1';
-import {PANORAMAS,addPanorama,blendGround} from '../../course-panorama.mjs?v=deep-color-1';
+import {PANORAMAS,addPanorama,blendGround} from '../../course-panorama.mjs?v=marina-shanghai-1';
 import {paintDistanceBoard} from './distance-board.mjs?v=distance-extension-1';
 import {signageLayout} from './signage.mjs';
 import {STAND,PARKING,spectatorVariant,spectatorStats} from './spectators.mjs';
