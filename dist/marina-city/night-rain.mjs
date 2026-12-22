@@ -75,9 +75,29 @@ function glowLayer(kind,count,uniforms){
  mesh.frustumCulled=false;mesh.visible=false;
  // Reflections go on right after the ground and before anything that stands on it.
  if(image)mesh.renderOrder=IMAGE_ORDER;
- let used=0;
+ let used=0,source,last=-Infinity;
  return {mesh,
   clear(){used=0;},
+  // Compact the fixed lights only when the car leaves a 24 m margin.
+  // The shader still fades them smoothly at the edge of the visible stretch.
+  focus(s){
+   if(Math.abs(s-last)<24)return;
+   last=s;
+   source??=Object.values(data).map(a=>({array:a.array.slice(),target:a}));
+   const {array:extra}=source.find(a=>a.target===data.extra),length=uniforms.trackLength.value;
+   let count=0;
+   for(let i=0;i<used;i++){
+    const at=extra[i*3+2],gap=Math.abs(at-s);
+    if(at>=0&&Math.min(gap,length-gap)>uniforms.reach.value+25)continue;
+    for(const {array,target} of source){
+     const n=target.itemSize;
+     for(let k=0;k<n;k++)target.array[count*n+k]=array[i*n+k];
+    }
+    count++;
+   }
+   geometry.instanceCount=count;
+   for(const {target} of source){target.clearUpdateRanges();target.addUpdateRange(0,count*target.itemSize);target.needsUpdate=true;}
+  },
   // `peak` is where an image is brightest between the bottom (-1) and the top (1) of its picture.
   add({x,y,z,w,h,color,power=1,peak=0,turn=0,s=-1}){
    if(used===count)return;
@@ -147,12 +167,12 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   addImage(layers.image,{x:lamp.x,z:lamp.z,height:lamp.y,width:2.6,length:16,color:lampColor,power:.42,s:lamp.s});
   layers.pool.add({x:lamp.x,y:.085,z:lamp.z,w:26,h:26,color:lampColor,power:.2,s:lamp.s});
  }
- // Shop windows and neon beside the start straight: a wide soft glare and a coloured streak on the wet road.
+ // Shop windows and neon around the lap: a wide soft glare and a coloured streak on the wet road.
  for(const glow of glows){
   const color=new T.Color(glow.color);
-  layers.halo.add({x:glow.x,y:glow.y,z:glow.z,w:glow.size,h:glow.size,color,power:.32,s:glow.s});
+  if(glow.size)layers.halo.add({x:glow.x,y:glow.y,z:glow.z,w:glow.size,h:glow.size,color,power:.32,s:glow.s});
   addImage(layers.image,{x:glow.x,z:glow.z,height:glow.y,width:glow.width,length:11,color,power:.34,s:glow.s});
-  if(glow.pool!==false)layers.pool.add({x:glow.x,y:.085,z:glow.z+glow.side*4,w:13,h:13,color,power:.2,s:glow.s});
+  if(glow.pool!==false)layers.pool.add({x:glow.x+(glow.dx??0)*4,y:.085,z:glow.z+(glow.dz??glow.side)*4,w:13,h:13,color,power:.2,s:glow.s});
  }
  for(const name of ['halo','image','pool'])layers[name].commit();
  for(const layer of Object.values(layers))group.add(layer.mesh);
@@ -211,6 +231,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
  function frame({dt,camera,racers,player}){
   if(!on||!player)return;
   uniforms.focus.value=player.s;
+  layers.halo.focus(player.s);layers.image.focus(player.s);layers.pool.focus(player.s);
   if(moved&&dt>0)velocity.lerp(relative.copy(camera.position).sub(previous).divideScalar(dt),.25);
   previous.copy(camera.position);moved=true;
   rainUniforms.origin.value.copy(camera.position);rainUniforms.origin.value.y+=3.5;

@@ -40,15 +40,47 @@ for x0, y0, x1, y1 in FLAGS:
     shift = -(x1 - x0) - 24 if x1 > 8000 else x1 - x0 + 24
     picture.paste(picture.crop((x0 + shift, y0, x1 + shift, y1)), (x0, y0))
 
+# Walk back along the far bank in reverse. Change the order at breaks between
+# buildings and skip the Pearl. Keep the start view at its original longitude.
+left, right = 2624, 6700
+pieces = [(4300, 3650, 651), (2990, 2624, 401), (3650, 3000, 686),
+          (6690, 6110, 717), (5730, 5072, 900), (4300, 3650, 761)]
+bank = picture.crop((left, 0, right, WATERLINE))
+ring = Image.new('RGB', (8192, WATERLINE))
+ring.paste(bank)
+at = bank.width
+for start, end, width in pieces:
+    height = round(WATERLINE * width / (start - end))
+    strip = picture.crop((end, 0, start, WATERLINE)).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    ring.paste(strip.resize((width, height), Image.LANCZOS), (at, WATERLINE - height))
+    at += width
+assert at == ring.width
+
+# Blend the difference in sky colour into both sides of each seam: first the wide glow
+# over the roofs, then what is left right at the edge. Towers and lamps do not count.
+line = np.asarray(ring).astype(np.float32)
+widths = [bank.width] + [p[2] for p in pieces]
+starts = np.cumsum([0] + widths[:-1])
+for reach, sample, tall in ((900, 90, 121), (300, 10, 41), (120, 3, 21)):
+    offset = np.zeros_like(line)
+    for i, seam in enumerate(starts):
+        before, after = min(reach, int(widths[i-1] * .95)), min(reach, int(widths[i] * .95))
+        level = [np.median(line[:, (np.arange(*span) + seam) % ring.width], axis=1) for span in ((-sample, 0), (0, sample))]
+        diff = np.stack([np.convolve(np.pad(c, tall // 2, mode='edge'), np.ones(tall) / tall, 'valid') for c in (level[1] - level[0]).T], axis=1)
+        rise = [.25 - .25 * np.cos(np.linspace(0, np.pi, n)) for n in (before, after)]
+        x = (np.arange(-before, after) + seam) % ring.width
+        offset[:, x] += diff[:, None, :] * np.r_[rise[0], -rise[1][::-1]][None, :, None]
+    line += offset
+clouds = bank.transpose(Image.Transpose.FLIP_LEFT_RIGHT).resize((8192-bank.width, WATERLINE))
+fade = np.interp(np.arange(WATERLINE), [1010, 1280], [1, 0])[:, None, None]
+line[:, bank.width:] += (np.asarray(clouds) - line[:, bank.width:]) * fade
+picture.paste(Image.fromarray(np.roll(line.clip(0, 255).astype(np.uint8), left, axis=1)))
+
 pixels = np.asarray(picture).astype(np.float32) / 255
 # The original is exposed so long that the night sky is grey: deepen the shade, keep the lights.
 luma = (pixels @ np.array([.3, .6, .1], np.float32))[..., None]
 pixels = luma + (pixels - luma) * 1.12
 pixels = np.clip(pixels, 0, 1) ** 1.7
-# Floodlit stone close to the camera would outshine the skyline.
-yellow = np.clip((pixels[..., 0] - pixels[..., 2] - .25) * 2, 0, 1)[..., None]
-near = np.interp(np.arange(8192), [0, 2300, 2700, 6500, 6900, 8191], [1, 1, 0, 0, 1, 1])[None, :, None]
-pixels = pixels * (1 - .5 * yellow * near)
 # Below the waterline the city lies on dark water instead of the crowd.
 rows = np.arange(WATERLINE, 4096)
 mirror = np.clip(WATERLINE - 1 - (rows - WATERLINE) * .9, 0, None).astype(int)
@@ -58,7 +90,7 @@ streaks = np.asarray(small.resize(water.size, Image.BICUBIC)).astype(np.float32)
 pixels[WATERLINE:] = streaks * .5
 result = Image.fromarray((np.clip(pixels, 0, 1) * 255 + .5).astype(np.uint8))
 
-result.resize((2048, 1024), Image.LANCZOS).save(out + '/harbour-night.webp', quality=82, method=6)
+result.resize((2048, 1024), Image.LANCZOS).save(out + '/harbour-night.webp', quality=76, method=6)
 band = result.crop((0, BAND[0], 8192, BAND[1]))
-band.save(out + '/harbour-night-horizon-8k.webp', quality=80, method=6)
-band.resize((4096, (BAND[1] - BAND[0]) // 2), Image.LANCZOS).save(out + '/harbour-night-horizon-4k.webp', quality=82, method=6)
+band.save(out + '/harbour-night-horizon-8k.webp', quality=34, method=6)
+band.resize((4096, (BAND[1] - BAND[0]) // 2), Image.LANCZOS).save(out + '/harbour-night-horizon-4k.webp', quality=80, method=6)

@@ -26,28 +26,72 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  const mats={road:std('#b4b4b3',{map:asphalt,normalMap:roadNormal,normalScale:new T.Vector2(.12,.12),roughnessMap:rough}),concrete:std('#b8b6ab',{map:wall,normalMap:wallNormal,normalScale:new T.Vector2(.15,.15)}),pavement:blendGround(std('#969289'),view,{texture:wall,tile:4,gain:1.3,near:200,far:700}),stone:std('#b9b5aa'),metal:std('#485659',{metalness:.55,roughness:.46}),white:std('#e4e2d6'),paint:std('#e4e2d6'),red:std('#9e3027'),grass:std('#70846b',{map:grass}),glass:std('#5c737d',{metalness:.65,roughness:.28}),dark:std('#343d40'),warm:std('#f1debd',{emissive:'#ffd49b',emissiveIntensity:.8}),pool:std('#223b45',{metalness:.65,roughness:.2})};
  const unit=new T.BoxGeometry(1,1,1),batches=new Map();
  function box(w,h,d,x,y,z,mat=mats.concrete,angle=0){if(!batches.has(mat))batches.set(mat,[]);batches.get(mat).push({x,y,z,w,h,d,angle});}
- function flush(){for(const [mat,items]of batches){const mesh=new T.InstancedMesh(unit,mat,items.length),o=new T.Object3D();items.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.w,p.h,p.d);o.rotation.set(0,p.angle,0);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});mesh.computeBoundingSphere();mesh.name='Marina architecture and streets';if(flat.has(mat))mesh.renderOrder=GROUND_ORDER;scene.add(mesh);}batches.clear();}
+ // Draw the road before the lots and lower layers it covers.
+ const localDetails=[];
+ function flush(){
+  for(const [mat,items] of batches){
+   const mesh=new T.InstancedMesh(unit,mat,items.length),o=new T.Object3D();
+   items.forEach((p,i)=>{
+    o.position.set(p.x,p.y,p.z);o.scale.set(p.w,p.h,p.d);o.rotation.set(0,p.angle,0);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
+   });
+   mesh.computeBoundingSphere();mesh.name='Marina architecture and streets';
+   if(flat.has(mat))mesh.renderOrder=GROUND_ORDER+(mat===mats.ground?4:mat===mats.pavement?2:0);
+   if(items.length>90)localDetails.push({mesh,items,source:mesh.instanceMatrix.array.slice()});
+   scene.add(mesh);
+  }
+  batches.clear();
+ }
+ // Keep the buildings. Cull small details beyond the fog in the same draw call.
+ let lastX=Infinity,lastZ=Infinity;
+ function updateDetails(player){
+  if(!player||Math.hypot(player.x-lastX,player.z-lastZ)<28)return;
+  lastX=player.x;lastZ=player.z;
+  for(const {mesh,items,source} of localDetails){
+   const target=mesh.instanceMatrix;
+   let n=0;
+   for(let i=0;i<items.length;i++){
+    const {x,z,w,h,d}=items[i];
+    if(h<12&&w<15&&d<15&&(x-lastX)**2+(z-lastZ)**2>360**2)continue;
+    for(let j=0;j<16;j++)target.array[n*16+j]=source[i*16+j];
+    n++;
+   }
+   mesh.count=n;target.clearUpdateRanges();target.addUpdateRange(0,n*16);target.needsUpdate=true;
+  }
+ }
  // Flat ground is drawn before everything that stands on it, so reflections can be laid on it in between.
  const flat=new Set();
- function polygon(points,y,mat){const shape=new T.Shape(points.map(p=>new T.Vector2(p[0],-p[1]))),g=new T.ShapeGeometry(shape);g.rotateX(-Math.PI/2);const pos=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<pos.count;i++)uv.setXY(i,pos.getX(i)/5,pos.getZ(i)/5);const m=new T.Mesh(g,mat);m.position.y=y;m.renderOrder=GROUND_ORDER;scene.add(m);return m;}
+ function polygon(points,y,mat){const shape=new T.Shape(points.map(p=>new T.Vector2(p[0],-p[1]))),g=new T.ShapeGeometry(shape);g.rotateX(-Math.PI/2);const pos=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<pos.count;i++)uv.setXY(i,pos.getX(i)/5,pos.getZ(i)/5);const m=new T.Mesh(g,mat);m.position.y=y;m.renderOrder=GROUND_ORDER+3;scene.add(m);return m;}
  // Open ground is worn asphalt, like the lots in the photograph.
  mats.ground=blendGround(std('#a9aaa4'),view,{texture:asphalt,tile:6,gain:1.7,near:120,far:520});
  box(2200,.3,2100,50,-.5,100,mats.ground);
  // Water reads as water from a low car: seen at a glancing angle it mirrors the sky, and at night the city's
  // lights break into short shimmering streaks on it.
- const water=new T.ShaderMaterial({uniforms:{time:{value:0},shade:{value:1},night:{value:0}},vertexShader:'varying vec3 world; void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}',fragmentShader:`uniform float time,shade,night;varying vec3 world;
+ const water=new T.ShaderMaterial({uniforms:{skyline:view.pictures.overview,bearing:view.pictures.longitude,time:{value:0},shade:{value:1},night:{value:0}},vertexShader:'varying vec3 world; void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}',fragmentShader:`uniform sampler2D skyline;uniform float time,shade,night,bearing;varying vec3 world;
   void main(){float r=sin(world.x*.51+sin(world.z*.32)+time*.5)*sin(world.z*.88-time*.2);float bands=pow(max(0.,sin(world.z*.135+world.x*.018+time*.1)),12.);
    vec3 c=mix(vec3(.13,.25,.29),vec3(.27,.38,.42),.5+r*.18)+bands*.025;
    vec3 eye=normalize(cameraPosition-world);float glance=pow(1.-abs(eye.y),4.);
    vec3 sky=mix(vec3(.62,.7,.76),vec3(.11,.15,.24),night);
    c=mix(c*shade,sky,glance*.75);
    float ripple=sin(world.x*1.7+time*1.3+sin(world.z*.9))*sin(world.z*2.3-time*.8);
-   float streak=smoothstep(.55,.95,ripple)*smoothstep(.2,.8,sin(world.x*.045+1.3)*sin(world.x*.13)+.4);
-   c+=night*streak*vec3(1.,.72,.42)*.55*glance;
+   if(night>0.){
+    float u=bearing-atan(-eye.x,-eye.z)/6.28318531+ripple*.002;
+    vec3 bank=textureLod(skyline,vec2(u,.511+abs(eye.y)*.18+r*.008),1.).rgb;
+    c+=sqrt(bank)*(.56+.36*ripple)*glance;
+   }
    gl_FragColor=vec4(c,1.);}`,side:T.DoubleSide});
  WATER.forEach(p=>polygon(p,-.1,water));
- for(const street of STREETS){const a=street.a,b=street.b,l=Math.hypot(b[0]-a[0],b[1]-a[1]),angle=Math.atan2(b[0]-a[0],b[1]-a[1]);box(street.width+7,.18,l,(a[0]+b[0])/2,-.06,(a[1]+b[1])/2,mats.pavement,angle);const nx=(b[1]-a[1])/l*street.width/2,nz=-(b[0]-a[0])/l*street.width/2;polygon([[a[0]-nx,a[1]-nz],[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz]],.044,mats.road);}
- function ribbon(width,y,mat){const v=[],uv=[],idx=[],n=track.frames.length;for(let i=0;i<=n;i++){const f=track.frames[i%n];for(const side of [-1,1]){v.push(f.x+f.rx*width*side,y,f.z+f.rz*width*side);uv.push((side+1)*width/3,i/n*track.length/3);}if(i<n){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.renderOrder=GROUND_ORDER;scene.add(m);}
+ const streetVertices=[],streetUV=[],streetIndices=[];
+ for(const street of STREETS){const a=street.a,b=street.b,l=Math.hypot(b[0]-a[0],b[1]-a[1]),angle=Math.atan2(b[0]-a[0],b[1]-a[1]);box(street.width+7,.18,l,(a[0]+b[0])/2,-.06,(a[1]+b[1])/2,mats.pavement,angle);const nx=(b[1]-a[1])/l*street.width/2,nz=-(b[0]-a[0])/l*street.width/2;const i=streetVertices.length/3;
+  for(const [x,z] of [[a[0]-nx,a[1]-nz],[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz]]){
+   streetVertices.push(x,.044,z);streetUV.push(x/5,z/5);
+  }
+  streetIndices.push(i,i+2,i+1,i,i+3,i+2);
+ }
+ const streetGeo=new T.BufferGeometry();
+ streetGeo.setAttribute('position',new T.Float32BufferAttribute(streetVertices,3));
+ streetGeo.setAttribute('uv',new T.Float32BufferAttribute(streetUV,2));streetGeo.setIndex(streetIndices);streetGeo.computeVertexNormals();
+ const cityRoads=new T.Mesh(streetGeo,mats.road);cityRoads.renderOrder=GROUND_ORDER;scene.add(cityRoads);
+ function ribbon(width,y,mat){const v=[],uv=[],idx=[],n=track.frames.length;for(let i=0;i<=n;i++){const f=track.frames[i%n];for(const side of [-1,1]){v.push(f.x+f.rx*width*side,y,f.z+f.rz*width*side);uv.push((side+1)*width/3,i/n*track.length/3);}if(i<n){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.renderOrder=GROUND_ORDER+(mat===mats.road?-2:-1);scene.add(m);}
  ribbon(11.5,.046,mats.pavement);ribbon(8.2,.055,mats.road);
  // Knee-high barriers leave the streets and the skyline in view; the collision boxes are unchanged.
  const count=Math.floor(track.length/5),ds=track.length/count;
@@ -112,8 +156,30 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  // Three terraced towers and an elevated garden are a fictional waterfront landmark.
  for(const x of [20,92,164]){box(32,91,43,x,45.5,610,towerMats[2]);for(let y=12;y<91;y+=12)box(33,.6,44,x,y,610,mats.stone);}box(207,5,52,92,93,610,mats.stone);box(198,.6,44,92,96,610,mats.grass);
  // Bridge rails and repeated steel frames expose the water channel below.
- const frameMat=std('#607284',{emissive:'#2199ff'});
- box(22,1,90,300,-.5,220,mats.concrete);for(const side of [-1,1]){box(.28,1.2,87,300+side*12.5,.7,220,mats.stone);for(let z=178;z<263;z+=7){box(.25,5,.25,300+side*12.8,2.5,z,frameMat);box(.18,.18,8.7,300+side*12.8,2.6,z+3.5,frameMat);}}
+ const frameMat=std('#2c3948'),trace=new T.MeshBasicMaterial({color:'#5ad7ff'});
+ box(22,1,90,300,-.5,220,mats.concrete);
+ for(const side of [-1,1]){
+  const x=300+side*12.8;
+  box(.28,1.2,87,300+side*12.5,.7,220,mats.stone);
+  for(let z=178;z<263;z+=7){
+   box(.25,5,.25,x,2.5,z,frameMat);
+   box(.066,4.7,.07,x-side*.11,2.6,z-.14,trace);
+   box(.31,.28,.31,x,5.05,z,mats.warm);
+   if((z-178)%21===0){
+    box(.25,4.3,.25,x,7.15,z,frameMat);
+    box(.07,4.3,.07,x-side*.11,7.15,z-.14,trace);
+    if(side>0){
+     box(25.6,.27,.22,300,9.35,z,frameMat);
+     box(25.6,.07,.06,300,9.24,z-.13,trace);
+     for(let j=-8;j<=8;j++)box(.18,.18,.18,300+j*1.46,9.09,z,mats.warm);
+    }
+   }
+   if(z<262){
+    box(.18,.18,7,x,2.6,z+3.5,frameMat);box(.055,.065,7,x-side*.1,2.6,z+3.5,trace);
+    for(let j=1;j<5;j++)box(.19,.19,.19,x,2.79,z+1.4*j,mats.warm);
+   }
+  }
+ }
  // Bay edge, broad promenade and correctly scaled seats.
  for(let x=-65;x<235;x+=5){box(5,.8,1.1,x,-.1,274,mats.concrete);box(.07,1.1,.07,x,.85,276,mats.metal);}box(303,.07,.07,85,1.38,276,mats.metal);box(306,.13,11,85,.01,281,mats.pavement);
  for(let x=-50;x<220;x+=35){box(2,.15,.58,x,.53,280,mats.metal);box(.08,.5,.5,x-.75,.25,280,mats.metal);box(.08,.5,.5,x+.75,.25,280,mats.metal);}
@@ -136,11 +202,11 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  // Near trees use real CC0 foliage on lightweight canopy cards, not the 2M-triangle source tree.
  const leafMat=new T.MeshStandardMaterial({map:leafTexture,alphaMap:leafAlpha,alphaTest:.55,side:T.DoubleSide,roughness:1,color:'#a5b394'}),leafGeo=new T.PlaneGeometry(.95,1.25),leafUv=leafGeo.attributes.uv;
  for(let i=0;i<leafUv.count;i++)leafUv.setXY(i,.42+leafUv.getX(i)*.38,.46+leafUv.getY(i)*.44);
- const leafCount=100,leafInstances=new T.InstancedMesh(leafGeo,leafMat,trees.length*leafCount),trunkGeo=new T.CylinderGeometry(.12,.23,1,7),trunkMat=std('#645b48',{map:wall}),trunks=new T.InstancedMesh(trunkGeo,trunkMat,trees.length),branches=new T.InstancedMesh(new T.CylinderGeometry(.04,.11,1,5),trunkMat,trees.length*5),treeObject=new T.Object3D();
+ const leafCount=70,leafInstances=new T.InstancedMesh(leafGeo,leafMat,trees.length*leafCount),trunkGeo=new T.CylinderGeometry(.12,.23,1,7),trunkMat=std('#645b48',{map:wall}),trunks=new T.InstancedMesh(trunkGeo,trunkMat,trees.length),branches=new T.InstancedMesh(new T.CylinderGeometry(.04,.11,1,5),trunkMat,trees.length*5),treeObject=new T.Object3D();
  const random=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
  trees.forEach((p,i)=>{const trunkHeight=p.h*.66;treeObject.position.set(p.x,trunkHeight/2+.18,p.z);treeObject.rotation.set(0,0,0);treeObject.scale.set(1,trunkHeight,1);treeObject.updateMatrix();trunks.setMatrixAt(i,treeObject.matrix);
   for(let k=0;k<5;k++){const a=k*Math.PI*2/5+i;treeObject.position.set(p.x+Math.cos(a)*.7,trunkHeight-.3,p.z+Math.sin(a)*.7);treeObject.rotation.set(Math.sin(a)*.8,0,-Math.cos(a)*.8);treeObject.scale.set(1,2.3,1);treeObject.updateMatrix();branches.setMatrixAt(i*5+k,treeObject.matrix);}
-  for(let k=0;k<leafCount;k++){const n=i*leafCount+k,angle=random(n+1)*Math.PI*2,rad=Math.sqrt(random(n+2))*2.1,dy=(random(n+3)-.5)*2.1;treeObject.position.set(p.x+Math.cos(angle)*rad,trunkHeight+.3+dy,p.z+Math.sin(angle)*rad);treeObject.rotation.set((random(n+5)-.5)*2,random(n+6)*Math.PI*2,(random(n+7)-.5));treeObject.scale.setScalar(.85+random(n+8)*.5);treeObject.updateMatrix();leafInstances.setMatrixAt(n,treeObject.matrix);}});
+  for(let k=0;k<leafCount;k++){const n=i*leafCount+k,angle=random(n+1)*Math.PI*2,rad=Math.sqrt(random(n+2))*2.1,dy=(random(n+3)-.5)*2.1;treeObject.position.set(p.x+Math.cos(angle)*rad,trunkHeight+.3+dy,p.z+Math.sin(angle)*rad);treeObject.rotation.set((random(n+5)-.5)*2,random(n+6)*Math.PI*2,(random(n+7)-.5));treeObject.scale.setScalar(1+random(n+8)*.6);treeObject.updateMatrix();leafInstances.setMatrixAt(n,treeObject.matrix);}});
  for(const inst of [trunks,branches,leafInstances]){inst.computeBoundingSphere();scene.add(inst);}
  // Floodlight structures use one emissive material; no hundreds of real-time lights.
  const lamps=[];
@@ -174,10 +240,10 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  wheel.add(cabins);const spokes=new T.BufferGeometry();spokes.setAttribute('position',new T.Float32BufferAttribute(vv,3));spokes.setAttribute('color',new T.Float32BufferAttribute(wireInk,3));
  const wireDay=new T.LineBasicMaterial({color:'#bfc4c3'}),wireDark=new T.LineBasicMaterial({vertexColors:true}),wire=new T.LineSegments(spokes,wireDay);
  wheel.add(wire);box(.65,35,.65,357,17.5,105,mats.white);box(.65,35,.65,373,17.5,105,mats.white);
- const wheelLighting={set(on){rim.material=on?rimDark:rimMat;wire.material=on?wireDark:wireDay;frameMat.emissiveIntensity=on?.85:0;}};
+ const wheelLighting={set(on){rim.material=on?rimDark:rimMat;wire.material=on?wireDark:wireDay;trace.color.set(on?'#5ad7ff':'#627993');}};
  const street=addNightStreet({scene,track,box,mats,renderer}),roadside=addRoadside({scene,track,renderer});
  for(const mat of [mats.road,mats.pavement,mats.ground,mats.grass,mats.paint])flat.add(mat);
  flush();
  const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:[...street.glows,...roadside.glows],neon:[...street.neon,roadside,wheelLighting],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,road:mats.road,pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water,signs}});
- return{mood,groundHeight:()=>0,update:(_,player)=>updateFacades(player),tick:dt=>{water.uniforms.time.value+=dt;},stats:()=>({kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadeCount,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
+ return{mood,groundHeight:()=>0,update:(_,player)=>{updateFacades(player);roadside.update(player);updateDetails(player);},tick:dt=>{water.uniforms.time.value+=dt;},stats:()=>({kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadeCount,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
 }

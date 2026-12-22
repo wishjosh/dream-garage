@@ -6,7 +6,7 @@ import {START_ROWS} from './plan.mjs?v=marina-lap-1';
 // out over the pavement, lights strung over the road and a lit edge on the barrier. Low roofs leave the far
 // bank in view. Everything is drawn in a handful of batches and glows without real lights.
 const ROAD_Z=-280,FRONT=14.2,DEPTH=11;
-const INK={pink:'#ff2f92',cyan:'#22d3ff',gold:'#ffb52e',red:'#ff3b2f',violet:'#9a4dff',green:'#2dff9a'};
+export const INK={pink:'#ff2f92',cyan:'#22d3ff',gold:'#ffb52e',red:'#ff3b2f',violet:'#9a4dff',green:'#2dff9a'};
 // Everyday words, no real shops.
 const SHOPS=[
  {name:'TEA HOUSE',mark:'茶',ink:'gold',wall:'#5a3426',floors:3},{name:'NOODLE BAR',mark:'面',ink:'red',wall:'#3d4650',floors:2},
@@ -21,8 +21,13 @@ function shopFronts(){
  const wall=make(),light=make(),w=wall.getContext('2d'),l=light.getContext('2d');
  l.fillStyle='#000';l.fillRect(0,0,light.width,light.height);
  SHOPS.forEach((shop,i)=>{
-  const ox=i%COLS*CELL,oy=Math.floor(i/COLS)*CELL,ink=INK[shop.ink],ground=shop.floors===2?200:shop.floors===3?160:128,rise=(CELL-ground)/(shop.floors-1);
-  w.fillStyle=shop.wall;w.fillRect(ox,oy,CELL,CELL);
+  drawFront(w,l,shop,i,i%COLS*CELL,Math.floor(i/COLS)*CELL);
+ });
+ return [wall,light].map(texture);
+}
+export function drawFront(w,l,shop,i,ox=0,oy=0){
+  const ink=INK[shop.ink],ground=shop.floors===2?200:shop.floors===3?160:128,rise=(CELL-ground)/(shop.floors-1);
+  w.fillStyle=shop.paint??shop.wall;w.fillRect(ox,oy,CELL,CELL);
   for(let f=0;f<shop.floors-1;f++){
    const top=oy+f*rise;w.fillStyle='#00000055';w.fillRect(ox,top+rise-10,CELL,10);
    w.fillStyle='#ffffff18';w.fillRect(ox,top,CELL,6);
@@ -45,6 +50,12 @@ function shopFronts(){
   w.fillStyle='#273941';w.fillRect(ox,base,CELL,ground);
   const dayGlass=w.createLinearGradient(0,base+band,0,oy+CELL);dayGlass.addColorStop(0,'#a9c1c5');dayGlass.addColorStop(.48,'#729aa6');dayGlass.addColorStop(1,'#3e5659');
   w.fillStyle=dayGlass;for(let k=0;k<4;k++)w.fillRect(ox+16+k*122,base+band+12,112,ground-band-30);
+  // A recessed entrance and a fine reflected strip on the daytime shop glass.
+  const door=ox+16+(i%4)*122;
+  w.fillStyle='#233d4d';w.fillRect(door+15,base+band+16,82,ground-band-16);
+  w.fillStyle='#72919a';w.fillRect(door+21,base+band+20,70,ground-band-30);
+  w.fillStyle='#f9e6bd';w.fillRect(door+72,base+band+33,4,22);
+  w.fillStyle='#f4fcff55';for(let k=0;k<4;k++)w.fillRect(ox+16+k*122,base+band+16,112,4);
   const g=l.createLinearGradient(0,base+band,0,oy+CELL);g.addColorStop(0,'#fff0cf');g.addColorStop(.6,'#ffb861');g.addColorStop(1,'#8a4312');
   l.fillStyle=g;for(let k=0;k<4;k++){if(k===i%4)continue;l.fillRect(ox+16+k*122,base+band+12,112,ground-band-30);}
   l.fillStyle='#7a3c12';l.fillRect(ox+16+(i%4)*122+26,base+band+12,60,ground-band-14);
@@ -57,9 +68,8 @@ function shopFronts(){
   w.fillStyle='#fff7df';w.textAlign='center';w.textBaseline='middle';w.font=l.font;w.fillText(shop.name,ox+CELL/2,base+4+band*.52,CELL-50);
   // A neon line under the roof.
   l.fillStyle=ink;l.fillRect(ox,oy+4,CELL,7);
- });
- return [wall,light].map(texture);
 }
+
 function texture(canvas){const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;return t;}
 
 // Tall signs that stand out from the walls, one column each.
@@ -161,5 +171,5 @@ export function addNightStreet({scene,track,box,mats,renderer}){
  bulbs.forEach(({w,h,d,x,y,z,color},i)=>{boxes.setMatrixAt(i,place.makeScale(w,h,d).setPosition(x,y,z));boxes.setColorAt(i,colour.set(color));});boxes.computeBoundingSphere();boxes.name='Harbour street lamps';
  scene.add(boxes,fronts.mesh(front,'Harbour street fronts'),signs.mesh(blade,'Harbour street signs'),boards.mesh(hoarding,'Side street hoardings'));
  const colours=[ink,paper].map(m=>[m,m.color.clone()]);
- return{glows,neon:[{set(night){front.emissiveIntensity=night?1.25:0;blade.color.setScalar(night?1:.76);hoarding.color.setScalar(night?.9:.85);hedge.emissiveIntensity=night?1:0;for(const [m,c] of colours)m.color.copy(c).multiplyScalar(night?1:.45);}}]};
+ return{glows,neon:[{set(night){front.emissiveMap=night?lights:walls;front.emissiveIntensity=night?1.25:.54;blade.color.setScalar(night?1:.76);hoarding.color.setScalar(night?.9:.85);hedge.emissiveIntensity=night?1:0;for(const [m,c] of colours)m.color.copy(c).multiplyScalar(night?1:.45);}}]};
 }

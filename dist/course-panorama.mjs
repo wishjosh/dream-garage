@@ -62,13 +62,6 @@ export function panoramaMaterial({overview,horizon,gridLongitude,plain={value:0}
     float u=gridLongitude-atan(d.x,d.z)/(2.*pi);
     // The photograph is raised a little so its far ground meets the end of the drawn ground.
     float v=.5+asin(clamp(d.y,-1.,1.))/pi-lift;
-    #ifdef NIGHT_PHOTO
-    // Compress the near bank vertically so its trees read at street level.
-    float wrap=fract(u);
-    float nearBank=(1.-smoothstep(.09,.25,abs(wrap-.145)))+
-     .55*(smoothstep(.78,.87,wrap)*(1.-smoothstep(.92,.99,wrap)));
-    v+=plain*min(nearBank,1.)*.98*max(v-.495,0.)*(1.-smoothstep(.64,.97,v));
-    #endif
     vec2 uv=vec2(u,v);
     vec2 dx=dFdx(uv),dy=dFdy(uv);
     // Crossing the longitude seam is one texel step, never a full-turn mip footprint.
@@ -81,8 +74,6 @@ export function panoramaMaterial({overview,horizon,gridLongitude,plain={value:0}
     float weight=smoothstep(0.,.075,t)*(1.-smoothstep(.925,1.,t));
     vec3 colour=mix(sky,detail,weight);
     #ifdef NIGHT_PHOTO
-    float foliage=smoothstep(.008,.09,colour.g-colour.b)*(1.-smoothstep(.52,.68,v));
-    colour=mix(colour,colour*vec3(.52,.55,.67),plain*min(1.,nearBank)*foliage);
     colour=plain>0.?colour:deepSky(colour,d.y);
     #else
     colour=deepSky(colour,d.y);

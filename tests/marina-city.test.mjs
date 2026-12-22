@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {createMarinaCourse,BLOCKS,STREETS,CORNER_RADIUS,inWater,bridgeDeck,streetDistance} from '../dist/marina-city/plan.mjs';
-import {roadsideLayout,roadsideClearance,footprint} from '../dist/marina-city/roadside-plan.mjs';
+import {roadsideLayout,roadsideClearance,footprint,garlands} from '../dist/marina-city/roadside-plan.mjs';
 import {RacePhysics} from '../dist/course-race-physics.mjs';
 import {makeRacer,finishRacer,nearestTrack} from '../dist/race-core.mjs';
 import {normalizeSave} from '../dist/garage-core.mjs';
@@ -33,9 +33,26 @@ test('Marina roadside objects clear the driving corridor, blocks, streets and wa
  for(const [i,turn] of track.turns.entries()){
   const s0=i===0?0:track.turns[i-1].s+CORNER_RADIUS*Math.PI/2;
   if(i>0)assert.ok(props.some(p=>p.s>=s0&&p.s<turn.s&&p.kind==='edge'));
-  assert.ok(props.some(p=>p.s>=turn.s&&p.s<turn.s+CORNER_RADIUS*Math.PI/2&&p.side===turn.direction&&['board','stall','front'].includes(p.kind)),`turn ${i+1}`);
+  const curve=props.filter(p=>p.s>=turn.s&&p.s<turn.s+CORNER_RADIUS*Math.PI/2);
+  const row=curve.filter(p=>p.side===turn.direction&&p.kind==='board');
+  assert.equal(row.length,9,`turn ${i+1}`);
+  assert.ok(row.every(p=>p.h>=2.5));
+  assert.ok(row.some(p=>p.tile===(turn.direction>0?'right':'left')));
+  assert.ok(curve.some(p=>p.side===-turn.direction&&p.kind==='planter'));
+  for(let j=1;j<row.length;j++){
+   const a=row[j-1],b=row[j];
+   assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<(a.w+b.w)/2+.15);
+  }
  }
 });
+test('Marina lanterns clear the road and neighbouring shops have distinct names',()=>{
+ const rows=garlands(track),shops=roadsideLayout(track).filter(o=>o.kind==='front'||o.kind==='stall');
+ assert.ok(rows.length>40&&rows.every(f=>f.low>=6.5));
+ for(const [i,a] of shops.entries())for(const b of shops.slice(i+1)){
+  if(Math.abs(a.s-b.s)<(a.w+b.w)/2+1)assert.notEqual(a.tile,b.tile,`repeated name near ${a.s}`);
+ }
+});
+
 test('new Marina records preserve existing wallet, purchases, selected car and older course records',()=>{
  const old={version:1,coins:150,car:'porsche',owned:['paint-mint'],garage:{porsche:{paint:'paint-mint'}},courseBest:{'speed-ring-circuit-1':{porsche:193.13},'marina-city-1':{porsche:160}}};const save=normalizeSave(old);assert.equal(save.coins,150);assert.equal(save.garage.porsche.paint,'paint-mint');assert.equal(save.car,'porsche');assert.deepEqual(save.courseBest,old.courseBest);assert.equal(raceCourse('marina').id,track.id);
 });
