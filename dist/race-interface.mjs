@@ -1,4 +1,4 @@
-import {installGrandTouringHud} from './studies/controls-hud/gt-hud.mjs?v=boost-guide-1';
+import {installGrandTouringHud} from './studies/controls-hud/gt-hud.mjs?v=race-hud-1';
 
 export function installRaceHud({exteriorOnly = false} = {}) {
   const stylesheet = document.createElement('link');

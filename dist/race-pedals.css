@@ -1,11 +1,16 @@
 /* Shape and grip surface reference: Tilton 900-Series and 1.60 / 2.60 inch pads.
    Original screen artwork. Press feedback follows the existing button state. */
-body[data-controls-design=gt] #hud #controls .drive-console {
+/* Sizes sit on the HUD because the reverse and return buttons stand on the pedals. */
+body[data-controls-design=gt] #hud {
   --brake-width: 88px;
   --gas-width: 60px;
   --brake-height: 80px;
-  width: 224px;
-  height: 140px;
+  --console-width: 224px;
+  --console-height: 140px;
+}
+body[data-controls-design=gt] #hud #controls .drive-console {
+  width: var(--console-width);
+  height: var(--console-height);
 }
 body[data-controls-design=gt] #hud .pedal-faces {
   width: calc(100% - 54px);
@@ -151,32 +156,32 @@ body[data-controls-design=gt] #hud #drive-console .throttle::before { right: cal
   body[data-controls-design=gt] #hud #drive-console .brake::before { left: -4px; }
 }
 @media(orientation:landscape) and (max-width:740px) {
-  body[data-controls-design=gt] #hud #controls .drive-console {
+  body[data-controls-design=gt] #hud {
     --brake-width: 66px;
     --gas-width: 48px;
     --brake-height: 65px;
-    width: 182px;
-    height: 116px;
+    --console-width: 182px;
+    --console-height: 116px;
   }
   body[data-controls-design=gt] #hud #drive-console .brake-text,
   body[data-controls-design=gt] #hud #drive-console .gas-text { font-size: 10px; }
 }
 @media(orientation:portrait) {
-  body[data-controls-design=gt] #hud #controls .drive-console {
+  body[data-controls-design=gt] #hud {
     --brake-width: 72px;
     --gas-width: 52px;
     --brake-height: 75px;
-    width: 196px;
-    height: 146px;
+    --console-width: 196px;
+    --console-height: 146px;
   }
 }
 @media(orientation:portrait) and (max-width:350px) {
-  body[data-controls-design=gt] #hud #controls .drive-console {
+  body[data-controls-design=gt] #hud {
     --brake-width: 64px;
     --gas-width: 48px;
     --brake-height: 68px;
-    width: 174px;
-    height: 132px;
+    --console-width: 174px;
+    --console-height: 132px;
   }
 }
 @media(prefers-reduced-motion:reduce) {

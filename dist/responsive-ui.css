@@ -73,17 +73,6 @@ dialog{
 }
 
 @media(orientation:landscape){.garage-stage{min-height:0}.garage-panel{min-height:0}}
-/* Leave the car and its braking lights visible in the two trial chase views. */
-body[data-near-chase] #hud #gt-readout .gt-instrument {
- left: max(12px, env(safe-area-inset-left)); bottom: 82px;
- transform: scale(.78); transform-origin: bottom left;
-}
-@media (orientation:portrait) {
- body[data-near-chase] #hud #gt-readout .gt-instrument {
-  top: max(70px, env(safe-area-inset-top)); left: 50%; bottom: auto;
-  transform: translateX(-50%) scale(.66); transform-origin: top center;
- }
-}
 #countdown[data-grid]:not([data-grid=""])::after {
  content: attr(data-grid); position: absolute; top: calc(50% + 44px); left: 0; width: 100%; font: 700 14px/1.4 system-ui; text-align: center;
 }

@@ -64,15 +64,6 @@ body #hud #rescue{font-size:11px;}
  body #hud #drive-state{left:calc(var(--ui-left) + 144px);right:auto;text-align:left;}
  body #hud .near-car{top:40%;}
 }
-/* Move the arc below the centre of the bonnet view without resizing it. */
-body.rail-controls[data-view=hood] #hud #gt-readout .gt-instrument {
-  margin-bottom: -8px;
-}
-@media (orientation: portrait) {
-  body.rail-controls[data-view=hood] #hud #gt-readout .gt-instrument {
-    margin-bottom: -18px;
-  }
-}
 /* Bonnet-view mirrors: these boxes place the live pictures drawn under the HUD. */
 #hood-mirrors[hidden]{display:none;}
 #hood-mirrors span{position:absolute;top:calc(var(--ui-top) + 106px);width:132px;height:56px;border-radius:9px;box-shadow:0 2px 8px #0007;}

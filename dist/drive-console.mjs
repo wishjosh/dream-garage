@@ -4,7 +4,7 @@ export function steeringGrip(value){const n=clamp(-value);return{left:50+37*n,to
 // What a finger drives after moving onto `hit`. A finger may slide between the pedals, but
 // reverse answers only a press that began on the reverse button itself.
 export function driveTarget(began,hit){return hit==='reverse'&&began!=='reverse'?null:hit||null;}
-// The pedals sit in the console; the reverse button stands next to 복귀.
+// The pedals sit in the console; the reverse plate stands right above the brake.
 export function installDriveConsole({canDrive,onPointer}){
  const root=document.getElementById('drive-console'),reverse=document.getElementById('reverse');
  const boxes={steer:[38,593,1030,791],brake:[1069,571,1411,787],gas:[1451,388,1600,787],grip:[1175,120,1441,242]};

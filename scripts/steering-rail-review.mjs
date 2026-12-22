@@ -42,21 +42,18 @@ function checkInstrumentLayout(game, instrument) {
 
 export function checkBonnetInstrument(game, chaseInstrument) {
   const instrument = game.document.querySelector('#gt-readout .gt-instrument');
-  for (const selector of ['.gt-tach', '#gt-speed', '#gt-gear', '.gt-input-bars']) {
+  for (const selector of ['.gt-rev', '#gt-speed', '#gt-gear']) {
     assert(visible(game, instrument.querySelector(selector)), 'Bonnet instrument is missing ' + selector);
   }
   const rect = checkInstrumentLayout(game, instrument);
   if (chaseInstrument) {
-    for (const key of ['left', 'width', 'height']) near(rect[key], chaseInstrument[key], 'Chase instrument ' + key);
-    near(rect.top - chaseInstrument.top, game.innerHeight > game.innerWidth ? 18 : 8, 'Bonnet instrument drop');
+    for (const key of ['left', 'top', 'width', 'height']) near(rect[key], chaseInstrument[key], 'Chase instrument ' + key);
   }
   return rect;
 }
 
-export function checkCompactChaseInstrument(game) {
+export function checkChaseInstrument(game) {
   const instrument = game.document.querySelector('#gt-readout .gt-instrument');
-  assert(!visible(game, instrument.querySelector('.gt-tach')) &&
-    visible(game, instrument.querySelector('.gt-flat-rpm')), 'Brake Loop chase needs the compact instrument');
   const rect = checkInstrumentLayout(game, instrument);
   if (game.innerHeight > game.innerWidth) {
     const steering = game.document.getElementById('steering-mode');

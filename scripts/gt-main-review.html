@@ -106,8 +106,8 @@ document.querySelector('#run').onclick=async()=>{
      qa.advance(0,{});
      const controls=['#thumb-steering','[data-control=brake]','[data-control=throttle]','#reverse'].map(sel=>q(sel).getBoundingClientRect());
      const instrument=q('.gt-instrument').getBoundingClientRect();
-     // The arc, numbers and pedal meters must clear the controls. The background fades past those readings.
-     const readings=[...d.querySelectorAll('.gt-tach,.gt-speed-group,.gt-gear-group,.gt-input-bars,.gt-flat-rpm')]
+     // The band and numbers must clear the controls. The background fades past those readings.
+     const readings=[...d.querySelectorAll('.gt-rev,#gt-speed,#gt-gear,.gt-unit')]
       .filter(el=>w.getComputedStyle(el).visibility==='visible')
       .map(el=>el.getBoundingClientRect()).filter(rect=>rect.width&&rect.height);
      const inside=r=>r.x>=-.5&&r.y>=-.5&&r.right<=width+.5&&r.bottom<=height+.5;

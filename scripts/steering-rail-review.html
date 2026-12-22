@@ -13,7 +13,7 @@
 import {RACE_COURSES} from '/race-courses.mjs';
 import {SAVE_KEY} from '/save-transfer.mjs';
 import {garageControls} from './garage-review-controls.mjs';
-import {checkBonnetInstrument, checkCompactChaseInstrument, checkRails, selectRaceView} from './steering-rail-review.mjs';
+import {checkBonnetInstrument, checkChaseInstrument, checkRails, selectRaceView} from './steering-rail-review.mjs';
 
 const game = document.getElementById('game');
 const run = document.getElementById('run');
@@ -140,8 +140,8 @@ run.onclick = async () => {
             selectRaceView(current, view);
             let instrument;
             if (view === 'chase') {
-              if (course.key === 'braking') instrument = checkCompactChaseInstrument(current);
-              else chaseInstrument = current.document.querySelector('.gt-instrument').getBoundingClientRect();
+              instrument = checkChaseInstrument(current);
+              chaseInstrument = current.document.querySelector('.gt-instrument').getBoundingClientRect();
             } else if (view === 'hood') {
               instrument = checkBonnetInstrument(current, chaseInstrument);
             }

@@ -19,14 +19,15 @@ import {readSpeedFeel,rememberSpeedFeel,SPEED_FEEL_CHOICES} from './speed-feel-p
 import {createFrameMeasure} from './studies/circuit-elevation/performance.mjs?v=cleanup-six-1';
 import {installRaceTouchGuard} from './race-touch-guard.mjs?v=race-safety-1';
 import {recoveryVisual} from './course-recovery.mjs?v=race-safety-1';
-import {installDriveConsole} from './drive-console.mjs?v=boost-guide-1';
+import {installDriveConsole} from './drive-console.mjs?v=race-hud-1';
 import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=sunset-ui-1';
 import {createHoodMirrors} from './hood-mirrors.mjs?v=hood-mirrors-1';
-import {raceCue,createBrakeLight} from './race-advice.mjs?v=pedal-lamp-1';
+import {ADVICE,raceCue,createBrakeLight} from './race-advice.mjs?v=pedal-lamp-1';
+import {createEscape,reverseAnswers} from './race-escape.mjs?v=race-hud-1';
 import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=course-tour-1';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=course-tour-1';
 import {createImpactSound} from './collision-feel.mjs?v=phone-sound-1';
-import {installCitySteering} from './city-steering.mjs?v=boost-guide-1';
+import {installCitySteering} from './city-steering.mjs?v=race-hud-1';
 import {installSaveTransfer} from './save-transfer-ui.mjs?v=course-tour-1';
 import {installSaveReset} from './save-reset-ui.mjs?v=course-tour-1';
 import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=course-tour-1';
@@ -156,7 +157,7 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=deep-color-1'):null;
+ const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=race-hud-1'):null;
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS});
  const groundHeight=courseScene.groundHeight;
@@ -282,11 +283,11 @@ async function boot(){
   }
   if(view==='hood')shakeHood();
   applyCameraFeel(camera,feel);
-  camera.updateProjectionMatrix();const label=viewNames[nextRaceView(view)];$('camera').textContent=label;$('camera').setAttribute('aria-label',label+' 시점으로 전환');
+  camera.updateProjectionMatrix();const label=viewNames[nextRaceView(view)];$('camera').setAttribute('aria-label',label+' 시점으로 전환');
  }
  const skidMarks=createSkidMarks({groundHeight});scene.add(skidMarks.mesh);
  function clearInput(){steeringControl?.clear();pedalConsole?.clear();held.clear();pointerZones.clear();keys.clear();Object.keys(input).forEach(k=>input[k]=false);document.querySelectorAll('[data-control]').forEach(b=>{b.classList.remove('pressed');b.setAttribute('aria-pressed','false');});pedalConsole?.paint(input);}
- function readInput(){for(const k of Object.keys(input))input[k]=[...held.values()].includes(k);input.left ||= keys.has('ArrowLeft')||keys.has('KeyA');input.right ||=keys.has('ArrowRight')||keys.has('KeyD');input.throttle ||=keys.has('ArrowUp')||keys.has('KeyW');input.brake ||=keys.has('ArrowDown')||keys.has('KeyS')||keys.has('Space');input.reverse ||=keys.has('KeyX');raceHud?.input(input,input.left?1:input.right?-1:(steeringControl?.value||0));pedalConsole?.paint(input);}
+ function readInput(){for(const k of Object.keys(input))input[k]=[...held.values()].includes(k);input.left ||= keys.has('ArrowLeft')||keys.has('KeyA');input.right ||=keys.has('ArrowRight')||keys.has('KeyD');input.throttle ||=keys.has('ArrowUp')||keys.has('KeyW');input.brake ||=keys.has('ArrowDown')||keys.has('KeyS')||keys.has('Space');input.reverse=(input.reverse||keys.has('KeyX'))&&reverseAnswers(player);pedalConsole?.paint(input);}
  function showToast(message){$('toast').textContent=message;$('toast').classList.add('visible');toastTime=2.5;}
  let mapOpen=false;
  async function resetRace(){
@@ -515,12 +516,14 @@ async function boot(){
   setPause();mapOpen=true;$('pause-menu').hidden=true;$('course-map').hidden=false;
   $('course-map').querySelector('.course-panel').scrollTop=0;fullMap.draw(player,racers);$('map-resume').focus({preventScroll:true});
  }
- const brakeLight=createBrakeLight();
+ const brakeLight=createBrakeLight(),escapeState=createEscape();
  function updateHUD(){
   if(!player)return;
   const readout=drivingReadout(player);$('speed').textContent=readout.kmh;$('gear').textContent=readout.gear;
   $('gear-mode').textContent=readout.mode;$('rpm-fill').style.width=readout.ratio*100+'%';
   const cue=raceCue({player,racing:mode==='race',reversing:readout.gear==='R',cornerCue:coast?coast.firstTurnCue(track,player):'',advice:physics?.advice(player)});
+  const escape=escapeState({player,racing:mode==='race',wrongWay:physics?.advice(player)===ADVICE.wrongWay,time:elapsed});
+  $('reverse').dataset.state=escape.reverse;$('rescue').dataset.state=escape.rescue;
   $('drive-state').textContent=cue.text;$('drive-console').classList.toggle('brake-light',brakeLight(cue,elapsed));
   $('rank').innerHTML=rankOf(player,racers)+'<span>/ '+racers.length+'</span>';
   $('progress').innerHTML=Math.floor(clamp(player.distance/length*100,0,100))+'<span>%</span>';
@@ -689,7 +692,7 @@ async function boot(){
    if(closing!==null){physics.route=()=>({steer:0});for(let i=0;i<100&&!recentImpact;i++)step(1/120,{steer:0});for(let i=0;i<7;i++)step(1/120,{steer:0});}
    syncVisuals();updateCamera(true);updateHUD();renderScene();return recentImpact;
   }};
- const {installRaceHud}=await import('./race-interface.mjs?v=boost-guide-1');
+ const {installRaceHud}=await import('./race-interface.mjs?v=race-hud-1');
  raceHud=installRaceHud({exteriorOnly:true});
  // Asset loading can span a phone rotation before the resize listener exists.
  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;
