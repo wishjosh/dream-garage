@@ -1,6 +1,6 @@
 /* Driving settings and the pause menu, in the garage's colours, shapes and sizes. */
 #new-garage-settings {
-  color-scheme: dark; color: var(--garage-ink); background: var(--garage-mid);
+  color-scheme: dark; color: var(--garage-ink); background: var(--garage-panel);
   border: 1px solid var(--garage-line); border-radius: 22px; box-shadow: 0 24px 70px #0009;
   font: 500 var(--garage-text)/1.35 var(--garage-font); font-variant-numeric: tabular-nums;
   width: min(440px, calc(100% - var(--ui-left) - var(--ui-right)));
@@ -8,7 +8,7 @@
 }
 #new-garage-settings[open] { display: flex; flex-direction: column; }
 #new-garage-settings:focus, #save-reset:focus { outline: none; }
-#new-garage-settings::backdrop { background: rgb(19 13 14 / .84); }
+#new-garage-settings::backdrop { background: rgb(3 4 6 / .84); }
 .set-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 18px; flex: none; }
 .set-head h2 { margin: 0; font-size: var(--garage-heading); font-weight: 700; outline: none; }
 .set-head form { margin: 0; }
@@ -75,10 +75,10 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-pi
 /* Starting over: one question, and the way back. */
 #save-reset {
   width: min(380px, calc(100% - var(--ui-left) - var(--ui-right))); max-height: var(--ui-height); padding: 22px 20px 16px; overflow: auto;
-  color: var(--garage-ink); background: var(--garage-mid); border: 1px solid var(--garage-line); border-radius: 22px; box-shadow: 0 24px 70px #0009;
+  color: var(--garage-ink); background: var(--garage-panel); border: 1px solid var(--garage-line); border-radius: 22px; box-shadow: 0 24px 70px #0009;
   font: 500 var(--garage-text)/1.5 var(--garage-font); word-break: keep-all;
 }
-#save-reset::backdrop { background: rgb(19 13 14 / .84); }
+#save-reset::backdrop { background: rgb(3 4 6 / .84); }
 #save-reset h2 { margin: 0 0 10px; font-size: var(--garage-heading); font-weight: 700; outline: none; }
 #save-reset p { margin: 0 0 8px; }
 #save-reset-note { font-size: var(--garage-small); color: var(--garage-muted); }
@@ -95,7 +95,7 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-pi
 /* Pause: going on comes first, the choices that can change during a race follow. */
 #pause-menu .pause-panel {
   flex-basis: 400px; max-width: 400px; padding: 16px 12px 12px; display: grid; gap: 10px;
-  color: var(--garage-ink); background: var(--garage-mid); border: 1px solid var(--garage-line); border-radius: 22px;
+  color: var(--garage-ink); background: var(--garage-panel); border: 1px solid var(--garage-line); border-radius: 22px;
   font: 500 var(--garage-text)/1.35 var(--garage-font); scrollbar-width: none;
 }
 #pause-menu .pause-title { padding: 0 6px; text-align: left; }

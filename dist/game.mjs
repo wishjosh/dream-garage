@@ -2,7 +2,7 @@ import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,n
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {createQuality,topRatio} from './render-quality.mjs?v=course-tour-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=course-tour-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=deep-color-1';
 import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=phone-sound-1';
 import {createDriftEffects} from './drift-boost-visuals.mjs?v=sunset-ui-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pro-spread-1';
@@ -156,7 +156,7 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=boost-guide-1'):null;
+ const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=deep-color-1'):null;
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS});
  const groundHeight=courseScene.groundHeight;
@@ -509,7 +509,7 @@ async function boot(){
   driftEffects?.step(dt,{racer:player,body:visuals[0].body,pipes:visuals[0].coupe.pipes,ground:groundHeight,height:innerHeight*renderer.getPixelRatio(),haze:tyreLevel*.8,throttle:!!drive.throttle,dark:COURSE_META.key==='marina'&&$('mood-weather').value==='night'});
   if(finishRacer(player,track,elapsed))finish();
  }
- const compactMap=createCircuitMap($('map'),track),fullMap=createCircuitMap($('full-map'),track,{path:'#b7db4b',mine:'#cdee6a'});
+ const compactMap=createCircuitMap($('map'),track),fullMap=createCircuitMap($('full-map'),track,{path:'#b9bec8',mine:'#c8f52a'});
  function openMap(){
   if(!['race','countdown'].includes(mode))return;
   setPause();mapOpen=true;$('pause-menu').hidden=true;$('course-map').hidden=false;
@@ -638,7 +638,7 @@ async function boot(){
  addEventListener('resize',()=>{quality.setTop(topRatio(devicePixelRatio,innerWidth,innerHeight));renderer.setPixelRatio(quality.ratio);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=course-tour-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=deep-color-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},

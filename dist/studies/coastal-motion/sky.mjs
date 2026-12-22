@@ -1,4 +1,5 @@
 import * as T from '../../vendor/three.module.js';
+import {deepSky} from '../../deep-look.mjs?v=deep-color-1';
 
 // The photographed sun is at 65.7% of the full turn. The city and bay face the grid.
 export const gridLongitude = 0.812;
@@ -23,6 +24,7 @@ export function addCoastalSky(scene, overview, horizon) {
       uniform sampler2D overview, horizon;
       uniform float gridLongitude;
       varying vec3 direction;
+      ${deepSky}
       void main() {
         const float pi = 3.14159265359;
         vec3 d = normalize(direction);
@@ -44,7 +46,7 @@ export function addCoastalSky(scene, overview, horizon) {
         vec2 scale = vec2(1., 1. / span);
         vec3 detail = textureGrad(horizon, vec2(u, t), dx * scale, dy * scale).rgb;
         float weight = smoothstep(0., 0.075, t) * (1. - smoothstep(0.925, 1., t));
-        gl_FragColor = vec4(mix(sky, detail, weight), 1.);
+        gl_FragColor = vec4(deepSky(mix(sky, detail, weight), d.y), 1.);
         #include <colorspace_fragment>
       }`
   });

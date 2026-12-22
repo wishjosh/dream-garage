@@ -2,6 +2,7 @@ import * as T from '../../vendor/three.module.js';
 import {trackFrame,nearestTrack,angleDelta} from '../../race-core.mjs';
 import {kerbStrip} from '../../fine-motion.mjs?v=car-weight-1';
 import {coastalTerrain} from './landscape.mjs';
+import {deepSky} from '../../deep-look.mjs?v=deep-color-1';
 import {addCoastalSky,sunDirection} from './sky.mjs';
 
 const materialRoot=new URL('../../studies/circuit-elevation/assets/',import.meta.url);
@@ -117,8 +118,9 @@ function vegetation(scene,track,image,heightAt){
     ].join('\n'),
     fragmentShader:[
       'uniform sampler2D canopy; varying vec2 vUv;varying float depth;varying vec3 tone;',
+      deepSky,
       'void main(){vec4 pixel=texture2D(canopy,vUv);if(pixel.a<.48)discard;',
-      'gl_FragColor=vec4(mix(pixel.rgb*tone,vec3(.57,.61,.57),.55*smoothstep(70.,380.,depth)),1.);',
+      'gl_FragColor=vec4(deepSky(mix(pixel.rgb*tone,vec3(.45,.36,.31),.55*smoothstep(70.,380.,depth)),0.),1.);',
       '#include <colorspace_fragment>','}'
     ].join('\n'),
   });
@@ -140,10 +142,10 @@ export async function buildCircuit(scene,track,renderer){
     texture(here,'stone-pine.webp'),texture(here,horizonFile),
   ]);
   for(const tx of [asphalt,normal,rough,grassMap,concreteMap])tx.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  scene.background=new T.Color('#c6cfd1');scene.fog=new T.Fog('#c7c6b9',165,640);scene.environmentIntensity=.83;
+  scene.background=new T.Color('#6f6a70');scene.fog=new T.Fog('#7d6a62',165,640);scene.environmentIntensity=.78;
   addCoastalSky(scene,coast,horizon);
-  scene.add(new T.HemisphereLight('#f7ecd4','#6a6252',1.56));
-  const sun=new T.DirectionalLight('#ffdeb0',2.75);sun.position.copy(sunDirection).multiplyScalar(70);scene.add(sun);
+  scene.add(new T.HemisphereLight('#c3bfe6','#7a5a42',1.25));
+  const sun=new T.DirectionalLight('#ffb871',3.2);sun.position.copy(sunDirection).multiplyScalar(70);scene.add(sun);
   const pavement=mat('#afa99f',{map:asphalt,normalMap:normal,normalScale:new T.Vector2(.21,.21),roughness:.97,roughnessMap:rough,vertexColors:true});
   const grass=mat('#d1cfad',{map:grassMap,vertexColors:true});
   const gravel=mat('#c6b89a',{map:concreteMap,vertexColors:true}),concrete=mat('#c6beb1',{map:concreteMap});

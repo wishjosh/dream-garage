@@ -187,7 +187,7 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=course-tour-1').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=deep-color-1').then(module => module.createGarageStage(canvas)),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();

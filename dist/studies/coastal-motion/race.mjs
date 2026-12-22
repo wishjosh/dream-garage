@@ -1,4 +1,4 @@
-export {buildCircuit,firstTurnCue} from './circuit.mjs?v=car-weight-1';
+export {buildCircuit,firstTurnCue} from './circuit.mjs?v=deep-color-1';
 export {attachRoadShade,lightOnGround,createCameraRig,moveShell,prepareCar} from './motion.mjs?v=car-weight-1';
 
 const newAsset=file=>new URL(file,import.meta.url).href;

@@ -1,14 +1,14 @@
 /* Dream Garage — race interface and thumb controls. */
 :root{--mint:#8ff4d1;--ice:#deeff4;--ink:#09141f;--gold:#f8d491;--panel:#101d2b;--edge:#b9dbe529}
-body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;background:#130d0e}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;background:#030406}
 button{transition:background .14s,border-color .14s,box-shadow .14s,transform .1s}
 .primary{background:var(--garage-go);color:var(--garage-on-go);border-radius:99px;min-height:52px;box-shadow:none}
 .primary:hover{background:#ff9c57}
 .secondary{border-radius:var(--garage-radius);border:1px solid var(--garage-line);background:var(--garage-glass);color:var(--garage-ink)}
 .eyebrow{font-size:10px;color:var(--garage-gold);letter-spacing:.2em;display:flex;align-items:center;gap:10px}
 .eyebrow::before{content:"";width:19px;height:3px;background:var(--garage-gold);transform:skew(-28deg)}
-.overlay{background:linear-gradient(100deg,#130d0ee8,#1c131488)}
-.panel{border-radius:22px;background:#221718f7;border-color:var(--garage-line);color:var(--garage-ink);box-shadow:0 24px 80px #0008}
+.overlay{background:linear-gradient(100deg,#030406e8,#0a0b0f88)}
+.panel{border-radius:22px;background:#101218f7;border-color:var(--garage-line);color:var(--garage-ink);box-shadow:0 24px 80px #0008}
 .welcome-overlay{padding:5vw;background:linear-gradient(90deg,#060d18f5 0%,#060d18ce 30%,#060d1820 68%);align-items:center}
 .welcome-card{max-width:510px;padding:18px 12px}
 .welcome-card h1{font-size:clamp(46px,5.8vw,80px);letter-spacing:-.065em;font-weight:850;line-height:1.08;margin:24px 0 22px}

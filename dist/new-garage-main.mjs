@@ -1,7 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {glowReach} from './deep-look.mjs';
-import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=course-tour-1';
-import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=course-tour-1';
+import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=deep-color-1';
+import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=deep-color-1';
 
 function stylesheet(path, parent) {
   const link = document.createElement('link');
@@ -28,16 +27,16 @@ function stageBackdrop(canvas) {
   return () => {
     const root = canvas.closest('#garage-study');
     const area = root.getBoundingClientRect(), box = canvas.getBoundingClientRect();
-    const geometry = [area.width, area.height, box.width, box.height, box.x-area.x, box.y-area.y, root.style.cssText].join('/');
+    const geometry = [area.width, area.height, box.width, box.height, box.x-area.x, box.y-area.y, getComputedStyle(root).getPropertyValue('--garage-light')].join('/');
     if (geometry === lastGeometry) return texture;
     lastGeometry = geometry;
-    const css = getComputedStyle(root);
-    const x = (area.x-box.x+area.width*.42)*image.width/box.width;
-    const y = (area.y-box.y+area.height*.62)*image.height/box.height;
-    context.setTransform(area.width*.58*Math.SQRT2*image.width/box.width, 0, 0,
-      area.height*.62*Math.SQRT2*image.height/box.height, x, y);
+    const css = getComputedStyle(root), share = name => parseFloat(css.getPropertyValue('--glow-'+name))/100;
+    const x = (area.x-box.x+area.width*share('x'))*image.width/box.width;
+    const y = (area.y-box.y+area.height*share('y'))*image.height/box.height;
+    context.setTransform(area.width*share('w')*image.width/box.width, 0, 0,
+      area.height*share('h')*image.height/box.height, x, y);
     const gradient = context.createRadialGradient(0,0,0,0,0,1);
-    for (const [stop, tone] of [[0,'light'],[glowReach,'mid'],[1,'deep']]) {
+    for (const [stop, tone] of [[0,'light'],[.38,'mid'],[1,'deep']]) {
       gradient.addColorStop(stop, css.getPropertyValue('--garage-'+tone).trim());
     }
     context.fillStyle = gradient;
@@ -116,8 +115,8 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
     loadStage: canvas => createGarageStage(canvas, {fleet, renderFrame: sharedStageRenderer(renderer, canvas)}),
   });
   await Promise.all([
-    stylesheet('./new-garage-main.css?v=sunset-ui-1', document.head),
-    stylesheet('./studies/garage-mech/garage-mech.css?v=course-tour-1', shadow),
+    stylesheet('./new-garage-main.css?v=deep-color-1', document.head),
+    stylesheet('./studies/garage-mech/garage-mech.css?v=deep-color-1', shadow),
   ]);
 
   return {

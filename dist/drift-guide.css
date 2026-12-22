@@ -1,10 +1,10 @@
-/* How a drift works: four pictures in the order the thumbs do it. Orange keys are the ones being pressed. */
+/* How a drift works: four pictures in the order the thumbs do it. Lime keys are the ones being pressed. */
 #drift-guide {
   box-sizing: border-box; width: min(800px, calc(100% - var(--ui-left) - var(--ui-right))); max-width: none; padding: 16px;
-  color: var(--garage-ink); background: var(--garage-mid); border: 1px solid var(--garage-line); border-radius: 22px;
+  color: var(--garage-ink); background: var(--garage-panel); border: 1px solid var(--garage-line); border-radius: 22px;
   font: 500 var(--garage-text)/1.35 var(--garage-font); text-align: left; word-break: keep-all; overflow: auto; overscroll-behavior: contain;
 }
-#drift-guide::backdrop { background: rgb(19 13 14 / .72); }
+#drift-guide::backdrop { background: rgb(3 4 6 / .72); }
 #drift-guide h2 { margin: 0 0 12px; font-size: var(--garage-heading); font-weight: 750; line-height: 1.3; outline: none; }
 #drift-guide ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: step; }
 #drift-guide li { min-width: 0; margin: 0; color: inherit; counter-increment: step; }

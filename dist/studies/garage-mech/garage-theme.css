@@ -1,23 +1,30 @@
 :root, :host {
-  /* The colours of the app icon: a sunset road. Orange asks to be pressed, lime marks what is
-     chosen or mine, gold is prize money and medals. */
-  --garage-deep: #130d0e;
-  --garage-mid: #221718;
-  --garage-light: #5a3529;
-  --garage-ink: #faf1e2;
-  --garage-muted: #d2c1b1;
-  --garage-go: #ff8a3a;
-  --garage-on-go: #2b1004;
-  --garage-pick: #b7db4b;
-  --garage-on-pick: #1b2405;
-  --garage-gold: #ffcf7d;
-  --garage-glass: rgba(255,236,214,.08);
-  --garage-line: rgba(255,232,206,.2);
+  /* Close to black, with strong colour only where it matters. The light behind takes the colour of the car
+     on show (--car-*, set by the garage stage). Lime asks to be pressed, white marks what is chosen or mine,
+     gold is prize money and medals: these three never change with the car. */
+  --garage-deep: #030406;
+  --garage-mid: var(--car-mid, #0d0c0d);
+  --garage-light: var(--car-light, #45474e);
+  --garage-panel: #101218;
+  --garage-ink: #f6f7f9;
+  --garage-muted: #b9bec8;
+  --garage-go: #c8f52a;
+  --garage-on-go: #141a02;
+  --garage-pick: #f6f7f9;
+  --garage-on-pick: #0b0c10;
+  --garage-gold: #ffc53d;
+  --garage-glass: rgba(8,10,14,.62);
+  --garage-line: rgba(255,255,255,.17);
   --garage-font: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --garage-small: 12px;
   --garage-text: 14px;
   --garage-heading: 18px;
   --garage-title: 28px;
   --garage-radius: 16px;
-  --garage-sky: radial-gradient(ellipse at 42% 62%, var(--garage-light), var(--garage-mid) 48%, var(--garage-deep));
+  /* Where the light sits and how far it reaches, as shares of the page. The stage draws the same light. */
+  --glow-x: 42%; --glow-y: 62%; --glow-w: 82%; --glow-h: 88%;
+  --garage-sky: radial-gradient(var(--glow-w) var(--glow-h) at var(--glow-x) var(--glow-y), var(--garage-light), var(--garage-mid) 38%, var(--garage-deep));
+}
+@media (orientation: portrait) {
+  :root, :host { --glow-x: 50%; --glow-y: 38%; --glow-w: 130%; --glow-h: 48%; }
 }

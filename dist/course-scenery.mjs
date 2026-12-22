@@ -1,4 +1,4 @@
-import {deepSky} from './deep-look.mjs';
+import {deepSky} from './deep-look.mjs?v=deep-color-1';
 import * as T from './vendor/three.module.js';
 import {nearestTrack,trackFrame} from './race-core.mjs';
 

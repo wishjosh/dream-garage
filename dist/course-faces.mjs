@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {nearestTrack,trackFrame} from './race-core.mjs';
-import {seeded,seedOf} from './course-scenery.mjs?v=course-tour-1';
+import {seeded,seedOf} from './course-scenery.mjs?v=deep-color-1';
 
 // The three courses built from the shared flat layout each get the look of the place in their photograph,
 // so they no longer read as one circuit with a different sky:

@@ -3,9 +3,9 @@
   display: grid; align-items: center; justify-items: center; overflow: auto; overscroll-behavior: contain;
   padding: var(--ui-top) var(--ui-right) var(--ui-bottom) var(--ui-left);
   color: var(--garage-ink); font: 500 var(--garage-text)/1.35 var(--garage-font); font-variant-numeric: tabular-nums; word-break: keep-all;
-  background: radial-gradient(ellipse at 20% 45%, rgb(90 53 41 / .97), rgb(34 23 24 / .97) 52%, rgb(19 13 14 / .97));
+  background: radial-gradient(ellipse at 20% 45%, var(--garage-light), var(--garage-mid) 46%, var(--garage-deep));
 }
-#result[data-flash] { background: linear-gradient(90deg, rgb(19 13 14 / .8), rgb(19 13 14 / .25)); }
+#result[data-flash] { background: linear-gradient(90deg, rgb(3 4 6 / .82), rgb(3 4 6 / .2)); }
 body:has(#result:not([hidden])) #hud { display: none; }
 
 .result-flash { display: none; }

@@ -128,21 +128,23 @@ const NIGHT=Object.freeze({
  fog:'#0d1522',fogDensity:.0042,
  sky:'#6f86b8',skyGround:'#20242c',skyPower:.5,
  moon:'#a9bdea',moonPower:.38,
- photograph:[.05,.062,.105],
- lamp:'#ffcf96',headlamp:'#e6efff',tail:'#ff2a14'
+ photograph:[.075,.085,.17],
+ // Warm street lamps, with a pink and a blue one in every six so the wet road carries the colours of a harbour town.
+ lamps:['#ffc27a','#ffc27a','#ff3f9e','#ffc27a','#ffc27a','#2f9dff'],headlamp:'#e6efff',tail:'#ff2a14'
 });
 
 // `parts` are the pieces of the scene that look different at night.
 export function createNightRain({scene,track,renderer,lamps,parts}){
  const {sun,hemisphere,view,skyMaterial,road,pavement,ground,towers,warm,shops,water,signs}=parts;
  const uniforms={density:{value:NIGHT.fogDensity},focus:{value:0},trackLength:{value:track.length},reach:{value:190}};
- const lampColor=new T.Color(NIGHT.lamp),headColor=new T.Color(NIGHT.headlamp),tailColor=new T.Color(NIGHT.tail);
+ const lampColors=NIGHT.lamps.map(lamp=>new T.Color(lamp)),headColor=new T.Color(NIGHT.headlamp),tailColor=new T.Color(NIGHT.tail);
  const group=new T.Group();group.name='Rainy night';scene.add(group);
  const layers={halo:glowLayer(HALO,lamps.length,uniforms),image:glowLayer(IMAGE,lamps.length,uniforms),pool:glowLayer(POOL,lamps.length,uniforms),
   carHalo:glowLayer(HALO,32,uniforms),carImage:glowLayer(IMAGE,32,uniforms),carPool:glowLayer(POOL,8,uniforms)};
- for(const lamp of lamps){
+ for(const [i,lamp] of lamps.entries()){
+  const lampColor=lampColors[i%lampColors.length];
   layers.halo.add({x:lamp.x,y:lamp.y-.15,z:lamp.z,w:5.2,h:5.2,color:lampColor,power:.85,s:lamp.s});
-  addImage(layers.image,{x:lamp.x,z:lamp.z,height:lamp.y,width:2.6,length:16,color:lampColor,power:.3,s:lamp.s});
+  addImage(layers.image,{x:lamp.x,z:lamp.z,height:lamp.y,width:2.6,length:16,color:lampColor,power:.42,s:lamp.s});
   layers.pool.add({x:lamp.x,y:.085,z:lamp.z,w:26,h:26,color:lampColor,power:.2,s:lamp.s});
  }
  for(const name of ['halo','image','pool'])layers[name].commit();
@@ -168,7 +170,7 @@ export function createNightRain({scene,track,renderer,lamps,parts}){
   sky:hemisphere.color.clone(),skyGround:hemisphere.groundColor.clone(),skyPower:hemisphere.intensity,sun:sun.color.clone(),sunPower:sun.intensity,
   road:{color:road.color.clone(),roughness:road.roughness,normal:road.normalScale.x},pavement:{color:pavement.color.clone(),roughness:pavement.roughness},
   ground:{color:ground.color.clone(),roughness:ground.roughness},towers:towers.map(tower=>({map:tower.emissiveMap,emissive:tower.emissive.clone(),power:tower.emissiveIntensity})),
-  warm:warm.emissiveIntensity,shops:shops.emissiveIntensity,signs:signs.map(sign=>sign.color.clone())};
+  warm:warm.emissiveIntensity,shops:shops[0].emissiveIntensity,signs:signs.map(sign=>sign.color.clone())};
  let on=false;
  function set(night){
   on=night;group.visible=night;
@@ -185,7 +187,7 @@ export function createNightRain({scene,track,renderer,lamps,parts}){
   pavement.color.copy(night?new T.Color('#33322f'):day.pavement.color);pavement.roughness=night?.42:day.pavement.roughness;
   ground.color.copy(night?new T.Color('#2b2c2f'):day.ground.color);ground.roughness=night?.5:day.ground.roughness;
   towers.forEach((tower,i)=>{const was=day.towers[i];tower.emissiveMap=night?windows[i]:was.map;tower.emissive.copy(night?new T.Color('#ffffff'):was.emissive);tower.emissiveIntensity=night?.5:was.power;tower.needsUpdate=true;});
-  warm.emissiveIntensity=night?7:day.warm;shops.emissiveIntensity=night?.7:day.shops;
+  warm.emissiveIntensity=night?7:day.warm;for(const shop of shops)shop.emissiveIntensity=night?.7:day.shops;
   water.uniforms.shade.value=night?.16:1;water.uniforms.night.value=night?1:0;
   signs.forEach((sign,i)=>sign.color.copy(day.signs[i]).multiplyScalar(night?.55:1));
   headlight.visible=night;
@@ -244,7 +246,7 @@ function litWindows(style=0){
  for(let y=0;y<32;y++)for(let x=0;x<12;x++){
   const n=(x*29+y*47+x*y*7+style*13)%23;
   if(n>3)continue;
-  ctx.fillStyle=n<2?'#ffe2ad':n<3?'#f5c98b':'#bfd8f0';
+  ctx.fillStyle=n<2?'#ffd48a':n<3?'#ff9f4a':(x+y)%3?'#6fb4ff':'#ff6fb5';
   ctx.globalAlpha=n%2?.9:.55;
   ctx.fillRect(x*21+2,y*16+2,18,12);
  }

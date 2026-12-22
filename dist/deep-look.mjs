@@ -1,12 +1,12 @@
 import * as T from './vendor/three.module.js';
 
-// Sketch, on only with ?look=deep: dark grounds with a few strong colours, as in the opening picture.
-// The colours themselves follow the place and the car; what stays the same is how dark and how vivid they are.
-export const deepLook=typeof location!=='undefined'&&new URLSearchParams(location.search).get('look')==='deep';
+// What ties the game to its opening picture is not one colour but how dark and how vivid it is:
+// grounds close to black, and strong colour only where it matters. The colours themselves follow
+// the car in the garage and the place on the course.
 
-// Everything lit by the scene gets deeper shade and purer colour as the last step of its own drawing,
+// Everything lit by a scene gets deeper shade and purer colour as the last step of its own drawing,
 // so the picture is never drawn a second time.
-if(deepLook)T.ShaderChunk.tonemapping_fragment=`#if defined( TONE_MAPPING )
+T.ShaderChunk.tonemapping_fragment=`#if defined( TONE_MAPPING )
  gl_FragColor.rgb=toneMapping(gl_FragColor.rgb);
  {
   vec3 deep=pow(clamp(gl_FragColor.rgb,0.,1.),vec3(1.22))*1.02;
@@ -14,40 +14,29 @@ if(deepLook)T.ShaderChunk.tonemapping_fragment=`#if defined( TONE_MAPPING )
  }
 #endif`;
 
-// The photographed surroundings are not lit, so they are deepened here. `up` is the height of the line of sight.
-// How far the garage light reaches, as a share of the gradient.
-export const glowReach=deepLook?.38:.48;
-
-export const deepSky=deepLook?`
+// Photographed skies, land and trees are not lit, so they are deepened here.
+// `up` is the height of the line of sight: the sky darkens upward and keeps a little warmth at the horizon.
+export const deepSky=`
  vec3 deepSky(vec3 c,float up){
   c=pow(clamp(c,0.,1.),vec3(1.5));
-  c=clamp(mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.32),0.,1.);
+  float bright=dot(c,vec3(.2126,.7152,.0722));
+  // Bright sky keeps its own colour; pushed further it would turn acid yellow at sunset.
+  c=clamp(mix(vec3(bright),c,mix(1.34,1.,smoothstep(.12,.5,bright))),0.,1.);
   c*=mix(vec3(1.),vec3(.26,.36,.62),smoothstep(.0,.36,up));
-  return c*(1.+vec3(.34,.14,-.12)*exp(-max(up,0.)*9.)*step(0.,up));
- }`:'vec3 deepSky(vec3 c,float up){return c;}';
+  float low=exp(-max(up,0.)*7.)*step(0.,up),warm=clamp((c.r-c.b)*2.2,0.,1.);
+  return c*(1.+low*mix(vec3(.12,.06,.0),vec3(.32,-.24,-.1),warm));
+ }`;
 
-const DEEP_LIGHT={'city-geometry-1':{sunlight:'#ffdca6',skylight:'#a9c8ff',bounce:'#4e6a2c',sun:3.1,hemisphere:.72,haze:'#6d7f92',ground:[.42,1.2,.5]}};
-export function deepenLight(id,{sun,hemisphere,scene,ground}){
- const light=deepLook&&DEEP_LIGHT[id];
- if(!light)return;
- sun.color.set(light.sunlight);sun.intensity=light.sun;
- hemisphere.color.set(light.skylight);hemisphere.groundColor.set(light.bounce);hemisphere.intensity=light.hemisphere;
- ground.color.setRGB(...light.ground);
- scene.fog.color.set(light.haze);scene.background.set(light.haze);
-}
-
-// The garage lamps take the colour of the car on the turntable.
-export function garageGlow(root,base){
- if(!deepLook)return;
- const c=new T.Color(base),hsl=c.getHSL({});
- const tone=(s,l)=>'#'+new T.Color().setHSL(hsl.h,hsl.s<.2?.08:s,l).getHexString();
- const look={
-  '--garage-light':tone(.95,.17),'--garage-mid':tone(.4,.022),'--garage-deep':'#030406',
-  '--garage-ink':'#f6f7f9','--garage-muted':'#b9bec8','--garage-gold':'#ffc53d',
-  // One colour to press and one to mark a choice, whatever car is shown.
-  '--garage-go':'#c8f52a','--garage-on-go':'#141a02','--garage-pick':'#f6f7f9','--garage-on-pick':'#0b0c10',
-  '--garage-glass':'rgba(8,10,14,.62)','--garage-line':'rgba(255,255,255,.17)',
-  '--garage-sky':'radial-gradient(ellipse at 42% 62%, var(--garage-light), var(--garage-mid) 38%, var(--garage-deep))'};
- for(const [name,value] of Object.entries(look))root.style.setProperty(name,value);
- return tone(1,.52);
+// The garage light for a car of this colour. Greys and black have next to no colour of their own,
+// so they get a soft white light instead of an exaggerated tint.
+export function garageGlow(paint){
+ const c=new T.Color(paint),rgb=c.getRGB({},T.SRGBColorSpace),hsl=c.getHSL({},T.SRGBColorSpace);
+ const chroma=Math.max(rgb.r,rgb.g,rgb.b)-Math.min(rgb.r,rgb.g,rgb.b),vivid=chroma<.1?0:Math.min(1,chroma/.45);
+ const tone=(s,l)=>'#'+new T.Color().setHSL(hsl.h,.05+.95*vivid*s,l,T.SRGBColorSpace).getHexString();
+ // Yellow and lime look far brighter than red or blue at the same strength, so they are held back until
+ // white text stays readable on them.
+ let strength=.35;
+ const brightness=hex=>{const {r,g,b}=new T.Color(hex);return .2126*r+.7152*g+.0722*b;};
+ while(brightness(tone(.74,strength))>.14)strength-=.01;
+ return {light:tone(.74,strength),mid:tone(.35,.065),ring:tone(1,vivid?.56:.8)};
 }

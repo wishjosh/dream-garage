@@ -1,23 +1,24 @@
 import * as T from './vendor/three.module.js';
 import {trackFrame} from './race-core.mjs';
-import {deepSky} from './deep-look.mjs';
+import {deepSky} from './deep-look.mjs?v=deep-color-1';
 
 // Each course looks out on one photographed place. `ahead` is the part of the photograph
 // (as a share of the full turn) seen straight down the start straight; `sun` is where the
 // photographed sun stands, so the course is lit from the side the picture shows.
+// `sunPower` and `skyPower` keep strong sunlight over deep shade.
 // `ground` tints the field texture to the ground in the picture; `leaves` does the same for trees.
 export const PANORAMAS=Object.freeze({
  'city-geometry-1':{file:'fields',title:'Rural Asphalt Road',author:'Alexander Scholten',page:'https://polyhaven.com/a/rural_asphalt_road',
-  ahead:.78,sun:{longitude:.599,height:46},lift:.004,haze:'#c5d3de',sunlight:'#fff0d6',skylight:'#e3eeff',bounce:'#7b8a55',ground:[.78,1.65,.62],leaves:[.86,.9,.72]},
+  ahead:.78,sun:{longitude:.599,height:46},lift:.004,haze:'#6d7f92',sunlight:'#ffdca6',skylight:'#a9c8ff',bounce:'#4e6a2c',sunPower:3.1,skyPower:.72,ground:[.42,1.2,.5],leaves:[.86,.9,.72]},
  'geometry-rhythm-1':{file:'alps',title:'Alps Field',author:'Andreas Mischok',page:'https://polyhaven.com/a/alps_field',
-  ahead:.38,sun:{longitude:.599,height:42},lift:.004,haze:'#b7cadb',sunlight:'#fff3df',skylight:'#dcebff',bounce:'#7d8558',ground:[1.05,1.55,1.15],leaves:[.95,.88,.95]},
+  ahead:.38,sun:{longitude:.599,height:42},lift:.004,haze:'#5f7d9c',sunlight:'#ffe6bd',skylight:'#9fc4ff',bounce:'#53682f',sunPower:3.1,skyPower:.72,ground:[.52,1.12,.72],leaves:[.95,.88,.95]},
  'speed-ring-circuit-1':{file:'desert',title:'Goegap',author:'Greg Zaal',page:'https://polyhaven.com/a/goegap',
-  ahead:.18,sun:{longitude:.607,height:47},lift:.008,haze:'#c2ad94',sunlight:'#fff1d8',skylight:'#dfe8f4',bounce:'#8a7458',ground:[1.95,1.5,1.45]},
+  ahead:.18,sun:{longitude:.607,height:47},lift:.008,haze:'#8d6a50',sunlight:'#ffd49a',skylight:'#a8c0f0',bounce:'#7a4a2c',sunPower:3,skyPower:.75,ground:[1.42,1.04,.86]},
  'drift-park-1':{file:'sunset',title:'Qwantani Sunset',author:'Greg Zaal, Jarod Guest',page:'https://polyhaven.com/a/qwantani_sunset',
-  ahead:.56,sun:{longitude:.61,height:8},lift:.004,haze:'#cfc3b4',sunlight:'#ffd2a0',skylight:'#dfe3f2',bounce:'#8a6a45',ground:[1.62,1.2,.84],leaves:[1.05,.82,.55]},
+  ahead:.56,sun:{longitude:.61,height:8},lift:.004,haze:'#8a6a5a',sunlight:'#ffc08a',skylight:'#a9b4ee',bounce:'#7a5232',sunPower:3,skyPower:.85,ground:[1.2,.88,.52],leaves:[1.05,.82,.55]},
  // The towers here reach 45 degrees above the horizon, so this photograph keeps a taller detailed band.
  'marina-city-1':{file:'downtown',title:'Portland Landing Pad',author:'Philip Modin',page:'https://polyhaven.com/a/portland_landing_pad',
-  ahead:.44,sun:{longitude:.599,height:48},lift:.004,haze:'#aab0b8',sunlight:'#fff0dc',skylight:'#dde3ea',bounce:'#77736a',band:[989,2171]}
+  ahead:.44,sun:{longitude:.599,height:48},lift:.004,haze:'#6d7a8c',sunlight:'#ffe0b0',skylight:'#a9c4f0',bounce:'#5a5750',sunPower:3.6,skyPower:1.35,band:[989,2171]}
 });
 
 // Rows of the 8192 x 4096 source kept at full detail around the horizon: first row, row after the last.
@@ -105,8 +106,8 @@ export async function addPanorama(scene,track,renderer,{sun,hemisphere,spec=PANO
  sky.name='Course panorama';sky.renderOrder=-1000;sky.frustumCulled=false;
  scene.add(sky);
  scene.background=new T.Color(spec.haze);
- if(sun)sun.color.set(spec.sunlight);
- if(hemisphere){hemisphere.color.set(spec.skylight);hemisphere.groundColor.set(spec.bounce);}
+ if(sun){sun.color.set(spec.sunlight);sun.intensity=spec.sunPower;}
+ if(hemisphere){hemisphere.intensity=spec.skyPower;hemisphere.color.set(spec.skylight);hemisphere.groundColor.set(spec.bounce);}
  return {...view,overview,spec,tint,skyMaterial:sky.material,stats:{panorama:spec.file,horizonWidth:horizon.image.width}};
 }
 
@@ -143,7 +144,7 @@ export function blendGround(material,view,{texture,tile=5,gain=1,near=60,far=330
     // The sky sphere is not tone mapped, so its colour joins after the ground has its final one.
     gl_FragColor.rgb=mix(gl_FragColor.rgb,sRGBTransferOETF(vec4(deepSky(textureLod(photograph,pictured,1.).rgb,sight.y)*photographTint,1.)).rgb,smoothstep(groundRange.x,groundRange.y,away));`);
  };
- material.customProgramCacheKey=()=>'photographed-ground-2';
+ material.customProgramCacheKey=()=>'photographed-ground-3';
  return material;
 }
 

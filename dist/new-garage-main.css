@@ -1,4 +1,4 @@
-@import url("./studies/garage-mech/garage-theme.css?v=sunset-ui-1");
+@import url("./studies/garage-mech/garage-theme.css?v=deep-color-1");
 
 #new-garage {
   position: fixed; inset: 0; z-index: 3; overflow: auto;

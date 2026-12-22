@@ -2,8 +2,8 @@ import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
-import {addPanorama,blendGround} from '../course-panorama.mjs?v=rain-night-1';
-import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=course-tour-1';
+import {addPanorama,blendGround} from '../course-panorama.mjs?v=deep-color-1';
+import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=deep-color-1';
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;
 const assets=new URL('../assets/',import.meta.url).href;
 export async function buildMarinaCity(scene,track,{renderer}){
@@ -64,10 +64,12 @@ export async function buildMarinaCity(scene,track,{renderer}){
  const towerMats=TOWER_STYLES.map(style=>{const windows=windowMap(style);return std(style.tint,{map:windows,emissiveMap:windows,emissive:'#a18c70',emissiveIntensity:.16,metalness:style.metal,roughness:style.rough});});
  // Shop windows along the ground floor, lit at night.
  mats.shops=std('#46545a',{emissive:'#ffcf8a',emissiveIntensity:.12,metalness:.3,roughness:.3});
+ mats.shopsPink=std('#46545a',{emissive:'#ff4aa8',emissiveIntensity:.12,metalness:.3,roughness:.3});
+ mats.shopsBlue=std('#46545a',{emissive:'#3aa6ff',emissiveIntensity:.12,metalness:.3,roughness:.3});
  // One window per 8 m shop, about two in three lit, with a strip of wall between neighbours.
  let shopCount=0;
  function shopFronts(w,d,x,z,y=2.2){
-  const face=(length,place)=>{const n=Math.max(1,Math.floor(length/8)),pitch=length/n;for(let i=0;i<n;i++){const lit=(shopCount++*7)%3!==0;place(-length/2+(i+.5)*pitch,pitch*.8,lit?mats.shops:mats.glass);}};
+  const face=(length,place)=>{const n=Math.max(1,Math.floor(length/8)),pitch=length/n;for(let i=0;i<n;i++){const lit=(shopCount++*7)%3!==0;place(-length/2+(i+.5)*pitch,pitch*.8,lit?mats['shops'+['','','Pink','','Blue'][shopCount%5]]:mats.glass);}};
   for(const side of [-1,1]){
    face(w*.92,(at,width,mat)=>box(width,2.4,.12,x+at,y,z+side*(d/2+.07),mat));
    face(d*.92,(at,width,mat)=>box(.12,2.4,width,x+side*(w/2+.07),y,z+at,mat));
@@ -132,6 +134,6 @@ export async function buildMarinaCity(scene,track,{renderer}){
  const wheel=new T.Group();wheel.position.set(365,36,105);wheel.rotation.y=.6;scene.add(wheel);const rim=new T.Mesh(new T.TorusGeometry(30,.18,5,64),mats.white);wheel.add(rim);const vv=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2;vv.push(0,0,0,Math.cos(a)*30,Math.sin(a)*30,0);const c=new T.Mesh(new T.BoxGeometry(2.1,1.7,2),mats.glass);c.position.set(Math.cos(a)*30,Math.sin(a)*30,0);wheel.add(c);}const spokes=new T.BufferGeometry();spokes.setAttribute('position',new T.Float32BufferAttribute(vv,3));wheel.add(new T.LineSegments(spokes,new T.LineBasicMaterial({color:'#bfc4c3'})));box(.65,35,.65,357,17.5,105,mats.white);box(.65,35,.65,373,17.5,105,mats.white);
  for(const mat of [mats.road,mats.pavement,mats.ground,mats.grass,mats.paint])flat.add(mat);
  flush();
- const mood=createNightRain({scene,track,renderer,lamps:[...lamps,...bayLamps],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,road:mats.road,pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:mats.shops,water,signs}});
+ const mood=createNightRain({scene,track,renderer,lamps:[...lamps,...bayLamps],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,road:mats.road,pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water,signs}});
  return{mood,groundHeight:()=>0,update(){},tick:dt=>{water.uniforms.time.value+=dt;},stats:()=>({kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadePlacements.length,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
 }

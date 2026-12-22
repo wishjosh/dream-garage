@@ -1,6 +1,6 @@
 import {surfaceHeight,surfaceTriangles} from './surface-mesh.mjs';
 import {applyDaylight,groundTint,installBackdrop} from './daylight.mjs?v=garage-art-1';
-import {PANORAMAS,addPanorama,blendGround} from '../../course-panorama.mjs?v=rain-night-1';
+import {PANORAMAS,addPanorama,blendGround} from '../../course-panorama.mjs?v=deep-color-1';
 import {paintDistanceBoard} from './distance-board.mjs?v=distance-extension-1';
 import {signageLayout} from './signage.mjs';
 import {STAND,PARKING,spectatorVariant,spectatorStats} from './spectators.mjs';
@@ -32,7 +32,7 @@ export async function buildCampus(scene,track,{realism=true,renderer,layoutId='c
  if(photographed){
   const texture=art.ground.map.clone(),view=photographed,[r,g,b]=view.spec.ground;texture.repeat.set(1,1);
   grass.map=null;grass.color.setRGB(r,g,b);blendGround(grass,view,{texture,tile:6,near:90,far:420});
-  runoff.color.setRGB(r*1.28,g*1.48,b*1.9);blendGround(runoff,view,{texture,tile:6,near:90,far:420});
+  runoff.color.setRGB(r*1.2,g*1.3,b*1.5);blendGround(runoff,view,{texture,tile:6,near:90,far:420});
   boundary=mat('#8d7a60');
  }
  if(daylight)lookStats.backdrop=installBackdrop(scene,grass);

@@ -3,40 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-  <meta name="theme-color" content="#1c1314">
+  <meta name="theme-color" content="#0a0b0f">
   <meta name="description" content="꿈꾸던 차를 만들고, 도시를 달려라! 차고에서 차를 고르고 경주 상금으로 도색·휠·파츠를 꾸미는 스마트폰 레이싱.">
   <title>드림 개러지: 스피드 그랑프리</title>
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/app-icon/icon-192.png?v=chase-icon-2">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/app-icon/apple-touch-icon.png?v=chase-icon-2">
   <meta name="apple-mobile-web-app-title" content="드림 개러지">
-  <link rel="manifest" href="./manifest.webmanifest?v=sunset-ui-1">
+  <link rel="manifest" href="./manifest.webmanifest?v=deep-color-1">
   <script>
     // An installed game fills the whole screen on Android. iPhones keep the browser icon, because their home-screen apps cannot see the saves made in Safari.
-    if (/Android/.test(navigator.userAgent)) document.querySelector('link[rel=manifest]').href = './manifest-android.webmanifest?v=sunset-ui-1';
+    if (/Android/.test(navigator.userAgent)) document.querySelector('link[rel=manifest]').href = './manifest-android.webmanifest?v=deep-color-1';
   </script>
-  <link rel="stylesheet" href="./studies/garage-mech/garage-theme.css?v=sunset-ui-1">
-  <link rel="stylesheet" href="./style.css?v=sunset-ui-1">
-  <link rel="stylesheet" href="./design-v1.css?v=sunset-ui-1">
-  <link rel="stylesheet" href="./save-transfer.css?v=sunset-ui-1">
+  <link rel="stylesheet" href="./studies/garage-mech/garage-theme.css?v=deep-color-1">
+  <link rel="stylesheet" href="./style.css?v=deep-color-1">
+  <link rel="stylesheet" href="./design-v1.css?v=deep-color-1">
+  <link rel="stylesheet" href="./save-transfer.css?v=deep-color-1">
   <link rel="stylesheet" href="./responsive-ui.css?v=sunset-ui-1">
-  <link rel="stylesheet" href="./race-hud.css?v=sunset-ui-1">
+  <link rel="stylesheet" href="./race-hud.css?v=deep-color-1">
   <link rel="stylesheet" href="./drive-console.css?v=touch-controls-1">
   <link rel="stylesheet" href="./race-safety.css?v=brake-light-1">
-  <link rel="stylesheet" href="./tap-feedback.css?v=sunset-ui-1">
+  <link rel="stylesheet" href="./tap-feedback.css?v=deep-color-1">
   <script>
     const entryParams = new URLSearchParams(location.search);
     if (['garage','setup','cups'].includes(entryParams.get('screen')) || entryParams.has('launch-cup') || entryParams.has('cup-return')) {
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=course-tour-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=deep-color-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=touch-controls-1">
   <link rel="stylesheet" href="./control-rails.css?v=boost-guide-1">
-  <link rel="stylesheet" href="./opening.css?v=sunset-ui-1">
+  <link rel="stylesheet" href="./opening.css?v=deep-color-1">
   <link rel="stylesheet" href="./drift-boost.css?v=boost-guide-1">
-  <link rel="stylesheet" href="./settings.css?v=sunset-ui-1">
-  <link rel="stylesheet" href="./result.css?v=sunset-ui-1">
-  <link rel="stylesheet" href="./drift-guide.css?v=boost-guide-1">
+  <link rel="stylesheet" href="./settings.css?v=deep-color-1">
+  <link rel="stylesheet" href="./result.css?v=deep-color-1">
+  <link rel="stylesheet" href="./drift-guide.css?v=deep-color-1">
 </head>
 <body>
   <div id="tap-progress" hidden><div class="tap-pill" role="status"><span>코스 불러오는 중</span></div></div>

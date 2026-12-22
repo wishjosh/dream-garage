@@ -1,6 +1,6 @@
-@import url("../../tap-feedback.css?v=sunset-ui-1");
+@import url("../../tap-feedback.css?v=deep-color-1");
 
-@import url("./garage-theme.css?v=sunset-ui-1");
+@import url("./garage-theme.css?v=deep-color-1");
 :root, :host { color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--garage-deep); }
@@ -140,7 +140,7 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .honours { display:flex; flex-wrap:wrap; gap:6px; }
 .honours>span { padding:6px 10px; display:flex; align-items:center; gap:4px; }
 .review { display:flex; gap:8px; }
-.start-dialog { color:var(--garage-ink); background:var(--garage-mid); padding:20px; }
+.start-dialog { color:var(--garage-ink); background:var(--garage-panel); padding:20px; }
 @media (orientation:portrait), (max-width:600px) {
   #garage-study { padding-inline:max(12px,var(--ui-left,env(safe-area-inset-left))) max(12px,var(--ui-right,env(safe-area-inset-right))); }
   .name-link strong { font-size:var(--garage-heading); }

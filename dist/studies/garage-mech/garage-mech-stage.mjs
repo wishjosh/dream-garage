@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.module.js';
 import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
-import {deepLook,garageGlow} from '../../deep-look.mjs';
+import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
 import {parkCar} from '../coastal-motion/car-contact.mjs?v=garage-coupes-1';
 
 import {STOCK} from '../../race-coupes/customization.mjs?v=coupes-r2';
@@ -9,19 +9,19 @@ import {CATALOG, itemById} from '../../garage-core.mjs?v=course-tour-1';
 
 export function createTurntable() {
   const turntable = new T.Group();
-  const deck = new T.MeshStandardMaterial({color: '#2c1a15', metalness: .08, roughness: 1});
+  const deck = new T.MeshStandardMaterial({color: '#0b0c10', metalness: .08, roughness: 1});
   const radius = 2.85;
   const body = new T.Mesh(new T.CylinderGeometry(radius, radius, .025, 96), deck);
   body.position.y = -.0125;
   turntable.add(body);
   const ring = new T.Mesh(new T.TorusGeometry(radius, .011, 8, 96),
-    new T.MeshBasicMaterial({color: '#ff8a3a', transparent: true, opacity: .43}));
+    new T.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: .95}));
   ring.rotation.x = -Math.PI / 2;
   turntable.add(ring);
 
   const vehicleMount = new T.Group();
   turntable.add(vehicleMount);
-  return {turntable, vehicleMount, deck, ring};
+  return {turntable, vehicleMount, ring};
 }
 
 export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
@@ -37,22 +37,16 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
   }
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(38, 1, .1, 30);
-  const {turntable, vehicleMount, deck, ring} = createTurntable();
+  const {turntable, vehicleMount, ring} = createTurntable();
   scene.add(turntable, new T.HemisphereLight('#edf3fa', '#6d747d', 1.4));
-  const keyLight = new T.DirectionalLight('#f4f8ff', 2.15);
+  const keyLight = new T.DirectionalLight('#f4f8ff', 2.3);
   keyLight.position.set(-4, 5, 3);
-  const fill = new T.DirectionalLight('#ffe6d2', 1.22);
+  const fill = new T.DirectionalLight('#ffffff', .8);
   fill.position.set(5, 3, -2);
   scene.add(keyLight, fill);
-  if (deepLook) {
-    deck.color.set('#0b0c10');
-    ring.material.opacity = .95;
-    keyLight.intensity = 2.3;
-    fill.intensity = .8;
-  }
 
   scene.environment = fleet.assets.environment;
-  scene.environmentIntensity = deepLook ? .8 : 1.05;
+  scene.environmentIntensity = .8;
   let current, model;
   const wheels = new Map();
 
@@ -110,8 +104,11 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
         model = makeModel(car,loadout);
         parkCar(model, fleet.assets.shadow);
         vehicleMount.add(model);
-        const glow = garageGlow(canvas.closest('#garage-study'), itemById(loadout.paint)?.color ?? STOCK[car]);
-        if (glow) { ring.material.color.set(glow); fill.color.set(glow); }
+        // The light in the garage, and behind the result page, is the colour of the car on show.
+        const glow = garageGlow(itemById(loadout.paint)?.color ?? STOCK[car]);
+        ring.material.color.set(glow.ring); fill.color.set(glow.ring);
+        document.documentElement.style.setProperty('--car-light', glow.light);
+        document.documentElement.style.setProperty('--car-mid', glow.mid);
       }
       if (current?.car !== car || current.raised !== raised) turntable.rotation.y = 0;
       turntable.position.y = raised ? .3 : 0;
