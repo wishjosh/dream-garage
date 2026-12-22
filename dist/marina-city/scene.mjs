@@ -2,20 +2,18 @@ import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
-import {addPanorama,blendGround} from '../course-panorama.mjs?v=marina-shanghai-1';
-import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=marina-shanghai-1';
-import {addNightStreet} from './night-street.mjs?v=marina-shanghai-1';
-// Sketch switch: ?marina=photo shows the night photograph, ?marina=street also builds up the start straight.
-const sketch=typeof location==='undefined'?null:new URLSearchParams(location.search).get('marina');
+import {addPanorama,blendGround} from '../course-panorama.mjs?v=marina-lap-1';
+import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=marina-lap-1';
+import {addNightStreet} from './night-street.mjs?v=marina-lap-1';
+import {addRoadside} from './roadside.mjs?v=marina-lap-1';
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;
 const assets=new URL('../assets/',import.meta.url).href;
-export async function buildMarinaCity(scene,track,{renderer}){
+export async function buildMarinaCity(scene,track,{renderer,night=true}){
  scene.environmentIntensity=.8;
  const sky=new T.HemisphereLight('#c6d9ed','#74705f',2.1);scene.add(sky);
  const sun=new T.DirectionalLight('#ffe0b9',2.3);scene.add(sun);
  // A photographed downtown surrounds the city; the sun lights the streets from the same side.
- const view=await addPanorama(scene,track,renderer,{sun,hemisphere:sky,night:sketch==='photo'||sketch==='street'});
- const built=sketch==='street';
+ const view=await addPanorama(scene,track,renderer,{sun,hemisphere:sky,night});
  scene.fog=new T.FogExp2(view.spec.haze,.0005);sun.position.copy(view.sunDirection).multiplyScalar(300);
  const texLoader=new T.TextureLoader(),gltf=new GLTFLoader();
  async function texture(url,color=false,repeat=1){const t=await texLoader.loadAsync(url);if(color)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
@@ -79,25 +77,43 @@ export async function buildMarinaCity(scene,track,{renderer}){
    face(d*.92,(at,width,mat)=>box(.12,2.4,width,x+side*(w/2+.07),y,z+at,mat));
   }
  }
- const facadePlacements=[];
+ const facadePlacements=new Map(),facadeGroups=[];
  for(const [bi,b] of BLOCKS.entries()){
   if(b.kind==='park')continue;
   if(b.kind==='office'){
-   const cols=b.w>180?3:2;for(let k=0;k<cols;k++){const x=b.x+(k-(cols-1)/2)*(b.w/cols),w=b.w/cols*.62,d=b.d*.52,h=b.h*(.72+.19*((bi+k)%3))*(built&&b.id.startsWith('tower-')?.5:1);const towerMat=towerMats[(bi+k)%towerMats.length];box(w+10,7,d+14,x,3.6,b.z,mats.concrete);shopFronts(w+10,d+14,x,b.z);box(w,h,d,x,h/2+7,b.z,towerMat);if((bi+k)%2)box(w*.7,h*.12,d*.7,x,h+7+h*.06,b.z,towerMat);box(w*.85,3,d*.85,x,h+8,b.z,mats.metal);for(let y=17;y<h;y+=20)box(w+.3,.3,d+.3,x,y,b.z,mats.metal);for(const side of [-1,1])box(.5,h,.6,x+side*w/2,h/2+7,b.z+d/2+.05,mats.stone);}
+   const cols=b.w>180?3:2,scale=b.id.startsWith('tower-')?.5:b.id.startsWith('south-')||b.id==='outer-south'?.63:1;
+   for(let k=0;k<cols;k++){const x=b.x+(k-(cols-1)/2)*(b.w/cols),w=b.w/cols*.62,d=b.d*.52,h=b.h*(.72+.19*((bi+k)%3))*scale;const towerMat=towerMats[(bi+k)%towerMats.length];box(w+10,7,d+14,x,3.6,b.z,mats.concrete);shopFronts(w+10,d+14,x,b.z);box(w,h,d,x,h/2+7,b.z,towerMat);if((bi+k)%2)box(w*.7,h*.12,d*.7,x,h+7+h*.06,b.z,towerMat);box(w*.85,3,d*.85,x,h+8,b.z,mats.metal);for(let y=17;y<h;y+=20)box(w+.3,.3,d+.3,x,y,b.z,mats.metal);for(const side of [-1,1])box(.5,h,.6,x+side*w/2,h/2+7,b.z+d/2+.05,mats.stone);}
   }else if(b.kind==='civic'){
    box(82,11,54,b.x,5.6,b.z,mats.concrete);box(94,1.2,64,b.x,11.7,b.z,mats.stone);for(let k=-4;k<=4;k++)box(1.1,8,1.1,b.x+k*9,4.6,b.z-32,mats.stone);box(88,.4,13,b.x,.3,b.z-32,mats.stone);box(58,8,1,b.x,4.8,b.z-27.2,mats.glass);
   }else{
-   const w=b.w*.34,d=b.d*.52;for(const side of [-1,1]){const x=b.x+side*b.w*.24,h=b.h*(side===1?1:.83);box(w,h,d,x,h/2+.2,b.z,mats.concrete);shopFronts(w,d,x,b.z,1.4);box(w+1,.45,d+1,x,h+.4,b.z,mats.stone);for(let y=3.2;y<h;y+=3.4){box(w+.4,.16,d+.4,x,y,b.z,mats.stone);for(const front of [-1,1]){if(['old-north','old-square'].includes(b.id)&&front===-1&&y<10){for(let k=0;k<8;k++)facadePlacements.push({x:x-12+k*3+1.5,y:y-3,z:b.z+front*(d/2+.06),angle:Math.PI});}else{box(w*.88,2.2,.06,x,y-1.1,b.z+front*(d/2+.06),mats.glass);for(let k=-3;k<=3;k++)box(.3,2.5,.15,x+k*w/8,y-1.1,b.z+front*(d/2+.1),mats.stone);}}}box(w*.9,.35,3.5,x,3,b.z-d/2-1.7,mats.metal);}
+   const w=b.w*.34,d=b.d*.52,facades=[];for(const side of [-1,1]){const x=b.x+side*b.w*.24,h=b.h*(side===1?1:.83);box(w,h,d,x,h/2+.2,b.z,mats.concrete);shopFronts(w,d,x,b.z,1.4);box(w+1,.45,d+1,x,h+.4,b.z,mats.stone);for(let y=3.2;y<h;y+=3.4){box(w+.4,.16,d+.4,x,y,b.z,mats.stone);for(const front of [-1,1]){if(['old-north','old-square'].includes(b.id)&&front===-1&&y<10){for(let k=0;k<8;k++)facades.push({x:x-12+k*3+1.5,y:y-3,z:b.z+front*(d/2+.06),angle:Math.PI});box(w*.88,2.2,.05,x,y-1.1,b.z-d/2-.025,mats.glass);}else{box(w*.88,2.2,.06,x,y-1.1,b.z+front*(d/2+.06),mats.glass);for(let k=-3;k<=3;k++)box(.3,2.5,.15,x+k*w/8,y-1.1,b.z+front*(d/2+.1),mats.stone);}}}box(w*.9,.35,3.5,x,3,b.z-d/2-1.7,mats.metal);}if(facades.length)facadePlacements.set(b,facades);
   }
  }
  // Original detailed facade modules: wall, inset windows and cornice kept together.
  const template=new T.Group();for(const name of ['wall_window_centered_double_01','window_centered_double_01','cornice_standard_standard_01']){const obj=facade.scene.getObjectByName(name).clone(true);obj.position.set(1.5,0,0);template.add(obj);}template.updateMatrixWorld(true);
- template.traverse(m=>{if(!m.isMesh)return;const geo=m.geometry.clone().applyMatrix4(m.matrixWorld),inst=new T.InstancedMesh(geo,m.material,facadePlacements.length),o=new T.Object3D();facadePlacements.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.y=p.angle;o.updateMatrix();inst.setMatrixAt(i,o.matrix);});inst.computeBoundingSphere();inst.name='Poly Haven original facade modules';scene.add(inst);});
+ const detail=[];
+ template.traverse(m=>{if(m.isMesh)detail.push({geo:m.geometry.clone().applyMatrix4(m.matrixWorld),mat:m.material});});
+ let facadeCount=0;
+ for(const [b,placements] of facadePlacements){
+  const group=new T.Group(),o=new T.Object3D(),front=b.z-b.d*.26;
+  group.name='Poly Haven original facade modules';scene.add(group);
+  facadeCount+=placements.length;
+  for(const {geo,mat} of detail){
+   const mesh=new T.InstancedMesh(geo,mat,placements.length);
+   placements.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.y=p.angle;o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});
+   mesh.computeBoundingSphere();group.add(mesh);
+  }
+  facadeGroups.push({group,x:b.x,z:front});
+ }
+ function updateFacades(player){
+  for(const {group,x,z} of facadeGroups)group.visible=!!player&&player.z<z+5&&Math.hypot(player.x-x,player.z-z)<112;
+ }
  // The far skyline is the photographed downtown; only buildings beside the streets are modelled.
  // Three terraced towers and an elevated garden are a fictional waterfront landmark.
- for(const x of [20,92,164]){box(32,145,43,x,72.5,610,towerMats[2]);for(let y=12;y<145;y+=12)box(33,.6,44,x,y,610,mats.stone);}box(207,5,52,92,149,610,mats.stone);box(198,.6,44,92,152,610,mats.grass);
+ for(const x of [20,92,164]){box(32,91,43,x,45.5,610,towerMats[2]);for(let y=12;y<91;y+=12)box(33,.6,44,x,y,610,mats.stone);}box(207,5,52,92,93,610,mats.stone);box(198,.6,44,92,96,610,mats.grass);
  // Bridge rails and repeated steel frames expose the water channel below.
- box(22,1,90,300,-.5,220,mats.concrete);for(const side of [-1,1]){box(.28,1.2,87,300+side*12.5,.7,220,mats.stone);for(let z=178;z<263;z+=7){box(.25,5,.25,300+side*12.8,2.5,z,mats.metal);box(.18,.18,8.7,300+side*12.8,2.6,z+3.5,mats.metal);}}
+ const frameMat=std('#607284',{emissive:'#2199ff'});
+ box(22,1,90,300,-.5,220,mats.concrete);for(const side of [-1,1]){box(.28,1.2,87,300+side*12.5,.7,220,mats.stone);for(let z=178;z<263;z+=7){box(.25,5,.25,300+side*12.8,2.5,z,frameMat);box(.18,.18,8.7,300+side*12.8,2.6,z+3.5,frameMat);}}
  // Bay edge, broad promenade and correctly scaled seats.
  for(let x=-65;x<235;x+=5){box(5,.8,1.1,x,-.1,274,mats.concrete);box(.07,1.1,.07,x,.85,276,mats.metal);}box(303,.07,.07,85,1.38,276,mats.metal);box(306,.13,11,85,.01,281,mats.pavement);
  for(let x=-50;x<220;x+=35){box(2,.15,.58,x,.53,280,mats.metal);box(.08,.5,.5,x-.75,.25,280,mats.metal);box(.08,.5,.5,x+.75,.25,280,mats.metal);}
@@ -113,7 +129,7 @@ export async function buildMarinaCity(scene,track,{renderer}){
  for(let i=0;i<18;i++){box(4,3.8,.12,-168+i*6.8,2.05,-310.4,mats.metal);box(4,.12,.2,-168+i*6.8,4.05,-310.3,mats.warm);}box(132,.05,10,-110,.04,-302,mats.pavement);
  // Tropical trees are reused CC0 Kenney models, normalized by their actual bounds.
  const trees=[];for(const b of BLOCKS.filter(b=>b.kind==='park'))for(let x=b.x-b.w/2+10;x<b.x+b.w/2;x+=24)for(const side of [-1,1])trees.push({x,z:b.z+side*(b.d/2-10),h:7.5+(Math.abs(x)%4)});
- if(!built)for(let x=-300;x<210;x+=30)trees.push({x,z:-263,h:8.5});for(let x=-60;x<220;x+=28)trees.push({x,z:283,h:8});
+ for(let x=-60;x<220;x+=28)trees.push({x,z:283,h:8});
  const palmTrees=Array.from({length:8},(_,i)=>({x:350+(i%2)*48,z:60+Math.floor(i/2)*28,h:9+(i%3)}));
  const palmRoot=palm.scene;palmRoot.updateMatrixWorld(true);const pb=new T.Box3().setFromObject(palmRoot),height=pb.max.y-pb.min.y,center=pb.getCenter(new T.Vector3());palmRoot.traverse(m=>{if(!m.isMesh)return;const g=m.geometry.clone().applyMatrix4(m.matrixWorld);g.translate(-center.x,-pb.min.y,-center.z);const mat=m.material.clone();mat.roughness=.95;mat.color.set('#a4a17c');const inst=new T.InstancedMesh(g,mat,palmTrees.length),o=new T.Object3D();palmTrees.forEach((p,i)=>{o.position.set(p.x,.18,p.z);o.rotation.y=i*.9;o.scale.setScalar(p.h/height);o.updateMatrix();inst.setMatrixAt(i,o.matrix);});inst.computeBoundingSphere();scene.add(inst);});
 
@@ -133,12 +149,35 @@ export async function buildMarinaCity(scene,track,{renderer}){
  function sign(text,w,h){const c=document.createElement('canvas');c.width=768;c.height=192;const ctx=c.getContext('2d');ctx.fillStyle='#213735';ctx.fillRect(0,0,768,192);ctx.strokeStyle='#deded0';ctx.lineWidth=5;ctx.strokeRect(8,8,752,176);ctx.fillStyle='#faf8e9';ctx.font='600 70px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,384,98,715);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const board=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});signs.push(board);return new T.Mesh(new T.PlaneGeometry(w,h),board);}
  const start=trackFrame(track,4),yaw=Math.atan2(start.tx,start.tz);const gantry=sign('MARINA CITY',17.3,2.5);gantry.position.set(start.x,7.3,start.z);gantry.rotation.y=yaw+Math.PI;scene.add(gantry);for(const side of [-1,1])box(.35,8,.35,start.x+start.rx*side*9.4,4,start.z+start.rz*side*9.4,mats.metal);
  for(let row=0;row<2;row++)for(let col=0;col<16;col++){const f=trackFrame(track,row*.75);box(.95,.016,.7,f.x+f.rx*(col-7.5),.076,f.z+f.rz*(col-7.5),(row+col)%2?mats.white:mats.dark,Math.atan2(f.tx,f.tz));}
- for(const turn of track.turns){for(const distance of [100,50]){const f=trackFrame(track,turn.s-distance),p=sign(String(distance),1.6,1);p.position.set(f.x-f.rx*10.2,2,f.z-f.rz*10.2);p.rotation.y=Math.atan2(f.tx,f.tz)+Math.PI;scene.add(p);}const f=trackFrame(track,turn.s-8),p=sign(turn.direction>0?'› ›':'‹ ‹',2.4,1);p.position.set(f.x-f.rx*10.5,2.3,f.z-f.rz*10.5);p.rotation.y=Math.atan2(f.tx,f.tz)+Math.PI;scene.add(p);}
+ const markers=new Map();
+ function marker(text,w,f,offset,y){
+  if(!markers.has(text))markers.set(text,{model:sign(text,w,1),places:[]});
+  const pose=new T.Matrix4().makeRotationY(Math.atan2(f.tx,f.tz)+Math.PI);
+  markers.get(text).places.push(pose.setPosition(f.x-f.rx*offset,y,f.z-f.rz*offset));
+ }
+ for(const turn of track.turns){
+  for(const distance of [100,50])marker(String(distance),1.6,trackFrame(track,turn.s-distance),10.2,2);
+  marker(turn.direction>0?'› ›':'‹ ‹',2.4,trackFrame(track,turn.s-8),10.5,2.3);
+ }
+ for(const {model,places} of markers.values()){
+  const mesh=new T.InstancedMesh(model.geometry,model.material,places.length);
+  places.forEach((pose,i)=>mesh.setMatrixAt(i,pose));mesh.computeBoundingSphere();scene.add(mesh);
+ }
  // A light observation wheel is readable from the channel, without branded geometry.
- const wheel=new T.Group();wheel.position.set(365,36,105);wheel.rotation.y=.6;scene.add(wheel);const rim=new T.Mesh(new T.TorusGeometry(30,.18,5,64),mats.white);wheel.add(rim);const vv=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2;vv.push(0,0,0,Math.cos(a)*30,Math.sin(a)*30,0);const c=new T.Mesh(new T.BoxGeometry(2.1,1.7,2),mats.glass);c.position.set(Math.cos(a)*30,Math.sin(a)*30,0);wheel.add(c);}const spokes=new T.BufferGeometry();spokes.setAttribute('position',new T.Float32BufferAttribute(vv,3));wheel.add(new T.LineSegments(spokes,new T.LineBasicMaterial({color:'#bfc4c3'})));box(.65,35,.65,357,17.5,105,mats.white);box(.65,35,.65,373,17.5,105,mats.white);
- const street=built?addNightStreet({scene,track,box,mats,renderer}):null;
+ const wheel=new T.Group();wheel.position.set(365,36,105);wheel.rotation.y=.6;scene.add(wheel);
+ const rimGeo=new T.TorusGeometry(30,.28,5,64),rimMat=std('#dededc'),rimDark=new T.MeshBasicMaterial({vertexColors:true}),rim=new T.Mesh(rimGeo,rimMat);
+ const vv=[],wireInk=[],rimInk=[],colour=new T.Color(),position=rimGeo.attributes.position;
+ for(let i=0;i<position.count;i++){const a=Math.atan2(position.getY(i),position.getX(i));rimInk.push(...colour.setHSL(.66+.25*Math.sin(a),.95,.63).toArray());}
+ rimGeo.setAttribute('color',new T.Float32BufferAttribute(rimInk,3));wheel.add(rim);
+ const cabins=new T.InstancedMesh(new T.BoxGeometry(2.1,1.7,2),mats.glass,24),seat=new T.Matrix4();
+ for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=Math.cos(a)*30,y=Math.sin(a)*30;vv.push(0,0,0,x,y,0);wireInk.push(.48,.29,.38,...colour.setHSL(.66+.25*Math.sin(a),.82,.56).toArray());cabins.setMatrixAt(i,seat.makeTranslation(x,y,0));}
+ wheel.add(cabins);const spokes=new T.BufferGeometry();spokes.setAttribute('position',new T.Float32BufferAttribute(vv,3));spokes.setAttribute('color',new T.Float32BufferAttribute(wireInk,3));
+ const wireDay=new T.LineBasicMaterial({color:'#bfc4c3'}),wireDark=new T.LineBasicMaterial({vertexColors:true}),wire=new T.LineSegments(spokes,wireDay);
+ wheel.add(wire);box(.65,35,.65,357,17.5,105,mats.white);box(.65,35,.65,373,17.5,105,mats.white);
+ const wheelLighting={set(on){rim.material=on?rimDark:rimMat;wire.material=on?wireDark:wireDay;frameMat.emissiveIntensity=on?.85:0;}};
+ const street=addNightStreet({scene,track,box,mats,renderer}),roadside=addRoadside({scene,track,renderer});
  for(const mat of [mats.road,mats.pavement,mats.ground,mats.grass,mats.paint])flat.add(mat);
  flush();
- const mood=createNightRain({scene,track,renderer,lamps:[...lamps,...bayLamps],glows:street?.glows,neon:street?.neon,parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,road:mats.road,pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water,signs}});
- return{mood,groundHeight:()=>0,update(){},tick:dt=>{water.uniforms.time.value+=dt;},stats:()=>({kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadePlacements.length,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
+ const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:[...street.glows,...roadside.glows],neon:[...street.neon,roadside,wheelLighting],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,road:mats.road,pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water,signs}});
+ return{mood,groundHeight:()=>0,update:(_,player)=>updateFacades(player),tick:dt=>{water.uniforms.time.value+=dt;},stats:()=>({kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadeCount,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
 }

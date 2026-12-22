@@ -2,7 +2,7 @@ import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,n
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {createQuality,topRatio} from './render-quality.mjs?v=course-tour-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=marina-shanghai-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=marina-lap-1';
 import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=phone-sound-1';
 import {createDriftEffects} from './drift-boost-visuals.mjs?v=sunset-ui-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pro-spread-1';
@@ -24,11 +24,11 @@ import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=sunset
 import {createHoodMirrors} from './hood-mirrors.mjs?v=hood-mirrors-1';
 import {ADVICE,raceCue,createBrakeLight} from './race-advice.mjs?v=pedal-lamp-1';
 import {createEscape,reverseAnswers} from './race-escape.mjs?v=race-hud-1';
-import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=course-tour-1';
+import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=marina-lap-1';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=course-tour-1';
 import {createImpactSound} from './collision-feel.mjs?v=phone-sound-1';
 import {installCitySteering} from './city-steering.mjs?v=race-hud-1';
-import {installSaveTransfer} from './save-transfer-ui.mjs?v=course-tour-1';
+import {installSaveTransfer} from './save-transfer-ui.mjs?v=marina-lap-1';
 import {installSaveReset} from './save-reset-ui.mjs?v=course-tour-1';
 import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=course-tour-1';
 import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=course-tour-1';
@@ -159,7 +159,7 @@ async function boot(){
  const courseRuntime=await loadCourseRuntime(COURSE_META);
  const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=race-hud-1'):null;
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
- const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS});
+ const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,night:readPreference('mood')==='night'});
  const groundHeight=courseScene.groundHeight;
  const fineMotion=createFineMotion({track,kerbAt:courseScene.kerbAt}),fineTilt=new T.Quaternion(),fineAngles=new T.Euler();
  const rigs=Object.fromEntries(COUPES.map(id=>[id,roadRig]));
@@ -507,7 +507,7 @@ async function boot(){
   if(result.steps>0){const simDt=result.steps*FIXED_DT;speedFeel?.step(player,racers,simDt);fineMotion.step(racers.filter((r,i)=>visuals[i]?.detail!=='simple'),simDt);cameraFeel.step(player,simDt,{driftView:Boolean(arcade?.course()),reduce:reducedRecoveryMotion.matches||!bodyMotion});}
   for(const hit of result.hits)if(hit.id===player.id){recentImpact={...hit};impactSound.play(hit);cameraFeel.hit(hit);}
   racers.slice(1).forEach(r=>finishRacer(r,track,elapsed));
-  driftEffects?.step(dt,{racer:player,body:visuals[0].body,pipes:visuals[0].coupe.pipes,ground:groundHeight,height:innerHeight*renderer.getPixelRatio(),haze:tyreLevel*.8,throttle:!!drive.throttle,dark:COURSE_META.key==='marina'&&$('mood-weather').value==='night'});
+  driftEffects?.step(dt,{racer:player,body:visuals[0].body,pipes:visuals[0].coupe.pipes,ground:groundHeight,height:innerHeight*renderer.getPixelRatio(),haze:tyreLevel*.8,throttle:!!drive.throttle,dark:!!courseScene.mood?.on});
   if(finishRacer(player,track,elapsed))finish();
  }
  const compactMap=createCircuitMap($('map'),track),fullMap=createCircuitMap($('full-map'),track,{path:'#b9bec8',mine:'#c8f52a'});
@@ -546,8 +546,16 @@ async function boot(){
  $('mood-group').hidden=!courseScene.mood;
  if(courseScene.mood){
   const choice=$('mood-weather');
-  choice.value=readPreference('mood');courseScene.mood.set(choice.value==='night');
-  choice.onchange=()=>{courseScene.mood.set(choice.value==='night');rememberPreference('mood',choice.value);renderScene();};
+  choice.value=courseScene.mood.on?'night':'day';
+  let revision=0;
+  choice.onchange=async()=>{
+   const then=++revision,wanted=choice.value;
+   const applied=await courseScene.mood.set(wanted==='night');
+   if(then!==revision)return;
+   if(applied)rememberPreference('mood',wanted);
+   else{choice.value=courseScene.mood.on?'night':'day';refreshSettings();}
+   renderScene();
+  };
  }
  {
   const gears=$('feel-gears'),tyres=$('feel-tyres'),cam=$('feel-camera');

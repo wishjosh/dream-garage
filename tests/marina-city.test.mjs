@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {createMarinaCourse,BLOCKS,STREETS,inWater,bridgeDeck,streetDistance} from '../dist/marina-city/plan.mjs';
+import {createMarinaCourse,BLOCKS,STREETS,CORNER_RADIUS,inWater,bridgeDeck,streetDistance} from '../dist/marina-city/plan.mjs';
+import {roadsideLayout,roadsideClearance,footprint} from '../dist/marina-city/roadside-plan.mjs';
 import {RacePhysics} from '../dist/course-race-physics.mjs';
 import {makeRacer,finishRacer,nearestTrack} from '../dist/race-core.mjs';
 import {normalizeSave} from '../dist/garage-core.mjs';
@@ -13,6 +14,27 @@ test('Marina street loop stays continuous, non-overlapping and on the city road 
 });
 test('Marina buildings and water leave the road corridor clear, with one supported channel crossing',()=>{
  let waterSamples=0;for(const f of track.frames){if(inWater(f.x,f.z)){waterSamples++;assert.ok(bridgeDeck(f.x,f.z),'unsupported road over water');}for(const b of BLOCKS){const dx=Math.max(0,Math.abs(f.x-b.x)-b.w/2),dz=Math.max(0,Math.abs(f.z-b.z)-b.d/2);assert.ok(Math.hypot(dx,dz)>13,`${b.id} encroaches road at ${f.s}`);}}assert.ok(waterSamples>20&&waterSamples<45);
+});
+test('Marina roadside objects clear the driving corridor, blocks, streets and water around the lap',()=>{
+ const props=roadsideLayout(track);
+ for(const p of props){
+  assert.ok(roadsideClearance(track,p),JSON.stringify(p));
+  for(const [x,z] of footprint(p)){
+   assert.ok(nearestTrack(track,x,z).distance>10.4,JSON.stringify(p));
+   assert.ok(!inWater(x,z)||p.kind==='bridge',JSON.stringify(p));
+   assert.ok(!BLOCKS.some(b=>Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2),JSON.stringify(p));
+  }
+ }
+ const probe={x:150,z:-190,tx:1,tz:0,w:5,d:5,h:5,kind:'front'};
+ assert.equal(roadsideClearance(track,probe),false);
+ assert.equal(roadsideClearance(track,{...probe,x:10,z:220}),false);
+ assert.equal(roadsideClearance(track,{...probe,x:-300,z:-274}),false);
+ assert.equal(roadsideClearance(track,{...probe,x:25,z:277,d:22}),false);
+ for(const [i,turn] of track.turns.entries()){
+  const s0=i===0?0:track.turns[i-1].s+CORNER_RADIUS*Math.PI/2;
+  if(i>0)assert.ok(props.some(p=>p.s>=s0&&p.s<turn.s&&p.kind==='edge'));
+  assert.ok(props.some(p=>p.s>=turn.s&&p.s<turn.s+CORNER_RADIUS*Math.PI/2&&p.side===turn.direction&&['board','stall','front'].includes(p.kind)),`turn ${i+1}`);
+ }
 });
 test('new Marina records preserve existing wallet, purchases, selected car and older course records',()=>{
  const old={version:1,coins:150,car:'porsche',owned:['paint-mint'],garage:{porsche:{paint:'paint-mint'}},courseBest:{'speed-ring-circuit-1':{porsche:193.13},'marina-city-1':{porsche:160}}};const save=normalizeSave(old);assert.equal(save.coins,150);assert.equal(save.garage.porsche.paint,'paint-mint');assert.equal(save.car,'porsche');assert.deepEqual(save.courseBest,old.courseBest);assert.equal(raceCourse('marina').id,track.id);

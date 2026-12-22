@@ -1,14 +1,11 @@
 import * as T from '../vendor/three.module.js';
 import {nearestTrack} from '../race-core.mjs';
+import {START_ROWS} from './plan.mjs?v=marina-lap-1';
 
 // The start straight as a harbour shopping street: low shop houses close to both barriers, signs that stand
 // out over the pavement, lights strung over the road and a lit edge on the barrier. Low roofs leave the far
 // bank in view. Everything is drawn in a handful of batches and glows without real lights.
 const ROAD_Z=-280,FRONT=14.2,DEPTH=11;
-// Stretches of shop houses between the side streets; the pits keep their place on the north side.
-const ROWS=[
- {side:1,from:-346,to:-174},{side:1,from:-146,to:66},{side:1,from:95,to:168},
- {side:-1,from:-346,to:-180},{side:-1,from:-38,to:66},{side:-1,from:95,to:206}];
 const INK={pink:'#ff2f92',cyan:'#22d3ff',gold:'#ffb52e',red:'#ff3b2f',violet:'#9a4dff',green:'#2dff9a'};
 // Everyday words, no real shops.
 const SHOPS=[
@@ -34,7 +31,9 @@ function shopFronts(){
    l.globalAlpha=f===shop.floors-2?.75:.4;l.fillStyle=wash;l.fillRect(ox,top,CELL,rise);l.globalAlpha=1;
    for(let k=0;k<6;k++){
     const x=ox+22+k*80,y=top+rise*.2,h=rise*.58,n=(i*7+f*5+k*11)%10;
-    w.fillStyle='#10151b';w.fillRect(x-5,y-5,78,h+10);
+    w.fillStyle='#263842';w.fillRect(x-5,y-5,78,h+10);
+    const pane=w.createLinearGradient(0,y,0,y+h);pane.addColorStop(0,'#93b0ba');pane.addColorStop(1,'#456776');
+    w.fillStyle=pane;w.fillRect(x,y,68,h);w.fillStyle='#354b53';w.fillRect(x+32,y,4,h);w.fillRect(x,y+h*.45,68,3);
     if(n>6)continue;
     const g=l.createLinearGradient(0,y,0,y+h);g.addColorStop(0,n<4?'#ffcf8a':n<6?'#ffe9c8':'#8fc7ff');g.addColorStop(1,n<4?'#c8691f':n<6?'#c99a5c':'#2f6fb8');
     l.fillStyle=g;l.globalAlpha=.35+.09*n;l.fillRect(x,y,68,h);l.globalAlpha=1;
@@ -43,7 +42,9 @@ function shopFronts(){
   }
   // Shop window, door and the lit name above it.
   const base=oy+CELL-ground,band=ground*.3;
-  w.fillStyle='#0c1014';w.fillRect(ox,base,CELL,ground);
+  w.fillStyle='#273941';w.fillRect(ox,base,CELL,ground);
+  const dayGlass=w.createLinearGradient(0,base+band,0,oy+CELL);dayGlass.addColorStop(0,'#a9c1c5');dayGlass.addColorStop(.48,'#729aa6');dayGlass.addColorStop(1,'#3e5659');
+  w.fillStyle=dayGlass;for(let k=0;k<4;k++)w.fillRect(ox+16+k*122,base+band+12,112,ground-band-30);
   const g=l.createLinearGradient(0,base+band,0,oy+CELL);g.addColorStop(0,'#fff0cf');g.addColorStop(.6,'#ffb861');g.addColorStop(1,'#8a4312');
   l.fillStyle=g;for(let k=0;k<4;k++){if(k===i%4)continue;l.fillRect(ox+16+k*122,base+band+12,112,ground-band-30);}
   l.fillStyle='#7a3c12';l.fillRect(ox+16+(i%4)*122+26,base+band+12,60,ground-band-14);
@@ -52,6 +53,8 @@ function shopFronts(){
   l.fillStyle='#120a10';l.fillRect(ox+8,base+4,CELL-16,band);l.strokeStyle=ink;l.lineWidth=5;l.strokeRect(ox+12,base+8,CELL-24,band-8);
   l.shadowColor=ink;l.shadowBlur=14;l.fillStyle='#fff';l.font=`800 ${Math.round(band*.62)}px Arial, sans-serif`;l.textAlign='center';l.textBaseline='middle';
   l.fillText(shop.name,ox+CELL/2,base+4+band*.52,CELL-50);l.shadowBlur=0;
+  w.fillStyle=shop.wall;w.fillRect(ox+8,base+4,CELL-16,band);w.strokeStyle='#e1b38f';w.lineWidth=3;w.strokeRect(ox+12,base+8,CELL-24,band-8);
+  w.fillStyle='#fff7df';w.textAlign='center';w.textBaseline='middle';w.font=l.font;w.fillText(shop.name,ox+CELL/2,base+4+band*.52,CELL-50);
   // A neon line under the roof.
   l.fillStyle=ink;l.fillRect(ox,oy+4,CELL,7);
  });
@@ -99,15 +102,16 @@ function sheet(){
 export function addNightStreet({scene,track,box,mats,renderer}){
  const [walls,lights]=shopFronts(),blades=bladeSigns(),sharp=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  for(const t of [walls,lights,blades])t.anisotropy=sharp;
- const front=new T.MeshStandardMaterial({map:walls,emissiveMap:lights,emissive:'#ffffff',emissiveIntensity:.1,roughness:.7});
+ const front=new T.MeshLambertMaterial({map:walls,emissiveMap:lights,emissive:'#ffffff',emissiveIntensity:.1});
  const blade=new T.MeshBasicMaterial({map:blades,side:T.DoubleSide});
- const glow=Object.fromEntries(Object.entries(INK).map(([name,color])=>[name,new T.MeshBasicMaterial({color})]));
+ const bulbs=[],ink=new T.MeshBasicMaterial();
+ function light(w,h,d,x,y,z,color){bulbs.push({w,h,d,x,y,z,color});}
  const hedge=new T.MeshStandardMaterial({color:'#3f6b3a',emissive:'#12301a',emissiveIntensity:1,roughness:1}),lanterns=[];
- const bulb=new T.MeshBasicMaterial({color:'#ffd79a'}),wall=new T.MeshStandardMaterial({color:'#3a3f4a',roughness:.9});
- const garage=new T.MeshBasicMaterial({color:'#e8a35a'}),hoarding=new T.MeshBasicMaterial({map:hoardingPicture()});
- const fronts=sheet(),signs=sheet(),glows=[];
+ const bulb='#ffd79a',wall=new T.MeshStandardMaterial({color:'#3a3f4a',roughness:.9});
+ const garage='#e8a35a',hoarding=new T.MeshBasicMaterial({map:hoardingPicture()});
+ const fronts=sheet(),signs=sheet(),boards=sheet(),glows=[];
  let n=0;
- for(const {side,from,to} of ROWS)for(let x=from;x<to-8;n++){
+ for(const {side,from,to} of START_ROWS)for(let x=from;x<to-8;n++){
   // `side` 1 is the driver's right.
   const shop=SHOPS[(n*3+(side>0?0:5))%SHOPS.length],i=SHOPS.indexOf(shop),width=Math.min(14+(n*5)%9,to-x),height=3.6*shop.floors+1.2,z=ROAD_Z+side*FRONT,at=x+width/2;
   box(width-.1,height,DEPTH,at,height/2,z+side*(DEPTH/2+.05),wall);
@@ -130,30 +134,32 @@ export function addNightStreet({scene,track,box,mats,renderer}){
  }
  for(const side of [-1,1]){
   // A line of light along the top of the barrier, broken so its speed can be read.
-  for(let x=-322;x<184;x+=6)box(4.6,.09,.12,x,.66,ROAD_Z+side*8.62,glow[side>0?'pink':'cyan']);
+  for(let x=-322;x<184;x+=6)light(4.6,.09,.12,x,.66,ROAD_Z+side*8.62,INK[side>0?'pink':'cyan']);
   for(let x=-340;x<168;x+=9){
    if(Math.abs(x+160)<15||Math.abs(x-80)<15||(side<0&&x>-178&&x<-42))continue;
-   box(.22,.95,.22,x,.48,ROAD_Z+side*10.9,mats.metal);box(.24,.1,.24,x,.98,ROAD_Z+side*10.9,bulb);
-   if((x+340)%27===0){box(2.4,.6,1,x+4.5,.32,ROAD_Z+side*12.1,mats.stone);box(2.1,.7,.8,x+4.5,.95,ROAD_Z+side*12.1,hedge);box(2.42,.08,.06,x+4.5,.6,ROAD_Z+side*11.58,bulb);}
+   box(.22,.95,.22,x,.48,ROAD_Z+side*10.9,mats.metal);light(.24,.1,.24,x,.98,ROAD_Z+side*10.9,bulb);
+   if((x+340)%27===0){box(2.4,.6,1,x+4.5,.32,ROAD_Z+side*12.1,mats.stone);box(2.1,.7,.8,x+4.5,.95,ROAD_Z+side*12.1,hedge);light(2.42,.08,.06,x+4.5,.6,ROAD_Z+side*11.58,bulb);}
   }
  }
  // Lights strung across the road, sagging in the middle, with a paper lantern on every third one.
  for(let x=-296,k=0;x<176;x+=29,k++){
   if(Math.abs(x+160)<14||Math.abs(x-80)<14)continue;
-  for(let i=0;i<=18;i++){const t=i/9-1,y=9.2-2*(1-t*t);box(.16,.16,.16,x,y,ROAD_Z+t*FRONT,bulb);if(i%3===1)lanterns.push([x,y-.62,ROAD_Z+t*FRONT]);}
+  for(let i=0;i<=18;i++){const t=i/9-1,y=9.55-2*(1-t*t);light(.16,.16,.16,x,y,ROAD_Z+t*FRONT,bulb);if(i%3===1)lanterns.push([x,y-.62,ROAD_Z+t*FRONT]);}
  }
- const paper=new T.MeshBasicMaterial({color:'#ff3a22'}),balls=new T.InstancedMesh(new T.SphereGeometry(.46,10,7),paper,lanterns.length),place=new T.Matrix4();
+ const paper=new T.MeshBasicMaterial({color:'#ff3a22'}),balls=new T.InstancedMesh(new T.SphereGeometry(.46,8,5),paper,lanterns.length),place=new T.Matrix4();
  lanterns.forEach((at,i)=>balls.setMatrixAt(i,place.makeScale(1,.86,1).setPosition(...at)));balls.computeBoundingSphere();balls.name='Paper lanterns';scene.add(balls);
  // The pits: open garages with the lights on, under a line of neon.
- for(let i=0;i<18;i++)box(3.7,3.3,.1,-168+i*6.8,1.85,-310.28,i%5===2?glow.cyan:i%7===4?glow.pink:garage);
- box(131,.22,.16,-110,6.45,-307.4,glow.cyan);box(114,.18,.12,-110,8.7,-313.9,glow.pink);
+ for(let i=0;i<18;i++)light(3.7,3.3,.1,-168+i*6.8,1.85,-310.28,i%5===2?INK.cyan:i%7===4?INK.pink:garage);
+ light(131,.22,.16,-110,6.45,-307.4,INK.cyan);light(114,.18,.12,-110,8.7,-313.9,INK.pink);
  for(let x=-165;x<-50;x+=16)glows.push({x,y:2,z:-309,color:'#ffc98a',size:9,width:3.5,side:1,s:nearestTrack(track,x,ROAD_Z).s??-1});
  // Hoardings close the side streets, low enough to keep the far bank in view.
  for(const [x,side] of [[-160,1],[80,1],[80,-1]]){
-  const board=new T.Mesh(new T.PlaneGeometry(26.6,2.7),hoarding);board.position.set(x,1.75,ROAD_Z+side*12.95);board.rotation.y=side>0?Math.PI:0;board.name='Side street hoarding';scene.add(board);
-  box(27,.12,.16,x,3.35,ROAD_Z+side*12.95,glow.gold);
+  boards.add([x,1.75,ROAD_Z+side*12.95],[-side,0],26.6,2.7,[0,0,1,1]);
+  light(27,.12,.16,x,3.35,ROAD_Z+side*12.95,INK.gold);
  }
- scene.add(fronts.mesh(front,'Harbour street fronts'),signs.mesh(blade,'Harbour street signs'));
- const colours=[...Object.values(glow),bulb,paper,garage].map(m=>[m,m.color.clone()]);
- return{glows,neon:[{set(night){front.emissiveIntensity=night?1.25:.1;blade.color.setScalar(night?1:.5);hoarding.color.setScalar(night?.9:.6);hedge.emissiveIntensity=night?1:0;for(const [m,c] of colours)m.color.copy(c).multiplyScalar(night?1:.45);}}]};
+ const boxes=new T.InstancedMesh(new T.BoxGeometry(1,1,1),ink,bulbs.length),colour=new T.Color();
+ bulbs.forEach(({w,h,d,x,y,z,color},i)=>{boxes.setMatrixAt(i,place.makeScale(w,h,d).setPosition(x,y,z));boxes.setColorAt(i,colour.set(color));});boxes.computeBoundingSphere();boxes.name='Harbour street lamps';
+ scene.add(boxes,fronts.mesh(front,'Harbour street fronts'),signs.mesh(blade,'Harbour street signs'),boards.mesh(hoarding,'Side street hoardings'));
+ const colours=[ink,paper].map(m=>[m,m.color.clone()]);
+ return{glows,neon:[{set(night){front.emissiveIntensity=night?1.25:0;blade.color.setScalar(night?1:.76);hoarding.color.setScalar(night?.9:.85);hedge.emissiveIntensity=night?1:0;for(const [m,c] of colours)m.color.copy(c).multiplyScalar(night?1:.45);}}]};
 }

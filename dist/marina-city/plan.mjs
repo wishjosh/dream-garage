@@ -1,6 +1,11 @@
 // Fictional city plan inspired by Marina Bay. Metres; x east, z south.
 export const JUNCTIONS=[[-360,-280],[220,-280],[220,-100],[80,-100],[80,80],[300,80],[300,300],[-160,300],[-160,140],[-360,140]];
 export const CORNER_RADIUS=35;
+// Shop houses leave gaps for side streets and the pits.
+export const START_ROWS=[
+ {side:1,from:-346,to:-174},{side:1,from:-146,to:66},{side:1,from:95,to:168},
+ {side:-1,from:-346,to:-180},{side:-1,from:-38,to:66},{side:-1,from:95,to:206}
+];
 export const STREETS=[
  {a:[-540,-280],b:[500,-280],width:21,name:'Republic Boulevard'},
  {a:[-540,-100],b:[500,-100],width:19,name:'Civic Avenue'},

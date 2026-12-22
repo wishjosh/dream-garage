@@ -134,7 +134,7 @@ const NIGHT=Object.freeze({
 });
 
 // `parts` are the pieces of the scene that look different at night.
-export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=[]}){
+export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=[],night=false}){
  const {sun,hemisphere,view,skyMaterial,road,pavement,ground,towers,warm,shops,water,signs}=parts;
  const uniforms={density:{value:NIGHT.fogDensity},focus:{value:0},trackLength:{value:track.length},reach:{value:190}};
  const lampColors=NIGHT.lamps.map(lamp=>new T.Color(lamp)),headColor=new T.Color(NIGHT.headlamp),tailColor=new T.Color(NIGHT.tail);
@@ -152,7 +152,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   const color=new T.Color(glow.color);
   layers.halo.add({x:glow.x,y:glow.y,z:glow.z,w:glow.size,h:glow.size,color,power:.32,s:glow.s});
   addImage(layers.image,{x:glow.x,z:glow.z,height:glow.y,width:glow.width,length:11,color,power:.34,s:glow.s});
-  layers.pool.add({x:glow.x,y:.085,z:glow.z+glow.side*4,w:13,h:13,color,power:.2,s:glow.s});
+  if(glow.pool!==false)layers.pool.add({x:glow.x,y:.085,z:glow.z+glow.side*4,w:13,h:13,color,power:.2,s:glow.s});
  }
  for(const name of ['halo','image','pool'])layers[name].commit();
  for(const layer of Object.values(layers))group.add(layer.mesh);
@@ -179,7 +179,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   ground:{color:ground.color.clone(),roughness:ground.roughness},towers:towers.map(tower=>({map:tower.emissiveMap,emissive:tower.emissive.clone(),power:tower.emissiveIntensity})),
   warm:warm.emissiveIntensity,shops:shops[0].emissiveIntensity,signs:signs.map(sign=>sign.color.clone())};
  let on=false;
- function set(night){
+ function apply(night){
   on=night;group.visible=night;
   for(const layer of Object.values(layers))layer.mesh.visible=night;
   renderer.toneMappingExposure=night?NIGHT.exposure:day.exposure;
@@ -189,7 +189,6 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   hemisphere.intensity=night?NIGHT.skyPower:day.skyPower;
   sun.color.copy(night?new T.Color(NIGHT.moon):day.sun);sun.intensity=night?NIGHT.moonPower:day.sunPower;
   // With its own night photograph the sky needs no darkening and no drawn windows.
-  view.atNight?.(night);
   view.tint.value.setRGB(...(night&&!view.atNight?NIGHT.photograph:[1,1,1]));skyMaterial.uniforms.night.value=night&&!view.atNight?1:0;
   if(night&&view.atNight)scene.fog.color.set(view.spec.night.haze);
   for(const part of neon)part.set(night);
@@ -246,7 +245,15 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   headlight.target.position.set(player.x+sin*26,y-.6,player.z+cos*26);
   headlight.intensity=230;
  }
- set(false);
+ apply(night);
+ let revision=0;
+ async function set(night){
+  const then=++revision;
+  const loaded=!view.atNight||await view.atNight(night);
+  if(!loaded||then!==revision)return false;
+  if(on!==night)apply(night);
+  return true;
+ }
  return {set,frame,get on(){return on;}};
 }
 

@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 import {angleDelta,nearestTrack,trackFrame} from './race-core.mjs';
 import {plantTrees,seeded,seedOf,sponsorBoards} from './course-scenery.mjs?v=deep-color-1';
 import {kerbStrip} from './fine-motion.mjs?v=car-weight-1';
-import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panorama.mjs?v=marina-shanghai-1';
+import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panorama.mjs?v=marina-lap-1';
 import {faceOf,addFace,pitBay} from './course-faces.mjs?v=deep-color-1';
 
 const asphaltURL=new URL('./assets/materials/asphalt-color.jpg',import.meta.url).href;

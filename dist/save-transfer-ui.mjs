@@ -1,4 +1,4 @@
-import {RACE_STYLES,recordIdOf} from './race-courses.mjs?v=course-tour-1';
+import {RACE_STYLES,recordIdOf} from './race-courses.mjs?v=marina-lap-1';
 import {CATEGORIES,itemById} from './garage-core.mjs?v=course-tour-1';
 import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=course-tour-1';
 import {CUPS, cupById} from './race-cups.mjs?v=course-tour-1';
