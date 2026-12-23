@@ -51,7 +51,6 @@
 
 /* Only the boost race has this move. */
 body:not([data-boost-race]) #drift-guide-open { display: none; }
-#pause-menu #drift-guide-open { grid-column: 1 / -1; min-height: 44px; }
 
 @media (orientation: portrait) {
   #drift-guide ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }

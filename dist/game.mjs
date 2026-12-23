@@ -157,7 +157,7 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=overhaul-2'):null;
+ const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=pause-3'):null;
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,night:readPreference('mood')==='night'});
  const groundHeight=courseScene.groundHeight;
@@ -244,22 +244,20 @@ async function boot(){
   const reduce=reducedRecoveryMotion.matches||!bodyMotion;
   const feel=cameraFeel.evaluate({track,racer:seen,view,portrait:camera.aspect<1,reduce,driftView:course!=null,snap});
   const testing=view==='chase' && ['race','countdown'].includes(mode) && chaseSetting && chaseSetting.value!=='current';
-  document.body.toggleAttribute('data-near-chase',Boolean(testing&&!coast));
+  document.body.toggleAttribute('data-near-chase',testing);
   if(testing){
    const adaptive=chaseSetting.value==='adaptive';
    const pull=adaptive?chaseDistance.update(nearbyTraffic(player,racers,length),cameraDt,reducedRecoveryMotion.matches):0;
-   raceCamera({camera,racer:seen,view,dt:snap?1/60:lastDt,snap,reduce,near:!coast,pull,response:feel});
-   if(!coast || pull>0){
-    // Keep the lens within the road corridor, including when the car points into a wall.
-    const frame=trackFrame(track,player.s);
-    const back=(camera.position.x-player.x)*frame.tx+(camera.position.z-player.z)*frame.tz;
-    const road=trackFrame(track,player.s+back);
-    const lateral=(camera.position.x-road.x)*road.rx+(camera.position.z-road.z)*road.rz;
-    const correction=clamp(lateral,-6.6,6.6)-lateral;
-    camera.position.x+=road.rx*correction;
-    camera.position.z+=road.rz*correction;
-   }
-  }else if(view==='hood'||(coast&&view==='chase')){
+   raceCamera({camera,racer:seen,view,dt:snap?1/60:lastDt,snap,reduce,near:true,pull,response:feel});
+   // Keep the lens within the road corridor, including when the car points into a wall.
+   const frame=trackFrame(track,player.s);
+   const back=(camera.position.x-player.x)*frame.tx+(camera.position.z-player.z)*frame.tz;
+   const road=trackFrame(track,player.s+back);
+   const lateral=(camera.position.x-road.x)*road.rx+(camera.position.z-road.z)*road.rz;
+   const correction=clamp(lateral,-6.6,6.6)-lateral;
+   camera.position.x+=road.rx*correction;
+   camera.position.z+=road.rz*correction;
+  }else if(view==='hood'){
    raceCamera({camera,racer:seen,view,dt:snap?1/60:lastDt,snap,reduce,hoodMount:visuals[0]?.coupe?.hood,response:feel});
   }else{
    camera.up.set(0,1,0);camera.fov=62+Math.min(player.speed/38*7,7);
@@ -415,11 +413,14 @@ async function boot(){
   guide.showModal();guide.scrollTop=0;$('drift-guide-title').focus({preventScroll:true});
  }
  onTap($('drift-guide-go'),()=>$('drift-guide').close());onTap($('drift-guide-open'),()=>showDriftGuide());
+ onTap($('pause-extra-jump'),()=>document.querySelector('.pause-extra').scrollIntoView({block:'end',behavior:reducedRecoveryMotion.matches?'auto':'smooth'}));
  function resume(){mapOpen=false;$('course-map').hidden=true;mode=pausedFrom;$('pause-menu').hidden=true;$('countdown').hidden=mode!=='countdown';}
  function switchView(){save.view=view=nextRaceView(view);persist();updateCamera(true);speedFeel?.interrupt?.();speedFeel?.updateBoard?.();}
  // What the boost race changes on screen and in the controls. The player's own choices come back after it.
  function applyBoostRace(){
   document.body.toggleAttribute('data-boost-race',boostRace);
+  document.querySelector('#pause-menu .pause-panel').toggleAttribute('data-extra',Boolean(courseScene.mood||boostRace));
+  $('pause-extra-jump').firstElementChild.textContent=[courseScene.mood&&'날씨',boostRace&&'드리프트 방법'].filter(Boolean).join(' · ');
   $('boost').hidden=!boostRace;
   steeringControl?.use(boostRace?'buttons':readPreference('steering'));
   for(const name of ['road','kerb','sway']){const level=boostRace?'bold':readPreference(name);$('fine-'+name).value=level;fineMotion.set(name,level);}

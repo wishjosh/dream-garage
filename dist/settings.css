@@ -104,13 +104,29 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-pi
 #pause-menu .pause-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #pause-menu .pause-side { display: flex; flex-direction: column; gap: 8px; }
 #pause-menu .pause-panel .pause-side > .set-group { align-self: stretch; }
-#pause-menu .pause-actions button {
+#pause-menu :is(.pause-actions, .pause-extra) > button {
   width: 100%; min-height: 50px; margin: 0; padding: 6px 10px; border-radius: var(--garage-radius); box-shadow: none;
   font: 650 var(--garage-text)/1.2 var(--garage-font); color: var(--garage-ink); background: var(--garage-glass); border: 1px solid var(--garage-line);
 }
 #pause-menu .pause-actions .primary {
   grid-column: 1 / -1; min-height: 54px; border-radius: 99px; border-color: transparent;
   font-size: 16px; font-weight: 700; color: var(--garage-on-go); background: var(--garage-go);
+}
+
+/* What only one circuit or race style has comes last, so everything above keeps its place on every circuit.
+   A small button beside the title names it and scrolls down to it. */
+#pause-menu .pause-panel:not([data-extra]) :is(.pause-extra, #pause-extra-jump) { display: none; }
+#pause-menu .pause-panel[data-extra] {
+  padding-bottom: 18px;
+  -webkit-mask: linear-gradient(#000 calc(100% - 18px), #0000); mask: linear-gradient(#000 calc(100% - 18px), #0000);
+}
+#pause-menu .pause-title { position: relative; }
+/* A long cup name gives way to the button. */
+#pause-menu .pause-panel[data-extra] #pause-course-name { margin-right: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-boost-race] #pause-menu .pause-panel[data-extra] #pause-course-name { margin-right: 126px; }
+#pause-menu #pause-extra-jump {
+  position: absolute; right: 0; top: -2px; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border-radius: 99px; box-shadow: none;
+  font: 650 13px/1 var(--garage-font); white-space: nowrap; color: var(--garage-ink); background: var(--garage-glass); border: 1px solid var(--garage-line);
 }
 
 @media (orientation: landscape) and (max-height: 600px) {
@@ -125,10 +141,9 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-pi
   #pause-menu .pause-actions { align-content: start; }
   #pause-menu .pause-panel > .set-group { grid-column: 1; grid-row: 3; align-self: start; }
   /* The second column holds the trial choices: fine motion, then driving feel. */
-  /* It takes the height of the first column and scrolls when the trial groups need more (Marina City adds the weather). */
-  #pause-menu .pause-panel .pause-side { grid-column: 2; grid-row: 1 / 4; align-self: stretch; gap: 6px; height: 0; min-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-  #pause-menu .pause-panel .pause-side::-webkit-scrollbar { display: none; }
-  #pause-menu .pause-panel .pause-side > .set-group { flex: none; }
+  #pause-menu .pause-panel .pause-side { grid-column: 2; grid-row: 1 / 4; align-self: start; gap: 6px; }
+  #pause-menu .pause-panel .pause-extra { grid-column: 1 / -1; grid-row: 4; }
   #pause-menu .pause-panel .set-group h3 { margin-block: 0 2px; }
   #pause-menu .pause-panel .set-row { min-height: 40px; }
+  #pause-menu .pause-panel[data-extra] { padding-bottom: 18px; }
 }
