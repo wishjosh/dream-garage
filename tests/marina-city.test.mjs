@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {createMarinaCourse,BLOCKS,STREETS,CORNER_RADIUS,inWater,bridgeDeck,streetDistance} from '../dist/marina-city/plan.mjs';
-import {roadsideLayout,roadsideClearance,footprint,garlands} from '../dist/marina-city/roadside-plan.mjs';
+import {createMarinaCourse,BLOCKS,STREETS,CORNER_RADIUS,LINE,inWater,bridgeDeck,streetDistance} from '../dist/marina-city/plan.mjs';
+import {cityLayout,legStart,roadsideClearance,footprint} from '../dist/marina-city/city-plan.mjs';
 import {RacePhysics} from '../dist/course-race-physics.mjs';
 import {makeRacer,finishRacer,nearestTrack} from '../dist/race-core.mjs';
 import {normalizeSave} from '../dist/garage-core.mjs';
@@ -15,42 +15,27 @@ test('Marina street loop stays continuous, non-overlapping and on the city road 
 test('Marina buildings and water leave the road corridor clear, with one supported channel crossing',()=>{
  let waterSamples=0;for(const f of track.frames){if(inWater(f.x,f.z)){waterSamples++;assert.ok(bridgeDeck(f.x,f.z),'unsupported road over water');}for(const b of BLOCKS){const dx=Math.max(0,Math.abs(f.x-b.x)-b.w/2),dz=Math.max(0,Math.abs(f.z-b.z)-b.d/2);assert.ok(Math.hypot(dx,dz)>13,`${b.id} encroaches road at ${f.s}`);}}assert.ok(waterSamples>20&&waterSamples<45);
 });
-test('Marina roadside objects clear the driving corridor, blocks, streets and water around the lap',()=>{
- const props=roadsideLayout(track);
- for(const p of props){
+test('Marina towers clear the driving corridor, blocks, streets, water and one another',()=>{
+ const towers=cityLayout(track);
+ assert.ok(towers.length>90);assert.deepEqual(cityLayout(track),towers);
+ for(const p of towers){
   assert.ok(roadsideClearance(track,p),JSON.stringify(p));
   for(const [x,z] of footprint(p)){
-   assert.ok(nearestTrack(track,x,z).distance>10.4,JSON.stringify(p));
-   assert.ok(!inWater(x,z)||p.kind==='bridge',JSON.stringify(p));
+   assert.ok(nearestTrack(track,x,z).distance>10.4,JSON.stringify(p));assert.ok(!inWater(x,z),JSON.stringify(p));
    assert.ok(!BLOCKS.some(b=>Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2),JSON.stringify(p));
   }
  }
- const probe={x:150,z:-190,tx:1,tz:0,w:5,d:5,h:5,kind:'front'};
+ const probe={x:150,z:-190,tx:1,tz:0,w:5,d:5,h:5};
  assert.equal(roadsideClearance(track,probe),false);
  assert.equal(roadsideClearance(track,{...probe,x:10,z:220}),false);
  assert.equal(roadsideClearance(track,{...probe,x:-300,z:-274}),false);
- assert.equal(roadsideClearance(track,{...probe,x:25,z:277,d:22}),false);
- for(const [i,turn] of track.turns.entries()){
-  const s0=i===0?0:track.turns[i-1].s+CORNER_RADIUS*Math.PI/2;
-  if(i>0)assert.ok(props.some(p=>p.s>=s0&&p.s<turn.s&&p.kind==='edge'));
-  const curve=props.filter(p=>p.s>=turn.s&&p.s<turn.s+CORNER_RADIUS*Math.PI/2);
-  const row=curve.filter(p=>p.side===turn.direction&&p.kind==='board');
-  assert.equal(row.length,9,`turn ${i+1}`);
-  assert.ok(row.every(p=>p.h>=2.5));
-  assert.ok(row.some(p=>p.tile===(turn.direction>0?'right':'left')));
-  assert.ok(curve.some(p=>p.side===-turn.direction&&p.kind==='planter'));
-  for(let j=1;j<row.length;j++){
-   const a=row[j-1],b=row[j];
-   assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<(a.w+b.w)/2+.15);
-  }
- }
 });
-test('Marina lanterns clear the road and neighbouring shops have distinct names',()=>{
- const rows=garlands(track),shops=roadsideLayout(track).filter(o=>o.kind==='front'||o.kind==='stall');
- assert.ok(rows.length>40&&rows.every(f=>f.low>=6.5));
- for(const [i,a] of shops.entries())for(const b of shops.slice(i+1)){
-  if(Math.abs(a.s-b.s)<(a.w+b.w)/2+1)assert.notEqual(a.tile,b.tile,`repeated name near ${a.s}`);
- }
+test('Marina starts and finishes in front of the pits, well after the last corner and well before the first',()=>{
+ const line=track.frames[0];
+ assert.ok(line.x>-168&&line.x<-52&&Math.abs(line.z+280)<.01);
+ assert.ok(Math.abs(legStart(track,0)+LINE)<.01,'metres from the last corner to the line');
+ assert.ok(track.turns[0].s>280);
+ for(let i=1;i<track.turns.length;i++)assert.ok(track.turns[i].s>track.turns[i-1].s);
 });
 
 test('new Marina records preserve existing wallet, purchases, selected car and older course records',()=>{

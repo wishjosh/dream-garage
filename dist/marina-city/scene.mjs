@@ -2,10 +2,10 @@ import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
-import {addPanorama,blendGround} from '../course-panorama.mjs?v=marina-lap-1';
-import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=marina-lap-1';
-import {addNightStreet} from './night-street.mjs?v=marina-lap-1';
-import {addRoadside} from './roadside.mjs?v=marina-lap-1';
+import {addPanorama,blendGround} from '../course-panorama.mjs?v=overhaul-2';
+import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=overhaul-2';
+import {buildCity} from '../roadside/city.mjs';
+import {flatCircuitTurns} from '../track-turns.mjs';
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;
 const assets=new URL('../assets/',import.meta.url).href;
 export async function buildMarinaCity(scene,track,{renderer,night=true}){
@@ -190,9 +190,7 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
   if((x/19)%2===0)box(.12,9+l*.4,.12,x,(9+l*.4)/2+.9,z,mats.metal);box(.5,.18,.6,x,2.1,z,mats.warm,angle);}
  // Lamps along the bay edge; at night their light lies on the water.
  const bayLamps=[];for(let x=-60;x<230;x+=32){box(.12,6,.12,x,3,277,mats.metal);box(.7,.18,.7,x,6,277,mats.warm);bayLamps.push({x,y:6,z:277,s:-1});}
- // Pit building: 4 m doors, 6 m floor height, behind the start boulevard.
- box(126,6,17,-110,3.1,-319,mats.concrete);box(132,.5,21,-110,6.4,-318,mats.stone);box(115,2.2,12,-110,7.5,-320,mats.glass);
- for(let i=0;i<18;i++){box(4,3.8,.12,-168+i*6.8,2.05,-310.4,mats.metal);box(4,.12,.2,-168+i*6.8,4.05,-310.3,mats.warm);}box(132,.05,10,-110,.04,-302,mats.pavement);
+ box(132,.05,14,-110,.04,-302,mats.pavement);
  // Tropical trees are reused CC0 Kenney models, normalized by their actual bounds.
  const trees=[];for(const b of BLOCKS.filter(b=>b.kind==='park'))for(let x=b.x-b.w/2+10;x<b.x+b.w/2;x+=24)for(const side of [-1,1])trees.push({x,z:b.z+side*(b.d/2-10),h:7.5+(Math.abs(x)%4)});
  for(let x=-60;x<220;x+=28)trees.push({x,z:283,h:8});
@@ -211,24 +209,7 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  // Floodlight structures use one emissive material; no hundreds of real-time lights.
  const lamps=[];
  for(let s=0;s<track.length;s+=32){const f=trackFrame(track,s),a=Math.atan2(f.tx,f.tz);for(const side of [-1,1]){const x=f.x+f.rx*side*11.8,z=f.z+f.rz*side*11.8;box(.14,10,.14,x,5,z,mats.metal);box(3.1,.13,.16,x-f.rx*side*1.4,10,z-f.rz*side*1.4,mats.metal,a);box(1.2,.12,.8,x-f.rx*side*2.7,9.9,z-f.rz*side*2.7,mats.warm,a);lamps.push({x:x-f.rx*side*2.7,y:9.9,z:z-f.rz*side*2.7,s});}}
- const signs=[];
- function sign(text,w,h){const c=document.createElement('canvas');c.width=768;c.height=192;const ctx=c.getContext('2d');ctx.fillStyle='#213735';ctx.fillRect(0,0,768,192);ctx.strokeStyle='#deded0';ctx.lineWidth=5;ctx.strokeRect(8,8,752,176);ctx.fillStyle='#faf8e9';ctx.font='600 70px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,384,98,715);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const board=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});signs.push(board);return new T.Mesh(new T.PlaneGeometry(w,h),board);}
- const start=trackFrame(track,4),yaw=Math.atan2(start.tx,start.tz);const gantry=sign('MARINA CITY',17.3,2.5);gantry.position.set(start.x,7.3,start.z);gantry.rotation.y=yaw+Math.PI;scene.add(gantry);for(const side of [-1,1])box(.35,8,.35,start.x+start.rx*side*9.4,4,start.z+start.rz*side*9.4,mats.metal);
  for(let row=0;row<2;row++)for(let col=0;col<16;col++){const f=trackFrame(track,row*.75);box(.95,.016,.7,f.x+f.rx*(col-7.5),.076,f.z+f.rz*(col-7.5),(row+col)%2?mats.white:mats.dark,Math.atan2(f.tx,f.tz));}
- const markers=new Map();
- function marker(text,w,f,offset,y){
-  if(!markers.has(text))markers.set(text,{model:sign(text,w,1),places:[]});
-  const pose=new T.Matrix4().makeRotationY(Math.atan2(f.tx,f.tz)+Math.PI);
-  markers.get(text).places.push(pose.setPosition(f.x-f.rx*offset,y,f.z-f.rz*offset));
- }
- for(const turn of track.turns){
-  for(const distance of [100,50])marker(String(distance),1.6,trackFrame(track,turn.s-distance),10.2,2);
-  marker(turn.direction>0?'› ›':'‹ ‹',2.4,trackFrame(track,turn.s-8),10.5,2.3);
- }
- for(const {model,places} of markers.values()){
-  const mesh=new T.InstancedMesh(model.geometry,model.material,places.length);
-  places.forEach((pose,i)=>mesh.setMatrixAt(i,pose));mesh.computeBoundingSphere();scene.add(mesh);
- }
  // A light observation wheel is readable from the channel, without branded geometry.
  const wheel=new T.Group();wheel.position.set(365,36,105);wheel.rotation.y=.6;scene.add(wheel);
  const rimGeo=new T.TorusGeometry(30,.28,5,64),rimMat=std('#dededc'),rimDark=new T.MeshBasicMaterial({vertexColors:true}),rim=new T.Mesh(rimGeo,rimMat);
@@ -241,9 +222,9 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  const wireDay=new T.LineBasicMaterial({color:'#bfc4c3'}),wireDark=new T.LineBasicMaterial({vertexColors:true}),wire=new T.LineSegments(spokes,wireDay);
  wheel.add(wire);box(.65,35,.65,357,17.5,105,mats.white);box(.65,35,.65,373,17.5,105,mats.white);
  const wheelLighting={set(on){rim.material=on?rimDark:rimMat;wire.material=on?wireDark:wireDay;trace.color.set(on?'#5ad7ff':'#627993');}};
- const street=addNightStreet({scene,track,box,mats,renderer}),roadside=addRoadside({scene,track,renderer});
+ const roadside=await buildCity({scene,track,renderer,turns:flatCircuitTurns(track)});
  for(const mat of [mats.road,mats.pavement,mats.ground,mats.grass,mats.paint])flat.add(mat);
  flush();
- const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:[...street.glows,...roadside.glows],neon:[...street.neon,roadside,wheelLighting],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,road:mats.road,pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water,signs}});
- return{mood,groundHeight:()=>0,update:(_,player)=>{updateFacades(player);roadside.update(player);updateDetails(player);},tick:dt=>{water.uniforms.time.value+=dt;},stats:()=>({kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadeCount,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
+ const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:roadside.glows,neon:[roadside,wheelLighting],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,road:mats.road,pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water}});
+ return{mood,roadside,groundHeight:()=>0,update:(_,player)=>{updateFacades(player);updateDetails(player);},tick:dt=>{water.uniforms.time.value+=dt;roadside.tick(dt);},stats:()=>({...roadside.stats,kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadeCount,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
 }

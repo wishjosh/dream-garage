@@ -1,9 +1,8 @@
-import {deepSky} from './deep-look.mjs?v=deep-color-1';
 import * as T from './vendor/three.module.js';
-import {nearestTrack,trackFrame} from './race-core.mjs';
+import {trackFrame} from './race-core.mjs';
 
-// Scenery shared by the open-air circuits: trees and sponsor boards.
-// The ground and the photographed surroundings come from course-panorama.mjs.
+// Repeatable chance for scenery, and the sponsor boards of the start straights.
+// The ground and the photographed surroundings come from course-panorama.mjs, the roadside from roadside/.
 
 export function seeded(seed){
  let t=seed>>>0;
@@ -18,67 +17,6 @@ export function seedOf(text){
  let h=2166136261;
  for(const c of String(text))h=Math.imul(h^c.charCodeAt(0),16777619);
  return h>>>0;
-}
-
-// Trees cut out of the Club Circuit photograph, side by side in one picture.
-// Every cell is square, with the foot of the trunk at the bottom edge.
-export const TREE_CELLS=3;
-const foliage=({picture,leaves})=>new T.ShaderMaterial({
- side:T.DoubleSide,alphaToCoverage:true,
- uniforms:{picture:{value:picture},leaves:{value:new T.Vector3(...leaves)}},
- vertexShader:`
-  attribute vec2 look;
-  varying vec2 at;varying float shade;
-  void main(){
-   // look.x picks the tree, its sign mirrors it.
-   at=vec2((abs(look.x)-1.+(look.x<0.?1.-uv.x:uv.x))/${TREE_CELLS}.,uv.y);
-   shade=look.y;
-   // The picture always turns to face the viewer but stays upright.
-   vec3 right=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));
-   vec3 point=instanceMatrix[3].xyz+right*position.x*length(instanceMatrix[0].xyz)+vec3(0.,position.y*length(instanceMatrix[1].xyz),0.);
-   gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
-  }`,
- fragmentShader:`
-  uniform sampler2D picture;uniform vec3 leaves;
-  varying vec2 at;varying float shade;
-  ${deepSky}
-  void main(){
-   vec4 leaf=texture2D(picture,at);
-   float cover=clamp((leaf.a-.4)/max(fwidth(leaf.a),.0001)+.5,0.,1.);
-   if(cover<.05)discard;
-   gl_FragColor=vec4(deepSky(leaf.rgb*leaves*shade,0.),cover);
-   #include <colorspace_fragment>
-  }`
-});
-
-// Clumps of trees beyond the walls. clear: metres kept free on each side of the centre line.
-export function plantTrees(scene,track,{picture=null,leaves=[1,1,1],clear=27,reach=150,clumps=44,seed=seedOf(track.id)}={}){
- const random=seeded(seed),{xmin,xmax,zmin,zmax}=track.bounds;
- const spots=[];
- for(let clump=0;clump<clumps;clump++){
-  const cx=xmin-reach+random()*(xmax-xmin+reach*2),cz=zmin-reach+random()*(zmax-zmin+reach*2);
-  const count=3+Math.floor(random()*7);
-  for(let i=0;i<count;i++){
-   const angle=random()*Math.PI*2,radius=Math.sqrt(random())*27;
-   const x=cx+Math.cos(angle)*radius,z=cz+Math.sin(angle)*radius;
-   const cell=1+Math.floor(random()*TREE_CELLS),height=6.5+random()*5,shade=.84+random()*.3,mirrored=random()<.5;
-   if(nearestTrack(track,x,z).distance<clear||spots.some(s=>Math.hypot(s.x-x,s.z-z)<4.5))continue;
-   spots.push({x,z,height,shade,cell:mirrored?-cell:cell});
-  }
- }
- if(!spots.length)return 0;
- const geometry=new T.PlaneGeometry(1,1);
- geometry.translate(0,.5,0);
- geometry.setAttribute('look',new T.InstancedBufferAttribute(new Float32Array(spots.flatMap(({cell,shade})=>[cell,shade])),2));
- const mesh=new T.InstancedMesh(geometry,foliage({picture,leaves}),spots.length),o=new T.Object3D();
- spots.forEach(({x,z,height},i)=>{
-  o.position.set(x,-.1,z);o.scale.setScalar(height);o.updateMatrix();
-  mesh.setMatrixAt(i,o.matrix);
- });
- mesh.name='trees';
- mesh.computeBoundingSphere();
- scene.add(mesh);
- return spots.length;
 }
 
 // Invented sponsors only: no real company, product or person.

@@ -24,7 +24,7 @@ test('the pause panel offers both kinds of weather, and only Marina City builds 
  assert.match(page,/<div class="set-group" id="mood-group" hidden>/);
  assert.match(read('marina-city/scene.mjs'),/return\{mood,/);
  assert.doesNotMatch(read('marina-city/scene.mjs'),/location.search|\bsketch\b/);
- assert.match(read('marina-city/scene.mjs'),/street=addNightStreet\(/);
+ assert.match(read('marina-city/scene.mjs'),/roadside=await buildCity\(/);
  for(const other of ['flat-circuit-scene.mjs','drift-park.mjs'])assert.doesNotMatch(read(other),/night-rain/);
 });
 

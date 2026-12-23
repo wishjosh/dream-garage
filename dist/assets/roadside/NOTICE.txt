@@ -1,0 +1,21 @@
+서킷 길가의 나무와 바위는 Poly Haven의 CC0 모델로 만들었다. https://polyhaven.com/license
+
+나무 그림 (trees-*.webp) — 아래 모델을 Blender에서 옆모습으로 찍어 한 장에 모음. 가로수는 밑동을 한 줄기로 모으고 크기와 색을 맞춤(scripts/prepare-roadside-trees.py, prepare-roadside-atlas.py).
+  Fir Sapling Medium · Rob Tuytel, Rico Cilliers. https://polyhaven.com/a/fir_sapling_medium
+  Tree Small 02 · Rico Cilliers. https://polyhaven.com/a/tree_small_02
+  Island Tree 02 · Rob Tuytel, Rico Cilliers. https://polyhaven.com/a/island_tree_02
+  Searsia Lucida · James Ray Cock, Jenelle van Heerden. https://polyhaven.com/a/searsia_lucida
+  Quiver Tree 01 · James Ray Cock, Dario Barresi, Rico Cilliers. https://polyhaven.com/a/quiver_tree_01
+  Quiver Tree 02 · Dario Barresi, Rico Cilliers. https://polyhaven.com/a/quiver_tree_02
+
+바위 모델 (rocks-*.glb) — 면 수와 사진 크기를 줄이고 그늘을 색에 합침(scripts/prepare-roadside-rocks.py).
+  Mountainside · Dario Barresi, Rico Cilliers. https://polyhaven.com/a/mountainside
+  Rock Face 01 · Dario Barresi. https://polyhaven.com/a/rock_face_01
+  Rock Face 02 · Dario Barresi, Rico Cilliers. https://polyhaven.com/a/rock_face_02
+  Rock Moss Set 01 · Kless Gyzen. https://polyhaven.com/a/rock_moss_set_01
+  Namaqualand Cliff 01 · Jenelle van Heerden, Rico Cilliers. https://polyhaven.com/a/namaqualand_cliff_01
+  Namaqualand Cliff 02 · Dario Barresi, Rico Cilliers. https://polyhaven.com/a/namaqualand_cliff_02
+  Namaqualand Boulder 02 · Greg Zaal, Rico Cilliers. https://polyhaven.com/a/namaqualand_boulder_02
+  Namaqualand Boulder 03 · Jenelle van Heerden, Dario Barresi. https://polyhaven.com/a/namaqualand_boulder_03
+
+집·건물·다리·터널·관중·안내 기둥은 게임 코드로 직접 그렸다.

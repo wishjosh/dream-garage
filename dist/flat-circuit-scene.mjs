@@ -1,48 +1,19 @@
 import * as T from './vendor/three.module.js';
-import {angleDelta,nearestTrack,trackFrame} from './race-core.mjs';
-import {plantTrees,seeded,seedOf,sponsorBoards} from './course-scenery.mjs?v=deep-color-1';
+import {trackFrame} from './race-core.mjs';
+import {flatCircuitTurns} from './track-turns.mjs';
+import {sponsorBoards} from './course-scenery.mjs?v=overhaul-2';
 import {kerbStrip} from './fine-motion.mjs?v=car-weight-1';
-import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panorama.mjs?v=marina-lap-1';
-import {faceOf,addFace,pitBay} from './course-faces.mjs?v=deep-color-1';
+import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panorama.mjs?v=overhaul-2';
 
+// The roadside of each course: what stands beside the road all the way round.
+const ROADSIDES={
+ 'city-geometry-1':()=>import('./roadside/country.mjs').then(m=>m.buildCountry),
+ 'geometry-rhythm-1':()=>import('./roadside/alpine.mjs').then(m=>m.buildAlpine),
+ 'drift-park-1':()=>import('./roadside/festival.mjs').then(m=>m.buildFestival)
+};
 const asphaltURL=new URL('./assets/materials/asphalt-color.jpg',import.meta.url).href;
 
-export function flatCircuitTurns(track){
- const turns=[];
- let corner=null;
- for(let s=0;s<=track.length;s+=4){
-  const a=trackFrame(track,s-6),b=trackFrame(track,s+6);
-  const angle=angleDelta(Math.atan2(b.tx,b.tz),Math.atan2(a.tx,a.tz));
-  const direction=Math.abs(angle)>.10?Math.sign(angle):0;
-  if(corner&&corner.direction!==direction){
-   if(s-corner.start>=16)turns.push(corner);
-   corner=null;
-  }
-  if(direction)corner??={start:s,direction};
- }
- if(corner&&track.length-corner.start>=16)turns.push(corner);
- return turns;
-}
-
-function boardMaterial(label){
- const canvas=document.createElement('canvas');
- canvas.width=256;
- canvas.height=112;
- const ink=canvas.getContext('2d');
- ink.fillStyle='#13212b';
- ink.fillRect(0,0,256,112);
- ink.strokeStyle='#f9d777';
- ink.lineWidth=8;
- ink.strokeRect(4,4,248,104);
- ink.fillStyle='#fff8e3';
- ink.textAlign='center';
- ink.textBaseline='middle';
- ink.font='bold 74px Arial, sans-serif';
- ink.fillText(label,128,58);
- const map=new T.CanvasTexture(canvas);
- map.colorSpace=T.SRGBColorSpace;
- return new T.MeshBasicMaterial({map,toneMapped:false});
-}
+export {flatCircuitTurns};
 
 // across: stretch the texture once over the width instead of repeating it in metres.
 function ribbon(scene,track,offset,width,y,material,across=false){
@@ -95,11 +66,9 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  asphalt.colorSpace=T.SRGBColorSpace;
  asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;
  asphalt.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
- const {field:fieldMap,trees:treeMap}=await groundPictures(renderer);
+ const {field:fieldMap}=await groundPictures(renderer);
  const ground=blendGround(mat('#ffffff',{roughness:1}),view,{texture:fieldMap}),shoulder=mat('#969183'),road=mat('#b7b9bb',{map:asphalt});
- const white=mat('#f2eee1'),concrete=mat('#bdbcb3'),steel=mat('#46545b'),glass=mat('#536e75'),rail=mat('#c9cfd1',{roughness:.5,metalness:.25});
- const face=faceOf(track.id),faceRandom=seeded(seedOf(track.id)+3);
- const mats={white,steel,glass,concrete,plaster:mat('#ece5d6'),wood:mat('#7a5638'),darkWood:mat('#4b3526'),brick:mat('#9c4a36'),ribbed:mat('#ffffff',{roughness:.6,metalness:.2})};
+ const white=mat('#f2eee1'),steel=mat('#46545b'),rail=mat('#c9cfd1',{roughness:.5,metalness:.25});
  const unit=new T.BoxGeometry();
  const batches=new Map();
  // roll tips a box sideways (about the direction of the course), for roofs.
@@ -151,80 +120,7 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  }
 
  const turns=flatCircuitTurns(track);
- const crowd=seeded(seedOf(track.id)+5);
- const shirts=['#e8483f','#f3c537','#3d8fe0','#f4f1e8','#46b98a','#e77fb1','#30343c','#f08a3c'];
- const boards={'50':[],'‹‹':[],'››':[]};
- for(const {start,direction} of turns){
-  const outside=-direction*10.6;
-  for(const [s,label] of [[start-50,'50'],[start,direction>0?'‹‹':'››']]){
-   trackside(s,outside,1.35,.12,2.7,.13,steel);
-   const f=trackFrame(track,s);
-   boards[label].push({x:f.x+f.rx*outside,z:f.z+f.rz*outside,yaw:Math.atan2(-f.tx,-f.tz)});
-  }
- }
-
- // Low pit garages and a stepped stand face the starting straight.
- for(let i=0;i<5;i++){
-  const s=16+i*8;
-  const f=trackFrame(track,s);
-  for(const side of [-1,1]){
-   const x=f.x+f.rx*side*18,z=f.z+f.rz*side*18;
-   if(nearestTrack(track,x,z).distance<14)continue;
-   trackside(s,side*17,.025,15,.05,7.96,shoulder);
-   if(side===1)pitBay(face,s,trackside,mats,faceRandom);
-   else if(face.stand==='containers'){
-    // Containers in a row with people sitting on the roof.
-    trackside(s,side*17.2,1.3,2.44,2.6,7.6,mats.ribbed,['#2f6f8f','#b8432f','#d99a2b','#3f7f4f'][i%4]);
-    trackside(s,side*17.2,2.66,2.6,.12,7.7,steel);
-    for(let seat=0;seat<10;seat++){
-     if(crowd()<.35)continue;
-     trackside(s-3.2+seat*.68+crowd()*.2,side*(16.6+crowd()*1.2),2.98,.40,.64,.34,white,shirts[Math.floor(crowd()*shirts.length)]);
-    }
-   }else{
-    const terrace=face.stand==='terrace',tread=terrace?mats.wood:concrete,edge=terrace?mats.darkWood:steel,rows=terrace?3:5,empty=terrace?.55:.22;
-    for(let step=0;step<rows;step++){
-     const rise=.48+step*.49;
-     trackside(s,side*(15.1+step*1.02),rise/2,1.1,rise,7.98,tread);
-     trackside(s,side*(15.1+step*1.02),rise+.10,.66,.20,7.48,edge);
-     // Spectators: small seated figures in mixed colours, a few seats left empty.
-     for(let seat=0;seat<12;seat++){
-      if(crowd()<empty)continue;
-      const along=s-3.5+seat*.62+crowd()*.2;
-      trackside(along,side*(15.1+step*1.02),rise+.52,.40,.64,.34,white,shirts[Math.floor(crowd()*shirts.length)]);
-     }
-    }
-    if(terrace){
-     // A wooden roof over the terrace.
-     trackside(s,side*17.4,3.4,4.6,.24,8.1,mats.darkWood,null,side*.18);
-     for(const along of [-3.6,3.6])trackside(s+along,side*19.3,1.75,.2,3.4,.2,mats.wood);
-    }else{
-     trackside(s,side*19.8,2.4,.2,4.8,.2,steel);
-     trackside(s,side*17.6,4.83,6.4,.18,7.98,steel);
-    }
-   }
-  }
- }
- trackside(1,-9.6,3.1,.35,6.2,.4,steel);
- trackside(1,9.6,3.1,.35,6.2,.4,steel);
- trackside(1,0,6.05,19.6,.55,.54,steel);
- for(let x=-1.6;x<=1.61;x+=.8)trackside(.65,x,5.63,.35,.28,.26,steel);
-
  const o=new T.Object3D();
- const boardFace=new T.PlaneGeometry(2.8,1.23);
- for(const [label,positions] of Object.entries(boards)){
-  if(!positions.length)continue;
-  const signs=new T.InstancedMesh(boardFace,boardMaterial(label),positions.length);
-  positions.forEach(({x,z,yaw},i)=>{
-   o.position.set(x,2.65,z);
-   o.rotation.set(0,yaw,0);
-   o.updateMatrix();
-   signs.setMatrixAt(i,o.matrix);
-  });
-  signs.computeBoundingSphere();
-  scene.add(signs);
- }
- // The place's own buildings and props join the same batches as the rest of the course.
- const faceScene=addFace(scene,track,face,{box,trackside,guardRail,mats,turns});
  for(const [material,items] of batches){
   const mesh=new T.InstancedMesh(unit,material,items.length);
   items.forEach(({x,y,z,w,h,d,yaw,color,roll},i)=>{
@@ -237,8 +133,9 @@ export async function buildFlatCircuit(scene,track,{renderer}){
   });
   scene.add(mesh);
  }
- // The pit buildings and the stand line the first 60 m; boards and trees stay clear of them.
- const sponsors=sponsorBoards(scene,track,{renderer,bottom:.45,skip:s=>s<64||s>track.length-10,brands:face.brands,every:face.every});
- const trees=plantTrees(scene,track,{picture:treeMap,leaves:view.spec.leaves});
- return {groundHeight:()=>0,kerbAt:(s,lateral)=>kerbStrip(lateral,7.395,7.865,.038),tick:dt=>faceScene.tick(dt),update(){},stats:()=>({kind:'flat-circuit',turnBoards:turns.length*2,sponsors,trees,...faceScene.stats,...view.stats})};
+ // Three boards along the start straight are the only advertising on the lap.
+ const sponsors=sponsorBoards(scene,track,{renderer,bottom:.45,skip:s=>s<64||s>120});
+ const build=await (ROADSIDES[track.id]??ROADSIDES['city-geometry-1'])();
+ const roadside=await build({scene,track,renderer,turns,view});
+ return {groundHeight:()=>0,kerbAt:(s,lateral)=>kerbStrip(lateral,7.395,7.865,.038),tick:dt=>roadside.tick?.(dt),update(){},roadside,stats:()=>({kind:'flat-circuit',sponsors,...roadside.stats,...view.stats})};
 }

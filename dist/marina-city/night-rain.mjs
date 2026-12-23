@@ -149,13 +149,13 @@ const NIGHT=Object.freeze({
  sky:'#6f86b8',skyGround:'#20242c',skyPower:.5,
  moon:'#a9bdea',moonPower:.38,
  photograph:[.075,.085,.17],
- // Warm street lamps, with a pink and a blue one in every six so the wet road carries the colours of a harbour town.
- lamps:['#ffc27a','#ffc27a','#ff3f9e','#ffc27a','#ffc27a','#2f9dff'],headlamp:'#e6efff',tail:'#ff2a14'
+ // Orange street lamps all the way: the one warm colour on a dark blue road.
+ lamps:['#ff9a45','#ffa758'],headlamp:'#e6efff',tail:'#ff2a14'
 });
 
 // `parts` are the pieces of the scene that look different at night.
 export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=[],night=false}){
- const {sun,hemisphere,view,skyMaterial,road,pavement,ground,towers,warm,shops,water,signs}=parts;
+ const {sun,hemisphere,view,skyMaterial,road,pavement,ground,towers,warm,shops,water}=parts;
  const uniforms={density:{value:NIGHT.fogDensity},focus:{value:0},trackLength:{value:track.length},reach:{value:190}};
  const lampColors=NIGHT.lamps.map(lamp=>new T.Color(lamp)),headColor=new T.Color(NIGHT.headlamp),tailColor=new T.Color(NIGHT.tail);
  const group=new T.Group();group.name='Rainy night';scene.add(group);
@@ -197,7 +197,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   sky:hemisphere.color.clone(),skyGround:hemisphere.groundColor.clone(),skyPower:hemisphere.intensity,sun:sun.color.clone(),sunPower:sun.intensity,
   road:{color:road.color.clone(),roughness:road.roughness,normal:road.normalScale.x},pavement:{color:pavement.color.clone(),roughness:pavement.roughness},
   ground:{color:ground.color.clone(),roughness:ground.roughness},towers:towers.map(tower=>({map:tower.emissiveMap,emissive:tower.emissive.clone(),power:tower.emissiveIntensity})),
-  warm:warm.emissiveIntensity,shops:shops[0].emissiveIntensity,signs:signs.map(sign=>sign.color.clone())};
+  warm:warm.emissiveIntensity,shops:shops[0].emissiveIntensity};
  let on=false;
  function apply(night){
   on=night;group.visible=night;
@@ -219,7 +219,6 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   towers.forEach((tower,i)=>{const was=day.towers[i];tower.emissiveMap=night?windows[i]:was.map;tower.emissive.copy(night?new T.Color('#ffffff'):was.emissive);tower.emissiveIntensity=night?.5:was.power;tower.needsUpdate=true;});
   warm.emissiveIntensity=night?7:day.warm;for(const shop of shops)shop.emissiveIntensity=night?.7:day.shops;
   water.uniforms.shade.value=night?.16:1;water.uniforms.night.value=night?1:0;
-  signs.forEach((sign,i)=>sign.color.copy(day.signs[i]).multiplyScalar(night?.55:1));
   headlight.visible=night;
  }
 

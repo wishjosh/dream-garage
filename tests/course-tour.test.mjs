@@ -4,7 +4,6 @@ import {readFile} from 'node:fs/promises';
 import {RACE_COURSES,BOOST_COURSES,WORLD_TOUR,tourLine} from '../dist/race-courses.mjs';
 import {CUPS} from '../dist/race-cups.mjs';
 import {createQuality,topRatio,TOP_RATIO} from '../dist/render-quality.mjs';
-import {FACES,faceOf} from '../dist/course-faces.mjs';
 
 const read=file=>readFile(new URL('../dist/'+file,import.meta.url),'utf8');
 const ORDER=['오전','한낮','오후','해 질 녘','비 오는 밤'];
@@ -52,18 +51,6 @@ test('the old per-course sharpness rules are gone and the grid prepares everythi
  assert.match(game,/quality\.sample\(avgFrame,mode==='race',now\)/);
  assert.match(game,/function warmScene\(\)[\s\S]*renderer\.compile\(scene,camera\)[\s\S]*renderer\.initTexture/);
  assert.match(game,/updateCamera\(true\);warmScene\(\);persist\(\)/);
-});
-
-test('the three courses on the shared layout each look like their own place',async()=>{
- assert.deepEqual(Object.keys(FACES).sort(),['city-geometry-1','drift-park-1','geometry-rhythm-1']);
- const faces=Object.values(FACES);
- assert.equal(new Set(faces.map(f=>f.pit)).size,3);
- assert.equal(new Set(faces.map(f=>f.props.join())).size,3);
- for(const face of faces){assert.ok(face.every>=2,'boards come in a few clusters');assert.equal(face.brands.length,3);}
- assert.equal(faceOf('unknown').name,'dutch');
- const scene=await read('flat-circuit-scene.mjs');
- // Props join the box batches before those are turned into meshes.
- assert.ok(scene.indexOf('addFace(scene,track,face')<scene.indexOf('for(const [material,items] of batches)'));
 });
 
 test('Marina City at night draws with one real light and fewer raindrops',async()=>{

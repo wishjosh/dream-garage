@@ -10,7 +10,7 @@ export const MEDAL_TARGETS = Object.freeze({
   'geometry-rhythm-1': Object.freeze([83, 73, 71]),
   'geometry-braking-1': Object.freeze([92, 81, 77]),
   'speed-ring-circuit-1': Object.freeze([96, 84, 78]),
-  'marina-city-1': Object.freeze([113, 99, 93]),
+  'marina-city-1': Object.freeze([114, 100, 94]),
   'boost:city-geometry-1': Object.freeze([68, 60, 57]),
   'boost:geometry-rhythm-1': Object.freeze([79, 70, 67]),
   'boost:drift-park-1': Object.freeze([76, 67, 64]),

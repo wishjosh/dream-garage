@@ -6,16 +6,16 @@ import {deepSky} from './deep-look.mjs?v=deep-color-1';
 // (as a share of the full turn) seen straight down the start straight; `sun` is where the
 // photographed sun stands, so the course is lit from the side the picture shows.
 // `sunPower` and `skyPower` keep strong sunlight over deep shade.
-// `ground` tints the field texture to the ground in the picture; `leaves` does the same for trees.
+// `ground` tints the field texture to the ground in the picture.
 export const PANORAMAS=Object.freeze({
  'city-geometry-1':{file:'fields',title:'Rural Asphalt Road',author:'Alexander Scholten',page:'https://polyhaven.com/a/rural_asphalt_road',
-  ahead:.78,sun:{longitude:.599,height:46},lift:.004,haze:'#6d7f92',sunlight:'#ffdca6',skylight:'#a9c8ff',bounce:'#4e6a2c',sunPower:3.1,skyPower:.72,ground:[.42,1.2,.5],leaves:[.86,.9,.72]},
+  ahead:.78,sun:{longitude:.599,height:46},lift:.004,haze:'#6d7f92',sunlight:'#ffdca6',skylight:'#a9c8ff',bounce:'#4e6a2c',sunPower:3.1,skyPower:.72,ground:[.42,1.2,.5]},
  'geometry-rhythm-1':{file:'alps',title:'Alps Field',author:'Andreas Mischok',page:'https://polyhaven.com/a/alps_field',
-  ahead:.38,sun:{longitude:.599,height:42},lift:.004,haze:'#5f7d9c',sunlight:'#ffe6bd',skylight:'#9fc4ff',bounce:'#53682f',sunPower:3.1,skyPower:.72,ground:[.52,1.12,.72],leaves:[.95,.88,.95]},
+  ahead:.38,sun:{longitude:.599,height:42},lift:.004,haze:'#5f7d9c',sunlight:'#ffe6bd',skylight:'#9fc4ff',bounce:'#53682f',sunPower:3.1,skyPower:.72,ground:[.4,.76,.52]},
  'speed-ring-circuit-1':{file:'desert',title:'Goegap',author:'Greg Zaal',page:'https://polyhaven.com/a/goegap',
-  ahead:.18,sun:{longitude:.607,height:47},lift:.008,haze:'#8d6a50',sunlight:'#ffd49a',skylight:'#a8c0f0',bounce:'#7a4a2c',sunPower:3,skyPower:.75,ground:[1.42,1.04,.86]},
+  ahead:.18,sun:{longitude:.607,height:47},lift:.008,haze:'#8d6a50',sunlight:'#ffd49a',skylight:'#a8c0f0',bounce:'#7a4a2c',sunPower:3,skyPower:.75,ground:[1.08,.8,.74]},
  'drift-park-1':{file:'sunset',title:'Qwantani Sunset',author:'Greg Zaal, Jarod Guest',page:'https://polyhaven.com/a/qwantani_sunset',
-  ahead:.56,sun:{longitude:.61,height:8},lift:.004,haze:'#8a6a5a',sunlight:'#ffc08a',skylight:'#a9b4ee',bounce:'#7a5232',sunPower:3,skyPower:.85,ground:[1.2,.88,.52],leaves:[1.05,.82,.55]},
+  ahead:.56,sun:{longitude:.61,height:8},lift:.004,haze:'#8a6a5a',sunlight:'#ffc08a',skylight:'#a9b4ee',bounce:'#7a5232',sunPower:3,skyPower:.85,ground:[.98,.8,.52]},
  // The towers here reach 45 degrees above the horizon, so this photograph keeps a taller detailed band.
  'marina-city-1':{file:'downtown',title:'Portland Landing Pad',author:'Philip Modin',page:'https://polyhaven.com/a/portland_landing_pad',
   ahead:.44,sun:{longitude:.599,height:48},lift:.004,haze:'#6d7a8c',sunlight:'#ffe0b0',skylight:'#a9c4f0',bounce:'#5a5750',sunPower:3.6,skyPower:1.35,band:[989,2171],
@@ -202,10 +202,9 @@ export function blendGround(material,view,{texture,tile=5,gain=1,near=60,far=330
  return material;
 }
 
-// The field and tree pictures shared by the grass circuits.
+// The field picture shared by the grass circuits.
 export async function groundPictures(renderer){
- const [field,trees]=await Promise.all([photograph('field.webp'),photograph('trees.webp')]);
- field.wrapT=T.RepeatWrapping;trees.wrapS=T.ClampToEdgeWrapping;
- for(const map of [field,trees])map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
- return {field,trees};
+ const field=await photograph('field.webp');
+ field.wrapT=T.RepeatWrapping;field.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
+ return {field};
 }

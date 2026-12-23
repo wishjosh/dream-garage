@@ -2,10 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
-import {TREE_CELLS,plantTrees,seeded,seedOf} from '../dist/course-scenery.mjs';
+import {seeded,seedOf} from '../dist/course-scenery.mjs';
 import {PANORAMAS,blendGround,panoramaMaterial,panoramaView} from '../dist/course-panorama.mjs';
 import {raceCourse} from '../dist/race-courses.mjs';
-import {nearestTrack,trackFrame} from '../dist/race-core.mjs';
+import {trackFrame} from '../dist/race-core.mjs';
 
 const notice=readFileSync(new URL('../dist/assets/panoramas/NOTICE.txt',import.meta.url),'utf8');
 
@@ -15,25 +15,6 @@ test('scenery is deterministic for a course and differs between courses',()=>{
  assert.deepEqual(first,[b(),b(),b()]);
  assert.notDeepEqual(first,[c(),c(),c()]);
  for(const value of first)assert.ok(value>=0&&value<1);
-});
-
-test('trees stand clear of the road, walls and stands on both flat circuits',()=>{
- for(const key of ['tour','rhythm']){
-  const track=raceCourse(key).create(),scene=new T.Scene();
-  const count=plantTrees(scene,track);
-  assert.ok(count>=120&&count<=420,key+' '+count);
-  const meshes=scene.children.filter(child=>child.name==='trees');
-  assert.equal(meshes.reduce((sum,mesh)=>sum+mesh.count,0),count);
-  const matrix=new T.Matrix4(),position=new T.Vector3();
-  for(const mesh of meshes)for(let i=0;i<mesh.count;i++){
-   mesh.getMatrixAt(i,matrix);position.setFromMatrixPosition(matrix);
-   assert.ok(nearestTrack(track,position.x,position.z).distance>=27);
-   const cell=Math.abs(mesh.geometry.attributes.look.getX(i));
-   assert.ok(Number.isInteger(cell)&&cell>=1&&cell<=TREE_CELLS);
-  }
-  const again=new T.Scene();
-  assert.equal(plantTrees(again,track),count);
- }
 });
 
 test('every open course looks out on its own photographed panorama, lit from the photographed sun',()=>{
@@ -79,7 +60,7 @@ test('the panorama stays behind everything, never moves with the camera and sets
  assert.ok(tall.uniforms.span.value>material.uniforms.span.value);
  assert.doesNotMatch(read('../dist/marina-city/scene.mjs'),/distant cluster/);
  assert.match(read('../dist/flat-circuit-scene.mjs'),/new T\.Fog\(view\.spec\.haze,150,690\)/);
- assert.match(read('../dist/studies/circuit-elevation/scene.mjs'),/new T\.Fog\(view\.spec\.haze,470,1500\)/);
+ assert.match(read('../dist/studies/circuit-elevation/scene.mjs'),/new T\.Fog\(view\.spec\.haze,300,1300\)/);
  assert.match(read('../dist/marina-city/scene.mjs'),/new T\.FogExp2\(view\.spec\.haze,\.0005\)/);
 });
 
@@ -101,9 +82,8 @@ test('drawn ground takes the photographed colours and runs into the photograph a
  assert.match(shader.fragmentShader,/textureLod\(photograph,pictured,1\.\)/);
  assert.doesNotMatch(shader.fragmentShader,/#include <fog_fragment>/);
  for(const id of ['city-geometry-1','geometry-rhythm-1','speed-ring-circuit-1'])assert.equal(PANORAMAS[id].ground.length,3);
- for(const id of ['city-geometry-1','geometry-rhythm-1'])assert.equal(PANORAMAS[id].leaves.length,3);
- for(const name of ['field.webp','trees.webp'])assert.ok(existsSync(new URL('../dist/assets/panoramas/'+name,import.meta.url)));
- assert.match(notice,/\(trees\)/);assert.match(notice,/polyhaven\.com\/a\/grass_ground/);
+ assert.ok(existsSync(new URL('../dist/assets/panoramas/field.webp',import.meta.url)));
+ assert.match(notice,/polyhaven\.com\/a\/grass_ground/);
 });
 
 test('sponsor boards carry only invented names',()=>{

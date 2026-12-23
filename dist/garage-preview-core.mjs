@@ -1,5 +1,5 @@
 import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
-import {CARS,itemById,transact} from './garage-core.mjs?v=course-tour-1';
+import {CARS,itemById,transact} from './garage-core.mjs?v=overhaul-2';
 export function createPreviewSession({categories=['paint','wheels']}={}){
  let pending=null;
  return {

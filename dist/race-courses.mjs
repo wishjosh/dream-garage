@@ -1,4 +1,4 @@
-import {MARINA_COURSE} from './marina-city/plan.mjs?v=marina-lap-1';
+import {MARINA_COURSE} from './marina-city/plan.mjs?v=overhaul-2';
 import {CIRCUIT_COURSE} from './circuit-course.mjs?v=course-guide-1';
 import {createCourse as createTour,COURSES as TOUR} from './studies/city-geometry/courses.mjs?v=course-guide-1';
 import {COURSES,createCourse} from './studies/course-geometry/courses.mjs?v=course-guide-1';

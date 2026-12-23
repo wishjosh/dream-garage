@@ -1,11 +1,8 @@
 // Fictional city plan inspired by Marina Bay. Metres; x east, z south.
 export const JUNCTIONS=[[-360,-280],[220,-280],[220,-100],[80,-100],[80,80],[300,80],[300,300],[-160,300],[-160,140],[-360,140]];
 export const CORNER_RADIUS=35;
-// Shop houses leave gaps for side streets and the pits.
-export const START_ROWS=[
- {side:1,from:-346,to:-174},{side:1,from:-146,to:66},{side:1,from:95,to:168},
- {side:-1,from:-346,to:-180},{side:-1,from:-38,to:66},{side:-1,from:95,to:206}
-];
+// The start and finish line lies this far past the last corner, in front of the pits.
+export const LINE=200;
 export const STREETS=[
  {a:[-540,-280],b:[500,-280],width:21,name:'Republic Boulevard'},
  {a:[-540,-100],b:[500,-100],width:19,name:'Civic Avenue'},
@@ -45,7 +42,7 @@ export function createMarinaCourse(){
  const r=CORNER_RADIUS,n=JUNCTIONS.length,corners=JUNCTIONS.map((p,i)=>{const prev=JUNCTIONS[(i+n-1)%n],next=JUNCTIONS[(i+1)%n],il=Math.hypot(p[0]-prev[0],p[1]-prev[1]),ol=Math.hypot(next[0]-p[0],next[1]-p[1]),u=[(p[0]-prev[0])/il,(p[1]-prev[1])/il],v=[(next[0]-p[0])/ol,(next[1]-p[1])/ol],entry=[p[0]-u[0]*r,p[1]-u[1]*r],exit=[p[0]+v[0]*r,p[1]+v[1]*r],center=[entry[0]+v[0]*r,entry[1]+v[1]*r];return{entry,exit,center,sign:Math.sign(u[0]*v[1]-u[1]*v[0]),a:Math.atan2(entry[1]-center[1],entry[0]-center[0])};});
  const pieces=[];let length=0;
  for(let i=0;i<n;i++){const a=corners[i].exit,b=corners[(i+1)%n].entry,c=corners[(i+1)%n],len=Math.hypot(b[0]-a[0],b[1]-a[1]);pieces.push({s:length,len,sample:t=>({x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,tx:(b[0]-a[0])/len,tz:(b[1]-a[1])/len})});length+=len;const arc=r*Math.PI/2;pieces.push({s:length,len:arc,sample:t=>{const h=c.a+c.sign*t*Math.PI/2;return{x:c.center[0]+r*Math.cos(h),z:c.center[1]+r*Math.sin(h),tx:-Math.sin(h)*c.sign,tz:Math.cos(h)*c.sign};}});length+=arc;}
- const count=Math.ceil(length/2),frames=[];let j=0;for(let i=0;i<count;i++){const s=i/count*length;while(j+1<pieces.length&&pieces[j+1].s<=s)j++;const p=pieces[j],f=p.sample((s-p.s)/p.len);frames.push({...f,rx:f.tz,rz:-f.tx,s});}
- return{id:'marina-city-1',name:'마리나 시티',length,frames,turns:pieces.filter((_,i)=>i%2).map((p,i)=>({s:p.s,number:i+1,direction:corners[(i+1)%n].sign})),bounds:{xmin:-360,xmax:300,zmin:-280,zmax:300}};
+ const count=Math.ceil(length/2),frames=[];for(let i=0;i<count;i++){const s=(i/count*length+LINE)%length;let j=0;while(j+1<pieces.length&&pieces[j+1].s<=s)j++;const p=pieces[j],f=p.sample((s-p.s)/p.len);frames.push({...f,rx:f.tz,rz:-f.tx,s:i/count*length});}
+ return{id:'marina-city-1',name:'마리나 시티',length,frames,turns:pieces.filter((_,i)=>i%2).map((p,i)=>({s:p.s-LINE,number:i+1,direction:corners[(i+1)%n].sign})),bounds:{xmin:-360,xmax:300,zmin:-280,zmax:300}};
 }
-export const MARINA_COURSE={key:'marina',id:'marina-city-1',name:'마리나 시티',shortName:'마리나 시티',type:'도심 · 수변',description:'비 내리는 밤의 항구 도시를 달려요. 교차로에서 감속하고 물가 직선에서 속도를 올리세요.',focus:'교차로 감속과 수변 직선의 대비',sectors:[{at:0,name:'리퍼블릭 대로',sign:'REPUBLIC'},{at:.28,name:'시민 지구',sign:'CIVIC DISTRICT'},{at:.48,name:'수변 교량',sign:'MARINA BRIDGE'},{at:.65,name:'마리나 산책로',sign:'BAYFRONT'},{at:.84,name:'가든 링크',sign:'GARDEN LINK'}],create:createMarinaCourse};
+export const MARINA_COURSE={key:'marina',id:'marina-city-1',name:'마리나 시티',shortName:'마리나 시티',type:'도심 · 수변',description:'비 내리는 밤의 항구 도시를 달려요. 교차로에서 감속하고 물가 직선에서 속도를 올리세요.',focus:'교차로 감속과 수변 직선의 대비',sectors:[{at:0,name:'리퍼블릭 대로',sign:'REPUBLIC'},{at:.203,name:'시민 지구',sign:'CIVIC DISTRICT'},{at:.403,name:'수변 교량',sign:'MARINA BRIDGE'},{at:.573,name:'마리나 산책로',sign:'BAYFRONT'},{at:.763,name:'가든 링크',sign:'GARDEN LINK'}],create:createMarinaCourse};

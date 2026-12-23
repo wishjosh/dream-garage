@@ -1,6 +1,6 @@
 import {surfaceHeight,surfaceTriangles} from './surface-mesh.mjs';
 import {applyDaylight,groundTint,installBackdrop} from './daylight.mjs?v=garage-art-1';
-import {PANORAMAS,addPanorama,blendGround} from '../../course-panorama.mjs?v=marina-lap-1';
+import {PANORAMAS,addPanorama,blendGround} from '../../course-panorama.mjs?v=overhaul-2';
 import {paintDistanceBoard} from './distance-board.mjs?v=distance-extension-1';
 import {signageLayout} from './signage.mjs';
 import {STAND,PARKING,spectatorVariant,spectatorStats} from './spectators.mjs';
@@ -10,6 +10,9 @@ import {pitLayout,campusFacilities,layoutMeasurements} from './layout.mjs';
 import {prepareCircuitArt,installCircuitProps} from './art.mjs?v=course-tour-1';
 import * as T from '../../vendor/three.module.js';
 import {trackFrame} from '../../race-core.mjs';
+import {canyonRocks} from './canyon-plan.mjs';
+import {buildCanyon} from '../../roadside/canyon.mjs';
+import {flatCircuitTurns} from '../../track-turns.mjs';
 import {kerbStrip} from '../../fine-motion.mjs?v=car-weight-1';
 import {DATA} from './data.mjs';
 import {terrainHeight,worldPoint,SITE,START_X} from './terrain.mjs';
@@ -17,7 +20,7 @@ import {createPit,HOLD_Z} from './pit.mjs';
 import {SURFACE,cornerMarkers,pitSignal,approachBoards} from './trackside.mjs?v=distance-extension-1';
 export async function buildCampus(scene,track,{realism=true,renderer,layoutId='compact',facilities='split',spectators='scaled',signage='scaled',approach='before',look='before'}={}){
  const daylight=look==='daylight'&&realism;let lookStats={id:'before'},photographed=null;
- const signs=signageLayout(signage);
+ const signs=signageLayout(signage),canyon=realism&&!!PANORAMAS[track.id]&&look!=='daylight';
  const facilityId=facilityVariant(facilities),spectatorId=spectatorVariant(spectators);
  const layout=pitLayout(layoutId),{PIT}=createPit(layout),pitX=layout.centerX,laneEdge=pitX+layout.halfWidth;
  const art=realism?await prepareCircuitArt():null;
@@ -25,7 +28,7 @@ export async function buildCampus(scene,track,{realism=true,renderer,layoutId='c
  const hemisphere=new T.HemisphereLight(realism?'#e8edf1':'#e4f3ff',realism?'#797363':'#445443',realism?1.25:2);scene.add(hemisphere);const sun=new T.DirectionalLight('#fff1d8',2.2);sun.position.set(...(realism?[-120,150,-180]:[-300,600,-180]));scene.add(sun);if(realism){sun.target.position.set(35,0,-70);scene.add(sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-160,right:160,top:160,bottom:-160,near:1,far:600});sun.shadow.bias=-.001;sun.shadow.normalBias=.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;scene.environmentIntensity=.45;}
  if(daylight)lookStats=await applyDaylight(scene,sun,hemisphere);
  // The race course looks out on a photographed desert; its sun lights the circuit from the same side.
- else if(realism&&PANORAMAS[track.id]){const view=photographed=await addPanorama(scene,track,renderer,{sun,hemisphere});scene.fog=new T.Fog(view.spec.haze,470,1500);sun.position.copy(sun.target.position).addScaledVector(view.sunDirection,260);lookStats={id:'before',...view.stats};}
+ else if(realism&&PANORAMAS[track.id]){const view=photographed=await addPanorama(scene,track,renderer,{sun,hemisphere});scene.fog=new T.Fog(view.spec.haze,300,1300);sun.position.copy(sun.target.position).addScaledVector(view.sunDirection,260);lookStats={id:'before',...view.stats};}
  const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.85,side:T.DoubleSide}),road=art?new T.MeshStandardMaterial({...art.road,color:daylight?'#a7a9a8':'#e0dfda',roughness:1,normalScale:new T.Vector2(daylight?.16:.45,daylight?.16:.45)}):mat('#414b50'),runoff=daylight?new T.MeshStandardMaterial({...art.road,color:'#aaa69a',roughness:1,normalScale:new T.Vector2(.25,.25)}):mat(art?'#807e73':'#839a95'),grass=art?new T.MeshStandardMaterial({...art.ground,color:'#ffffff',roughness:1,normalScale:new T.Vector2(.7,.7)}):mat('#607e60'),white=mat('#e9eee8'),navy=art?art.concrete:mat('#354e5f'),blue=art?new T.MeshStandardMaterial({...art.road,color:'#c9c7c0',roughness:1}):mat('#548b9f'),unit=new T.BoxGeometry();
  // Race course only: the land and the run-off take the colours of the photographed desert, and the run-off stays paler.
  let boundary=white;
@@ -146,10 +149,10 @@ export async function buildCampus(scene,track,{realism=true,renderer,layoutId='c
  if(spectatorId==='scaled')for(const [i,r] of PARKING.access.entries())access(r.points.map(worldPoint),4,road,'visitor access '+i);
  access(DATA.campus.service.map(worldPoint),3,mat('#8a8e7d'),'service road');
  for(let i=0;i<SITE.length;i++){const a=SITE[i],b=SITE[(i+1)%SITE.length],len=Math.hypot(b.x-a.x,b.z-a.z),count=Math.ceil(len/8);for(let j=0;j<count;j++)box(a.x+(b.x-a.x)*(j+.5)/count,.7,a.z+(b.z-a.z)*(j+.5)/count,.5,1.4,len/count+.1,boundary,Math.atan2(b.x-a.x,b.z-a.z));}
- const boards=['distance','readable','circuit'].includes(approach)?approachBoards(track,approach):[];
+ const boards=!canyon&&['distance','readable','circuit'].includes(approach)?approachBoards(track,approach):[];
  for(const m of boards){label(String(m.distance),m.x,m.z,m.centreHeight,m.width,m.heading,m.width/m.height,'#e8e7df','#15191b',['readable','circuit'].includes(approach));box(m.x,.35,m.z,.07,.7,.07,navy);}
  const markers=cornerMarkers(track);
- for(const m of markers){label(m.label,m.x,m.z,signs.corner.height,signs.corner.width,m.heading,signs.corner.aspect);box(m.x,.65,m.z,.12,1.3,.12,navy);}
+ if(!canyon)for(const m of markers){label(m.label,m.x,m.z,signs.corner.height,signs.corner.width,m.heading,signs.corner.aspect);box(m.x,.65,m.z,.12,1.3,.12,navy);}
  label('PIT 50',pitX+8,160-START_X,signs.entry.height,signs.entry.width,Math.PI,signs.entry.aspect);label('PIT EXIT',pitX,HOLD_Z+2.26,signs.exit.height,signs.exit.width,Math.PI,signs.exit.aspect);
  if(signs.id==='scaled')box(pitX+8,.8,160-START_X,.10,1.6,.10,navy);
  for(const sx of [pitX-7,pitX+7])box(sx,2.5,HOLD_Z+2.4,.16,5,.16,navy);
@@ -167,10 +170,11 @@ export async function buildCampus(scene,track,{realism=true,renderer,layoutId='c
   const marks=new T.MeshStandardMaterial({color:'#2c2e2d',transparent:true,opacity:.16,depthWrite:false,roughness:1});
   for(let i=0;i<18;i++){const f=trackFrame(track,215+i*6),lane=-1.1+(i%3)*.75;for(const axle of [-1,1])box(f.x+f.rx*(lane+axle*.78),.059,f.z+f.rz*(lane+axle*.78),.20,.005,3.8,marks,Math.atan2(f.tx,f.tz));}
  }
- label('SPEED RING',0,15,7,18);for(const side of [-1,1])box(9*side,3.5,15,.35,7,.35,navy);
+ if(!canyon){label('SPEED RING',0,15,7,18);for(const side of [-1,1])box(9*side,3.5,15,.35,7,.35,navy);}
  for(let row=0;row<2;row++)for(let i=0;i<16;i++)box(-7.5+i,.065,row*.7,.9,.02,.65,(row+i)%2?white:navy);
  const lamp=new T.Mesh(new T.SphereGeometry(.28,10,8),new T.MeshBasicMaterial({color:'#a7b7bd'}));lamp.position.set(pitX+4,3.5,HOLD_Z+2.25);scene.add(lamp);let signal=pitSignal(null,null);
  for(const [material,matrices] of batches){const inst=new T.InstancedMesh(unit,material,matrices.length);matrices.forEach((matrix,i)=>inst.setMatrixAt(i,matrix));inst.instanceMatrix.needsUpdate=true;inst.castShadow=realism&&material!==runoff&&material!==white;inst.receiveShadow=realism;scene.add(inst);}
+ const roadside=canyon?await buildCanyon({scene,track,renderer,turns:flatCircuitTurns(track),view:photographed,groundHeight:terrainHeight,plan:canyonRocks(track)}):null;
  const artStats=art?installCircuitProps(scene,art,layout):{source:'baseline'};if(realism)renderer.shadowMap.needsUpdate=true;
- return{kerbAt:(s,lateral)=>kerbStrip(lateral,7.375,7.925,.047),update:(merge,player)=>{signal=pitSignal(player,merge);lamp.material.color.set(signal.color);for(const [key,m] of Object.entries(signalMeshes))m.visible=key===signal.state;},stats:()=>({look:lookStats,approach:{id:approach,boards},signage:signs,layout:layoutMeasurements(layout),facilities:facilityStats(facilityId),spectators:spectatorStats(spectatorId),art:artStats,markers,pitBays,standRows,surfaceChecks,signal})};
+ return{roadside,kerbAt:(s,lateral)=>kerbStrip(lateral,7.375,7.925,.047),update:(merge,player)=>{signal=pitSignal(player,merge);lamp.material.color.set(signal.color);for(const [key,m] of Object.entries(signalMeshes))m.visible=key===signal.state;},stats:()=>({...(roadside?.stats??{}),look:lookStats,approach:{id:approach,boards},signage:signs,layout:layoutMeasurements(layout),facilities:facilityStats(facilityId),spectators:spectatorStats(spectatorId),art:artStats,markers,pitBays,standRows,surfaceChecks,signal})};
 }
