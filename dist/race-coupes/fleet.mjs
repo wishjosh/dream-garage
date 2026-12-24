@@ -1,13 +1,13 @@
-import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=nine-1';
+import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=nine-cars-1';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
-import {rearWing} from './parts.mjs?v=coupes-1';
-import {teamMaterial,doorPlate} from './livery.mjs?v=nine-1';
+import {rearWing} from './parts.mjs?v=nine-cars-1';
+import {teamMaterial,doorPlate} from './livery.mjs?v=nine-cars-1';
 import {paintSky} from './clearcoat.mjs?v=green-2';
-import {CAR_NAMES} from '../vehicle-presentation.mjs?v=nine-1';
-import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=nine-1';
-import {itemById} from '../garage-core.mjs?v=nine-1';
-import {raceEntry} from './teams.mjs?v=nine-1';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=nine-cars-1';
+import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=nine-cars-1';
+import {itemById} from '../garage-core.mjs?v=nine-cars-1';
+import {raceEntry} from './teams.mjs?v=nine-cars-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();

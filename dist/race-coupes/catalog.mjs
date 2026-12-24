@@ -18,14 +18,14 @@ export const CATALOGUE=Object.freeze([
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.15,sideZ:.55},
   }),
   car('coupe-d','하이퍼카','곡면','직선이 빨라요',0,'#78A405',[1.05,1.05,.97,1],{ready:true,file:'d',green:true,fit:greenFit,tail:[.55,.216,.562,.078]}),
-  car('coupe-g','그랜드 투어러','각진 쿠페','직선이 빨라요',2600,'#FFAE00',[1.02,1.05,.98,1],{
+  car('coupe-g','그랜드 투어러','각진 쿠페','직선이 빨라요',2600,'#FFAE00',[1.02,1.05,.975,1],{
     ready:true,plain:true,goldPaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{sideZ:.315,stickerY:.63},
     // Vertical lens centre line, from the lower tip to the shoulder (y0,y1,x0,x1).
     verticalTail:true,tailStep:[.278,.761,.79,.649],tailRecess:.067,
   }),
-  car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',2200,'#D90350',[1.03,1,.99,1],{
-    ready:true,plain:true,magentaPaint:true,glassOpacity:.60,
+  car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',2200,'#D9033A',[1.03,1,.99,1],{
+    ready:true,plain:true,sourcePaint:'#D90350',magentaPaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.05,sideZ:.434,stickerY:.615},
     // Upper and lower prongs of each rear lens (x0,x1,y0,y1).
     tailFork:[.581,.755,.772,.762],tailStep:[.55,.804,.665,.694],tailRecess:.052,
@@ -64,4 +64,4 @@ export const byCar=fn=>Object.freeze(Object.fromEntries(CATALOGUE.map(row=>[row.
 export const VEHICLES=byCar(row=>row);
 export const ACTIVE_CARS=Object.freeze(CATALOGUE.filter(row=>row.ready).map(row=>row.id));
 export const DEFAULT_CAR=ACTIVE_CARS.find(id=>!VEHICLES[id].price);
-export const ASSET_VERSION='nine-1';
+export const ASSET_VERSION='nine-cars-1';

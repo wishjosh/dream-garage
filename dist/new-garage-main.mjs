@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=nine-1';
-import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=nine-1';
+import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=nine-cars-1';
+import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=nine-cars-1';
 
 function stylesheet(path, parent) {
   const link = document.createElement('link');
@@ -116,7 +116,7 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
   });
   await Promise.all([
     stylesheet('./new-garage-main.css?v=deep-color-1', document.head),
-    stylesheet('./studies/garage-mech/garage-mech.css?v=nine-1', shadow),
+    stylesheet('./studies/garage-mech/garage-mech.css?v=nine-cars-1', shadow),
   ]);
 
   return {

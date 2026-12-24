@@ -5,7 +5,7 @@ import path from 'node:path';
 // Preserve the published green export exactly, including its hand-tuned fit and per-LOD rounding.
 export async function buildCar({io,Document,getBounds,base,dest,row,source=path.join(base,'scripts/coupe-sources',row.id)}){
   const metrics=row.green?null:JSON.parse(await readFile(path.join(source,'metrics.json'),'utf8'));
-  if(metrics && (!/^#[a-f0-9]{6}$/i.test(metrics.paint)||metrics.paint.toLowerCase()!==row.paint.toLowerCase()))
+  if(metrics && (!/^#[a-f0-9]{6}$/i.test(metrics.paint)||metrics.paint.toLowerCase()!==(row.sourcePaint??row.paint).toLowerCase()))
     throw Error(row.id+': set catalog paint to metrics.paint '+metrics.paint);
   const results=[];
   let fit;

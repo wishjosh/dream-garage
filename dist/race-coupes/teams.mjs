@@ -1,4 +1,4 @@
-import {ACTIVE_CARS} from './catalog.mjs?v=nine-1';
+import {ACTIVE_CARS} from './catalog.mjs?v=nine-cars-1';
 
 // The seed changes between events, never between retries of the same event.
 export function raceGrid(player,count,seed,available=ACTIVE_CARS){

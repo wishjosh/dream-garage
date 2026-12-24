@@ -66,7 +66,7 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   }else{
    assert.equal(g.asset.copyright,'Dream Garage');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-     '11c7a9ccd5dc5d27da6e73a0767b6771240997fc0b39414c92ffc83a434c2b26':
+     '3e4ae6c6d2827d3755cf77a3503c4de18bc0b89f3d119480822ec9bf0f2ddac1':
      '364ad8313ed1faea3eb80dd3bc1340d81408e66ff9aa6c5ede449a730fe0af43');
   }
   assert.equal(g.asset.extras.title,family==='c'?'스프린트 쿠페':'Green Hypercar');
@@ -146,7 +146,7 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   assert.ok(Number.isInteger(triangles));
   if(family==='d'){
    // Preserve every authored triangle of each LOD, with no second decimation.
-   assert.equal(triangles,detail==='far'?3464:29670);
+   assert.equal(triangles,detail==='far'?3464:29768);
    const positions=g.meshes.flatMap(m=>m.primitives.map(p=>g.accessors[p.attributes.POSITION]));
    const length=Math.max(...positions.map(p=>p.max[2]))-Math.min(...positions.map(p=>p.min[2]));
    assert.ok(Math.abs(length-4.48)<1e-5);

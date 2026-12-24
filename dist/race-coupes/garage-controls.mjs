@@ -1,7 +1,7 @@
-import {VEHICLES} from './catalog.mjs?v=nine-1';
-import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=nine-1';
+import {VEHICLES} from './catalog.mjs?v=nine-cars-1';
+import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=nine-cars-1';
 import {drawing,patternPaths,stickerPaths} from './graphics.mjs?v=garage-coupes-1';
-import {CATALOG} from '../garage-core.mjs?v=nine-1';
+import {CATALOG} from '../garage-core.mjs?v=nine-cars-1';
 import {CUPS} from '../race-cups.mjs?v=course-tour-1';
 import {icon} from '../studies/garage-mech/garage-icons.mjs?v=looks-performance-1';
 
