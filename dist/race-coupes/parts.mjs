@@ -4,7 +4,6 @@ import {batchParts} from '../lineup-wheels.mjs';
 export const finish = (name,color,metalness=.22,roughness=.32) =>
   new T.MeshStandardMaterial({name,color,metalness,roughness,side:T.DoubleSide});
 const carbon = finish('Carbon','#20282c',.24,.47);
-const alloy = finish('Forged alloy','#acb9bd',.82,.26);
 function part(group,geometry,material,x=0,y=0,z=0){
   const mesh=new T.Mesh(geometry,material);
   mesh.position.set(x,y,z);
@@ -39,13 +38,6 @@ export function rearWing(wing,{tailY,tailZ,width,supportX=.47}){
     const plate=box(group,carbon,s*span*.97,tailY+lift+.018,tailZ,.023,.14,.31);
     plate.rotation.x=-.10;
   }
-  batchParts(group);
-  return group;
-}
-export function frontSplitter(splitter,{noseY,noseZ,width}){
-  const group=new T.Group(),deep=splitter==='extended';
-  pod(group,carbon,0,noseY,noseZ,width*(deep?1.02:.95),.035,deep?.32:.24);
-  if(deep) for(const s of [-1,1])bar(group,alloy,[s*.62,noseY+.012,noseZ+.20],[s*.66,noseY+.19,noseZ+.02],.009);
   batchParts(group);
   return group;
 }

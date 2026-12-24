@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from '../dist/vendor/GLTFLoader.js';
 import {Raycaster,Vector3} from '../dist/vendor/three.module.js';
+import {VEHICLES} from '../dist/race-coupes/catalog.mjs';
 import {teams,raceEntry} from '../dist/race-coupes/teams.mjs';
 test('eight distinct teams use a stable grid, independent of the physical cars',()=>{
  for(const field of ['number','base','pattern','name'])assert.equal(new Set(teams.map(t=>t[field])).size,8);
@@ -29,18 +30,22 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   const b=await readFile(new URL('../dist/assets/race-coupes/'+family+'-'+detail+'.glb',import.meta.url));
   const g=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
   if(family==='c'){
-   assert.match(g.asset.copyright,/vinish\.dev.*CC BY 4\.0/);
-   // Preserve the released orange car byte for byte (94df104).
+   assert.equal(g.asset.copyright,'Dream Garage');
+   assert.equal(g.asset.extras.source,'Original procedural model, 2026-12-24');
+   const source=await readFile(new URL('../scripts/coupe-sources/coupe-c/'+detail+'.glb',import.meta.url));
+   assert.equal(createHash('sha256').update(source).digest('hex'),detail==='near'?
+    '98da85d3a7eef6223cfb6573b0ba3fcabd3371247015bdf21ac559977bd4f60a':
+    'baa0ac431f784787a4a8e323458b20223b28d7264d723932d31def4e5e429527');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-    '141bc9cf6a280850bee1709e44b4c263a6b2ad26d15b4234daf72a23f69fda1d':
-    '4b249e68968d2452f9ec51b142823731234b2378dc2efc0e35d7b3cbb95bf7ac');
+    'a0ce64b1dd3c5fbe204fb390c6fde0ca0f71556df34316bc4778331f24b676e0':
+    '6c5ecef39f21bf4f42a51f3cb5b0ebbf976d369f4dbeb535169d809a5d08a4cd');
   }else{
    assert.equal(g.asset.copyright,'Dream Garage');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
      '11c7a9ccd5dc5d27da6e73a0767b6771240997fc0b39414c92ffc83a434c2b26':
      '364ad8313ed1faea3eb80dd3bc1340d81408e66ff9aa6c5ede449a730fe0af43');
   }
-  assert.equal(g.asset.extras.title,family==='c'?'Track Day Coupe':'Green Hypercar');
+  assert.equal(g.asset.extras.title,family==='c'?'스프린트 쿠페':'Green Hypercar');
   const wheels=g.nodes.filter(n=>n.name.startsWith('Wheel_'));
   assert.deepEqual(wheels.map(n=>n.name),['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR']);
   for(const wheel of wheels){
@@ -51,12 +56,24 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   assert.ok(frontZ>0 && rearZ<0 && frontZ-rearZ>2.4 && frontZ-rearZ<2.9);
   const fit=g.asset.extras.fit;
   assert.ok(fit.mount.tailY>(family==='c'?.7:.68) && fit.hood.height>.8);
-  assert.deepEqual(fit.pipes,family==='c'?[.073,.362,-2.002]:[.673,.418,-2.085],'the mirrored flames originate at the exhaust rims');
+  assert.deepEqual(fit.pipes,family==='c'?[.067,.3989,-2.0381]:[.673,.418,-2.085],'the mirrored flames originate at the exhaust rims');
   assert.ok(fit.ink.hoodZ>1 && Math.abs(fit.ink.roofZ)<.8 && fit.ink.stickerY>fit.pipes[1]);
   const wing=g.nodes.findIndex(n=>n.name==='StockWing');
   if(family==='c'){
    assert.ok(g.nodes[0].children.includes(wing));
-   assert.equal(g.meshes[g.nodes[wing].mesh].primitives.length,1);
+   const parts=g.meshes[g.nodes[wing].mesh].primitives;
+   assert.deepEqual(parts.map(p=>g.materials[p.material].name),['Finish','Paint']);
+   assert.deepEqual(parts.map(p=>g.accessors[p.indices].count/3),detail==='near'?[144,320]:[52,76]);
+   assert.deepEqual(fit.mount,{supportX:.4562,tailY:.8618,tailZ:-1.7555,width:.9286});
+   assert.deepEqual(fit.tail,[0,.7473,.7454,0]);
+   assert.deepEqual(fit.arch.contact,[0,0,0,0]);
+   assert.ok(fit.arch.gaps.every(gap=>gap>=.005));
+   assert.deepEqual(VEHICLES['coupe-c'].hood,{height:1.16,forward:.9,lateral:.04});
+   const glass=g.materials.find(m=>m.name==='Glass');
+   if(detail==='near'){
+    assert.equal(glass.alphaMode,'BLEND');
+    assert.equal(glass.pbrMetallicRoughness.baseColorFactor[3],.60);
+   }else assert.equal(glass,undefined);
   }else{
    assert.ok(g.nodes[0].children.includes(wing));
    assert.deepEqual(fit.hood,{height:.99,forward:.93,lateral:.04});
@@ -79,7 +96,7 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    const ray=new Raycaster(new Vector3(x,side>0 ? .24 : .56,4*side),new Vector3(0,0,-side));
    const hit=ray.intersectObject(shell,true)[0];
    assert.ok(hit && hit.point.z*side>1.8,'bumper or grille covers the plate area');
-   if(family==='d')assert.ok(['Paint','Finish'].includes(hit.object.material.name),'the new nose and diffuser include dark inserts');
+   assert.ok(['Paint','Finish'].includes(hit.object.material.name),'the new nose and diffuser include dark inserts');
   }
   const body=g.meshes[g.nodes[0].mesh];
   for(const name of ['Head','Tail']){
@@ -88,9 +105,13 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    const pos=g.accessors[guide.attributes.POSITION];
    assert.ok(pos.min[0]<-.7 && pos.max[0]>.7,'lights span both sides');
    assert.ok(name==='Head'?pos.min[2]>1.3:pos.max[2]<-1.7);
-   // Stage 3 uses a single thin ribbon per side in the distant mesh.
-   const minimum=family==='d'&&detail==='far'?(name==='Head'?20:12):32;
-   assert.ok(g.accessors[guide.indices].count>=3*minimum);
+   if(family==='c'){
+    const faces=detail==='near'?{Head:482,Tail:232}:{Head:18,Tail:30};
+    assert.equal(g.accessors[guide.indices].count,3*faces[name]);
+   }else{
+    const minimum=detail==='far'?(name==='Head'?20:12):32;
+    assert.ok(g.accessors[guide.indices].count>=3*minimum);
+   }
   }
   const paint=g.materials.findIndex(m=>m.name==='Paint');
   assert.ok(paint>=0);
@@ -105,6 +126,25 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    const positions=g.meshes.flatMap(m=>m.primitives.map(p=>g.accessors[p.attributes.POSITION]));
    const length=Math.max(...positions.map(p=>p.max[2]))-Math.min(...positions.map(p=>p.min[2]));
    assert.ok(Math.abs(length-4.48)<1e-5);
-  }else assert.ok(triangles>0 && triangles<=(detail==='far'?3000:38000));
+  }else{
+   assert.equal(triangles,detail==='far'?3390:29963);
+   const mask=shell.children.find(mesh=>mesh.material?.name==='Finish').geometry.attributes.color_1;
+   assert.ok(mask.normalized);
+   const tags=new Set(Array.from({length:mask.count},(_,i)=>Math.round(255*mask.getW(i))));
+   assert.deepEqual(tags,new Set([0,64,112]),'trim and orange accents have separate finish masks');
+  }
  });
 }
+
+test('the original Sprint Coupe replaces donor attribution in the public build',async()=>{
+ const text=async path=>readFile(new URL('../dist/'+path,import.meta.url),'utf8');
+ const notice=await text('assets/race-coupes/NOTICE.txt'),credits=await text('credits.html');
+ assert.match(notice,/Sprint Coupe \(스프린트 쿠페\) · 드림 개러지 자체 제작, 2026-12-24/);
+ assert.match(credits,/스프린트 쿠페는 [^.]*직접 설계하고 만들었어요/);
+ assert.match(credits,/assets\/race-coupes\/NOTICE\.txt/);
+ assert.doesNotMatch(notice+credits,/vinish\.dev|Track Day Coupe/);
+ const car=VEHICLES['coupe-c'];
+ assert.equal(car.price,0);
+ assert.equal(car.paint,'#F16203');
+ assert.deepEqual(car.traits,{force:1,maxSpeed:1,grip:1,brake:1});
+});

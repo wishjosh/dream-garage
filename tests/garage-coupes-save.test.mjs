@@ -87,3 +87,21 @@ test('a saved high wing becomes the original green wing without charging or losi
  old.livery[old.car].wing='stock';
  assert.deepEqual(imported,old);
 });
+
+test('the Sprint Coupe retains a paid livery, fitted parts and tuning after model replacement',()=>{
+ const car='coupe-c';
+ const save=readCoupeGarage(normalizeSave({version:1,coins:3850,owned:['paint-blue','engine-gt','wheels-gold']}));
+ save.car=car;
+ save.unlocked=['pattern:checker','sticker:bolt','wing:low'];
+ const look={number:42,pattern:'checker',accent:'#479fe8',wing:'low',sticker:'bolt'};
+ save.livery[car]=look;
+ Object.assign(save.garage[car],{paint:'paint-blue',engine:'engine-gt',wheels:'wheels-gold'});
+ save.courseBest[track]={[car]:67.25};
+ const copy=readCoupeGarage(parseTransfer(createTransfer(packCoupeGarage(save))).save);
+ assert.equal(copy.car,car);
+ assert.equal(copy.coins,3850);
+ assert.deepEqual(copy.livery[car],look);
+ assert.deepEqual(copy.garage[car],save.garage[car]);
+ assert.deepEqual(copy.courseBest[track],save.courseBest[track]);
+ assert.deepEqual(tuning(copy,car),tuning(save,car));
+});

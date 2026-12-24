@@ -23,7 +23,7 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
     function material(kind){
       if(!materials.has(kind)){
         const mat=doc.createMaterial(kind);
-        if(kind==='Glass')mat.setAlphaMode('BLEND').setBaseColorFactor([1,1,1,.74]).setMetallicFactor(0).setRoughnessFactor(.09);
+        if(kind==='Glass')mat.setAlphaMode('BLEND').setBaseColorFactor([1,1,1,row.glassOpacity??.74]).setMetallicFactor(0).setRoughnessFactor(.09);
         if(kind==='Head')mat.setEmissiveFactor([1,1,1]).setMetallicFactor(0);
         materials.set(kind,mat);
       }
@@ -49,14 +49,17 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
         const ao=shade?.getArray(),stride=shade?.getElementSize();
         const color=mat.getBaseColorFactor().slice(0,3).map(v=>Math.round(v*255));
         const rough=Math.round(mat.getRoughnessFactor()*255),metal=Math.round(mat.getMetallicFactor()*255);
+        // COLOR_1.a separates finishes without adding draw calls. Reserve
+        // >.5 for paintable spokes. Keep the original green export intact.
+        let mask=0;
+        if(wheel&&id==='Rim')mask=255;
+        if(!row.green&&name==='Body'&&id==='Carbon')mask=64;
+        if(row.orangePaint&&id==='Accent')mask=112;
         for(let i=0;i<xyz.length;i+=3){
           for(let j=0;j<3;j++)bin.pos.push((xyz[i+j]-(wheel||driver||name==='GarageWheel'?0:center[j]))*scale);
           bin.color.push(...color);
-          // Pack the source greyscale shade, roughness, metalness and spoke mask
-          // into one normalized attribute. Each entire wheel is one draw.
           const light=ao?ao[i/3*stride]:255;
-          // Accent stays in Finish, outside both the body-paint and rim masks.
-          bin.surface.push(ao instanceof Float32Array?Math.round(light*255):light,rough,metal,wheel&&id==='Rim'?255:0);
+          bin.surface.push(ao instanceof Float32Array?Math.round(light*255):light,rough,metal,mask);
         }
         for(const v of part.getAttribute('NORMAL').getArray())bin.normal.push(v);
         for(const i of part.getIndices().getArray())bin.idx.push(i+offset);

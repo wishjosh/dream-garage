@@ -1,4 +1,4 @@
-"""Blender 4.5 -b --python-exit-code 1 --python scripts/export-lamp-coupes.py -- TRACK.blend V12.blend"""
+"""Blender 4.5 -b --python-exit-code 1 --python scripts/export-lamp-coupes.py -- V12.blend"""
 from pathlib import Path
 import json
 import struct
@@ -38,14 +38,12 @@ def export(blend, model):
     data = output.read_bytes()
     end = 20 + struct.unpack_from("<I", data, 12)[0]
     gltf = json.loads(data[20:end])
-    gltf["asset"]["extras"] = dict(asset["extras"], changes="Redesigned front and rear lights" +
-        ("; removed plate, opened lower grille and lowered exhausts" if model == "track-day-coupe" else ""))
+    gltf["asset"]["extras"] = dict(asset["extras"], changes="Redesigned front and rear lights")
     chunk = json.dumps(gltf, separators=(",", ":")).encode()
     chunk += b" " * (-len(chunk) % 4)
     binary = data[end:]
     output.write_bytes(data[:8] + struct.pack("<II", 20+len(chunk)+len(binary), len(chunk)) + b"JSON" + chunk + binary)
 
 
-track, grand = sys.argv[sys.argv.index("--")+1:]
-export(track, "track-day-coupe")
+grand, = sys.argv[sys.argv.index("--")+1:]
 export(grand, "v12-grand-coupe")

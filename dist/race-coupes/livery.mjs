@@ -36,17 +36,12 @@ export function doorPlate(team){
 
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the numerals follow the door, bonnet and roof curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,whitePaint=false){
-  const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.21,roughness:.38,side:T.DoubleSide});
-  const green=doorZ!==undefined;
-  if(green){
-    material.defines={...material.defines,GREEN_COUPE:1};
-    if(whitePaint && team.stock)material.defines.WHITE_PAINT=1;
-    material.metalness=.24;
-    material.roughness=.34;
-  }
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,{whitePaint,orangePaint}){
+  const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
+  if(team.stock && whitePaint)material.defines.WHITE_PAINT=1;
+  if(team.stock && orangePaint)material.defines.ORANGE_PAINT=1;
   const uniforms={
-    decalSpots:{value:new T.Vector2(sideZ,rearZ)},doorCenter:{value:doorZ??-.03},
+    decalSpots:{value:new T.Vector2(sideZ,rearZ)},doorCenter:{value:doorZ},
     stockPaint:{value:Boolean(team.stock)}, stickerMap:{value:stickerTexture(team.sticker??'none',team.darkInk??'#172937')},
     baseInk:{value:new T.Color(team.base)}, secondInk:{value:new T.Color(team.accent)},
     keyline:{value:new T.Color(team.trim)}, plate:{value:texture}, doorSize:{value:new T.Vector2(...doorSize)},
@@ -54,18 +49,16 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
   };
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
-    if(green)shader.vertexShader='attribute vec4 color_1; varying float shade;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshade=color_1.r;');
-    shader.vertexShader='varying vec3 originalPaint; varying vec3 carPoint; varying vec3 carNormal;\n'+shader.vertexShader;
+    shader.vertexShader='attribute vec4 color_1; varying float shade;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshade=color_1.r;');
+    shader.vertexShader='varying vec3 carPoint; varying vec3 carNormal;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\noriginalPaint=color; carPoint=position; carNormal=normal;');
+      '#include <begin_vertex>\ncarPoint=position; carNormal=normal;');
     shader.fragmentShader=`
-      #ifdef GREEN_COUPE
-        varying float shade;
-        float decalCoverage=0.;
-      #endif
+      varying float shade;
+      float decalCoverage=0.;
       uniform vec2 decalSpots; uniform float doorCenter;
       varying vec3 carPoint; varying vec3 carNormal;
-      varying vec3 originalPaint; uniform bool stockPaint; uniform sampler2D stickerMap;
+      uniform bool stockPaint; uniform sampler2D stickerMap;
       uniform vec3 baseInk,secondInk,keyline;
       uniform vec2 doorSize; uniform float stickerHeight; uniform sampler2D plate; uniform int design; uniform vec4 placements;
       float edge(float distance) {
@@ -79,20 +72,14 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         vec2 halfSize=abs(coords)-.5;
         float inside=edge(max(halfSize.x,halfSize.y));
         vec4 digits=texture2D(plate,clamp(coords+.5,0.,1.));
-        #ifdef GREEN_COUPE
-          decalCoverage=inside*digits.a;
-        #endif
+        decalCoverage=inside*digits.a;
         return mix(color,digits.rgb,inside*digits.a);
       }
       vec3 paintCar(){
         vec3 p=carPoint;
         vec3 n=normalize(carNormal);
         float shoulder=abs(p.x);
-        #ifdef GREEN_COUPE
-          vec3 c=baseInk;
-        #else
-          vec3 c=stockPaint ? originalPaint : baseInk;
-        #endif
+        vec3 c=baseInk;
         if(design==0){
           c=outlineBand(c,abs(shoulder-.221),.081,.019);
           c=outlineBand(c,abs(p.y-.29),.053,.012);
@@ -106,10 +93,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         }else if(design==4){
           float wrap=shoulder+max(0.,.78-p.y);
           vec2 tile=vec2(wrap,p.z)*4.3;
-          float check=step(0.,sin(tile.x*3.14159)*sin(tile.y*3.14159));
-          #ifdef GREEN_COUPE
-            check=edge(-sin(tile.x*3.14159)*sin(tile.y*3.14159));
-          #endif
+          float check=edge(-sin(tile.x*3.14159)*sin(tile.y*3.14159));
           c=mix(c,mix(c,secondInk,check),edge(p.z+.63));
         }else if(design==6){
           c=outlineBand(c,abs(p.z+.95*shoulder-.35),.23,.045);
@@ -117,7 +101,6 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
           c=outlineBand(c,abs(p.x+.35),.18,.04);
           c=outlineBand(c,abs(p.y-.36),.065,.018);
         }
-        #ifdef GREEN_COUPE
         // Orthographic side coordinates keep the digits continuous over the door crease.
         if(shoulder>.70){
           c=applyPlate(c,vec2(-sign(p.x)*(p.z-doorCenter),p.y-placements.x)/doorSize);
@@ -128,34 +111,17 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         }
         vec2 decal=p.z < decalSpots.y ? vec2(-p.x/.18,(p.y-stickerHeight)/.146) :
           (shoulder>.70 ? vec2(-sign(p.x)*(p.z-decalSpots.x)/.28,(p.y-placements.x)/.26) : vec2(2.));
-        #else
-        if(shoulder>.57 && abs(n.x)>.48){
-          c=applyPlate(c,vec2(-sign(p.x)*(p.z+.03),p.y-placements.x)/doorSize);
-        }else if(n.y>.36){
-          float roof=step(placements.w,p.y);
-          float z=mix(placements.y,placements.z,roof);
-          vec2 size=mix(vec2(.67,.43),vec2(.81,.49),roof);
-          c=applyPlate(c,vec2(-p.x,p.z-z)*mix(-1.,1.,roof)/size);
-        }
-        vec2 decal=(p.z < -1.6 && n.z < -.4) ? vec2((.51-p.x)/.32,(p.y-stickerHeight)/.20) :
-          (abs(n.x)>.45 ? vec2(-sign(p.x)*(p.z+.78)/.38,(p.y-placements.x)/.29) : vec2(2.));
-        #endif
         if(max(abs(decal.x),abs(decal.y))<.5){
           vec4 mark=texture2D(stickerMap,decal+.5);
-          #ifdef GREEN_COUPE
-            decalCoverage=max(decalCoverage,mark.a);
-          #endif
+          decalCoverage=max(decalCoverage,mark.a);
           c=mix(c,mark.rgb,mark.a);
         }
-        #ifdef GREEN_COUPE
-          c*=shade;
-        #endif
+        c*=shade;
         return c;
       }
     `+shader.fragmentShader;
-    if(sky){
-      addClearcoat(shader,sky);
-      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    addClearcoat(shader,sky);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         // Match only the original pigment. Patterns and decals keep their own colours.
         vec3 pigment=diffuseColor.rgb;
         float stock=stockPaint ? 1.-smoothstep(.02,.09,length(pigment-baseInk*shade)) : 0.;
@@ -163,20 +129,47 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
           // Preserve the cool grey of shaded panels under warm track lights.
           float light=dot(totalDiffuse,vec3(.213,.715,.072));
           vec3 panel=normalize(carNormal);
-          float lift=clamp(panel.y*2.5,-1.,1.);
-          // The steep bevels on the rear apron catch sky at both corners.
-          float bevel=smoothstep(.66,.94,-panel.z)*clamp(panel.y*5.,-1.,1.);
+          // On the hood both sides of each ridge face up. The signed
+          // lateral slope separates the bright outer face from its return.
+          float outward=panel.x*sign(carPoint.x);
+          float hood=smoothstep(.60,.94,carPoint.z)*smoothstep(.58,.80,panel.y);
+          float ridge=hood*(.96*smoothstep(.08,.38,outward)-.34*smoothstep(.01,.18,-outward));
+          float lift=clamp(panel.y*2.5,-1.,1.)*mix(.52,.23,smoothstep(.74,.96,panel.y));
+          float bevel=smoothstep(.55,.92,-panel.z)*clamp(panel.y*5.,-1.,1.);
           vec3 pearl=mix(vec3(light),totalDiffuse,.23)*vec3(.98,.98,1.04);
-          vec3 base=mix(totalDiffuse,(pearl+pigment*.36)*(1.23+.26*lift+.36*bevel),stock);
+          vec3 base=mix(totalDiffuse,(pearl+pigment*.36)*(1.34+lift+.45*bevel+ridge),stock);
+        #elif defined(ORANGE_PAINT)
+          // A saturated return keeps the orange pigment visible in shade.
+          vec3 base=mix(totalDiffuse,totalDiffuse*vec3(1.2,.97,.72)+pigment*vec3(.80,.53,.08),stock);
         #else
           vec3 base=totalDiffuse+stock*pigment*vec3(.28,.25,.06);
         #endif
         vec3 coated=coat(normal,normalize(vViewPosition),base,totalSpecular,skyLight);
-        outgoingLight=mix(coated,totalDiffuse+totalSpecular*.20,decalCoverage);
+        vec3 decalLight=totalDiffuse+totalSpecular*.20;
+        #ifdef ORANGE_PAINT
+          decalLight+=pigment*.33;
+        #endif
+        outgoingLight=mix(coated,decalLight,decalCoverage);
         #include <opaque_fragment>`);
+    // Filmic tone mapping clips the green component of deep orange in
+    // the shade. Restore its hue without colouring decals or white glints.
+    if(material.defines.ORANGE_PAINT){
+      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+        #include <tonemapping_fragment>
+        vec3 orange=gl_FragColor.rgb;
+        orange.g+=.135*max(orange.r-orange.g,0.);
+        orange.r+=.44*orange.r*(1.-orange.r);
+        // A narrow sky reflection follows the sloping shoulder and bonnet.
+        vec3 panel=normalize(carNormal);
+        float slope=panel.x*sign(carPoint.x);
+        float band=smoothstep(.17,.45,slope)*(1.-smoothstep(.62,.85,slope));
+        float shine=band*smoothstep(.42,.83,panel.y);
+        orange*=1.-.47*smoothstep(.025,.55,-panel.y);
+        orange=mix(orange,vec3(1.,.82,.59),shine*.32);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,orange,stock*(1.-decalCoverage));`);
     }
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb *= paintCar();');
   };
-  material.customProgramCacheKey=()=>green?'green-coupe-2':'race-coupe-team-1';
+  material.customProgramCacheKey=()=>'race-coupe-team-2';
   return material;
 }
