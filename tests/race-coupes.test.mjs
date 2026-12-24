@@ -58,10 +58,10 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    assert.equal(g.asset.extras.source,'Original procedural model, 2026-12-24');
    const source=await readFile(new URL('../scripts/coupe-sources/coupe-c/'+detail+'.glb',import.meta.url));
    assert.equal(createHash('sha256').update(source).digest('hex'),detail==='near'?
-    '105471d538e53f446fe450159c9072a3b1940f525de183e76d6ffb5c143c8422':
+    '86c4c2f3d4485c52a291c2088ca49a5b9d96841df6b3529bd5f314c2609e73fb':
     'baa0ac431f784787a4a8e323458b20223b28d7264d723932d31def4e5e429527');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-    '268ce38d20b832f3196d7fb77c805797c0a890267276e882c7e7769a76d79f05':
+    '32907726507f7ecc7dcfd8af93ef83a4caf864bde9c6f2d41cf3ace20290e38a':
     '6c5ecef39f21bf4f42a51f3cb5b0ebbf976d369f4dbeb535169d809a5d08a4cd');
   }else{
    assert.equal(g.asset.copyright,'Dream Garage');
@@ -151,7 +151,8 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    const length=Math.max(...positions.map(p=>p.max[2]))-Math.min(...positions.map(p=>p.min[2]));
    assert.ok(Math.abs(length-4.48)<1e-5);
   }else{
-   assert.equal(triangles,detail==='far'?3390:29963);
+   // Restored 111 triangles inside narrow gaps and around the steering wheel.
+   assert.equal(triangles,detail==='far'?3390:30074);
    const mask=shell.children.find(mesh=>mesh.material?.name==='Finish').geometry.attributes.color_1;
    assert.ok(mask.normalized);
    const tags=new Set(Array.from({length:mask.count},(_,i)=>Math.round(255*mask.getW(i))));

@@ -72,20 +72,20 @@
  "wheelbase": 2.73,
  "triangles": {
   "near": {
-   "total": 29694,
-   "bytes": 912744,
+   "total": 29924,
+   "bytes": 920228,
    "nodes": {
     "Body": {
-     "total": 21674,
+     "total": 21904,
      "Accent": 422,
      "Alloy": 160,
-     "Carbon": 2010,
+     "Carbon": 2148,
      "Exhaust": 520,
-     "Glass": 836,
-     "LED": 530,
+     "Glass": 840,
+     "LED": 536,
      "LED_Red": 414,
-     "Paint_Body": 11874,
-     "Trim": 4908
+     "Paint_Body": 11890,
+     "Trim": 4974
     },
     "Wheel_FL": {
      "total": 2005,
