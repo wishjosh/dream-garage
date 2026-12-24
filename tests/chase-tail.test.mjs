@@ -1,4 +1,7 @@
 import test from 'node:test';
+import {readFile} from 'node:fs/promises';
+import {GLTFLoader} from '../dist/vendor/GLTFLoader.js';
+import {VEHICLES} from '../dist/race-coupes/catalog.mjs';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {chaseView,createCameraRig,guardChase} from '../dist/studies/coastal-motion/motion.mjs';
@@ -51,4 +54,21 @@ test('red tail light avoids filmic yellow shift, with a neutral core only on the
   brake.value=1;
   assert.equal(shader.uniforms.brake.value,1);
   lamp.dispose();
+});
+
+test('the Touring Hatch light cores stay inside both tapered lenses at either distance',async()=>{
+  const {file,tailStep:[x0,x1,y0,y1],tailRecess}=VEHICLES['hatch-r'];
+  for(const detail of ['near','far']){
+    const b=await readFile(new URL('../dist/assets/race-coupes/'+file+'-'+detail+'.glb',import.meta.url));
+    const {scene}=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+    scene.updateMatrixWorld();
+    const shell=scene.getObjectByName('Body');
+    for(const side of [-1,1])for(const x of [.47,.51,.56,.61,.68]){
+      const y=T.MathUtils.lerp(y0,y1,T.MathUtils.clamp((x-x0)/(x1-x0),0,1));
+      const ray=new T.Raycaster(new T.Vector3(x*side,y,-4),new T.Vector3(0,0,1));
+      assert.equal(ray.intersectObject(shell,true)[0]?.object.material.name,'Tail',detail+' x='+x*side);
+    }
+    // At the wide end the red spill must stop before the recess meets the bumper.
+    assert.ok(tailRecess>0 && y1-tailRecess>.744);
+  }
 });

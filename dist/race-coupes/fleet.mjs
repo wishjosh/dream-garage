@@ -38,21 +38,27 @@ export function tailLamp(brake,guide,step){
     shader.uniforms.core={value:new T.Color(1,.9,.9)};
     shader.fragmentShader=tailLine+'uniform float brake; uniform vec3 core;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`
-        float centre=1.-smoothstep(.002,.010,tailDistance());
+        // Widen the lit core inside the original lens when braking.
+        // A pixel-sized minimum keeps it readable on the car ahead.
+        float pixel=min(fwidth(panel.y),.045);
+        float width=mix(.006,max(.012,.77*pixel),brake);
+        float centre=1.-smoothstep(.45*width,1.65*width,tailDistance());
+        diffuseColor.rgb+=vec3(0.,.008,.014);
         diffuseColor.rgb=mix(diffuseColor.rgb,core,centre*mix(.32,1.,brake));`);
   };
   return mat;
 }
 // One finish pass per rigid part, including the complete wheel.
-function bodyFinish(wheelColor,brake,guide,step){
+function bodyFinish(wheelColor,brake,guide,step,recess=.10){
   const mat=new T.MeshStandardMaterial({name:'Finish',vertexColors:true});
   mat.onBeforeCompile=shader=>{
     panelPosition(shader,guide,step);
     shader.uniforms.brake=brake;
+    shader.uniforms.recess={value:recess};
     shader.uniforms.rimColor={value:new T.Color(wheelColor||0)};
     shader.vertexShader='attribute vec4 color_1; varying vec4 surface;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\nsurface=color_1;');
-    shader.fragmentShader=tailLine+'uniform float brake; varying vec4 surface; uniform vec3 rimColor;\n'+shader.fragmentShader
+    shader.fragmentShader=tailLine+'uniform float brake,recess; varying vec4 surface; uniform vec3 rimColor;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         if(surface.a>.5 && dot(rimColor,rimColor)>0.) diffuseColor.rgb=rimColor;
@@ -84,8 +90,11 @@ function bodyFinish(wheelColor,brake,guide,step){
         }
         if(panel.z< -1.45 && abs(panel.y-tailGuide.z)<.30){
           float d=tailDistance();
-          float inner=1.-smoothstep(.006,.043,d);
-          float halo=1.-smoothstep(.008,.10,d);
+          // At a distance the dark recess is subpixel. Restore the
+          // red spill there, still bounded by the original 10 cm radius.
+          float radius=mix(recess,.10,brake*smoothstep(6.,16.,vViewPosition.z));
+          float inner=1.-smoothstep(.006,.43*radius,d);
+          float halo=1.-smoothstep(.008,radius,d);
           gl_FragColor.rgb+=vec3(1.,.002,.006)*(inner*mix(.18,.96,brake)+halo*mix(.035,.40,brake));
         }`);
   };
@@ -238,7 +247,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],distant=false,course='g
     const guide=spec.tail??row.tail;
     const lamp=tailLamp(brakeLight,guide,row.tailStep);
     const wheelColor=!index && itemById(loadout.wheels)?.color;
-    const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep);
+    const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess);
     function variant(master) {
       const body=master.body.clone(true);
       body.traverse(m=>{
