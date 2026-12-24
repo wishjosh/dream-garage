@@ -1,6 +1,6 @@
 // Keeps the condition of each car while the game is open and applies it to the race.
 // Nothing is saved yet: createCondition() already reads and writes the plain object to store.
-import {createCondition,addDistance,addHit,pace} from './car-condition.mjs?v=wear-1';
+import {createCondition,addDistance,addHit,pace} from './car-condition.mjs?v=outdoor-1';
 
 const PRESETS={
  new:{},half:{wear:.5},full:{wear:1},

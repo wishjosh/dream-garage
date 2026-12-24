@@ -211,8 +211,12 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .picker { flex:1; display:grid; min-width:0; grid-template-columns:minmax(0,1fr) minmax(244px,34%); grid-template-rows:minmax(180px,1fr) auto; gap:6px 12px; }
 .car-info { align-self:center; display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:4px 8px; }
 .car-info>small { text-align:right; }
-.car-info .car-stats { grid-column:1/-1; grid-template-columns:1fr 1fr; margin:4px 0; gap:4px 14px; }
+.car-info .car-stats { grid-column:1/-1; grid-template-columns:auto 1fr 1fr; margin:4px 0; gap:4px 10px; }
+.car-pace { grid-row:span 2; display:grid; align-content:space-between; text-align:center; padding-right:10px; border-right:1px solid var(--garage-line); }
+.car-pace b { color:var(--garage-go); font-size:var(--garage-small); letter-spacing:1px; white-space:nowrap; }
 .car-info .car-stat { grid-template-columns:2em 1fr; gap:3px; }
+.car-stat .bar { height:7px; background:#ffffff30; }
+.car-stat .bar i { background:var(--garage-go); }
 .samples,.car-order,.car-strip,.car-series>div,.car-confirm div { display:flex; align-items:center; gap:6px; }
 .samples,.car-strip { grid-column:1/-1; overflow-x:auto; overscroll-behavior:contain; scrollbar-width:thin; }
 .samples { gap:0; }
@@ -242,4 +246,30 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
   .car-info { gap:10px; }
   .car-series .vehicle-card { width:112px; padding:6px; }
   .car-series .vehicle-card img { height:58px; }
+}
+
+.race-style .tournaments { margin-right:auto; }
+.tournaments button { white-space:nowrap; }
+@media (orientation:landscape) and (min-width:601px) {
+  .cup-cards { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .cup-card { padding:10px; }
+  .cup-card button { font-size:var(--garage-small); padding-inline:4px; }
+}
+@media (orientation:landscape) and (max-height:400px) {
+  .record-row { min-height:35px; gap:8px; }
+}
+@media (orientation:landscape) and (max-width:760px) {
+  .race-style { gap:5px; }
+  .race-style button { min-width:50px; padding-inline:6px; }
+  .course .map { height:44px; }
+}
+@media (orientation:portrait), (max-width:600px) {
+  .race-style { flex-wrap:wrap; gap:8px; }
+  .race-style .tournaments { width:100%; }
+  .tournaments button { padding-inline:4px; }
+}
+
+.screen-detail { margin-left:10px; white-space:nowrap; }
+@media (orientation:portrait), (max-width:600px) {
+  .screen-detail { display:block; margin-left:0; }
 }

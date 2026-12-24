@@ -1,3 +1,4 @@
+import {tournamentOf} from './race-coupes/catalog.mjs?v=outdoor-1';
 // Each cup follows the world tour from morning to night (see WORLD_TOUR in race-courses.mjs).
 const shortCourses = ['tour', 'rhythm', 'braking'];
 const tourCourses = ['tour', 'rhythm', 'circuit', 'braking'];
@@ -6,7 +7,15 @@ export const CUPS = Object.freeze([
   {id: 'club', name: '클럽 컵', courses: tourCourses, difficulty: 'club', reward: 'wheels-club-cup', bonus: 800},
   {id: 'grand-prix', name: '그랑프리', courses: [...tourCourses, 'marina'], difficulty: 'pro', reward: 'paint-grand-prix', bonus: 1200},
   {id: 'master', name: '마스터 컵', courses: [...tourCourses, 'marina'], difficulty: 'master', reward: 'paint-master-cup', bonus: 2000},
+  {id: 'hatch', name: '해치 컵', tournament:'hatch', courses: shortCourses, difficulty: 'rookie', bonus: 500},
+  {id: 'gt', name: 'GT 컵', tournament:'gt', courses: tourCourses, difficulty: 'club', bonus: 800},
+  {id: 'hyper', name: '하이퍼 컵', tournament:'hyper', courses: tourCourses, difficulty: 'club', bonus: 800},
 ]);
+export function canEnterCup(cup,car) {
+  if (!cup) return false;
+  const group = tournamentOf(car);
+  return !cup.tournament || (group.id===cup.tournament && group.cars.includes(car));
+}
 export const CUP_POINTS = Object.freeze([10, 6, 4, 2, 1, 0, 0, 0]);
 // Existing v1 tokens have no prefix and keep their original four entrants.
 export function cupGridSize(token) {
@@ -23,7 +32,7 @@ export const cupById = id => CUPS.find(cup => cup.id === id);
 
 export function cupOpen(cups, id) {
   const index = CUPS.findIndex(cup => cup.id === id);
-  return index === 0 || (index > 0 && Boolean(cups?.won?.includes(CUPS[index-1].id) || cups?.won?.includes(id)));
+  return !!CUPS[index]?.tournament || index === 0 || (index > 0 && Boolean(cups?.won?.includes(CUPS[index-1].id) || cups?.won?.includes(id)));
 }
 
 export function normalizeCups(raw) {
@@ -75,7 +84,7 @@ export function nextCupRound(cups, id) {
 
 export function settleCupRace(save, round, course, order) {
   const next = nextCupRound(save.cups, round.id);
-  if (!next?.token || next.token !== round.token || next.index !== round.index ||
+  if (!next?.token || !canEnterCup(next.cup,save.car) || next.token !== round.token || next.index !== round.index ||
       next.course !== course || !validOrder(order, next.token)) return null;
   const run = save.cups.runs[round.id];
   run.rounds.push([...order]);
@@ -90,7 +99,7 @@ export function settleCupRace(save, round, course, order) {
     const following = CUPS[CUPS.indexOf(cup) + 1];
     if (following && !cupOpen(save.cups, following.id)) unlocked = following;
     save.cups.won.push(cup.id);
-    if (!save.owned.includes(cup.reward)) save.owned.push(cup.reward);
+    if (cup.reward && !save.owned.includes(cup.reward)) save.owned.push(cup.reward);
   }
   return {cup, standings, place, complete, firstWin, unlocked, bonus: firstWin ? cup.bonus : 0};
 }

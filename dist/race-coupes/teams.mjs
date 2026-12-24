@@ -1,9 +1,9 @@
-import {ACTIVE_CARS} from './catalog.mjs?v=nine-cars-2';
+import {ACTIVE_CARS,tournamentOf} from './catalog.mjs?v=outdoor-1';
 
 // The seed changes between events, never between retries of the same event.
 export function raceGrid(player,count,seed,available=ACTIVE_CARS){
   if(!available.includes(player))throw Error('Unknown starting car');
-  const pool=available.filter(id=>id!==player);
+  const pool=tournamentOf(player).cars.filter(id=>id!==player && available.includes(id));
   let hash=2166136261;
   for(const c of String(seed))hash=Math.imul(hash^c.charCodeAt(0),16777619)>>>0;
   for(let i=pool.length-1;i>0;i--){
@@ -11,8 +11,7 @@ export function raceGrid(player,count,seed,available=ACTIVE_CARS){
     [pool[i],pool[j]]=[pool[j],pool[i]];
     hash=(Math.imul(hash,1664525)+1013904223)>>>0;
   }
-  const grid=pool.slice(0,3);
-  if(grid.length<3)grid.push(player);
+  const grid=[...pool,player];
   const offset=hash%grid.length;
   return [player,...Array.from({length:count-1},(_,i)=>grid[(i+offset)%grid.length])];
 }

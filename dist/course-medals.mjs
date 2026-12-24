@@ -1,3 +1,4 @@
+import {tournamentOf} from './race-coupes/catalog.mjs?v=outdoor-1';
 export const MEDAL_LEVELS = Object.freeze([
   Object.freeze({name: '동', mark: '▲', bonus: 100}),
   Object.freeze({name: '은', mark: '◆', bonus: 200}),
@@ -16,10 +17,20 @@ export const MEDAL_TARGETS = Object.freeze({
   'boost:drift-park-1': Object.freeze([76, 67, 64]),
 });
 
-export function medalLevel(course, seconds) {
+export function medalTargets(course, car) {
+  const {lapFactor}=tournamentOf(car);
+  return MEDAL_TARGETS[course].map(t=>Math.round(t*Math.round(lapFactor*1000)/10)/100);
+}
+
+export function medalsFor(save) {
+  const {id}=tournamentOf(save.car);
+  return id==='gt' ? save.medals : save.tourMedals?.[id] ?? {};
+}
+
+export function medalLevel(course, seconds, car) {
   if (!Object.hasOwn(MEDAL_TARGETS, course) || !Number.isFinite(seconds) || seconds <= 0) return 0;
   const displayedSeconds = Math.round(seconds * 100) / 100;
-  return MEDAL_TARGETS[course].filter(target => displayedSeconds <= target).length;
+  return medalTargets(course,car).filter(target => displayedSeconds <= target).length;
 }
 
 function earnedFromRecords(course, times) {
@@ -39,11 +50,14 @@ export function normalizeMedals(raw, courseBest) {
 
 export function settleMedal(save, course, seconds) {
   if (!Object.hasOwn(MEDAL_TARGETS, course)) return null;
-  const oldLevel = Math.max(save.medals?.[course] ?? 0, earnedFromRecords(course, save.courseBest?.[course]));
-  const level = Math.max(oldLevel, medalLevel(course, seconds));
+  // Pre-tournament records belong to their drivers but their awards stay in GT.
+  const {id}=tournamentOf(save.car);
+  const medals=id==='gt' ? (save.medals ??= {}) : ((save.tourMedals ??= {})[id] ??= {});
+  const oldLevel = Math.max(medals[course] ?? 0, save.legacy ? 0 : earnedFromRecords(course,save.courseBest?.[course]));
+  const level = Math.max(oldLevel, medalLevel(course, seconds,save.car));
   const bonus = MEDAL_LEVELS.slice(oldLevel, level).reduce((sum, medal) => sum + medal.bonus, 0);
-  if (level) (save.medals ??= {})[course] = level;
-  const target = MEDAL_TARGETS[course][level];
+  if (level) medals[course] = level;
+  const target = medalTargets(course,save.car)[level];
   return {level, bonus, next: target === undefined ? null : Math.max(0, seconds - target)};
 }
 

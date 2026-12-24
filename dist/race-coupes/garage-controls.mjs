@@ -1,8 +1,7 @@
-import {VEHICLES} from './catalog.mjs?v=nine-cars-2';
-import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=nine-cars-2';
+import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=outdoor-1';
 import {drawing,patternPaths,stickerPaths} from './graphics.mjs?v=garage-coupes-1';
-import {CATALOG} from '../garage-core.mjs?v=nine-cars-2';
-import {CUPS} from '../race-cups.mjs?v=course-tour-1';
+import {CATALOG} from '../garage-core.mjs?v=outdoor-1';
+import {CUPS} from '../race-cups.mjs?v=outdoor-1';
 import {icon} from '../studies/garage-mech/garage-icons.mjs?v=looks-performance-1';
 
 // Everything that changes how the car looks, in one room. Paint and wheels are catalogue parts.
@@ -72,7 +71,7 @@ export function exteriorRoom(save,group,trying=null,notice='',wheelImages=null){
     const {number}=save.livery[save.car];
     heading='<h2>번호</h2><small>0–99</small>';
     body=`<div class="look-number"><button data-action="adjust" data-value="-1" aria-label="번호 줄이기">−</button><input type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" aria-label="차 번호" placeholder="없음" value="${number??''}"><button data-action="adjust" data-value="1" aria-label="번호 늘리기">＋</button></div>`;
-    if(VEHICLES[save.car].plain)footer='<button data-action="clear-number">번호 없애기</button>';
+    footer='<button data-action="clear-number">번호 없애기</button>';
   }else{
     const options=lookOptions(save,group);
     const shown=options.find(option=>option.id===trying)??options.find(option=>option.worn)??options[0];

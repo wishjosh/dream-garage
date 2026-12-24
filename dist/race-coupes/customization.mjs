@@ -1,12 +1,13 @@
-import {byCar,VEHICLES,ACTIVE_CARS} from './catalog.mjs?v=nine-cars-2';
+import {byCar,VEHICLES,ACTIVE_CARS} from './catalog.mjs?v=outdoor-1';
 export const COUPES=ACTIVE_CARS;
 export const PATTERNS = {twins:'쌍줄', slash:'사선 분할', twoTone:'상하 투톤', sash:'측면 띠', checker:'체커보드', solid:'단색', chevron:'갈매기', offset:'한쪽 세로 띠'};
 export const COLORS = {'#ed752e':'주황', '#edf1f4':'흰색', '#172937':'남색', '#e43656':'빨강', '#facd49':'노랑', '#75e7ce':'민트', '#479fe8':'파랑', '#a781d6':'보라', '#366f47':'초록'};
 export const STICKERS = {none:'없음', star:'별', bolt:'번개', flame:'불꽃', crown:'왕관', rocket:'로켓', flag:'체커 깃발', moon:'달', mountain:'산'};
 export const WINGS=byCar(row=>row.wings);
-export const defaultWing=car=>WINGS[car]?.stock?'stock':'none';
 export function normalizeWing(value,car){
-  return typeof value==='string' && Object.hasOwn(WINGS[car]??{},value) ? value : defaultWing(car);
+  // 'high' is the former name of the fitted wing, still used by the racing teams.
+  if(value==='high' && WINGS[car]?.stock)return 'stock';
+  return typeof value==='string' && Object.hasOwn(WINGS[car]??{},value) ? value : 'none';
 }
 export const STOCK=byCar(row=>row.paint);
 // Prices in C. Options and cars that are not listed are free from the start.
@@ -27,13 +28,12 @@ export function normalizeUnlocked(raw) {
 }
 // With an unlocked list, paid options that were never bought fall back to the free default.
 export function normalizeLivery(raw, car, unlocked) {
-  const plain=VEHICLES[car]?.plain;
   const allowed=(group,id)=>!unlocked || hasCosmetic({unlocked},group,id);
   return {
     wing:normalizeWing(allowed('wing',raw?.wing)?raw?.wing:null,car),
-    pattern:typeof raw?.pattern==='string' && Object.hasOwn(PATTERNS,raw.pattern) && allowed('pattern',raw.pattern) ? raw.pattern : plain?'solid':'twins',
+    pattern:typeof raw?.pattern==='string' && Object.hasOwn(PATTERNS,raw.pattern) && allowed('pattern',raw.pattern) ? raw.pattern : 'solid',
     accent:typeof raw?.accent==='string' && Object.hasOwn(COLORS,raw.accent) ? raw.accent : VEHICLES[car]?.accent??'#edf1f4',
-    number:Number.isInteger(raw?.number) && raw.number>=0 && raw.number<=99 ? raw.number : plain?null:7,
+    number:Number.isInteger(raw?.number) && raw.number>=0 && raw.number<=99 ? raw.number : null,
     sticker:typeof raw?.sticker==='string' && Object.hasOwn(STICKERS,raw.sticker) && allowed('sticker',raw.sticker) ? raw.sticker : 'none',
   };
 }

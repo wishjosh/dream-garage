@@ -13,48 +13,48 @@ const greenFit={
   ink:{doorY:.446,doorZ:-.019,doorSize:[.58,.37],hoodZ:1.689,roofZ:.043,roofY:.81,stickerY:.51}
 };
 export const CATALOGUE=Object.freeze([
-  car('coupe-c','스프린트 쿠페','각진 쿠페','코너에 강해요',0,'#F16203',[1,1,1,1],{
+  car('coupe-c','스프린트 쿠페','각진 쿠페','고르게 달려요',0,'#F16203',[1,1,1,1],{
     ready:true,file:'c',accent:'#172937',keyline:'#edf1f4',numberInk:'#172937',orangePaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.15,sideZ:.55},
   }),
   car('coupe-d','하이퍼카','곡면','직선이 빨라요',0,'#78A405',[1.05,1.05,.97,1],{ready:true,file:'d',green:true,fit:greenFit,tail:[.55,.216,.562,.078]}),
-  car('coupe-g','그랜드 투어러','각진 쿠페','직선이 빨라요',2600,'#FFAE00',[1.02,1.05,.975,1],{
-    ready:true,plain:true,goldPaint:true,glassOpacity:.60,
+  car('coupe-g','그랜드 투어러','각진 쿠페','직선이 빨라요',3200,'#FFAE00',[1.116,1.1,1.025,1.035],{
+    ready:true,goldPaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{sideZ:.315,stickerY:.63},
     // Vertical lens centre line, from the lower tip to the shoulder (y0,y1,x0,x1).
     verticalTail:true,tailStep:[.278,.761,.79,.649],tailRecess:.067,
   }),
-  car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',2200,'#D9033A',[1.03,1,.99,1],{
-    ready:true,plain:true,sourcePaint:'#D90350',magentaPaint:true,glassOpacity:.60,
+  car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',1800,'#D9033A',[1.061,1.01,1.011,1.016],{
+    ready:true,sourcePaint:'#D90350',magentaPaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.05,sideZ:-.435,stickerY:.615},
     // Upper and lower prongs of each rear lens (x0,x1,y0,y1).
     tailFork:[.581,.755,.772,.762],tailStep:[.55,.804,.665,.694],tailRecess:.052,
   }),
-  car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3400,'#037E83',[.97,.97,1.015,1.025],{
-    ready:true,driver:true,plain:true,glassOpacity:.30,tealPaint:true,
+  car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3000,'#037E83',[1.13,1.04,.981,1.025],{
+    ready:true,driver:true,glassOpacity:.30,tealPaint:true,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.17,sideZ:.55,stickerY:.552},
     tailStep:[.30,.75,.501,.575],tailRecess:.068,
   }),
-  car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4000,'#6003B4',[.97,1.02,1.01,.99],{
-    ready:true,plain:true,deepPaint:true,glassOpacity:.55,
+  car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4800,'#6003B4',[1.185,1.09,1,1.01],{
+    ready:true,deepPaint:true,glassOpacity:.55,
     wings:Object.freeze({none:wings.none,low:wings.low,lip:wings.lip}),
     hood:{height:1.05,forward:.90,lateral:.04},decals:{doorZ:.135,sideZ:.515,stickerY:.605},
     tailStep:[.147,.81,.628,.716],
   }),
-  car('hatch-r','투어링 해치','해치백','잘 멈춰요',800,'#D4020D',[1,.99,1,1.05],{
-    ready:true,plain:true,redPaint:true,glassOpacity:.60,
+  car('hatch-r','투어링 해치','해치백','잘 멈춰요',0,'#D4020D',[1,.99,1,1.05],{
+    ready:true,redPaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.085,sideZ:.49,stickerY:.54},
     grille:{front:1.7,bottom:.103,top:.45},
     // Centre of the tapered lenses. Keep their narrow black surround unlit.
     tailStep:[.425,.608,.772,.805],tailRecess:.047,
   }),
-  car('hatch-b','머슬 해치','해치백','가속이 빨라요',1200,'#0121D0',[1.05,.99,.99,1],{
-    ready:true,plain:true,deepPaint:true,glassOpacity:.60,
+  car('hatch-b','머슬 해치','해치백','가속이 빨라요',1000,'#0121D0',[1.106,1,1.013,1.02],{
+    ready:true,deepPaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.065,sideZ:.47,stickerY:.59},
     tailStep:[.34,.853,.685,.813],
   }),
-  car('hatch-w','핫 해치','해치백','코너에 강해요',1600,'#E3E2E6',[.97,.95,1.02,1],{
-    ready:true,plain:true,accent:'#172937',whitePaint:true,
+  car('hatch-w','핫 해치','해치백','코너에 강해요',2000,'#E3E2E6',[1.1,1.012,1.036,1.025],{
+    ready:true,accent:'#172937',whitePaint:true,
     decals:{doorZ:.145,sideZ:.55},
     // Inner and outer bends of the stepped LED in body space (x0,x1,y0,y1).
     tailStep:[.554,.607,.7265,.774],
@@ -64,4 +64,13 @@ export const byCar=fn=>Object.freeze(Object.fromEntries(CATALOGUE.map(row=>[row.
 export const VEHICLES=byCar(row=>row);
 export const ACTIVE_CARS=Object.freeze(CATALOGUE.filter(row=>row.ready).map(row=>row.id));
 export const DEFAULT_CAR=ACTIVE_CARS.find(id=>!VEHICLES[id].price);
-export const ASSET_VERSION='nine-cars-2';
+export const ASSET_VERSION='outdoor-1';
+
+// One race clock for the whole field. The first car in each list is always free.
+export const TOURNAMENTS = Object.freeze([
+  {id:'hatch', name:'해치백 투어링', cars:['hatch-r','hatch-b','hatch-w'], lapFactor:1.045},
+  {id:'gt', name:'GT 레이싱', cars:['coupe-c','coupe-r','coupe-g'], lapFactor:1},
+  {id:'hyper', name:'하이퍼 레이싱', cars:['coupe-d','coupe-s','coupe-p'], lapFactor:.962},
+].map(row=>Object.freeze({...row,cars:Object.freeze(row.cars)})));
+const byModel=new Map(TOURNAMENTS.flatMap(row=>row.cars.map(id=>[id,row])));
+export const tournamentOf = car => byModel.get(car) ?? byModel.get(DEFAULT_CAR);

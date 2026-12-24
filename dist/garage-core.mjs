@@ -1,9 +1,9 @@
-import {byCar,DEFAULT_CAR} from './race-coupes/catalog.mjs?v=nine-cars-2';
-import {COUPES} from './race-coupes/customization.mjs?v=nine-cars-2';
+import {byCar,DEFAULT_CAR} from './race-coupes/catalog.mjs?v=outdoor-1';
+import {COUPES} from './race-coupes/customization.mjs?v=outdoor-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
-import {CUPS, normalizeCups} from './race-cups.mjs?v=course-tour-1';
-import {normalizeMedals} from './course-medals.mjs?v=overhaul-2';
+import {CUPS, normalizeCups} from './race-cups.mjs?v=outdoor-1';
+import {normalizeMedals} from './course-medals.mjs?v=outdoor-1';
 
 export const CARS=['tavaculo','f2002','porsche','rally-hatch','muscle-coupe'];
 export const CATEGORIES={paint:'색',wheels:'휠',engine:'엔진',tires:'타이어',brakes:'브레이크'};
@@ -39,7 +39,7 @@ export function normalizeSave(raw){
  const cups=normalizeCups(source.cups);
  const owned=new Set(CATALOG.filter(i=>i.price===0).map(i=>i.id));
  if(Array.isArray(source.owned))for(const id of source.owned)if(itemById(id))owned.add(id);
- for(const cup of CUPS)if(cups.won.includes(cup.id))owned.add(cup.reward);
+ for(const cup of CUPS)if(cup.reward&&cups.won.includes(cup.id))owned.add(cup.reward);
  const garage={};for(const car of CARS){garage[car]={...DEFAULT_LOADOUT};for(const c of Object.keys(CATEGORIES)){const id=source.garage?.[car]?.[c];if(owned.has(id)&&itemById(id)?.category===c)garage[car][c]=id;}}
  const best={};for(const car of CARS)if(Number.isFinite(source.best?.[car])&&source.best[car]>=0)best[car]=source.best[car];
  const courseBest={};for(const id of COURSE_IDS)if(source.courseBest?.[id]){courseBest[id]={};for(const car of CARS)if(Number.isFinite(source.courseBest[id][car])&&source.courseBest[id][car]>=0)courseBest[id][car]=source.courseBest[id][car];}

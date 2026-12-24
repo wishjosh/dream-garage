@@ -22,14 +22,14 @@ function memory(raw=null) {
   return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
 }
 
-test('all four cups use the requested courses, difficulties and first-win bonuses', () => {
-  assert.deepEqual(CUPS.map(cup=>cup.courses.length),[3,4,5,5]);
-  assert.deepEqual(CUPS.map(cup=>cup.difficulty),['rookie','club','pro','master']);
-  assert.deepEqual(CUPS.map(cup=>cup.bonus),[500,800,1200,2000]);
+test('all seven cups use the requested courses, difficulties and first-win bonuses', () => {
+  assert.deepEqual(CUPS.map(cup=>cup.courses.length),[3,4,5,5,3,4,4]);
+  assert.deepEqual(CUPS.map(cup=>cup.difficulty),['rookie','club','pro','master','rookie','club','club']);
+  assert.deepEqual(CUPS.map(cup=>cup.bonus),[500,800,1200,2000,500,800,800]);
   assert.deepEqual(CUPS[3].courses,CUPS[2].courses);
   assert.deepEqual(CUPS[2].courses,['tour','rhythm','circuit','braking','marina']);
   assert.deepEqual(CUP_POINTS,[10,6,4,2,1,0,0,0]);
-  assert.deepEqual(CUPS.map(cup=>cupOpen(normalizeSave(null).cups,cup.id)),[true,false,false,false]);
+  assert.deepEqual(CUPS.map(cup=>cupOpen(normalizeSave(null).cups,cup.id)),[true,false,false,false,true,true,true]);
 });
 
 test('a v1 grand prix champion can resume a master cup after transfer and equip its reward',()=>{
@@ -64,13 +64,13 @@ test('a cup grants only the first win and unlocks the next cup; podium without a
   assert.equal(podium.complete,true);assert.equal(podium.place,2);assert.equal(podium.firstWin,false);
   assert.equal(cupOpen(save.cups,'club'),false);
   assert.equal(save.cups.runs.rookie,undefined);
-  for(const cup of CUPS){
+  for(const cup of CUPS.filter(c=>!c.tournament)){
     assert.equal(cupOpen(save.cups,cup.id),true);
     start(save,cup.id);
     for(let index=0;index<cup.courses.length-1;index++) assert.equal(lap(save,cup.id).bonus,0);
     const result=lap(save,cup.id);
     assert.equal(result.place,1);assert.equal(result.bonus,cup.bonus);assert.equal(result.firstWin,true);
-    assert.equal(result.unlocked?.id,CUPS[CUPS.indexOf(cup)+1]?.id);
+    assert.equal(result.unlocked?.id,CUPS.filter(c=>!c.tournament)[CUPS.indexOf(cup)+1]?.id);
     assert.equal(save.owned.includes(cup.reward),true);
     start(save,cup.id);
     for(const course of cup.courses) assert.equal(lap(save,cup.id).bonus,0,course);
@@ -98,12 +98,12 @@ test('cup settlement awards base, medal and first win together and rejects dupli
 
 test('cup rewards have no price, are blocked until earned and only change appearance', () => {
   const blank=normalizeSave({version:1,coins:10000});
-  for(const cup of CUPS){
+  for(const cup of CUPS.filter(c=>!c.tournament)){
     assert.equal(itemById(cup.reward).price,undefined);
     assert.deepEqual(transact(blank,'tavaculo',cup.reward),{ok:false,reason:'cup_locked'});
   }
   const save=normalizeSave({...blank,cups:{won:CUPS.map(cup=>cup.id)}});
-  for(const cup of CUPS){
+  for(const cup of CUPS.filter(c=>!c.tournament)){
     assert.equal(transact(save,'tavaculo',cup.reward).purchased,false);
     assert.equal(save.coins,blank.coins);
     assert.deepEqual(tuning(save,'tavaculo'),tuning(blank,'tavaculo'));
