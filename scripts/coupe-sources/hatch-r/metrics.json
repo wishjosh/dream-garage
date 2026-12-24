@@ -1,0 +1,351 @@
+{
+ "units": "m",
+ "axes": "glTF: +Y 위, +Z 앞, 차의 왼쪽이 +X. 원점은 바닥 높이의 앞뒤 바퀴축 가운데",
+ "paint": "#D4020D",
+ "size": {
+  "length": 4.289,
+  "width": 2.096,
+  "height": 1.586,
+  "min": [
+   -1.048,
+   0.0,
+   -2.009
+  ],
+  "max": [
+   1.048,
+   1.586,
+   2.28
+  ],
+  "withoutWing": {
+   "length": 4.289,
+   "height": 1.33,
+   "min": [
+    -1.048,
+    0.0,
+    -2.009
+   ],
+   "max": [
+    1.048,
+    1.33,
+    2.28
+   ]
+  }
+ },
+ "wheels": {
+  "Wheel_FL": {
+   "center": [
+    0.85,
+    0.385,
+    1.29
+   ],
+   "diameter": 0.77,
+   "width": 0.258
+  },
+  "Wheel_FR": {
+   "center": [
+    -0.85,
+    0.385,
+    1.29
+   ],
+   "diameter": 0.77,
+   "width": 0.258
+  },
+  "Wheel_RL": {
+   "center": [
+    0.843,
+    0.385,
+    -1.29
+   ],
+   "diameter": 0.77,
+   "width": 0.301
+  },
+  "Wheel_RR": {
+   "center": [
+    -0.843,
+    0.385,
+    -1.29
+   ],
+   "diameter": 0.77,
+   "width": 0.301
+  }
+ },
+ "wheelbase": 2.58,
+ "triangles": {
+  "near": {
+   "total": 29717,
+   "bytes": 921640,
+   "nodes": {
+    "Body": {
+     "total": 21819,
+     "Accent": 378,
+     "Carbon": 2608,
+     "Exhaust": 360,
+     "Glass": 684,
+     "LED": 156,
+     "LED_Red": 216,
+     "Paint_Body": 13076,
+     "Rim": 377,
+     "Trim": 3964
+    },
+    "Wheel_FL": {
+     "total": 1880,
+     "Accent": 120,
+     "Carbon": 180,
+     "Rim": 840,
+     "Trim": 80,
+     "Tyre": 660
+    },
+    "Wheel_FR": {
+     "total": 1880,
+     "Accent": 120,
+     "Carbon": 180,
+     "Rim": 840,
+     "Trim": 80,
+     "Tyre": 660
+    },
+    "Wheel_RL": {
+     "total": 1880,
+     "Accent": 120,
+     "Carbon": 180,
+     "Rim": 840,
+     "Trim": 80,
+     "Tyre": 660
+    },
+    "Wheel_RR": {
+     "total": 1880,
+     "Accent": 120,
+     "Carbon": 180,
+     "Rim": 840,
+     "Trim": 80,
+     "Tyre": 660
+    },
+    "StockWing": {
+     "total": 378,
+     "Carbon": 162,
+     "Paint_Body": 216
+    }
+   },
+   "maxVerticesPerMaterial": 7436
+  },
+  "far": {
+   "total": 3350,
+   "bytes": 144340,
+   "nodes": {
+    "Body": {
+     "total": 2508,
+     "Accent": 56,
+     "Carbon": 392,
+     "Exhaust": 88,
+     "Glass": 68,
+     "LED": 6,
+     "LED_Red": 6,
+     "Paint_Body": 1290,
+     "Trim": 602
+    },
+    "Wheel_FL": {
+     "total": 185,
+     "Accent": 5,
+     "Rim": 90,
+     "Tyre": 90
+    },
+    "Wheel_FR": {
+     "total": 185,
+     "Accent": 5,
+     "Rim": 90,
+     "Tyre": 90
+    },
+    "Wheel_RL": {
+     "total": 185,
+     "Accent": 5,
+     "Rim": 90,
+     "Tyre": 90
+    },
+    "Wheel_RR": {
+     "total": 185,
+     "Accent": 5,
+     "Rim": 90,
+     "Tyre": 90
+    },
+    "StockWing": {
+     "total": 102,
+     "Carbon": 50,
+     "Paint_Body": 52
+    }
+   },
+   "maxVerticesPerMaterial": 864
+  }
+ },
+ "frontLight": {
+  "center": [
+   0.852,
+   0.609,
+   2.039
+  ],
+  "min": [
+   0.783,
+   0.555,
+   1.966
+  ],
+  "max": [
+   0.908,
+   0.673,
+   2.109
+  ]
+ },
+ "rearLight": {
+  "center": [
+   0.617,
+   0.825,
+   -1.8
+  ],
+  "min": [
+   0.433,
+   0.789,
+   -1.842
+  ],
+  "max": [
+   0.75,
+   0.874,
+   -1.734
+  ]
+ },
+ "exhaust": {
+  "rims": [
+   [
+    0.067,
+    0.36,
+    -1.998
+   ],
+   [
+    -0.067,
+    0.36,
+    -1.998
+   ]
+  ],
+  "size": [
+   0.111,
+   0.109
+  ],
+  "note": "배기구 두 개가 가운데에 나란히 있다. pipes 값으로 쓸 때는 z에서 0.003을 더 뺀다"
+ },
+ "stockWing": {
+  "foot": [
+   0.413,
+   1.276,
+   -1.466
+  ],
+  "footSize": [
+   0.046,
+   0.175
+  ],
+  "strutTop": [
+   0.413,
+   1.438,
+   -1.578
+  ],
+  "bladeCenter": [
+   0.0,
+   1.443,
+   -1.592
+  ],
+  "width": 1.516,
+  "note": "foot은 +X 쪽 받침이 데크에 닿는 자리의 가운데, footSize는 받침 밑동의 폭과 앞뒤 길이"
+ },
+ "calipers": {
+  "node": "Body",
+  "material": "Accent",
+  "steerClearance": 0.015,
+  "note": "앞바퀴를 좌우 25도까지 꺾고 돌려도 살과 15 mm 넘게 떨어진다(work\\caliper.py)"
+ },
+ "steeringWheel": {
+  "side": "+X(차의 왼쪽)",
+  "note": "좌우 대칭이 아닌 부품은 운전대 하나뿐이다"
+ },
+ "hoodCameraCandidates": {
+  "A": {
+   "height": 1.16,
+   "forward": 0.9,
+   "lateral": 0.04,
+   "aboveSurface": 0.285,
+   "hoodHidesBelowDeg": 22.1,
+   "model": [
+    0.038,
+    1.111,
+    0.997
+   ]
+  },
+  "B": {
+   "height": 1.1,
+   "forward": 0.95,
+   "lateral": 0.04,
+   "aboveSurface": 0.23,
+   "hoodHidesBelowDeg": 20.4,
+   "model": [
+    0.038,
+    1.053,
+    1.045
+   ]
+  },
+  "note": "height와 forward는 게임 좌표(차 길이를 4.48 m로 맞춘 뒤 앞뒤 가운데가 원점). A는 초록 차(28도)와 비슷하게 앞이 보이고 B는 더 낮아 보닛이 많이 보인다"
+ },
+ "gameFit": {
+  "scale": 1.0445,
+  "center": 0.1353,
+  "mount": {
+   "supportX": 0.431,
+   "tailY": 1.333,
+   "tailZ": -1.673
+  },
+  "pipes": [
+   0.069,
+   0.376,
+   -2.231
+  ],
+  "note": "초록 차의 greenFit과 같은 식으로 옮긴 값. 다른 날개를 얹을 때 tailZ는 게임 화면을 보고 정한다"
+ },
+ "numberSpots": {
+  "door": {
+   "center": [
+    0.888,
+    0.524,
+    0.24
+   ],
+   "normal": [
+    0.998,
+    -0.007,
+    -0.061
+   ],
+   "clearRadius": 0.254,
+   "normalSpreadDeg": 26.4
+  },
+  "hood": {
+   "center": [
+    0.0,
+    0.783,
+    1.512
+   ],
+   "normal": [
+    0.0,
+    0.991,
+    0.132
+   ],
+   "clearRadius": 0.513,
+   "normalSpreadDeg": 25.8
+  },
+  "roof": {
+   "center": [
+    0.0,
+    1.33,
+    -0.524
+   ],
+   "normal": [
+    0.0,
+    1.0,
+    0.008
+   ],
+   "clearRadius": 0.576,
+   "normalSpreadDeg": 7.3
+  },
+  "note": "center에서 clearRadius 안에는 문선, 구멍, 유리가 없고 면의 기울기가 45도 안이다. normal은 그 원 안의 평균이고 normalSpreadDeg는 평균에서 벗어난 정도(95%)다. 문은 왼쪽(+X) 값이고 오른쪽은 x의 부호만 바꾼다"
+ }
+}

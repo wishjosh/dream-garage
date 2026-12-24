@@ -36,9 +36,10 @@ export function doorPlate(team){
 
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the numerals follow the door, bonnet and roof curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,{whitePaint,orangePaint}){
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,{whitePaint,orangePaint,redPaint}){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
   if(team.stock && whitePaint)material.defines.WHITE_PAINT=1;
+  if(team.stock && redPaint)material.defines.RED_PAINT=1;
   if(team.stock && orangePaint)material.defines.ORANGE_PAINT=1;
   const uniforms={
     decalSpots:{value:new T.Vector2(sideZ,rearZ)},doorCenter:{value:doorZ},
@@ -151,9 +152,24 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         #endif
         outgoingLight=mix(coated,decalLight,decalCoverage);
         #include <opaque_fragment>`);
-    // Filmic tone mapping clips the green component of deep orange in
-    // the shade. Restore its hue without colouring decals or white glints.
-    if(material.defines.ORANGE_PAINT){
+    if(material.defines.RED_PAINT){
+      // Keep the deep red in shadow and limit pastel reflections to the
+      // narrow specular highlights. Decals and custom paints are untouched.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+        #include <tonemapping_fragment>
+        vec3 red=gl_FragColor.rgb;
+        vec3 panel=normalize(carNormal);
+        red.r+=.76*red.r*(1.-red.r);
+        float glint=smoothstep(.13,.42,max(red.g,red.b));
+        red.gb=mix(red.gb*vec2(.34,.52)+red.r*vec2(.0006,.006),red.gb,glint);
+        red*=1.-.44*smoothstep(.02,.52,-panel.y);
+        float slope=panel.x*sign(carPoint.x);
+        float edge=smoothstep(.21,.45,slope)*(1.-smoothstep(.48,.65,slope));
+        red=mix(red,vec3(1.,.44,.49),.15*edge*smoothstep(.4,.84,panel.y));
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,red,stock*(1.-decalCoverage));`);
+    }else if(material.defines.ORANGE_PAINT){
+      // Filmic tone mapping clips the green component of deep orange in
+      // the shade. Restore its hue without colouring decals or white glints.
       shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
         #include <tonemapping_fragment>
         vec3 orange=gl_FragColor.rgb;

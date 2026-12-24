@@ -22,7 +22,11 @@ export const CATALOGUE=Object.freeze([
   car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',2200,'#EC2780',[1.03,1,.99,1],{ready:false}),
   car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3400,'#09C7BB',[.97,.97,1.015,1.025],{ready:false,driver:true}),
   car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4000,'#8F4BD8',[.97,1.02,1.01,.99],{ready:false}),
-  car('hatch-r','투어링 해치','해치백','잘 멈춰요',800,'#DE2634',[1,.99,1,1.05],{ready:false}),
+  car('hatch-r','투어링 해치','해치백','잘 멈춰요',800,'#D4020D',[1,.99,1,1.05],{
+    ready:true,plain:true,redPaint:true,glassOpacity:.60,
+    hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.085,sideZ:.49,stickerY:.54},
+    grille:{front:1.7,bottom:.103,top:.45},
+  }),
   car('hatch-b','머슬 해치','해치백','가속이 빨라요',1200,'#2560DB',[1.05,.99,.99,1],{ready:false}),
   car('hatch-w','핫 해치','해치백','코너에 강해요',1600,'#E3E2E6',[.97,.95,1.02,1],{
     ready:true,plain:true,accent:'#172937',whitePaint:true,

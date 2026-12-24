@@ -57,7 +57,12 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
         if(row.orangePaint&&id==='Accent')mask=112;
         for(let i=0;i<xyz.length;i+=3){
           for(let j=0;j<3;j++)bin.pos.push((xyz[i+j]-(wheel||driver||name==='GarageWheel'?0:center[j]))*scale);
-          bin.color.push(...color);
+          // The intake slats share Carbon with the black splitter. Lift
+          // only their albedo before applying the original vertex shadows.
+          const grille=row.grille;
+          if(grille&&mask===64&&bin.pos.at(-1)>grille.front&&bin.pos.at(-2)>grille.bottom&&bin.pos.at(-2)<grille.top)
+            bin.color.push(36,36,38);
+          else bin.color.push(...color);
           const light=ao?ao[i/3*stride]:255;
           bin.surface.push(ao instanceof Float32Array?Math.round(light*255):light,rough,metal,mask);
         }
