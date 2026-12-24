@@ -1,13 +1,18 @@
-import {VEHICLES} from './race-coupes/catalog.mjs?v=nine-cars-2';
-import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=nine-cars-2';
-import {CARS, itemById, transact} from './garage-core.mjs?v=nine-cars-2';
+import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=tournaments-1';
+import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=tournaments-1';
+import {CARS, itemById, transact} from './garage-core.mjs?v=tournaments-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=pro-spread-1';
-import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=nine-cars-2';
+import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=tournaments-1';
 
 export function newGarageCourseURL(href, course, screen = 'garage') {
   const url = new URL(courseURL(href, course, {garage: false}));
   url.searchParams.set('screen', screen);
   return url.href;
+}
+
+function withCar(save,car){
+  if(!save.legacy)return {...save,car};
+  return {...save,car,lastCars:{...save.lastCars,[tournamentOf(car).id]:car}};
 }
 
 export function createMainGarage({getSave, commit, getCourse, getDifficulty, getStyle = () => 'normal', applySetup, getNotice, getStorageOK}) {
@@ -31,7 +36,7 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, get
     },
     selectCar(car) {
       const save=getSave();
-      if ((save.legacy ? COUPES : CARS).includes(car) && (!save.legacy || hasCar(save,car))) commit({...save, car});
+      if ((save.legacy ? COUPES : CARS).includes(car) && (!save.legacy || hasCar(save,car))) commit(withCar(save,car));
     },
     customize(change) {
       const save=getSave(), car=save.car;
@@ -72,6 +77,6 @@ export function purchaseCar(save,row,commit){
   const key=unlockKey('car',car);
   if(save.unlocked.includes(key))return {ok:false,reason:'owned'};
   if(save.coins<price)return {ok:false,reason:'funds',missing:price-save.coins};
-  commit({...save,coins:save.coins-price,unlocked:[...save.unlocked,key],car});
+  commit(withCar({...save,coins:save.coins-price,unlocked:[...save.unlocked,key]},car));
   return {ok:true,price};
 }

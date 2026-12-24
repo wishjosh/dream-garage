@@ -11,7 +11,7 @@ for(const car of CARS)test('inherit parts from '+car+' and keep legacy records',
  owned:['engine-gt','paint-blue','tires-grip','wheels-gold','brakes-sport'],garage:{[car]:{engine:'engine-gt',paint:'paint-blue',tires:'tires-grip',wheels:'wheels-gold',brakes:'brakes-sport'}},
  courseBest:{[track]:{f2002:44,tavaculo:82,porsche:71,'rally-hatch':75}},cups:{won:['rookie']}});
  const current=readCoupeGarage(old);
- for(const id of COUPES.filter(id=>!CAR_PRICES[id])){assert.deepEqual(current.garage[id],old.garage[car]);assert.equal(current.courseBest[track][id],71);}
+ for(const id of COUPES.filter(id=>!CAR_PRICES[id])){assert.deepEqual(current.garage[id],old.garage[car]);assert.equal(current.courseBest[track][id],id==='hatch-r'?undefined:71);}
  current.unlocked=['car:coupe-d'];current.car='coupe-d';current.livery[current.car].number=0;current.garage[current.car].wheels='wheels-stock';
  const packed=packCoupeGarage(current);
  for(const k of ['car','garage','best','courseBest','coins','medals','owned','races','view','assist','auto'])assert.deepEqual(packed[k],old[k]);

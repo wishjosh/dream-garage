@@ -1,13 +1,14 @@
-import {RACE_STYLES,recordIdOf} from './race-courses.mjs?v=nine-cars-2';
-import {CATEGORIES,itemById} from './garage-core.mjs?v=nine-cars-2';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=nine-cars-2';
-import {CUPS, cupById} from './race-cups.mjs?v=course-tour-1';
-import {MEDAL_LEVELS,MEDAL_TARGETS,medalCount} from './course-medals.mjs?v=overhaul-2';
+import {TOURNAMENTS} from './race-coupes/catalog.mjs?v=tournaments-1';
+import {RACE_STYLES,recordIdOf} from './race-courses.mjs?v=tournaments-1';
+import {CATEGORIES,itemById} from './garage-core.mjs?v=tournaments-1';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=tournaments-1';
+import {CUPS, cupById} from './race-cups.mjs?v=tournaments-1';
+import {MEDAL_LEVELS,MEDAL_TARGETS,medalCount} from './course-medals.mjs?v=tournaments-1';
 import {viewNames} from './race-views.mjs?v=exterior-views-1';
 
-import {readCoupeGarage} from './race-coupes/save.mjs?v=nine-cars-2';
-import {COUPES,hasCar} from './race-coupes/customization.mjs?v=nine-cars-2';
-import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=nine-cars-2';
+import {readCoupeGarage} from './race-coupes/save.mjs?v=tournaments-1';
+import {COUPES,hasCar} from './race-coupes/customization.mjs?v=tournaments-1';
+import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=tournaments-1';
 const amount=value=>value.toLocaleString('ko-KR')+' C';
 const time=value=>Number.isFinite(value)?Math.floor(value/60)+':'+(value%60).toFixed(2).padStart(5,'0'):'아직 없어요';
 function el(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;}
@@ -15,7 +16,8 @@ function saveCard(save,title){
  const card=el('section',undefined,'transfer-record');card.append(el('h4',title));
  if(!save){card.append(el('p','현재 기록을 읽지 못했어요. 가져오기를 적용하면 원문을 자동 백업해 두고 파일의 기록으로 바꿉니다.'));return card;}
  card.append(el('strong',amount(save.coins),'transfer-coins'));
- card.append(el('p','코스 메달 '+medalCount(save.medals)+'/'+MEDAL_LEVELS.length*Object.keys(MEDAL_TARGETS).length+'개','transfer-small'));
+ const count=medalCount(save.medals)+Object.values(save.cups.garageCoupes?.tourMedals??{}).reduce((n,m)=>n+medalCount(m),0);
+ card.append(el('p','코스 메달 '+count+'/'+MEDAL_LEVELS.length*Object.keys(MEDAL_TARGETS).length*TOURNAMENTS.length+'개','transfer-small'));
  const won=save.cups.won.map(id=>cupById(id).name);
  const runs=CUPS.filter(cup=>save.cups.runs[cup.id]).map(cup=>cup.name+' '+save.cups.runs[cup.id].rounds.length+'/'+cup.courses.length);
  const rewards=save.owned.map(itemById).filter(item=>item?.cup).map(item=>item.name);

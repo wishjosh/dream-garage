@@ -1,4 +1,4 @@
-import {ASSET_VERSION} from './race-coupes/catalog.mjs?v=nine-cars-2';
+import {ASSET_VERSION} from './race-coupes/catalog.mjs?v=tournaments-1';
 import {MARINA_COURSE} from './marina-city/plan.mjs?v=overhaul-2';
 import {CIRCUIT_COURSE} from './circuit-course.mjs?v=course-guide-1';
 import {createCourse as createTour,COURSES as TOUR} from './studies/city-geometry/courses.mjs?v=course-guide-1';
@@ -35,7 +35,7 @@ export const BOOST_COURSES=Object.freeze([...RACE_COURSES.filter(c=>['tour','rhy
 // Two ways to race. Each course keeps separate records for each of them.
 export const RACE_STYLES=Object.freeze({
  normal:Object.freeze({name:'일반',courses:RACE_COURSES}),
- boost:Object.freeze({name:'부스터',courses:BOOST_COURSES}),
+ boost:Object.freeze({name:'드리프트',courses:BOOST_COURSES}),
 });
 export const offersStyle=(key,style)=>Boolean(RACE_STYLES[style]?.courses.some(c=>c.key===key));
 export const recordIdOf=(course,style)=>raceRecordId(course.id,style);

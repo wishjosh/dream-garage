@@ -243,3 +243,26 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
   .car-series .vehicle-card { width:112px; padding:6px; }
   .car-series .vehicle-card img { height:58px; }
 }
+
+.race-style .tournaments { margin-right:auto; }
+.tournaments button { white-space:nowrap; }
+@media (orientation:landscape) and (min-width:601px) {
+  .cup-cards { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .cup-card { padding:10px; }
+  .cup-card button { font-size:var(--garage-small); padding-inline:4px; }
+}
+@media (orientation:landscape) and (max-width:760px) {
+  .race-style { gap:5px; }
+  .race-style button { min-width:50px; padding-inline:6px; }
+  .course .map { height:44px; }
+}
+@media (orientation:portrait), (max-width:600px) {
+  .race-style { flex-wrap:wrap; gap:8px; }
+  .race-style .tournaments { width:100%; }
+  .tournaments button { padding-inline:4px; }
+}
+
+.screen-detail { margin-left:10px; white-space:nowrap; }
+@media (orientation:portrait), (max-width:600px) {
+  .screen-detail { display:block; margin-left:0; }
+}

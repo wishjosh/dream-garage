@@ -3,9 +3,9 @@ import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
 import {parkCar} from '../coastal-motion/car-contact.mjs?v=garage-coupes-1';
 
-import {STOCK} from '../../race-coupes/customization.mjs?v=nine-cars-2';
+import {STOCK} from '../../race-coupes/customization.mjs?v=tournaments-1';
 import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs';
-import {CATALOG, itemById} from '../../garage-core.mjs?v=nine-cars-2';
+import {CATALOG, itemById} from '../../garage-core.mjs?v=tournaments-1';
 
 export function createTurntable() {
   const turntable = new T.Group();

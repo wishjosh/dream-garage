@@ -1,7 +1,8 @@
+import {tournamentOf} from './race-coupes/catalog.mjs?v=tournaments-1';
 import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=phone-sound-1';
 import {trackFrame,nearestTrack,angleDelta,clamp} from './race-core.mjs';
 import {vehicleConfig} from './race-handling.mjs?v=phone-sound-1';
-import {itemById} from './garage-core.mjs?v=nine-cars-2';
+import {itemById} from './garage-core.mjs?v=tournaments-1';
 import {LEVELS,BOOST_RIVALS,boostLevel} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {raceGridPace} from './race-lab.mjs?v=cleanup-six-1';
 export {FIXED_DT};
@@ -9,6 +10,7 @@ export {FIXED_DT};
 export class RacePhysics extends CityPhysics{
  constructor(track,racers,rigs,options={}){
   super(track,racers,rigs,options);
+  this.lapFactor=tournamentOf(racers[0]?.car).lapFactor;
   this.opponentLevel=LEVELS[options.difficulty];
   if(this.opponentLevel && racers.length>4){
    this.opponentLevel={...this.opponentLevel,gridPace:raceGridPace(this.opponentLevel.gridPace,racers.length)};
@@ -25,6 +27,12 @@ export class RacePhysics extends CityPhysics{
    kit=Object.fromEntries(Object.entries(BOOST_RIVALS.kit).map(([key,value])=>[key,value*(kit?.[key]??1)]));
   }
   if(kit)for(const e of this.entries.slice(1))e.config=vehicleConfig(e.r.car,kit);
+ }
+ // Scale the rate of the entire field, never the fixed collision step or tyre forces.
+ step(dt,input,assist){
+  const result=super.step(dt/this.lapFactor,input,assist);
+  result.raceSeconds=result.steps*FIXED_DT*this.lapFactor;
+  return result;
  }
  route(e){
   const profile=e.index?this.opponentLevel:null;

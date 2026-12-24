@@ -67,14 +67,14 @@ test('the study stage uses a gradient and has no workshop backdrop or lift posts
   for (const source of [css, ui, stage]) assert.doesNotMatch(source, /service-bay|lift-post|해안 정비소/);
 });
 
-test('both cars are selectable in an empty garage at zero cost', () => {
+test('three starters are selectable in an empty garage at zero cost', () => {
   const app = garage(0);
   const markup = vehiclePicker(app.state.save);
   assert.match(markup, /스프린트 쿠페/);
   assert.match(markup, /하이퍼카/);
   assert.doesNotMatch(markup, /buy-car|잠김|부족/);
   assert.equal((markup.match(/class="car-stat"/g) || []).length, 4);
-  for(const car of ['coupe-d','coupe-c']){
+  for(const car of ['coupe-d','coupe-c','hatch-r']){
     assert.ok(markup.includes('./assets/'+car+'.webp?v='+ASSET_VERSION));
     app.selectCar(car);
     assert.equal(app.state.save.car,car);

@@ -8,8 +8,8 @@ export function mapProjection(bounds,width,height,padding=18){
 }
 // Six gears reach a little past 240 km/h.
 const GEAR=41;
-export function drivingReadout(player){
- const kmh=Math.round(Math.max(0,Number.isFinite(player.speed)?player.speed:0)*3.6);
+export function drivingReadout(player,lapFactor=1){
+ const kmh=Math.round(Math.max(0,Number.isFinite(player.speed)?player.speed:0)*3.6/lapFactor);
  const reverse=player.forwardSpeed<-.25||player.driveMode==='reverse';
  // A car with a gearbox reports its real gear and engine speed; otherwise both are drawn from speed.
  const box=player.gearbox;

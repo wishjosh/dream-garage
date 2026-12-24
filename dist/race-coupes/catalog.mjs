@@ -41,7 +41,7 @@ export const CATALOGUE=Object.freeze([
     hood:{height:1.05,forward:.90,lateral:.04},decals:{doorZ:.135,sideZ:.515,stickerY:.605},
     tailStep:[.147,.81,.628,.716],
   }),
-  car('hatch-r','투어링 해치','해치백','잘 멈춰요',800,'#D4020D',[1,.99,1,1.05],{
+  car('hatch-r','투어링 해치','해치백','잘 멈춰요',0,'#D4020D',[1,.99,1,1.05],{
     ready:true,plain:true,redPaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.085,sideZ:.49,stickerY:.54},
     grille:{front:1.7,bottom:.103,top:.45},
@@ -64,4 +64,13 @@ export const byCar=fn=>Object.freeze(Object.fromEntries(CATALOGUE.map(row=>[row.
 export const VEHICLES=byCar(row=>row);
 export const ACTIVE_CARS=Object.freeze(CATALOGUE.filter(row=>row.ready).map(row=>row.id));
 export const DEFAULT_CAR=ACTIVE_CARS.find(id=>!VEHICLES[id].price);
-export const ASSET_VERSION='nine-cars-2';
+export const ASSET_VERSION='tournaments-1';
+
+// One race clock for the whole field. The first car in each list is always free.
+export const TOURNAMENTS = Object.freeze([
+  {id:'hatch', name:'해치백 투어링', cars:['hatch-r','hatch-b','hatch-w'], lapFactor:1.045},
+  {id:'gt', name:'GT 레이싱', cars:['coupe-c','coupe-r','coupe-g'], lapFactor:1},
+  {id:'hyper', name:'하이퍼 레이싱', cars:['coupe-d','coupe-p','coupe-s'], lapFactor:.962},
+].map(row=>Object.freeze({...row,cars:Object.freeze(row.cars)})));
+const byModel=new Map(TOURNAMENTS.flatMap(row=>row.cars.map(id=>[id,row])));
+export const tournamentOf = car => byModel.get(car) ?? byModel.get(DEFAULT_CAR);

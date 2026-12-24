@@ -1,4 +1,4 @@
-import {mapProjection} from '../../race-hud.mjs';
+import {mapProjection} from '../../race-hud.mjs?v=tournaments-1';
 
 // Original vector instruments; all values come from the running game.
 export function installGrandTouringHud({exteriorOnly = false} = {}) {

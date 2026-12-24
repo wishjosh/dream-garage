@@ -1,4 +1,4 @@
-import {drivingReadout} from './race-hud.mjs?v=sunset-ui-1';
+import {drivingReadout} from './race-hud.mjs?v=tournaments-1';
 import {watchUpshifts} from './gearbox.mjs?v=shift-spark-1';
 import {playInSilentMode} from './phone-audio.mjs?v=phone-sound-1';
 import {tyreSlip} from './tyre-feel.mjs?v=shift-marks-1';

@@ -35,10 +35,10 @@ test('active models have both LODs and small WebP cards, missing models are neve
     assert.ok(card.length<=25000);
   }
   const paid=CATALOGUE.filter(row=>row.price).sort((a,b)=>a.price-b.price);
-  assert.deepEqual(paid.map(row=>row.series),['해치백','해치백','해치백','각진 쿠페','각진 쿠페','곡면','곡면']);
-  assert.deepEqual([paid[0].price,paid.at(-1).price].map(n=>n/placePrize(3,'rookie')),[4,20]);
+  assert.deepEqual(paid.map(row=>row.series),['해치백','해치백','각진 쿠페','각진 쿠페','곡면','곡면']);
+  assert.deepEqual([paid[0].price,paid.at(-1).price].map(n=>n/placePrize(3,'rookie')),[6,20]);
 });
-test('a retry keeps its grid, a new event mixes opponents, and at most four model types are used',()=>{
+test('a retry keeps its grid, a new event mixes opponents, and exactly three model types are used',()=>{
   for(const available of [ACTIVE_CARS,ids])for(const id of available){
     const starts=new Set();
     for(let seed=0;seed<12;seed++){
@@ -46,7 +46,7 @@ test('a retry keeps its grid, a new event mixes opponents, and at most four mode
       assert.deepEqual(grid,raceGrid(id,6,'tour/'+seed,available));
       assert.equal(grid[0],id);
       assert.ok(grid.every(car=>available.includes(car)));
-      assert.equal(new Set(grid).size,Math.min(available.length,4));
+      assert.equal(new Set(grid).size,3);
       assert.ok(new Set(grid.slice(1)).size>=2);
       starts.add(grid.join());
     }
@@ -102,14 +102,14 @@ test('driver boxes hide in garage and hood, damp head movement within limits and
 });
 
 test('a car purchase charges the catalogue price once, or reports the exact shortage',()=>{
-  const id='hatch-r',row=VEHICLES[id];
-  assert.equal(row.ready,true);assert.equal(row.paint,'#D4020D');
-  let save={...fresh(),coins:799};
+  const id='hatch-b',row=VEHICLES[id];
+  assert.equal(row.ready,true);assert.equal(row.paint,'#0121D0');
+  let save={...fresh(),coins:1199};
   const commit=next=>{save=next;};
   assert.deepEqual(purchaseCar(save,row,commit),{ok:false,reason:'funds',missing:1});
-  assert.equal(save.car,DEFAULT_CAR);assert.equal(save.coins,799);
-  save.coins=900;
-  assert.deepEqual(purchaseCar(save,row,commit),{ok:true,price:800});
+  assert.equal(save.car,DEFAULT_CAR);assert.equal(save.coins,1199);
+  save.coins=1300;
+  assert.deepEqual(purchaseCar(save,row,commit),{ok:true,price:1200});
   assert.equal(save.car,id);assert.equal(save.coins,100);
   assert.deepEqual(purchaseCar(save,row,commit),{ok:false,reason:'owned'});
   assert.equal(save.coins,100);assert.deepEqual(save.unlocked,['car:'+id]);
@@ -126,7 +126,8 @@ for(const id of ['hatch-w','hatch-r','hatch-b','coupe-p','coupe-g','coupe-s','co
   assert.equal(save.livery[id].pattern,'solid');
   assert.equal(save.livery[id].number,null);
   const app=createMainGarage({getSave:()=>save,commit:next=>{save=next;}});
-  assert.equal(app.buyCar(id).ok,true);
+  if(id==='hatch-r')app.selectCar(id);
+  else assert.equal(app.buyCar(id).ok,true);
   assert.equal(transfer().livery[id].number,null);
   assert.equal(transfer().car,id);
   assert.equal(transfer().garage[id].paint,'paint-stock');

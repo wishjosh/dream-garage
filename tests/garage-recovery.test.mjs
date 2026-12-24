@@ -31,8 +31,8 @@ test('all internal page links replace stale v without changing a deployment path
 function purchased(){
  const data=new Map(),store={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
  const save=readCoupeGarage(normalizeSave({version:1,coins:200,races:6}));
- save.car='hatch-r';save.unlocked=['car:hatch-r'];save.livery['hatch-r'].number=0;
- save.courseBest['city-geometry-1']={'hatch-r':62};
+ save.car=save.lastCars.hatch='hatch-b';save.unlocked=['car:hatch-b'];save.livery['hatch-b'].number=0;
+ save.courseBest['city-geometry-1']={'hatch-b':62};
  const current=packCoupeGarage(save);
  writeLiveSave(store,null,current);
  return {store,current};
@@ -63,7 +63,7 @@ test('imports, reset and explicit restore replace local ownership even with the 
  applyImport(store,prepareImport(store,createTransfer(blank)));
  oldWriter(store);assert.deepEqual(unlocked(store),[]);
  applyRestore(store,prepareRestore(store));oldWriter(store);
- assert.deepEqual(unlocked(store),['car:hatch-r']);
+ assert.deepEqual(unlocked(store),['car:hatch-b']);
  applyImport(store,prepareReset(store));assert.deepEqual(unlocked(store),[]);
  store.setItem(SAVE_KEY,JSON.stringify(blank));oldWriter(store);
  assert.deepEqual(unlocked(store),[]);
@@ -75,7 +75,7 @@ test('a blocked or mismatching spare slot never breaks a valid primary record',(
  const blocked={getItem:k=>{if(k!==SAVE_KEY)throw Error();return store.getItem(k)},setItem:store.setItem};
  assert.equal(readSnapshot(blocked).save.coins,800);
  writeLiveSave(blocked,store.getItem(SAVE_KEY),current);
- assert.deepEqual(unlocked(blocked),['car:hatch-r']);
+ assert.deepEqual(unlocked(blocked),['car:hatch-b']);
 });
 
 test('the download clock restarts on each chunk and aborts an idle stream',async t=>{
