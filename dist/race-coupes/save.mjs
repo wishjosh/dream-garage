@@ -1,8 +1,8 @@
-import {normalizeMedals} from '../course-medals.mjs?v=tournaments-1';
-import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=tournaments-1';
+import {normalizeMedals} from '../course-medals.mjs?v=look-price-1';
+import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=look-price-1';
 import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS} from '../race-course-ids.mjs?v=course-tour-1';
-import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=tournaments-1';
-import {hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=tournaments-1';
+import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=look-price-1';
+import {hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=look-price-1';
 
 // Keep registered slots across builds even if their assets are temporarily disabled.
 const slots=Object.keys(VEHICLES);
@@ -15,6 +15,19 @@ function loadout(raw, fallback, owned) {
   }
   return parts;
 }
+// Before lookVersion 1 the first two cars wore stripes and 07, and every
+// car with an original wing had it fitted. Compare each car independently.
+export function readOutfit(ext,car,parts,unlocked){
+  const raw=ext?.livery?.[car]??{};
+  if(!ext || ext.lookVersion===1)return normalizeLivery(raw,car,unlocked);
+  const striped=car==='coupe-c' || car==='coupe-d';
+  const previous={wing:VEHICLES[car].wings.stock?'stock':'none',pattern:striped?'twins':'solid',
+    accent:VEHICLES[car].accent,number:striped?7:null,sticker:'none'};
+  const unchanged=parts.paint===DEFAULT_LOADOUT.paint && parts.wheels===DEFAULT_LOADOUT.wheels &&
+    Object.keys(previous).every(key=>!Object.hasOwn(raw,key)||raw[key]===previous[key]);
+  return normalizeLivery(unchanged?null:{...previous,...raw},car,unlocked);
+}
+
 export function readCoupeGarage(save) {
   const ext=save.cups?.garageCoupes;
   const garage={}, livery={}, courseBest={}, unlocked=normalizeUnlocked(ext?.unlocked);
@@ -33,7 +46,7 @@ export function readCoupeGarage(save) {
   lastCars[tournamentOf(car).id]=car;
   for(const car of slots){
     garage[car]=loadout(ext?.garage?.[car],(!ext && !VEHICLES[car].price ? save.garage[save.car] : null)??DEFAULT_LOADOUT,save.owned);
-    livery[car]=normalizeLivery(ext?.livery?.[car],car,unlocked);
+    livery[car]=readOutfit(ext,car,garage[car],unlocked);
   }
   const courses=new Set(Object.keys(save.courseBest??{}));
   for(const course of [...ACTIVE_COURSE_IDS,...BOOST_RECORD_IDS])if(ext?.courseBest?.[course])courses.add(course);
@@ -57,7 +70,7 @@ export function packCoupeGarage(save) {
   const {legacy,livery,unlocked,lastCars,tourMedals,...current}=save;
   if(!legacy) return save;
   return {...current,...legacy,cups:{...current.cups,garageCoupes:{
-    car:current.car,lastCars,tourMedals,garage:current.garage,livery,unlocked,courseBest:current.courseBest,
+    lookVersion:1,car:current.car,lastCars,tourMedals,garage:current.garage,livery,unlocked,courseBest:current.courseBest,
   }}};
 }
 export function normalizedExtension(save, raw) {

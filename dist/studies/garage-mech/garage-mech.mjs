@@ -1,20 +1,20 @@
-import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=tournaments-1';
+import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=look-price-1';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=tournaments-1';
-import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=tournaments-1';
-import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor} from '../../course-medals.mjs?v=tournaments-1';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=look-price-1';
+import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=look-price-1';
+import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor} from '../../course-medals.mjs?v=look-price-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
-import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=tournaments-1';
+import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=look-price-1';
 import {courseDiagram} from '../../race-hud.mjs?v=tournaments-1';
 import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=tournaments-1';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=tournaments-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=look-price-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=look-price-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 
-import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=tournaments-1';
+import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=look-price-1';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=tournaments-1';
+import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=look-price-1';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
 const screens = {home: '차고', cars: '차 고르기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록'};
@@ -64,10 +64,23 @@ function home({save, course, difficulty, style}) {
     ${go('records', `${icon('medal',true)}<span><strong>메달</strong>${bar(medals,medalsInAll)}</span><small>${medals} / ${medalsInAll}</small>`, 'card progress-card')}</div>
     <nav class="tabs" aria-label="차고 메뉴">${tabs.map(([page,symbol,label])=>go(page,icon(symbol)+label,'',page==='home'?'aria-current="page"':'')).join('')}</nav>${startButton()}</div>`;
 }
+// Compare stock specifications on the same scale across all tournaments.
+// Top speed is distance per second on the race clock. The other bars show
+// engine force, tyre grip and brake force before any parts are fitted.
+function traitValue(car,key) {
+  const value=CAR_TRAITS[car][key];
+  return key==='maxSpeed' ? value/tournamentOf(car).lapFactor : value;
+}
+const traitRanges=Object.fromEntries(Object.keys(traitNames).map(key=>{
+  const values=COUPES.map(id=>traitValue(id,key));
+  return [key,[Math.min(...values),Math.max(...values)]];
+}));
 function carTraits(car) {
-  // 0.9–1.1 covers every car, so the base car sits in the middle of each bar.
-  return `<span class="car-stats">${Object.entries(traitNames).map(([key,name]) =>
-    `<span class="car-stat"><small>${name}</small>${bar(CAR_TRAITS[car][key]-.9,.2)}</span>`).join('')}</span>`;
+  return `<span class="car-stats">${Object.entries(traitNames).map(([key,name])=>{
+    const [low,high]=traitRanges[key];
+    const ratio=high===low ? .5 : (traitValue(car,key)-low)/(high-low);
+    return `<span class="car-stat"><small>${name}</small>${bar(18+76*ratio,100)}</span>`;
+  }).join('')}</span>`;
 }
 function vehicleImage(car) {
   return VEHICLES[car].thumbnail+'?v='+ASSET_VERSION;
@@ -208,7 +221,7 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=tournaments-1').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=look-price-1').then(module => module.createGarageStage(canvas)),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();

@@ -1,10 +1,10 @@
-import {normalizedExtension} from './race-coupes/save.mjs?v=tournaments-1';
+import {normalizedExtension,readOutfit} from './race-coupes/save.mjs?v=look-price-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
-import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=tournaments-1';
+import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=look-price-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 
-import {CUPS, normalizeCups} from './race-cups.mjs?v=tournaments-1';
-import {normalizeMedals} from './course-medals.mjs?v=tournaments-1';
+import {CUPS, normalizeCups} from './race-cups.mjs?v=look-price-1';
+import {normalizeMedals} from './course-medals.mjs?v=look-price-1';
 
 // v2 starts with the December 2026 prize and price tables. The v1 record stays in the browser untouched.
 export const SAVE_KEY='hojin-city-gp:save:v2';
@@ -128,23 +128,39 @@ function rememberTours(storage,save){
    return;
   }
   const raw=JSON.stringify({progress:tourProgress(save),lastCars:ext.lastCars,
-   tourMedals:ext.tourMedals,cups:cupSubset(save.cups,true),car:ext.car});
+   tourMedals:ext.tourMedals,cups:cupSubset(save.cups,true),car:ext.car,
+   lookVersion:ext.lookVersion,livery:ext.livery});
   if(previous!==raw)storage.setItem(TOUR_KEY,raw);
  }catch{}
 }
 function recoverTours(storage,current){
  try{
   const save=current.save,ext=save?.cups.garageCoupes;
-  if(!ext || JSON.parse(current.raw).cups.garageCoupes.lastCars)return current;
+  const raw=JSON.parse(current.raw)?.cups?.garageCoupes;
+  if(!ext || !raw || (raw.lastCars && raw.lookVersion===1))return current;
   const saved=JSON.parse(storage.getItem(TOUR_KEY));
-  if(!saved || saved.progress!==tourProgress(save))return current;
+  if(!saved || saved.progress!==tourProgress(save) || (raw.lastCars && saved.lookVersion!==1))return current;
   const copy=structuredClone(save),cups=copy.cups;
-  const previous=cupSubset(normalizeCups(saved.cups),true);
-  cups.won.push(...previous.won);
-  cups.runs={...previous.runs,...cups.runs};
-  Object.assign(cups.garageCoupes,{tourMedals:saved.tourMedals,lastCars:saved.lastCars});
-  // The old build drops the newly free starter from its selection.
-  if(saved.car==='hatch-r' && ext.car==='coupe-c')cups.garageCoupes.car=saved.car;
+  if(!raw.lastCars){
+   const previous=cupSubset(normalizeCups(saved.cups),true);
+   cups.won.push(...previous.won);
+   cups.runs={...previous.runs,...cups.runs};
+   Object.assign(cups.garageCoupes,{tourMedals:saved.tourMedals,lastCars:saved.lastCars});
+   // The old build drops the newly free starter from its selection.
+   if(saved.car==='hatch-r' && ext.car==='coupe-c')cups.garageCoupes.car=saved.car;
+  }
+  // Older builds discard the migration flag and substitute 07 for an empty
+  // number on the original pair. Keep a deliberately reselected old outfit.
+  if(raw.lookVersion!==1 && saved.lookVersion===1){
+   for(const [id,look] of Object.entries(saved.livery)){
+    const rewritten={...look};
+    if((id==='coupe-c'||id==='coupe-d') && look.number===null)rewritten.number=7;
+    const fromDisk=raw.livery?.[id];
+    if(fromDisk && Object.keys(rewritten).every(key=>fromDisk[key]===rewritten[key])){
+     cups.garageCoupes.livery[id]=look;
+    }
+   }
+  }
   const restored=validateSave(copy);
   return {...current,save:restored,summary:summarizeSave(restored),recovered:true};
  }catch{return current;}
@@ -160,7 +176,7 @@ function rememberCars(storage,save){
    return;
   }
   const paid=slots=>Object.fromEntries(cars.map(id=>[id,slots[id]]));
-  const receipt=JSON.stringify({progress:progressKey(save),car:ext.car,
+  const receipt=JSON.stringify({progress:progressKey(save),car:ext.car,lookVersion:ext.lookVersion,
    garage:paid(ext.garage),livery:paid(ext.livery),
    courseBest:Object.fromEntries(Object.entries(ext.courseBest).map(([course,times])=>[course,paid(times)]))});
   if(previous!==receipt)storage.setItem(RECEIPT_KEY,receipt);
@@ -179,7 +195,7 @@ function recoverCars(storage,current){
    if(!own(ext.garage,id)||own(old,id))continue;
    ext.unlocked.push('car:'+id);
    ext.garage[id]=receipt.garage[id];
-   ext.livery[id]=receipt.livery[id];
+   ext.livery[id]=readOutfit(receipt,id,ext.garage[id],ext.unlocked);
    for(const [course,times] of Object.entries(receipt.courseBest)){
     if(own(ext.courseBest,course)&&own(times,id))ext.courseBest[course][id]=times[id];
    }

@@ -54,26 +54,26 @@ test('both coupes use the road-car chassis and inherited engine, tyre and brake 
  assert.ok(CAR_TRAITS['coupe-d'].maxSpeed>1&&CAR_TRAITS['coupe-d'].force>1&&CAR_TRAITS['coupe-d'].grip<1);
 });
 
-test('per-car wing choices preserve the published silhouette and round-trip with the outfit',()=>{
+test('per-car wing choices start bare and round-trip with the outfit',()=>{
  const previous=packCoupeGarage(readCoupeGarage(normalizeSave(null)));
  const looks=previous.cups.garageCoupes.livery;
  delete looks['coupe-c'].wing;
  delete looks['coupe-d'].wing;
- assert.equal(readCoupeGarage(previous).livery['coupe-c'].wing,'stock');
- assert.equal(readCoupeGarage(previous).livery['coupe-d'].wing,'stock');
- // Paid wings fall back to the car's own wing until they are bought.
+ assert.equal(readCoupeGarage(previous).livery['coupe-c'].wing,'none');
+ assert.equal(readCoupeGarage(previous).livery['coupe-d'].wing,'none');
+ // Paid wings fall back to the bare deck until they are bought.
  looks['coupe-c'].wing='low';
- assert.equal(readCoupeGarage(parseTransfer(createTransfer(previous)).save).livery['coupe-c'].wing,'stock');
+ assert.equal(readCoupeGarage(parseTransfer(createTransfer(previous)).save).livery['coupe-c'].wing,'none');
  previous.cups.garageCoupes.unlocked=['wing:low','wing:lip','wing:unknown',7];
  assert.deepEqual(readCoupeGarage(parseTransfer(createTransfer(previous)).save).unlocked,['wing:low','wing:lip']);
  for(const [car,allowed,fallback] of [
-  ['coupe-c',['none','stock','low','lip'],'stock'],
-  ['coupe-d',['none','stock','low','lip'],'stock'],
+  ['coupe-c',['none','stock','low','lip'],'none'],
+  ['coupe-d',['none','stock','low','lip'],'none'],
  ]){
   for(const wing of [...allowed,'invalid','high',null,12,'constructor']){
    looks[car].wing=wing;
    const imported=readCoupeGarage(parseTransfer(createTransfer(previous)).save);
-   assert.equal(imported.livery[car].wing,allowed.includes(wing)?wing:fallback);
+   assert.equal(imported.livery[car].wing,wing==='high'?'stock':allowed.includes(wing)?wing:fallback);
   }
  }
 });

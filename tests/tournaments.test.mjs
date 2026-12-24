@@ -38,11 +38,11 @@ function reopen(storage){
   writeLiveSave(storage,raw,save);
   return readCoupeGarage(save);
 }
-test('every model belongs to exactly one tournament with one free starter, no other price changes',()=>{
+test('every model belongs to exactly one tournament with one free starter, cards in price order',()=>{
   assert.deepEqual(TOURNAMENTS.map(g=>g.cars),[
-    ['hatch-r','hatch-b','hatch-w'],['coupe-c','coupe-r','coupe-g'],['coupe-d','coupe-p','coupe-s']]);
+    ['hatch-r','hatch-b','hatch-w'],['coupe-c','coupe-r','coupe-g'],['coupe-d','coupe-s','coupe-p']]);
   assert.deepEqual(TOURNAMENTS.flatMap(g=>g.cars).sort(),[...ACTIVE_CARS].sort());
-  assert.deepEqual(TOURNAMENTS.map(g=>g.cars.map(k=>VEHICLES[k].price)),[[0,1200,1600],[0,2200,2600],[0,4000,3400]]);
+  assert.deepEqual(TOURNAMENTS.map(g=>g.cars.map(k=>VEHICLES[k].price)),[[0,1000,2000],[0,1800,3200],[0,3000,4800]]);
   for(const group of TOURNAMENTS)for(const car of group.cars){
     assert.equal(tournamentOf(car),group);
     for(const n of [4,6,8]){

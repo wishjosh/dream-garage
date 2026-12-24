@@ -1,13 +1,13 @@
-import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=tournaments-1';
+import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=look-price-1';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {rearWing} from './parts.mjs?v=nine-cars-1';
 import {teamMaterial,doorPlate} from './livery.mjs?v=nine-cars-1';
 import {paintSky} from './clearcoat.mjs?v=green-2';
-import {CAR_NAMES} from '../vehicle-presentation.mjs?v=tournaments-1';
-import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=tournaments-1';
-import {itemById} from '../garage-core.mjs?v=tournaments-1';
-import {raceEntry} from './teams.mjs?v=tournaments-1';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=look-price-1';
+import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=look-price-1';
+import {itemById} from '../garage-core.mjs?v=look-price-1';
+import {raceEntry} from './teams.mjs?v=look-price-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();
@@ -317,7 +317,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const row=VEHICLES[car],color=itemById(loadout.paint)?.color;
     const base=color??STOCK[car], rgb=new T.Color(base);
     const tone=.2126*rgb.r+.7152*rgb.g+.0722*rgb.b;
-    const player={...loadout,wing:normalizeWing(loadout.wing,car),number:loadout.number===null?'':String(loadout.number).padStart(2,'0'),stock:!color,base,
+    const player={...loadout,wing:normalizeWing(loadout.wing,car),number:loadout.number==null?'':String(loadout.number).padStart(2,'0'),stock:!color,base,
       trim:color ? (tone>.37?'#172937':'#edf1f4') : (row.keyline??'#222c32'),
       darkInk:row.numberInk??'#222c32',name:CAR_NAMES[car]};
     const {family,team}=raceEntry(row.file,index,player), spec=models.get(car).near.spec,pieces=parts.get(family);
