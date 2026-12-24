@@ -422,7 +422,7 @@ async function boot(){
   $('hud').hidden=$('result').hidden=$('pause-menu').hidden=$('countdown').hidden=$('welcome').hidden=true;
   disposeVisuals();
   retainCars([selected]);
-  syncOptions();newGarage.open(screen);
+  syncOptions();newGarage.open(screen);carLight.warm();
  }
  function setPause(feedback = false){
   if(!['race','countdown'].includes(mode))return;

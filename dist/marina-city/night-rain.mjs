@@ -21,7 +21,7 @@ const glowVertex=`
   #if KIND==0
    vec4 seen=viewMatrix*vec4(center,1.);
    // Stand a little in front of the lamp, so its own casing does not cut the glare in half.
-   seen.xy+=corner;seen.z+=.7;
+   seen.xy=seen.xy*(1.+.7/min(seen.z,-1.))+corner;seen.z+=.7;
   #elif KIND==1
    vec3 toEye=cameraPosition-center;
    vec3 right=normalize(vec3(toEye.z,0.,-toEye.x));
@@ -225,7 +225,8 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
  const previous=new T.Vector3(),velocity=new T.Vector3(),fall=new T.Vector3(1.2,-11,.6),relative=new T.Vector3();
  const forward=new T.Vector3(),toEye=new T.Vector3(),spot=new T.Vector3();
  let moved=false;
- // Where a car's lamps sit, in metres from its middle: sideways, up, forwards.
+ // Where a car's lamps sit, in metres from its middle: sideways, up, forwards. A car that knows its own tail
+ // lamps says so in `tailAt`, with a last number for the right lamp: 0 when it is broken.
  const TAIL=[.56,.7,-2.16],HEAD=[.68,.63,2.1];
  function frame({dt,camera,racers,player}){
   if(!on||!player)return;
@@ -249,9 +250,10 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
    const behind=T.MathUtils.smoothstep(-facing,-.1,.4),front=T.MathUtils.smoothstep(facing,-.1,.4);
    const braking=racer.braking?2.1:1;
    for(const sign of [-1,1]){
-    place(TAIL,sign);
-    if(behind>0)layers.carHalo.add({x:spot.x,y:spot.y,z:spot.z,w:1.5*braking**.5,h:.62*braking**.5,color:tailColor,power:.36*behind*braking**.6});
-    addImage(layers.carImage,{x:spot.x,z:spot.z,height:spot.y,width:.75,length:2.4,color:tailColor,power:.4*braking});
+    const tail=racer.tailAt??TAIL,lit=sign>0||tail[3]!==0;
+    place(tail,sign);
+    if(behind>0&&lit)layers.carHalo.add({x:spot.x,y:spot.y,z:spot.z,w:1.5*braking**.5,h:.62*braking**.5,color:tailColor,power:.36*behind*braking**.6});
+    if(lit)addImage(layers.carImage,{x:spot.x,z:spot.z,height:spot.y,width:.75,length:2.4,color:tailColor,power:.4*braking});
     place(HEAD,sign);
     if(front>0)layers.carHalo.add({x:spot.x,y:spot.y,z:spot.z,w:2.6,h:2.1,color:headColor,power:.9*front});
     if(front>0)addImage(layers.carImage,{x:spot.x,z:spot.z,height:spot.y,width:.9,length:4,color:headColor,power:.45*front});
