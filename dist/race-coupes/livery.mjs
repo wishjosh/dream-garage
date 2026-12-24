@@ -36,9 +36,10 @@ export function doorPlate(team){
 
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the numerals follow the door, bonnet and roof curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,{whitePaint,orangePaint,redPaint,deepPaint}){
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,{whitePaint,orangePaint,redPaint,deepPaint,goldPaint}){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
   if(team.stock && whitePaint)material.defines.WHITE_PAINT=1;
+  if(team.stock && goldPaint)material.defines.GOLD_PAINT=1;
   if(team.stock && deepPaint)material.defines.DEEP_PAINT=1;
   if(team.stock && redPaint)material.defines.RED_PAINT=1;
   if(team.stock && orangePaint)material.defines.ORANGE_PAINT=1;
@@ -153,7 +154,22 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         #endif
         outgoingLight=mix(coated,decalLight,decalCoverage);
         #include <opaque_fragment>`);
-    if(material.defines.DEEP_PAINT){
+    if(material.defines.GOLD_PAINT){
+      // Keep the gold hue in shade while preserving the bright sky reflection.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+        #include <tonemapping_fragment>
+        vec3 gold=gl_FragColor.rgb;
+        float glint=smoothstep(.12,.45,gold.b);
+        gold.r+=min(.98,.41+.68*gold.r)*(1.-gold.r)*smoothstep(.025,.25,gold.r);
+        gold.g=mix(gold.g,gold.r*.53,.84*(1.-glint));
+        gold.b*=mix(.38,1.,glint);
+        vec3 panel=normalize(carNormal);
+        float slope=panel.x*sign(carPoint.x);
+        float ridge=smoothstep(.13,.33,slope)*(1.-smoothstep(.40,.65,slope));
+        gold=mix(gold,vec3(1.,.92,.72),ridge*smoothstep(.54,.88,panel.y)*.42);
+        gold*=1.-.36*smoothstep(.03,.55,-panel.y);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,gold,stock*(1.-decalCoverage));`);
+    }else if(material.defines.DEEP_PAINT){
       // Restore the pigment ratios lost when filmic mapping clips dark
       // blue paint. Keep the sky streaks, decals and replacement colours.
       shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`

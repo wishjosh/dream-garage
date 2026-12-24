@@ -55,7 +55,7 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
         if(wheel&&id==='Rim')mask=255;
         if(!row.green&&name==='Body'&&id==='Carbon')mask=64;
         if(row.orangePaint&&id==='Accent')mask=112;
-        if(row.deepPaint&&id==='Accent')mask=32;
+        if((row.deepPaint||row.goldPaint)&&id==='Accent')mask=32;
         for(let i=0;i<xyz.length;i+=3){
           for(let j=0;j<3;j++)bin.pos.push((xyz[i+j]-(wheel||driver||name==='GarageWheel'?0:center[j]))*scale);
           // The intake slats share Carbon with the black splitter. Lift

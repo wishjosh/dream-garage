@@ -72,3 +72,20 @@ test('the Touring Hatch light cores stay inside both tapered lenses at either di
     assert.ok(tailRecess>0 && y1-tailRecess>.744);
   }
 });
+
+test('Grand Tourer brake cores follow both vertical lenses from tip to shoulder',async()=>{
+  const {file,verticalTail,tailStep:[y0,y1,x0,x1]}=VEHICLES['coupe-g'];
+  assert.equal(verticalTail,true);
+  assert.ok(y0<.29 && y1>=.76);
+  for(const detail of ['near','far']){
+    const b=await readFile(new URL('../dist/assets/race-coupes/'+file+'-'+detail+'.glb',import.meta.url));
+    const {scene}=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+    scene.updateMatrixWorld();
+    const shell=scene.getObjectByName('Body');
+    for(const side of [-1,1])for(const y of [.29,.32,.42,.52,.62,.72,.76]){
+      const x=T.MathUtils.lerp(x0,x1,(y-y0)/(y1-y0))*side;
+      const ray=new T.Raycaster(new T.Vector3(x,y,-4),new T.Vector3(0,0,1));
+      assert.equal(ray.intersectObject(shell,true)[0]?.object.material.name,'Tail',detail+' y='+y+' side='+side);
+    }
+  }
+});

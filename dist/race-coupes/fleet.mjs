@@ -18,11 +18,17 @@ const tailLine=`
   varying vec3 panel;
   float tailDistance(){
     float x=abs(panel.x);
+    #ifdef VERTICAL_TAIL
+      float h=clamp(panel.y,tailStep.x,tailStep.y);
+      float u=(h-tailStep.x)/(tailStep.y-tailStep.x);
+      return length(vec2(x-mix(tailStep.z,tailStep.w,u),panel.y-h));
+    #else
     float y=tailGuide.z+tailGuide.w*x;
     if(tailStep.y>tailStep.x){
       y=mix(tailStep.z,tailStep.w,clamp((x-tailStep.x)/(tailStep.y-tailStep.x),0.,1.));
     }
     return length(vec2(max(abs(x-tailGuide.x)-tailGuide.y,0.),panel.y-y));
+    #endif
   }`;
 function panelPosition(shader,guide=[.55,.216,.562,.078],step=[0,0,0,0]){
   shader.uniforms.tailStep={value:new T.Vector4(...step)};
@@ -40,7 +46,11 @@ export function tailLamp(brake,guide,step){
       .replace('#include <color_fragment>',`
         // Widen the lit core inside the original lens when braking.
         // A pixel-sized minimum keeps it readable on the car ahead.
-        float pixel=min(fwidth(panel.y),.045);
+        #ifdef VERTICAL_TAIL
+          float pixel=min(fwidth(panel.x),.045);
+        #else
+          float pixel=min(fwidth(panel.y),.045);
+        #endif
         float width=mix(.006,max(.012,.77*pixel),brake);
         float centre=1.-smoothstep(.45*width,1.65*width,tailDistance());
         diffuseColor.rgb+=vec3(0.,.008,.014);
@@ -90,7 +100,12 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10){
           float inset=1.-smoothstep(.42,.65,abs(panel.x));
           gl_FragColor.rgb+=vec3(.001+.008*inset*smoothstep(.08,.40,panel.y));
         }
-        if(panel.z< -1.45 && abs(panel.y-tailGuide.z)<.30){
+        #ifdef VERTICAL_TAIL
+          bool nearLens=panel.y>tailStep.x-.10 && panel.y<tailStep.y+.10;
+        #else
+          bool nearLens=abs(panel.y-tailGuide.z)<.30;
+        #endif
+        if(panel.z< -1.45 && nearLens){
           float d=tailDistance();
           // At a distance the dark recess is subpixel. Restore the
           // red spill there, still bounded by the original 10 cm radius.
@@ -250,6 +265,10 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],distant=false,course='g
     const lamp=tailLamp(brakeLight,guide,row.tailStep);
     const wheelColor=!index && itemById(loadout.wheels)?.color;
     const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess);
+    if(row.verticalTail){
+      lamp.defines={VERTICAL_TAIL:1};
+      finish.defines.VERTICAL_TAIL=1;
+    }
     function variant(master) {
       const body=master.body.clone(true);
       body.traverse(m=>{
