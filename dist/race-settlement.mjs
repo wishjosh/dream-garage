@@ -1,7 +1,7 @@
-import {settleCondition} from './car-service.mjs?v=repair-1';
+import {settleCondition} from './car-service.mjs?v=repair-2';
 import {rankOf,placePrize} from './race-core.mjs?v=economy-2';
-import {cupRaceOrder, settleCupRace} from './race-cups.mjs?v=repair-1';
-import {settleMedal} from './course-medals.mjs?v=repair-1';
+import {cupRaceOrder, settleCupRace} from './race-cups.mjs?v=repair-2';
+import {settleMedal} from './course-medals.mjs?v=repair-2';
 
 // A new settlement belongs to exactly one race. Pause/retry/return cannot award it twice.
 export function createRaceSettlement(courseId,{medals=false,cupRound=null,courseKey,difficulty}={}){

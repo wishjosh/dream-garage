@@ -1,4 +1,4 @@
-import {createCondition,SIDES} from './car-condition.mjs?v=outdoor-1';
+import {createCondition,SIDES} from './car-condition.mjs?v=repair-2';
 
 export function readCondition(raw){
  const car=createCondition(raw);

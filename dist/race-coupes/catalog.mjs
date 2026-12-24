@@ -24,7 +24,7 @@ export const CATALOGUE=Object.freeze([
     // Vertical lens centre line, from the lower tip to the shoulder (y0,y1,x0,x1).
     verticalTail:true,tailStep:[.278,.761,.79,.649],tailRecess:.067,
   }),
-  car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',1800,'#D9033A',[1.061,1.01,1.011,1.016],{
+  car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',1800,'#D9035A',[1.061,1.01,1.011,1.016],{
     ready:true,sourcePaint:'#D90350',magentaPaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.05,sideZ:-.435,stickerY:.615},
     // Upper and lower prongs of each rear lens (x0,x1,y0,y1).
@@ -64,7 +64,7 @@ export const byCar=fn=>Object.freeze(Object.fromEntries(CATALOGUE.map(row=>[row.
 export const VEHICLES=byCar(row=>row);
 export const ACTIVE_CARS=Object.freeze(CATALOGUE.filter(row=>row.ready).map(row=>row.id));
 export const DEFAULT_CAR=ACTIVE_CARS.find(id=>!VEHICLES[id].price);
-export const ASSET_VERSION='repair-1';
+export const ASSET_VERSION='repair-2';
 
 // One race clock for the whole field. The first car in each list is always free.
 export const TOURNAMENTS = Object.freeze([

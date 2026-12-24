@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {SIDES,PIECES,LOOSE,createCondition,addDistance,addHit,struckSides,pace,isNew} from '../dist/car-condition.mjs';
 import {createCarWear,readWearQuery,soilOf} from '../dist/car-wear.mjs';
-import {drawWearSheet,findPieces} from '../dist/race-coupes/wear-look.mjs';
-import {VEHICLES} from '../dist/race-coupes/catalog.mjs';
+import * as T from '../dist/vendor/three.module.js';
+import {drawWearSheet,findPieces,createWearLook,LAMP_BREAKS} from '../dist/race-coupes/wear-look.mjs';
+import {VEHICLES,ACTIVE_CARS} from '../dist/race-coupes/catalog.mjs';
 import {roadRig} from '../dist/race-coupes/rig.mjs';
 import {RACE_COURSES,BOOST_COURSES} from '../dist/race-courses.mjs';
 import {RacePhysics} from '../dist/course-race-physics.mjs';
@@ -124,8 +125,7 @@ test('the shared picture is always the same and fills all four channels',()=>{
 });
 
 test('mirrors and splitter are found in the same place near and far',async()=>{
-  // The trial cars first. The gold coupe is not here yet: this search finds no separate mirrors on it.
-  for(const car of ['coupe-c','hatch-w','coupe-r','coupe-s','hatch-b']){
+  for(const car of ACTIVE_CARS){
     const fits=await Promise.all(['near','far'].map(async lod=>{
       const bytes=await readFile(new URL(`../dist/assets/race-coupes/${VEHICLES[car].file}-${lod}.glb`,import.meta.url));
       const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
@@ -133,7 +133,7 @@ test('mirrors and splitter are found in the same place near and far',async()=>{
       const body=scene.getObjectByName('Body'),wheels=['FL','FR','RL','RR'].map(id=>scene.getObjectByName('Wheel_'+id));
       const fit=findPieces({body,wheels}),tags=new Set();
       scene.traverse(mesh=>{if(mesh.isMesh&&mesh.geometry.attributes.carPart)for(const tag of mesh.geometry.attributes.carPart.array)tags.add(tag);});
-      assert.deepEqual([...tags].sort(),[0,1,2,3,4,5]);
+      assert.deepEqual([...tags].sort(),body.getObjectByName('StockWing')?[0,1,2,3,4,5]:[0,1,2,3,4]);
       return fit;
     }));
     for(const piece of Object.keys(PIECES).filter(id=>id!=='wing')){
@@ -143,5 +143,30 @@ test('mirrors and splitter are found in the same place near and far',async()=>{
     }
     const {mirrorL,mirrorR}=fits[0].pieces;
     assert.ok(mirrorL.min.x>0&&mirrorR.max.x<0);
+    // Upright vanes stand on the splitter of three cars, and come off with it.
+    assert.equal(fits[0].pieces.splitter.max.y>.2,['coupe-d','coupe-s','hatch-b'].includes(car),car);
   }
+});
+
+test('only a wreck changes the outline, and one tail lamp always works',async()=>{
+  const bytes=await readFile(new URL('../dist/assets/race-coupes/c-far.glb',import.meta.url));
+  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+  scene.updateMatrixWorld(true);
+  const master={body:scene.getObjectByName('Body'),wheels:['FL','FR','RL','RR'].map(id=>scene.getObjectByName('Wheel_'+id))};
+  const plain=()=>new T.MeshStandardMaterial(),lamp=new T.MeshBasicMaterial();
+  const look=createWearLook({master,condition:createCondition(),soil:soilOf('tour'),pipes:[0,0,0],paint:plain(),finish:plain(),lamp});
+  const shape=damage=>{look.show(createCondition({damage}));return look.uniforms.carBroken.value.toArray();};
+  assert.deepEqual(shape({front:.34,rear:.34,left:.34,right:.34}),[0,0,0,0]);
+  assert.equal(look.lampOut,false);
+  const [corner,bumper,lampOut,nose]=shape({front:.92,rear:.80,left:.90,right:.62});
+  assert.ok(corner>.7&&bumper>.7&&lampOut===1&&nose>.9);
+  assert.ok(look.lampOut&&LAMP_BREAKS>.5);
+  // A car hit on the nose alone still looks wrecked from behind, where its driver sits.
+  assert.ok(shape({front:.95})[1]>.6);
+  // The dark part ends short of the middle, so the left lamp shines whatever happens.
+  const shader={uniforms:{},vertexShader:T.ShaderLib.basic.vertexShader,fragmentShader:'float tailDistance(){return 0.;}'+T.ShaderLib.basic.fragmentShader};
+  lamp.onBeforeCompile(shader,null);
+  const [,edge,a,b]=shader.fragmentShader.match(/step\(p\.x,(-[.\d]+)\+([.\d]+)\*sin\(p\.y\*70\.\)\+([.\d]+)\*sin/).map(Number);
+  assert.ok(edge+a+b<0);
+  assert.match(shader.fragmentShader,/lampOut\(panel\)/);
 });

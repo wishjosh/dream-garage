@@ -61,3 +61,21 @@ test('street lamps light only the cars they are near, and only at night',()=>{
   light.follow([{coupe:{lampSpots}}],[{s:12}]);
   assert.deepEqual(lampSpots.map(spot=>spot.w),[0,0,0,0]);
 });
+
+test('the course gets ready while the garage is open, step by step, and starts over when the weather changes',async()=>{
+  const course=RACE_COURSES[0],scene=new T.Scene(),calls=[];
+  scene.add(new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial()));
+  let compiled;const reached=new Promise(done=>{compiled=done;});
+  // Stop at the first long wait: what follows needs a real graphics chip.
+  const renderer={compile(){calls.push('compile');},compileAsync(){calls.push('wait');compiled();return new Promise(()=>{});}};
+  const light=createCourseLight({renderer,scene,track:course.create(),course:course.key});
+  light.warm();light.renew([]);
+  assert.deepEqual(calls,[],'nothing may run before the garage has drawn itself');
+  await reached;
+  // One material of the course and the box that turns the views into light, once each although it began twice.
+  assert.deepEqual(calls,['compile','compile','wait']);
+});
+
+test('a lamp near a car is out until the race lights it',async()=>{
+  assert.match(await source('race-coupes/livery.mjs'),/lampSpots=[^;]*new T\.Vector4\(0,0,0,0\)/);
+});

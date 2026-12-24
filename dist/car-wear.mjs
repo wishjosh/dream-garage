@@ -1,5 +1,5 @@
 // Drive a copy until finish. Leaving the race or restarting discards only that copy.
-import {createCondition,addDistance,addHit,pace} from './car-condition.mjs?v=outdoor-1';
+import {createCondition,addDistance,addHit,pace} from './car-condition.mjs?v=repair-2';
 
 const PRESETS={
  new:{},half:{wear:.5},full:{wear:1},

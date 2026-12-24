@@ -2,7 +2,7 @@
 // One small picture is shared by every car. There are no extra meshes, draw calls or model files:
 // the shader reads the condition, moves the struck vertices and paints the marks in car space.
 import * as T from '../vendor/three.module.js';
-import {LOOSE,PIECES} from '../car-condition.mjs?v=outdoor-1';
+import {LOOSE,PIECES} from '../car-condition.mjs?v=repair-2';
 
 const SIZE=256;
 let sheet;
@@ -105,19 +105,31 @@ export function findPieces(master){
     box.getSize(size);
     if(size.x>1.6&&box.max.y<.15&&box.max.z>1.95&&box.min.z>1.35&&(!blade||box.min.y<blade.box.min.y))blade={root,box};
   }
-  if(blade){pieces.splitter=blade.box.clone();tags.set(blade.root,PART.splitter);}
+  if(blade){
+    pieces.splitter=blade.box.clone();tags.set(blade.root,PART.splitter);
+    // Upright vanes that stand on the blade go with it. Without it they would float in front of the nose.
+    const {min,max}=blade.box;
+    for(const [root,box] of boxes){
+      box.getSize(size);
+      if(tags.has(root)||size.x>.5||size.y<.08||size.y>.40||box.min.y>max.y+.03)continue;
+      // The dark plates behind the outer intakes reach down as far, but they belong to the body.
+      if(Math.min(Math.abs(box.min.x),Math.abs(box.max.x))>.35||box.min.z<min.z||box.max.z>max.z||box.max.z<1.9)continue;
+      tags.set(root,PART.splitter);pieces.splitter.union(box);
+    }
+  }
   for(const [name,sign] of [['mirrorL',1],['mirrorR',-1]]){
     let shell=null;
     for(const box of boxes.values()){
       box.getSize(size);
       const inner=Math.min(box.min.x*sign,box.max.x*sign),outer=Math.max(box.min.x*sign,box.max.x*sign);
       if(inner<.55||outer<.84||size.x<.14||size.y<.05||size.y>.26||size.z<.07||size.z>.34)continue;
-      if(box.min.y<.68||box.min.z<0||box.max.z>1.1)continue;
+      // The cabin of a long-nosed car sits far back, and its mirrors with it.
+      if(box.min.y<.68||box.min.z<-.80||box.max.z>1.1)continue;
       if(!shell||box.min.y>shell.min.y)shell=box;
     }
     if(!shell)continue;
     // Its glass, backing plate and arm sit against the housing.
-    const reach=shell.clone();reach.min.y-=.12;reach.expandByVector(new T.Vector3(.02,.02,.09));
+    const reach=shell.clone();reach.min.y-=.12;reach.expandByVector(new T.Vector3(.04,.02,.09));
     const whole=shell.clone();
     for(const [root,box] of boxes)if(!tags.has(root)&&reach.containsBox(box)){tags.set(root,PART[name]);whole.union(box);}
     pieces[name]=whole;
@@ -135,7 +147,16 @@ export function findPieces(master){
   const shell=new T.Box3();
   for(const mesh of meshes)if(mesh.material.name==='Paint'){mesh.geometry.computeBoundingBox();shell.union(mesh.geometry.boundingBox);}
   const front=master.wheels[0].position,back=master.wheels[2].position;
-  const fit={pieces,
+  // The tail bumper parts from the body just below the lamps.
+  const lamps=new T.Box3();
+  let inner=9;
+  for(const mesh of meshes)if(mesh.material.name==='Tail'){
+    mesh.geometry.computeBoundingBox();lamps.union(mesh.geometry.boundingBox);
+    const {position:p}=mesh.geometry.attributes;
+    for(let i=0;i<p.count;i++)inner=Math.min(inner,Math.abs(p.getX(i)));
+  }
+  const upright=lamps.min.y<.4;
+  const fit={pieces,seam:upright?new T.Vector2(.52,inner):new T.Vector2(Math.min(.54,lamps.min.y-.03),9),
     // Where the nose starts and ends, then the tail. Both stay clear of the turning wheels.
     ends:new T.Vector4(front.z+front.y+.05,shell.max.z,back.z-back.y-.05,shell.min.z),
     doors:new T.Vector2(back.z+back.y+.06,front.z-front.y-.10),
@@ -144,10 +165,18 @@ export function findPieces(master){
   return fit;
 }
 
+// carBroken holds what only a wreck shows: the right corner of the tail pushed in, the tail bumper
+// hanging by its right end, the right lamp out, and the nose given way.
 const zones=`
-  uniform vec4 carHarm,carEnds;
+  uniform vec4 carHarm,carEnds,carBroken; uniform vec2 carSeam;
+  float ramp(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
   float noseOf(float z){return clamp((z-carEnds.x)/(carEnds.y-carEnds.x),0.,1.);}
-  float tailOf(float z){return clamp((carEnds.z-z)/(carEnds.z-carEnds.w),0.,1.);}`;
+  float tailOf(float z){return clamp((carEnds.z-z)/(carEnds.z-carEnds.w),0.,1.);}
+  // How far the bumper has swung away from the body at this width. Between upright lamps it is only
+  // the panel in the middle, so the lamps themselves stay straight.
+  float slack(vec3 p){return carBroken.y*ramp(0.,.75,tailOf(p.z))*clamp((p.x+.62)/1.5,0.,1.)*(1.-ramp(carSeam.y-.05,carSeam.y,p.x));}`;
+const lampOut=`
+  float lampOut(vec3 p){return carBroken.z*step(p.x,-.13+.05*sin(p.y*70.)+.03*sin(p.y*210.+1.));}`;
 // A push from the original position only, so split vertices stay together. Its slope is below one:
 // panels crumple without turning inside out, and the lamps and trim travel with the metal around them.
 const vertexPars=`
@@ -170,7 +199,34 @@ const vertexPars=`
     float door=smoothstep(carDoors.x,carDoors.x+.30,p.z)*(1.-smoothstep(carDoors.y-.30,carDoors.y,p.z));
     float skin=smoothstep(.70,.97,abs(p.x))*smoothstep(.10,.28,p.y)*(1.-smoothstep(.66,.84,p.y));
     q.x-=sign(p.x)*door*skin*smoothstep(.25,1.,flank)*(.015+.075*(.5+.5*cos(p.z*3.4-.6)));
+    if(carBroken.x+carBroken.y+carBroken.w<=0.)return q;
+    // A wreck has another outline. The corner of the boot is pushed in and down, and the lid buckles
+    // beside it. Over the wheels only what lies above the tyre moves.
+    float high=ramp(.62,.80,p.y),lid=high*(1.-ramp(.95,1.22,p.y));
+    float back=mix(tail,ramp(carEnds.z+.20,carEnds.w+.08,p.z),high)*carBroken.x;
+    float corner=back*ramp(-.12,-.88,p.x)*(1.-ramp(.95,1.25,p.y));
+    q.z+=corner*.20;
+    q.x+=corner*.15*ramp(-.40,-.95,p.x);
+    q.y+=back*lid*.075*ramp(.45,-.10,p.x)*ramp(-.62,-.22,p.x)-corner*.16*ramp(.50,.78,p.y);
+    // The bumper hangs by its right end. Its left end swings out and drags on the road.
+    float loose=slack(p)*(1.-ramp(carSeam.x-.075,carSeam.x,p.y));
+    q.x+=loose*.08*ramp(.30,.95,p.x);q.z-=loose*.15;
+    q.y=max(q.y-loose*.22,min(p.y,.022));
+    // The bonnet rises in a shallow ridge, and the front bumper drops at the right.
+    float bonnet=ramp(.95,1.40,p.z)*(1.-ramp(1.50,1.95,p.z))*(1.-ramp(.38,.78,abs(p.x-.08)))*ramp(.48,.62,p.y);
+    q.y+=carBroken.w*.085*bonnet;
+    q.y=max(q.y-carBroken.w*nose*low*.09*ramp(.7,-.9,p.x),min(p.y,.022));
+    // The broken corner sits lower.
+    q.y+=.028*max(carBroken.x,carBroken.y)*p.x*ramp(.12,.40,p.y);
     return q;
+  }`;
+// The light has to follow the new shape, so the surface is felt out a centimetre to each side.
+const vertexTurn=`#include <beginnormal_vertex>
+  if(carPart<3.5&&carHarm.x+carHarm.y+carHarm.z+carHarm.w>0.){
+    vec3 along=normalize(abs(objectNormal.y)<.9 ? cross(objectNormal,vec3(0.,1.,0.)) : cross(objectNormal,vec3(1.,0.,0.)));
+    vec3 across=cross(objectNormal,along),here=dentShell(position);
+    vec3 turned=cross(dentShell(position+along*.01)-here,dentShell(position+across*.01)-here);
+    if(dot(turned,turned)>1e-12)objectNormal=normalize(turned);
   }`;
 const vertexMain=`#include <begin_vertex>
   wearPoint=position; wearNormal=normal; wearTag=carPart;
@@ -182,6 +238,7 @@ const fragmentPars=`
   uniform float carWear; uniform vec3 carSoil,carPipes,carAxles; uniform sampler2D wearMap;
   varying vec3 wearPoint,wearNormal; varying float wearTag;
   ${zones}
+  ${lampOut}
   // How hard this spot was struck, 0-1. The flanks reach round the corners, where they show from behind.
   float struckAt(vec3 p){
     float flank=p.x>0. ? carHarm.z : carHarm.w,wide=abs(p.x);
@@ -301,6 +358,11 @@ const fragmentPars=`
       float inside=torn-gate;
       vec3 bare=mix(vec3(.36,.35,.34),mix(vec3(.135,.132,.138),vec3(.22),pale)+.16*lines,smoothstep(.012,.034,inside));
       layer(veil,bare,step(.30,harm)*(1.-.8*trim)*smoothstep(0.,.018,inside));
+      // Where the bumper has come away there is a dark gap.
+      if(wearTag<.5){
+        float gap=slack(p)-.10,at=abs(p.y-carSeam.x+.037)-.031*min(gap*2.4,1.);
+        layer(veil,vec3(.004),step(0.,gap)*(1.-smoothstep(0.,max(.002,fwidth(p.y)),at)));
+      }
     }
     return veil;
   }`;
@@ -373,11 +435,18 @@ function wrap(material,kind,uniforms){
     onBeforeCompile.call(this,shader,renderer);
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader=vertexPars+'\n'+shader.vertexShader.replace('#include <begin_vertex>',vertexMain);
-    if(kind==='lamp')return;
+    if(kind==='lamp'){
+      // A broken lens keeps a few dull splinters and gives no light.
+      if(shader.fragmentShader.includes('tailDistance'))shader.fragmentShader=zones+lampOut+'\n'+shader.fragmentShader
+        .replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,vec3(.020,.0012,.0016)*step(.35,fract(panel.x*7.3+panel.y*19.)),lampOut(panel));\n#include <opaque_fragment>');
+      return;
+    }
+    shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',vertexTurn);
     const glass=kind==='glass';
     shader.fragmentShader=(glass?glassPars:fragmentPars.replace('BARE_TRIM',kind==='paint'?'0.':'1.'))+'\n'+shader.fragmentShader
       .replace('#include <colorspace_fragment>',glass?glassOverlay:overlay.replace('WEAR_LIGHT',kind==='paint'?'base':'totalDiffuse'));
     if(!glass)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',dentNormal);
+    if(kind==='skin')shader.fragmentShader=shader.fragmentShader.replace('*(inner*mix(','*(1.-lampOut(panel))*(inner*mix(');
     // Worn lacquer mirrors less of the surroundings.
     if(kind==='paint')shader.fragmentShader=shader.fragmentShader.replace('vec3 decalLight=','if(carWear>0.)coated=mix(coated,base,.45*carWear);\n        vec3 decalLight=');
   };
@@ -385,6 +454,8 @@ function wrap(material,kind,uniforms){
   return material;
 }
 
+// The right tail lamp goes out here. The left one always works, so the brakes can still be seen.
+export const LAMP_BREAKS=.62;
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 const pivot=new T.Vector3(),angles=new T.Euler(),turn=new T.Quaternion(),still=new T.Vector3(1,1,1);
 const away=new T.Matrix4(),world=new T.Matrix4(),toCar=new T.Matrix4();
@@ -398,7 +469,7 @@ const about=(target,at,x,y,z,shift)=>{
 export function createWearLook({master,condition,soil,pipes,wiper=0,paint,finish,lamp}){
   const fit=findPieces(master),nothing=new T.Matrix4().makeScale(0,0,0);
   const matrices=[0,1,2].map(()=>new T.Matrix4());
-  const uniforms={carWear:{value:0},carHarm:{value:new T.Vector4()},carEnds:{value:fit.ends},carDoors:{value:fit.doors},
+  const uniforms={carWear:{value:0},carHarm:{value:new T.Vector4()},carEnds:{value:fit.ends},carBroken:{value:new T.Vector4()},carSeam:{value:fit.seam},carDoors:{value:fit.doors},
     carAxles:{value:fit.axles},carPipes:{value:new T.Vector3(...pipes)},carWiper:{value:wiper},carSoil:{value:new T.Color(soil)},
     loosePieces:{value:matrices},wearMap:{value:wearSheet()}};
   wrap(paint,'paint',uniforms);wrap(finish,'skin',uniforms);wrap(lamp,'lamp',uniforms);
@@ -453,10 +524,15 @@ export function createWearLook({master,condition,soil,pipes,wiper=0,paint,finish
   }
   function show(c){
     uniforms.carWear.value=c.wear;
-    uniforms.carHarm.value.set(c.damage.front,c.damage.rear,c.damage.left,c.damage.right);
+    const {front,rear,left,right}=c.damage;
+    uniforms.carHarm.value.set(front,rear,left,right);
+    // The bumper shakes loose from any hard crash. The driver mostly sees the car from behind.
+    uniforms.carBroken.value.set(smooth(.52,.90,Math.max(rear,right*.9)),smooth(.52,.90,Math.max(rear,left*.92,front*.85)),
+      Math.max(rear,right*.8)>LAMP_BREAKS?1:0,smooth(.52,.92,front));
     for(const id of Object.keys(PIECES))if(!flying.has(id))place(id,c.lost.includes(id)?nothing:hang(id,c,matrix));
   }
   return {uniforms,fitBody,show,pieces:fit.pieces,
+    get lampOut(){return uniforms.carBroken.value.z>0;},
     get materials(){return [...own.values()];},
     // A torn piece keeps most of the car's speed, tumbles over the road and is gone after a moment.
     tear(id,racer){
