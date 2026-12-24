@@ -1,0 +1,111 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,stat} from 'node:fs/promises';
+import {BoxGeometry,Mesh,Group} from '../dist/vendor/three.module.js';
+import {ACTIVE_CARS,CATALOGUE,DEFAULT_CAR,VEHICLES} from '../dist/race-coupes/catalog.mjs';
+import {normalizeSave,DEFAULT_LOADOUT} from '../dist/garage-core.mjs';
+import {packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs';
+import {createTransfer,parseTransfer} from '../dist/save-transfer.mjs';
+import {raceGrid} from '../dist/race-coupes/teams.mjs';
+import {driverPose,loadRaceCoupes} from '../dist/race-coupes/fleet.mjs';
+import {vehiclePicker} from '../dist/studies/garage-mech/garage-mech.mjs';
+import {createMainGarage,purchaseCar} from '../dist/new-garage-main-state.mjs';
+import {placePrize} from '../dist/race-core.mjs';
+
+const ids=CATALOGUE.map(row=>row.id);
+const fresh=()=>readCoupeGarage(normalizeSave({version:1,coins:5000}));
+test('active models have both LODs and small WebP cards, missing models are never offered',async()=>{
+  assert.equal(new Set(ids).size,9);
+  assert.equal(new Set(CATALOGUE.map(row=>row.file)).size,9);
+  const save=fresh(),html=vehiclePicker(save);
+  const app=createMainGarage({getSave:()=>save,commit:()=>assert.fail('unexpected mutation')});
+  for(const row of CATALOGUE){
+    assert.ok(Object.values(row.traits).every(n=>n>=.95&&n<=1.05));
+    assert.equal(html.includes(row.thumbnail),row.ready);
+    if(!row.ready){
+      assert.equal(app.buyCar(row.id).reason,'invalid');
+      app.selectCar(row.id);
+      await assert.rejects(loadRaceCoupes({cars:[row.id]}));
+      continue;
+    }
+    for(const lod of ['near','far'])await stat(new URL('../dist/assets/race-coupes/'+row.file+'-'+lod+'.glb',import.meta.url));
+    const card=await readFile(new URL('../dist/studies/garage-mech/assets/'+row.thumbnail,import.meta.url));
+    assert.equal(card.toString('ascii',8,12),'WEBP');
+    assert.ok(card.length<=25000);
+  }
+  const paid=CATALOGUE.filter(row=>row.price).sort((a,b)=>a.price-b.price);
+  assert.deepEqual(paid.map(row=>row.series),['해치백','해치백','해치백','각진 쿠페','각진 쿠페','곡면','곡면']);
+  assert.deepEqual([paid[0].price,paid.at(-1).price].map(n=>n/placePrize(3,'rookie')),[4,20]);
+});
+test('a retry keeps its grid, a new event mixes opponents, and at most four model types are used',()=>{
+  for(const available of [ACTIVE_CARS,ids])for(const id of available){
+    const starts=new Set();
+    for(let seed=0;seed<12;seed++){
+      const grid=raceGrid(id,6,'tour/'+seed,available);
+      assert.deepEqual(grid,raceGrid(id,6,'tour/'+seed,available));
+      assert.equal(grid[0],id);
+      assert.ok(grid.every(car=>available.includes(car)));
+      assert.equal(new Set(grid).size,Math.min(available.length,4));
+      assert.ok(new Set(grid.slice(1)).size>=2);
+      starts.add(grid.join());
+    }
+    assert.ok(starts.size>1);
+  }
+});
+test('old transfer and unknown selections retain balance, parts, looks, medals and lap times',()=>{
+  const save=fresh(),track='city-geometry-1';
+  save.car='coupe-d';save.unlocked=['sticker:bolt','wing:low'];
+  save.owned.push('paint-mint');save.garage[save.car].paint='paint-mint';
+  save.livery[save.car].sticker='bolt';save.livery[save.car].wing='low';
+  save.courseBest[track]={[save.car]:62};save.races=7;save.medals[track]=2;
+  const file=JSON.parse(createTransfer(packCoupeGarage(save)));
+  const ext=file.save.cups.garageCoupes;
+  for(const row of CATALOGUE.filter(row=>row.price)){
+    delete ext.livery[row.id];delete ext.garage[row.id];
+  }
+  {
+    file.formatVersion=2;
+    const copy=readCoupeGarage(parseTransfer(JSON.stringify(file)).save);
+    assert.deepEqual(copy,save);
+    assert.deepEqual(copy.garage['coupe-s'],DEFAULT_LOADOUT);
+    assert.equal(copy.courseBest[track]['coupe-s'],undefined);
+  }
+  file.save.car=ext.car='unknown-car';
+  const fallback=readCoupeGarage(parseTransfer(JSON.stringify(file)).save);
+  assert.equal(fallback.car,DEFAULT_CAR);assert.equal(fallback.coins,5000);
+  assert.equal(fallback.garage['coupe-d'].paint,'paint-mint');
+});
+test('unavailable registered cars retain paid outfits and lap times across transfers',()=>{
+  const save=fresh(),id='coupe-s';
+  save.unlocked=['car:'+id];save.livery[id].number=45;
+  save.courseBest['boost:drift-park-1']={[id]:60};
+  const copy=readCoupeGarage(parseTransfer(createTransfer(packCoupeGarage(save))).save);
+  assert.deepEqual(copy,save);
+});
+test('driver boxes hide in garage and hood, damp head movement within limits and respect reduced motion',()=>{
+  const body=new Group(),driver=new Mesh(new BoxGeometry()),head=new Mesh(new BoxGeometry());
+  driver.name='Driver';head.name='Driver_Head';body.add(driver);driver.add(head);
+  const wheel=new Group();wheel.name='GarageWheel';body.add(wheel);
+  driverPose(body,false);assert.equal(driver.visible,false);assert.equal(wheel.visible,true);
+  const step=driverPose(body,VEHICLES['coupe-s'].driver),r={steer:2,braking:true};
+  step(r,1/60,false,false);assert.ok(driver.visible);assert.equal(wheel.visible,false);
+  const roll=head.rotation.z;assert.ok(roll>0&&roll<.1);
+  for(let i=0;i<120;i++)step(r,1/60,false,false);
+  assert.ok(head.rotation.z>roll&&head.rotation.z<=Math.PI/30);
+  assert.ok(head.rotation.x>.08&&head.rotation.x<=Math.PI/36);
+  step(r,1/60,true,false);assert.equal(driver.visible,false);assert.equal(wheel.visible,true);
+  step(r,1/60,false,true);assert.equal(head.quaternion.w,1);
+});
+
+test('a car purchase charges the catalogue price once, or reports the exact shortage',()=>{
+  const id='hatch-r',row={...VEHICLES[id],ready:true};
+  let save={...fresh(),coins:799};
+  const commit=next=>{save=next;};
+  assert.deepEqual(purchaseCar(save,row,commit),{ok:false,reason:'funds',missing:1});
+  assert.equal(save.car,DEFAULT_CAR);assert.equal(save.coins,799);
+  save.coins=900;
+  assert.deepEqual(purchaseCar(save,row,commit),{ok:true,price:800});
+  assert.equal(save.car,id);assert.equal(save.coins,100);
+  assert.deepEqual(purchaseCar(save,row,commit),{ok:false,reason:'owned'});
+  assert.equal(save.coins,100);assert.deepEqual(save.unlocked,['car:'+id]);
+});

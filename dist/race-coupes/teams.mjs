@@ -1,3 +1,22 @@
+import {ACTIVE_CARS} from './catalog.mjs?v=nine-1';
+
+// The seed changes between events, never between retries of the same event.
+export function raceGrid(player,count,seed,available=ACTIVE_CARS){
+  if(!available.includes(player))throw Error('Unknown starting car');
+  const pool=available.filter(id=>id!==player);
+  let hash=2166136261;
+  for(const c of String(seed))hash=Math.imul(hash^c.charCodeAt(0),16777619)>>>0;
+  for(let i=pool.length-1;i>0;i--){
+    const j=hash%(i+1);
+    [pool[i],pool[j]]=[pool[j],pool[i]];
+    hash=(Math.imul(hash,1664525)+1013904223)>>>0;
+  }
+  const grid=pool.slice(0,3);
+  if(grid.length<3)grid.push(player);
+  const offset=hash%grid.length;
+  return [player,...Array.from({length:count-1},(_,i)=>grid[(i+offset)%grid.length])];
+}
+
 export const teams = [
   {number:'07', pattern:'twins', base:'#71dec0', accent:'#103d49', trim:'#faf2ce', wing:'high', splitter:'extended'},
   {number:'18', pattern:'slash', base:'#e95332', accent:'#fff1cc', trim:'#222b47', wing:'low', splitter:'short'},
@@ -12,7 +31,7 @@ const names=['민트','주홍','황금','남빛','체커','자주','숲','하늘
 teams.forEach((team,i)=>{team.name=names[i]+' 팀';});
 
 export function raceEntry(choice,index,player) {
-  const family=index===0?choice:index%2?'c':'d';
+  const family=choice;
   if(!index && player)return {family,team:{...teams[0],...player}};
   const team=teams[index];
   if(index && player?.number===team.number){

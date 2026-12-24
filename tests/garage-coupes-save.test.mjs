@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {vehicleConfig} from '../dist/race-handling.mjs';
 import {normalizeSave,CARS,CAR_TRAITS,tuning} from '../dist/garage-core.mjs';
-import {COUPES} from '../dist/race-coupes/customization.mjs';
+import {COUPES,CAR_PRICES} from '../dist/race-coupes/customization.mjs';
 import {packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {createTransfer,parseTransfer,readSnapshot} from '../dist/save-transfer.mjs';
 const track='city-geometry-1';
@@ -11,7 +11,7 @@ for(const car of CARS)test('inherit parts from '+car+' and keep legacy records',
  owned:['engine-gt','paint-blue','tires-grip','wheels-gold','brakes-sport'],garage:{[car]:{engine:'engine-gt',paint:'paint-blue',tires:'tires-grip',wheels:'wheels-gold',brakes:'brakes-sport'}},
  courseBest:{[track]:{f2002:44,tavaculo:82,porsche:71,'rally-hatch':75}},cups:{won:['rookie']}});
  const current=readCoupeGarage(old);
- for(const id of COUPES){assert.deepEqual(current.garage[id],old.garage[car]);assert.equal(current.courseBest[track][id],71);}
+ for(const id of COUPES.filter(id=>!CAR_PRICES[id])){assert.deepEqual(current.garage[id],old.garage[car]);assert.equal(current.courseBest[track][id],71);}
  current.unlocked=['car:coupe-d'];current.car='coupe-d';current.livery[current.car].number=0;current.garage[current.car].wheels='wheels-stock';
  const packed=packCoupeGarage(current);
  for(const k of ['car','garage','best','courseBest','coins','medals','owned','races','view','assist','auto'])assert.deepEqual(packed[k],old[k]);
@@ -44,7 +44,7 @@ test('both coupes use the road-car chassis and inherited engine, tyre and brake 
  const parts={engine:'engine-gt',tires:'tires-grip',brakes:'brakes-sport'};
  const old=normalizeSave({version:1,owned:Object.values(parts),garage:{tavaculo:parts}});
  const garage=readCoupeGarage(old);
- for(const id of COUPES){
+ for(const id of COUPES.filter(id=>!CAR_PRICES[id])){
   assert.deepEqual(vehicleConfig(id),vehicleConfig('tavaculo'));
   const base=tuning(old,'tavaculo'),trait=CAR_TRAITS[id],own=tuning(garage,id);
   for(const key of Object.keys(base))assert.equal(own[key],base[key]*trait[key]);

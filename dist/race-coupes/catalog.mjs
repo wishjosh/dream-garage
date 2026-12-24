@@ -1,0 +1,35 @@
+// IDs are permanent save keys. File prefixes must be unique even across series.
+const wings=Object.freeze({none:'없음',stock:'원래 날개',low:'낮음',lip:'작은 꼬리'});
+function car(id,name,series,description,price,paint,values,options){
+  const [force,maxSpeed,grip,brake]=values;
+  return Object.freeze({id,name,series,description,price,paint,traits:Object.freeze({force,maxSpeed,grip,brake}),
+    file:id,thumbnail:id+'.webp',wings,decals:{},driver:false,accent:'#edf1f4',...options});
+}
+// Existing body-space coordinates in metres. New cars derive these from metrics.json
+// at build time. Supply only the ink fields that need adjustment in row.decals.
+const trackFit={
+  mount:{tailZ:-1.83,noseY:.145,noseZ:1.96,width:.91},
+  hood:{height:.98,forward:.88,lateral:.07},
+  ink:{doorY:.52,hoodZ:1.54,roofZ:-.26,roofY:.98,stickerY:.48}
+};
+const greenFit={
+  mount:{supportX:.351,tailY:.69,tailZ:-1.984,noseY:.105,noseZ:1.92,width:.93},
+  hood:{height:.99,forward:.93,lateral:.04},pipes:[.673,.418,-2.085],
+  ink:{doorY:.446,doorZ:-.019,doorSize:[.58,.37],hoodZ:1.689,roofZ:.043,roofY:.81,stickerY:.51}
+};
+export const CATALOGUE=Object.freeze([
+  car('coupe-c','스프린트 쿠페','각진 쿠페','코너에 강해요',0,'#ef6419',[1,1,1,1],{ready:true,file:'c',legacy:true,fit:trackFit,tail:[.49,.26,.664,0],accent:'#172937'}),
+  car('coupe-d','하이퍼카','곡면','직선이 빨라요',0,'#78A405',[1.05,1.05,.97,1],{ready:true,file:'d',green:true,fit:greenFit,tail:[.55,.216,.562,.078]}),
+  car('coupe-g','그랜드 투어러','각진 쿠페','직선이 빨라요',2600,'#FFD42A',[1.02,1.05,.98,1],{ready:false}),
+  car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',2200,'#EC2780',[1.03,1,.99,1],{ready:false}),
+  car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3400,'#09C7BB',[.97,.97,1.015,1.025],{ready:false,driver:true}),
+  car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4000,'#8F4BD8',[.97,1.02,1.01,.99],{ready:false}),
+  car('hatch-r','투어링 해치','해치백','잘 멈춰요',800,'#DE2634',[1,.99,1,1.05],{ready:false}),
+  car('hatch-b','머슬 해치','해치백','가속이 빨라요',1200,'#2560DB',[1.05,.99,.99,1],{ready:false}),
+  car('hatch-w','핫 해치','해치백','코너에 강해요',1600,'#F4F6FA',[.97,.95,1.02,1],{ready:false,accent:'#172937'}),
+]);
+export const byCar=fn=>Object.freeze(Object.fromEntries(CATALOGUE.map(row=>[row.id,fn(row)])));
+export const VEHICLES=byCar(row=>row);
+export const ACTIVE_CARS=Object.freeze(CATALOGUE.filter(row=>row.ready).map(row=>row.id));
+export const DEFAULT_CAR=ACTIVE_CARS.find(id=>!VEHICLES[id].price);
+export const ASSET_VERSION='nine-1';

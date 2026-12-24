@@ -3,9 +3,9 @@ import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
 import {parkCar} from '../coastal-motion/car-contact.mjs?v=garage-coupes-1';
 
-import {STOCK} from '../../race-coupes/customization.mjs?v=green-2';
+import {STOCK} from '../../race-coupes/customization.mjs?v=nine-1';
 import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs';
-import {CATALOG, itemById} from '../../garage-core.mjs?v=green-2';
+import {CATALOG, itemById} from '../../garage-core.mjs?v=nine-1';
 
 export function createTurntable() {
   const turntable = new T.Group();
@@ -100,8 +100,9 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
     show(car, loadout, raised) {
       const finish = JSON.stringify(loadout);
       if (current?.car !== car || current.finish !== finish) {
+        const next = makeModel(car,loadout);
         releaseCar();
-        model = makeModel(car,loadout);
+        model = next;
         parkCar(model, fleet.assets.shadow);
         vehicleMount.add(model);
         // The light in the garage, and behind the result page, is the colour of the car on show.

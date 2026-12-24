@@ -1,5 +1,6 @@
-import {CAR_PRICES, COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=green-2';
-import {CARS, itemById, transact} from './garage-core.mjs?v=green-2';
+import {VEHICLES} from './race-coupes/catalog.mjs?v=nine-1';
+import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=nine-1';
+import {CARS, itemById, transact} from './garage-core.mjs?v=nine-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs';
 
@@ -30,7 +31,7 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, get
     },
     selectCar(car) {
       const save=getSave();
-      if ((save.legacy ? COUPES : CARS).includes(car) && hasCar(save,car)) commit({...save, car});
+      if ((save.legacy ? COUPES : CARS).includes(car) && (!save.legacy || hasCar(save,car))) commit({...save, car});
     },
     customize(change) {
       const save=getSave(), car=save.car;
@@ -50,12 +51,7 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, get
       return {ok:true,price};
     },
     buyCar(car) {
-      const save=getSave(), price=CAR_PRICES[car];
-      if (!price || !COUPES.includes(car)) return {ok:false,reason:'invalid'};
-      if (hasCar(save,car)) return {ok:false,reason:'owned'};
-      if (save.coins<price) return {ok:false,reason:'funds',missing:price-save.coins};
-      commit({...save,coins:save.coins-price,unlocked:[...save.unlocked,unlockKey('car',car)],car});
-      return {ok:true,price};
+      return purchaseCar(getSave(),VEHICLES[car],commit);
     },
     applySetup(course, difficulty, style = getStyle()) {
       // A course that is not raced this way gives its place to the first one that is.
@@ -66,4 +62,16 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, get
     buy: id => partAction(id, true),
     equip: id => partAction(id, false),
   };
+}
+
+// Selection and withdrawal are one commit. Only the catalogue-facing action resolves the price.
+export function purchaseCar(save,row,commit){
+  if(!row?.ready)return {ok:false,reason:'invalid'};
+  const {id:car,price}=row;
+  if(!price || !Object.hasOwn(save.garage,car))return {ok:false,reason:'invalid'};
+  const key=unlockKey('car',car);
+  if(save.unlocked.includes(key))return {ok:false,reason:'owned'};
+  if(save.coins<price)return {ok:false,reason:'funds',missing:price-save.coins};
+  commit({...save,coins:save.coins-price,unlocked:[...save.unlocked,key],car});
+  return {ok:true,price};
 }

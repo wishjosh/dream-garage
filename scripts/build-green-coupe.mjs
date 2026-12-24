@@ -1,30 +1,22 @@
+import {readFile} from 'node:fs/promises';
+import {MODEL_SCALE,measureArch,measureFit} from './measure-car.mjs';
 import path from 'node:path';
 
-// Stage 3 already supplied both LODs, split normals and ambient occlusion.
-// Coordinates in its metrics.json are metres, measured from the axle midpoint.
-function greenFit(scale,center){
-  const round=x=>Math.round(x*1000)/1000;
-  const point=(...p)=>p.map((v,j)=>round((v-center[j])*scale));
-  const [supportX,tailY,footZ]=point(.362,.711,-1.803);
-  const [,doorY,doorZ]=point(.849,.46,.088);
-  return {
-    mount:{supportX,tailY,tailZ:round(footZ-.13),noseY:.105,noseZ:1.92,width:.93},
-    hood:{height:.99,forward:.93,lateral:.04},
-    pipes:point(.693,.431,-2.041),
-    ink:{doorY,doorZ,doorSize:[.58,.37],hoodZ:point(0,0,1.848)[2],
-      roofZ:point(0,0,.152)[2],roofY:.81,stickerY:.51}
-  };
-}
-
-export async function buildGreenCoupe({io,Document,getBounds,base,dest}){
+// Preserve the published green export exactly, including its hand-tuned fit and per-LOD rounding.
+export async function buildCar({io,Document,getBounds,base,dest,row,source=path.join(base,'scripts/coupe-sources',row.id)}){
+  const metrics=row.green?null:JSON.parse(await readFile(path.join(source,'metrics.json'),'utf8'));
+  if(metrics && (!/^#[a-f0-9]{6}$/i.test(metrics.paint)||metrics.paint.toLowerCase()!==row.paint.toLowerCase()))
+    throw Error(row.id+': set catalog paint to metrics.paint '+metrics.paint);
+  const results=[];
   let fit;
   for(const detail of ['near','far']){
-    const src=await io.read(path.join(base,'scripts/coupe-sources','green-'+detail+'.glb'));
+    const src=await io.read(row.green?path.join(base,'scripts/coupe-sources','green-'+detail+'.glb'):path.join(source,detail+'.glb'));
     const nodes=src.getRoot().listNodes();
     const {min,max}=getBounds(src.getRoot().listScenes()[0]);
-    const scale=4.48/(max[2]-min[2]);
+    const scale=row.green?4.48/(max[2]-min[2]):MODEL_SCALE;
     const center=[0,0,(min[2]+max[2])/2];
-    fit??=greenFit(scale,center);
+    fit??=row.green?row.fit:measureFit(metrics,center,row.decals);
+    const built=new Map();
     const doc=new Document(),scene=doc.createScene(),buffer=doc.createBuffer();
     const materials=new Map();
     const attribute=(data,type)=>doc.createAccessor().setBuffer(buffer).setType(type).setArray(data);
@@ -37,30 +29,36 @@ export async function buildGreenCoupe({io,Document,getBounds,base,dest}){
       }
       return materials.get(kind);
     }
-    let body,triangles=0;
+    let triangles=0;
     for(const original of nodes){
       const name=original.getName(),wheel=name.startsWith('Wheel_');
       const mesh=doc.createMesh(name),node=doc.createNode(name).setMesh(mesh);
-      if(name==='Body')body=node;
-      (name==='StockWing'?body:scene).addChild(node);
+      built.set(name,node);
+      const driver=name==='Driver'||name==='Driver_Head';
+      if(!['Body','StockWing','Driver','Driver_Head','GarageWheel','Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'].includes(name))throw Error('Unexpected node '+name);
+      if(row.green)(name==='StockWing'?built.get('Body'):scene).addChild(node);
+      if(driver||name==='GarageWheel')node.setTranslation(original.getTranslation().map((x,i)=>(x-(name==='Driver'?center[i]:0))*scale)).setRotation(original.getRotation());
 
       const groups=new Map();
       for(const part of original.getMesh().listPrimitives()){
         const mat=part.getMaterial(),id=mat.getName();
-        const kind=({Paint_Body:'Paint',LED:'Head',LED_Red:'Tail',Glass:detail==='near'?'Glass':'Finish'})[id]??'Finish';
+        const kind=({Paint_Body:driver?'Helmet':'Paint',LED:'Head',LED_Red:'Tail',Glass:detail==='near'?'Glass':'Finish'})[id]??'Finish';
         if(!groups.has(kind))groups.set(kind,{pos:[],normal:[],color:[],surface:[],idx:[]});
         const bin=groups.get(kind),offset=bin.pos.length/3;
-        const xyz=part.getAttribute('POSITION').getArray(),ao=part.getAttribute('COLOR_1').getArray();
+        const xyz=part.getAttribute('POSITION').getArray(),shade=part.getAttribute('COLOR_1');
+        const ao=shade?.getArray(),stride=shade?.getElementSize();
         const color=mat.getBaseColorFactor().slice(0,3).map(v=>Math.round(v*255));
         const rough=Math.round(mat.getRoughnessFactor()*255),metal=Math.round(mat.getMetallicFactor()*255);
         for(let i=0;i<xyz.length;i+=3){
-          for(let j=0;j<3;j++)bin.pos.push((xyz[i+j]-(wheel?0:center[j]))*scale);
+          for(let j=0;j<3;j++)bin.pos.push((xyz[i+j]-(wheel||driver||name==='GarageWheel'?0:center[j]))*scale);
           bin.color.push(...color);
           // Pack the source greyscale shade, roughness, metalness and spoke mask
           // into one normalized attribute. Each entire wheel is one draw.
-          bin.surface.push(ao[i/3*4],rough,metal,wheel&&id==='Rim'?255:0);
+          const light=ao?ao[i/3*stride]:255;
+          // Accent stays in Finish, outside both the body-paint and rim masks.
+          bin.surface.push(ao instanceof Float32Array?Math.round(light*255):light,rough,metal,wheel&&id==='Rim'?255:0);
         }
-        bin.normal.push(...part.getAttribute('NORMAL').getArray());
+        for(const v of part.getAttribute('NORMAL').getArray())bin.normal.push(v);
         for(const i of part.getIndices().getArray())bin.idx.push(i+offset);
       }
       for(const [kind,b] of groups){
@@ -82,9 +80,19 @@ export async function buildGreenCoupe({io,Document,getBounds,base,dest}){
         node.setTranslation(hub);
       }
     }
+    if(!row.green){
+      if(row.driver && (!built.has('Driver')||!built.has('Driver_Head')))throw Error('Missing driver nodes');
+      for(const [name,node] of built){
+        const parent=name==='Driver_Head'?built.get('Driver'):name==='Driver'||name==='GarageWheel'||name==='StockWing'?built.get('Body'):scene;
+        parent.addChild(node);
+      }
+      fit={...fit,arch:measureArch(built)};
+    }
     Object.assign(doc.getRoot().getAsset(),{copyright:'Dream Garage',extras:{
-      title:'Green Hypercar',source:'Original procedural model, 2026-12-24',fit}});
-    await io.write(path.join(dest,'d-'+detail+'.glb'),doc);
-    console.log('d-'+detail,triangles,'triangles',fit);
+      title:row.green?'Green Hypercar':row.name,source:'Original procedural model, 2026-12-24',fit}});
+    const file=row.file+'-'+detail+'.glb';
+    results.push({file,doc});
+    console.log(file,triangles,'triangles',fit);
   }
+  for(const {file,doc} of results)await io.write(path.join(dest,file),doc);
 }

@@ -1,5 +1,6 @@
+import {ASSET_VERSION,VEHICLES} from '../../race-coupes/catalog.mjs?v=nine-1';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=green-2';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=nine-1';
 import {CUPS, nextCupRound} from '../../race-cups.mjs?v=course-tour-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=overhaul-2';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
@@ -7,17 +8,16 @@ import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../.
 import {courseDiagram} from '../../race-hud.mjs?v=sunset-ui-1';
 import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=green-2';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=green-2';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=nine-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=nine-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 
-import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=green-2';
+import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=nine-1';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=green-2';
+import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=nine-1';
 
-const kinds = {'coupe-c':'코너에 강해요','coupe-d':'직선이 빨라요'};
-const traitNames = {maxSpeed:'속도', force:'가속', grip:'코너'};
-const screens = {home: '차고', cars: '내 차', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록'};
+const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
+const screens = {home: '차고', cars: '차 고르기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록'};
 const cash = value => value.toLocaleString('ko-KR') + ' C';
 const pressed = active => `aria-pressed="${active}"`;
 const badge = name => `<span class="badge">${icon(name)}</span>`;
@@ -40,7 +40,7 @@ function cupProgress(save, cup) {
 function topbar(screen, save, settings) {
   const home = screen === 'home';
   const title = home
-    ? go('cars', `<small>내 차 · ${COUPES.indexOf(save.car)+1} / ${COUPES.length}</small><strong class="car-name">${CAR_NAMES[save.car]}</strong>`, 'name-link', `aria-label="차량 목록, ${CAR_NAMES[save.car]}" data-car="${save.car}"`)
+    ? go('cars', `<small>차 고르기 · ${COUPES.indexOf(save.car)+1} / ${COUPES.length}</small><strong class="car-name">${CAR_NAMES[save.car]}</strong>`, 'name-link', `aria-label="차량 목록, ${CAR_NAMES[save.car]}" data-car="${save.car}"`)
     : screens[screen];
   return `${home ? '' : go(screen === 'cups' ? 'setup' : 'home', icon('prev'), 'round', 'aria-label="뒤로 가기"')}
     <h1 tabindex="-1">${title}</h1><span class="head-balance" aria-label="잔액 ${cash(save.coins)}">${icon('coin')}<strong>${cash(save.coins)}</strong></span>
@@ -65,19 +65,30 @@ function carTraits(car) {
     `<span class="car-stat"><small>${name}</small>${bar(CAR_TRAITS[car][key]-.9,.2)}</span>`).join('')}</span>`;
 }
 function vehicleImage(car) {
-  const version = car==='coupe-d'?'green-2':'coupes-r2';
-  return car + '.webp?v=' + version;
+  return VEHICLES[car].thumbnail+'?v='+ASSET_VERSION;
 }
-export function vehiclePicker(save, directory = './assets/', notice = '') {
-  return `<section class="car-grid" aria-label="차량 목록">${COUPES.map(car => {
-    const image = vehicleImage(car);
-    const body = `<img src="${directory}${image}" alt="" width="360" height="200"><strong>${CAR_NAMES[car]}</strong><small>${kinds[car]}</small>${carTraits(car)}`;
-    if (hasCar(save,car)) return `<button class="vehicle-card panel" data-action="car" data-value="${car}" ${pressed(car === save.car)}>${body}${car === save.car ? badge('check') : ''}</button>`;
-    const price = CAR_PRICES[car], missing = price - save.coins;
-    return `<article class="vehicle-card panel locked" data-car="${car}" aria-label="${CAR_NAMES[car]} · 잠김">${body}
-      <button class="primary order-action" data-action="buy-car" data-value="${car}"${missing > 0 ? ' disabled' : ''}>${missing > 0 ? icon('lock')+' '+cash(missing)+' 부족' : cash(price)+' · 구매'}</button>
-      <small class="price-note">가격 ${cash(price)}${notice ? ' · '+notice : ''}</small></article>`;
-  }).join('')}</section>`;
+export function vehiclePicker(save,directory='./assets/',notice='',car=save.car,paint=null,confirm=false) {
+  const series=[...new Set(COUPES.map(id=>VEHICLES[id].series))];
+  const cards=series.map(group=>`<section class="car-series"><h2>${group}</h2><div>${COUPES.filter(id=>VEHICLES[id].series===group).map(id=>
+    `<button class="vehicle-card" data-action="car" data-value="${id}" ${pressed(car===id)}>
+      <img src="${directory}${vehicleImage(id)}" alt=""><strong>${CAR_NAMES[id]}</strong>
+      <small>${hasCar(save,id)?(id===save.car?'선택 중':'보유'):cash(CAR_PRICES[id])}</small></button>`).join('')}</div></section>`).join('');
+  const price=CAR_PRICES[car],missing=price-save.coins,owned=hasCar(save,car);
+  const colors=CATALOG.filter(item=>item.category==='paint' && (!item.cup || save.owned.includes(item.id)));
+  const look=paint??save.garage[car].paint;
+  const swatches=colors.map(item=>`<button data-action="try-color" data-value="${item.id}" aria-label="${item.name} 미리 보기"
+    aria-current="${look===item.id}" style="--sample:${item.color??VEHICLES[car].paint}"></button>`).join('');
+  const action=owned?`<button class="primary" data-action="choose-car" data-value="${car}">이 차 타기</button>`:
+    `<span class="car-price">${cash(price)}</span><button class="primary" data-action="buy-car" data-value="${car}" ${missing>0?'disabled':''}>${missing>0?cash(missing)+' 부족':'구매'}</button>`;
+  return `<div class="picker"><div data-stage-slot></div>
+    <section class="car-info"><h2>${CAR_NAMES[car]}</h2><small>${paint?'색 미리 보기':VEHICLES[car].description}</small>${carTraits(car)}
+      <div class="samples" aria-label="색 미리 보기">${swatches}</div>
+      <div class="car-order">${action}</div></section>
+    <div class="car-strip" aria-label="차량 목록">${cards}</div>
+    ${notice?`<p role="status" class="car-message">${notice}</p>`:''}
+    ${confirm?`<dialog class="car-confirm"><h2>${CAR_NAMES[car]} 구매</h2><p>${cash(price)}로 살까요?</p>
+      <p>구매 후 잔액 ${cash(-missing)}</p>
+      <div><button data-action="cancel-car" autofocus>취소</button><button class="primary" data-action="confirm-car" data-value="${car}">구매 확정</button></div></dialog>`:''}</div>`;
 }
 
 // Parts that change how the car drives. Paint and wheels belong to the exterior room.
@@ -182,12 +193,12 @@ function createStage() {
 
 export function mountMechanicalGarage(root, state, {
   assetDirectory = './assets/',
-  start,
+  start, prepareCar=async()=>{},
   launchCup,
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=green-2').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=nine-1').then(module => module.createGarageStage(canvas)),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();
@@ -196,7 +207,7 @@ export function mountMechanicalGarage(root, state, {
   const canvas = stage.querySelector('canvas');
   let screen = 'home', group = 'engine', itemId, view, notice = '';
   let lookGroup = 'paint', trying = null;
-  let suspended = false;
+  let suspended = false, inspection, sample, confirming=false;
   root.innerHTML = `<header class="topbar"></header><main id="study-body"></main>
     <p class="announcement visually-hidden" role="status"></p>`;
   const header = root.querySelector('header');
@@ -213,17 +224,20 @@ export function mountMechanicalGarage(root, state, {
     const {save} = state.state;
     const slot = main.querySelector('[data-stage-slot]');
     if (!slot) return;
-    const loadout = {...preview.loadout(save,save.car),...save.livery?.[save.car]};
+    const car=screen==='cars'?inspection:save.car;
+    const loadout = {...preview.loadout(save,car),...save.livery?.[car]};
+    if(screen==='cars' && sample)loadout.paint=sample;
     if (screen === 'exterior' && trying) loadout[lookGroup] = trying;
     const raised = screen === 'exterior' || screen === 'performance';
     stage.dataset.raised = String(raised);
-    stage.setAttribute('aria-label', CAR_NAMES[save.car] + ' · 좌우로 끌거나 화살표 키로 회전');
-    stage.querySelector('.stage-fallback').src = assetDirectory + vehicleImage(save.car);
+    stage.setAttribute('aria-label', CAR_NAMES[car] + ' · 좌우로 끌거나 화살표 키로 회전');
+    stage.querySelector('.stage-fallback').src = assetDirectory + vehicleImage(car);
     slot.append(stage);
-    if (!suspended) view?.show(save.car, loadout, raised);
+    if (!suspended) view?.show(car, loadout, raised);
   }
 
   function render() {
+    const sampleScroll=main.querySelector('.samples')?.scrollLeft;
     const active = root.getRootNode().activeElement;
     const focus = active?.dataset.action && root.contains(active) ? {...active.dataset} : null;
     const {save} = state.state;
@@ -235,7 +249,20 @@ export function mountMechanicalGarage(root, state, {
       if (wheels) wheelReady.add(save.car);
       main.innerHTML = exteriorRoom(save, lookGroup, trying, notice, wheels);
     }
-    if (screen === 'cars') main.innerHTML = vehiclePicker(save, assetDirectory, notice);
+    if (screen === 'cars') {
+      const scroll=main.querySelector('.car-strip')?.scrollLeft;
+      main.innerHTML=vehiclePicker(save,assetDirectory,notice,inspection,sample,confirming);
+      const strip=main.querySelector('.car-strip'),activeCard=strip.querySelector('[aria-pressed=true]');
+      strip.scrollLeft=scroll??0;
+      const rect=activeCard.getBoundingClientRect(),box=strip.getBoundingClientRect();
+      if(rect.left<box.left || rect.right>box.right)strip.scrollLeft+=rect.left-box.left+(rect.width-box.width)/2;
+      if(sample && sampleScroll)main.querySelector('.samples').scrollLeft=sampleScroll;
+      const dialog=main.querySelector('dialog');
+      if(dialog){
+        dialog.addEventListener('cancel',event=>{event.preventDefault();confirming=false;render();});
+        dialog.showModal();
+      }
+    }
     if (screen === 'setup') main.innerHTML = setupPage(state.state);
     if (screen === 'records') main.innerHTML = recordsPage(save);
     if (screen === 'cups') main.innerHTML = cupPage(save, state.state.storageOK);
@@ -259,6 +286,7 @@ export function mountMechanicalGarage(root, state, {
   function open(next) {
     suspended = false;
     screen = next;
+    inspection=state.state.save.car;sample=null;confirming=false;
     notice = '';
     trying = null;
     preview.cancel();
@@ -320,10 +348,23 @@ export function mountMechanicalGarage(root, state, {
     announce(notice);
   }
 
-  function activate(button) {
+  async function prepare(id){
+    try{await prepareCar(id);return true;}
+    catch{
+      const message='차를 불러오지 못했어요. 다시 눌러 주세요.';
+      const alert=document.createElement('p');
+      alert.className='car-message';alert.textContent=message;alert.setAttribute('role','alert');
+      main.querySelector('.car-message')?.remove();main.append(alert);
+      setTimeout(()=>alert.remove(),3200);
+      return false;
+    }
+  }
+  async function activate(button) {
     const {action, value} = button.dataset;
     switch (action) {
-      case 'screen': open(value); break;
+      case 'screen':
+        if(screen==='cars' && !(await prepare(state.state.save.car)))return;
+        open(value); break;
       case 'start': return start();
       case 'settings': onSettings(); break;
       case 'launch-cup': return launchCup(value);
@@ -331,7 +372,12 @@ export function mountMechanicalGarage(root, state, {
       case 'look-group': lookGroup = value; trying = null; notice = ''; render(); break;
       case 'look': chooseLook(value); break;
       case 'buy-look': buyLook(); break;
-      case 'buy-car': {
+      case 'try-color': sample=value;render();break;
+      case 'buy-car': confirming=true;render();break;
+      case 'cancel-car': confirming=false;render();break;
+      case 'confirm-car': {
+        if(!confirming||value!==inspection)return;
+        confirming=false;
         const result=state.buyCar(value);
         if(result.ok){open('home');announce(CAR_NAMES[value]+' 구매');}
         else{if(result.reason==='funds')notice=cash(result.missing)+' 부족해요.';render();announce(notice);}
@@ -348,12 +394,17 @@ export function mountMechanicalGarage(root, state, {
         if(cars.length<2){open('cars');break;}
         const current = cars.indexOf(state.state.save.car);
         const car = cars[(current + (value === 'next' ? 1 : -1) + cars.length) % cars.length];
+        if(!(await prepare(car)))return;
         state.selectCar(car);
         render();
         announce(CAR_NAMES[car] + ' 선택');
         break;
       }
       case 'car':
+        if(!(await prepare(value)))return;
+        inspection=value;sample=null;notice='';render();announce(CAR_NAMES[value]+' 미리 보기');
+        break;
+      case 'choose-car':
         state.selectCar(value);
         if (screen === 'cars') open('home');
         else render();
@@ -404,7 +455,7 @@ export function mountMechanicalGarage(root, state, {
     else if (action === 'look-group' && value === 'wheels' && !wheelReady.has(save.car)) {
       label = '휠 불러오는 중';
       options.region = main.querySelector('.parts');
-    } else if (action === 'car' || action === 'buy-car' || action === 'cycle' && COUPES.every(car => hasCar(save,car)) ||
+    } else if (action === 'car' || action === 'cycle' ||
       action === 'screen' && ['home','exterior','performance'].includes(value) || action === 'look' && isPart(lookGroup)) {
       label = '차량 불러오는 중';
       options.region = main.contains(stage) ? stage : button;

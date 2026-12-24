@@ -1,12 +1,13 @@
+import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=nine-1';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {frontSplitter,rearWing} from './parts.mjs?v=coupes-1';
-import {teamMaterial,doorPlate} from './livery.mjs?v=green-2';
+import {teamMaterial,doorPlate} from './livery.mjs?v=nine-1';
 import {paintSky} from './clearcoat.mjs?v=green-2';
-import {CAR_NAMES} from '../vehicle-presentation.mjs?v=green-2';
-import {STOCK,WINGS,defaultWing,normalizeWing} from './customization.mjs?v=green-2';
-import {itemById} from '../garage-core.mjs?v=green-2';
-import {raceEntry} from './teams.mjs?v=garage-coupes-1';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=nine-1';
+import {STOCK,WINGS,defaultWing,normalizeWing} from './customization.mjs?v=nine-1';
+import {itemById} from '../garage-core.mjs?v=nine-1';
+import {raceEntry} from './teams.mjs?v=nine-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();
@@ -25,19 +26,21 @@ function roofNumber(body,z) {
 // The two original light guides share a centre line in body space. Draw their
 // warm-white core and the red light on the existing recess, without a bloom pass.
 const tailLine=`
+  uniform vec4 tailGuide;
   varying vec3 panel;
   float tailDistance(){
     float x=abs(panel.x);
-    return length(vec2(max(abs(x-.55)-.216,0.),panel.y-(.562+.078*x)));
+    return length(vec2(max(abs(x-tailGuide.x)-tailGuide.y,0.),panel.y-(tailGuide.z+tailGuide.w*x)));
   }`;
-function panelPosition(shader){
+function panelPosition(shader,guide=[.55,.216,.562,.078]){
+  shader.uniforms.tailGuide={value:new T.Vector4(...guide)};
   shader.vertexShader='varying vec3 panel;\n'+shader.vertexShader
     .replace('#include <begin_vertex>','#include <begin_vertex>\npanel=position;');
 }
-export function tailLamp(brake){
+export function tailLamp(brake,guide){
   const mat=new T.MeshBasicMaterial({color:0xff0712,toneMapped:false});
   mat.onBeforeCompile=shader=>{
-    panelPosition(shader);
+    panelPosition(shader,guide);
     shader.uniforms.brake=brake;
     shader.uniforms.core={value:new T.Color(1,.9,.9)};
     shader.fragmentShader=tailLine+'uniform float brake; uniform vec3 core;\n'+shader.fragmentShader
@@ -48,10 +51,10 @@ export function tailLamp(brake){
   return mat;
 }
 // One finish pass per rigid part, including the complete wheel.
-function greenFinish(wheelColor,brake){
+function bodyFinish(wheelColor,brake,guide){
   const mat=new T.MeshStandardMaterial({name:'Finish',vertexColors:true});
   mat.onBeforeCompile=shader=>{
-    panelPosition(shader);
+    panelPosition(shader,guide);
     shader.uniforms.brake=brake;
     shader.uniforms.rimColor={value:new T.Color(wheelColor||0)};
     shader.vertexShader='attribute vec4 color_1; varying vec4 surface;\n'+shader.vertexShader
@@ -76,7 +79,7 @@ function greenFinish(wheelColor,brake){
           float inset=1.-smoothstep(.42,.65,abs(panel.x));
           gl_FragColor.rgb+=vec3(.001+.008*inset*smoothstep(.08,.40,panel.y));
         }
-        if(panel.z< -1.85 && panel.y>.47 && panel.y<.78){
+        if(panel.z< -1.45 && abs(panel.y-tailGuide.z)<.30){
           float d=tailDistance();
           float inner=1.-smoothstep(.006,.043,d);
           float halo=1.-smoothstep(.008,.10,d);
@@ -113,73 +116,132 @@ function seatTyre(hub,ring,radius,normal){
 // The painted arches are 33 mm outside the tread. Reserve most of that for
 // steering and the tyre shoulder. Constrain only the visible sprung shell,
 // after road, kerb and suspension motion. Never feed the correction to physics.
-function archClearance(body,wheels,rest){
+function archClearance(body,wheels,rest,{tiltLimit=.009,travel=[.004,.004,.018,.018]}={}){
   const road=new T.Quaternion(),inv=new T.Quaternion(),local=new T.Vector3();
   const angles=new T.Euler(),tilt=new T.Quaternion();
   return r=>{
     road.setFromEuler(angles.set(r.terrainPitch||0,r.heading,0,'YXZ'));
     road.multiply(tilt.setFromEuler(angles.set(0,0,r.terrainRoll||0)));
     const angle=road.angleTo(body.quaternion);
-    if(angle>.009)body.quaternion.slerp(road,1-.009/angle);
+    if(angle>tiltLimit)body.quaternion.slerp(road,1-tiltLimit/angle);
     inv.copy(body.quaternion).invert();
     let lift=0;
     for(let i=0;i<wheels.length;i++){
       local.copy(wheels[i].position).sub(body.position).applyQuaternion(inv).sub(rest[i].position);
-      lift=Math.max(lift,local.y-(i<2?.004:.018));
+      lift=Math.max(lift,local.y-travel[i]);
     }
     if(lift>0)body.translateY(lift);
   };
 }
 function load(family,detail) {
   const key=family+'-'+detail;
-  const version=family==='d'?'green-2':'coupes-r2';
-  if(!cache.has(key)) cache.set(key,loader.loadAsync(new URL('../assets/race-coupes/'+key+'.glb?v='+version,import.meta.url).href)
+  const version=ASSET_VERSION;
+  if(!cache.has(key)){
+    const pending=loader.loadAsync(new URL('../assets/race-coupes/'+key+'.glb?v='+version,import.meta.url).href)
     .then(({scene,asset})=>{
       scene.updateMatrixWorld(true);
       const body=scene.getObjectByName('Body');
       const wheels=['FL','FR','RL','RR'].map(id=>scene.getObjectByName('Wheel_'+id));
       if(!body||wheels.some(w=>!w)) throw Error('Incomplete coupe '+key);
       const spec=asset.extras?.fit;
-      if(!spec)throw Error('Missing coupe fitting data in '+key);
-      return {body,wheels,spec};
-    }).catch(error=>{cache.delete(key);throw error;}));
+      if(!spec?.mount||!spec.ink||!spec.hood||!spec.pipes)throw Error('Missing coupe fitting data in '+key);
+      return {body,wheels,spec,scene};
+    }).catch(error=>{if(cache.get(key)===pending)cache.delete(key);throw error;});
+    cache.set(key,pending);
+  }
   return cache.get(key);
 }
 
-export async function loadRaceCoupes({distant=true,course='garage',night=false}={}) {
-  const models={};
-  await Promise.all(['c','d'].map(async family=>{
-    const [near,far]=await Promise.all([load(family,'near'),distant?load(family,'far'):null]);
-    models[family]={near,far};
-    if(!parts.has(family)) {
-      const {mount}=near.spec, car='coupe-'+family;
-      const pieces={};
-      if(family==='c')pieces.roof=roofNumber(near.body,near.spec.ink.roofZ);
-      for(const style of ['extended','short']) pieces[style]=frontSplitter(style,mount);
-      for(const style of Object.keys(WINGS[car])){
-        if(style!=='none' && style!=='stock') pieces[style]=rearWing(style,mount);
-      }
-      parts.set(family,pieces);
+// Keep shared geometry while any car in the active grid still uses it.
+export function retainCars(ids,far=[]){
+  const keep=new Set(ids.map(id=>VEHICLES[id].file));
+  const keys=new Set([...keep].map(file=>file+'-near'));
+  for(const id of far)keys.add(VEHICLES[id].file+'-far');
+  for(const [key,promise] of cache)if(!keys.has(key)){
+    cache.delete(key);
+    promise.then(({scene})=>scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose();}),()=>{});
+  }
+  for(const [file,pieces] of parts)if(!keep.has(file)){
+    for(const piece of Object.values(pieces)){
+      if(piece.isBufferGeometry)piece.dispose();
+      else piece.traverse(m=>m.geometry?.dispose());
     }
-  }));
+    parts.delete(file);
+  }
+}
+
+export function driverPose(body,enabled){
+  const driver=body.getObjectByName('Driver'),wheel=body.getObjectByName('GarageWheel');
+  if(wheel)wheel.visible=true;
+  if(!driver)return;
+  driver.visible=false;
+  if(!enabled)return;
+  const head=driver.getObjectByName('Driver_Head'),rest=head?.quaternion.clone();
+  const angles=new T.Euler(),turn=new T.Quaternion();
+  let pitch=0,roll=0;
+  return (r,dt,hood,reduce)=>{
+    driver.visible=!hood;
+    if(wheel)wheel.visible=hood;
+    if(!head)return;
+    const k=1-Math.exp(-9*dt);
+    pitch=reduce?0:pitch+((r.braking?5:0)-pitch)*k;
+    roll=reduce?0:roll+(T.MathUtils.clamp(r.steer||0,-1,1)*6-roll)*k;
+    head.quaternion.copy(rest).multiply(turn.setFromEuler(angles.set(pitch*Math.PI/180,0,roll*Math.PI/180)));
+  };
+}
+
+export async function loadRaceCoupes({cars=[DEFAULT_CAR],distant=false,course='garage',night=false}={}) {
+  const models=new Map();
+  const ids=[...new Set(cars)],farIds=distant?[...new Set(cars.slice(1))]:[];
+  if(ids.some(id=>!VEHICLES[id]?.ready)||ids.length>4)throw Error('Invalid grid');
+  const previous=new Set(cache.keys());
+  try{
+    const results=await Promise.allSettled(ids.map(async car=>{
+      const {file:family,legacy}=VEHICLES[car];
+      const [near,far]=await Promise.all([load(family,'near'),farIds.includes(car)?load(family,'far'):null]);
+      models.set(car,{near,far});
+      if(!parts.has(family)) {
+        const {mount}=near.spec,pieces={};
+        if(legacy){
+          pieces.roof=roofNumber(near.body,near.spec.ink.roofZ);
+          for(const style of ['extended','short'])pieces[style]=frontSplitter(style,mount);
+        }
+        for(const style of Object.keys(WINGS[car])){
+          if(style!=='none' && style!=='stock')pieces[style]=rearWing(style,mount);
+        }
+        parts.set(family,pieces);
+      }
+    }));
+    const failure=results.find(r=>r.status==='rejected');
+    if(failure)throw failure.reason;
+  }catch(error){
+    // Let other in-flight requests settle, then release partial downloads.
+    const old=Object.values(VEHICLES).filter(row=>previous.has(row.file+'-near'));
+    retainCars(old.map(row=>row.id),old.filter(row=>previous.has(row.file+'-far')).map(row=>row.id));
+    throw error;
+  }
+  retainCars(ids,farIds);
   return (car,index,loadout,rig,allowSimple)=>{
-    const choice=car.slice(-1), color=itemById(loadout.paint)?.color;
+    const row=VEHICLES[car],legacy=row.legacy,color=itemById(loadout.paint)?.color;
     const base=color??STOCK[car], rgb=new T.Color(base);
     const tone=.2126*rgb.r+.7152*rgb.g+.0722*rgb.b;
     const player={...loadout,wing:normalizeWing(loadout.wing,car),number:String(loadout.number).padStart(2,'0'),stock:!color,base,
-      trim:color ? (tone>.37?'#172937':'#edf1f4') : (choice==='c'?'#edf1f4':'#222c32'),
-      darkInk:choice==='c'?'#172937':'#222c32',name:CAR_NAMES[car]};
-    const {family,team}=raceEntry(choice,index,player), spec=models[family].near.spec,pieces=parts.get(family);
+      trim:color ? (tone>.37?'#172937':'#edf1f4') : (legacy?'#edf1f4':'#222c32'),
+      darkInk:legacy?'#172937':'#222c32',name:CAR_NAMES[car]};
+    const {family,team}=raceEntry(row.file,index,player), spec=models.get(car).near.spec,pieces=parts.get(family);
     if(index && !plates.has(team.number)) plates.set(team.number,doorPlate(team));
     const texture=index?plates.get(team.number):doorPlate(team);
-    const sky=family==='d'?paintSky(course,night):null;
+    const sky=!legacy?paintSky(course,night):null;
     const ink=teamMaterial(team,spec.ink,texture,sky);
     ink.side=T.FrontSide;
+    // The helmet uses the team's plain body colour without any projected graphics.
+    const helmet=row.driver?new T.MeshStandardMaterial({name:'Helmet',color:team.base,metalness:.24,roughness:.34}):null;
     const roofInk=pieces.roof ? new T.MeshStandardMaterial({map:texture,alphaTest:.45,roughness:.55}) : null;
     const brakeLight={value:0};
-    const lamp=sky?tailLamp(brakeLight):new T.MeshStandardMaterial({color:0x9c2118,emissive:0xff2a0c,emissiveIntensity:.42});
+    const guide=spec.tail??row.tail;
+    const lamp=tailLamp(brakeLight,guide);
     const wheelColor=!index && itemById(loadout.wheels)?.color;
-    const finish=sky?greenFinish(wheelColor,brakeLight):null;
+    const finish=sky?bodyFinish(wheelColor,brakeLight,guide):null;
     const rim=wheelColor && !finish ? new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.37}) : null;
     if(rim) rim.onBeforeCompile=shader=>{
       shader.uniforms.rimColor={value:new T.Color(wheelColor)};
@@ -193,13 +255,14 @@ export async function loadRaceCoupes({distant=true,course='garage',night=false}=
       body.traverse(m=>{
         if(finish && m.material?.name==='Finish')m.material=finish;
         if(m.material?.name==='Paint') m.material=ink;
+        if(helmet && m.material?.name==='Helmet')m.material=helmet;
         if(m.material?.name==='Tail') m.material=lamp;
       });
       if(pieces.roof)body.add(new T.Mesh(pieces.roof,roofInk));
-      const familyCar='coupe-'+family;
-      const wing=index && family==='c'?defaultWing(familyCar):normalizeWing(team.wing,familyCar);
+      const familyCar=car;
+      const wing=index && legacy?defaultWing(familyCar):normalizeWing(team.wing,familyCar);
       const original=body.getObjectByName('StockWing');
-      if(original)original.visible=wing===defaultWing(familyCar);
+      if(original)original.visible=wing==='stock';
       if(pieces[wing]){
         const fitted=pieces[wing].clone(true);
         fitted.name='Wing_'+wing;
@@ -218,7 +281,8 @@ export async function loadRaceCoupes({distant=true,course='garage',night=false}=
       const root=new T.Group().add(body,...wheels);
       const ringsByWheel=finish?master.wheels.map(treadRing):null;
       const normal=new T.Vector3(),groundRotation=new T.Euler();
-      const fitShell=finish?archClearance(body,wheels,master.wheels):null;
+      const fitShell=finish?archClearance(body,wheels,master.wheels,master.spec.arch):null;
+      const poseDriver=driverPose(body,row.driver && course!=='garage');
       function syncWheels(r) {
         const cs=Math.cos(r.heading),sn=Math.sin(r.heading);
         wheels.forEach((wheel,i)=>{
@@ -235,8 +299,7 @@ export async function loadRaceCoupes({distant=true,course='garage',night=false}=
           }
         });
         const brake=r.braking||r.driveMode==='reverse';
-        if(finish)brakeLight.value=brake?1:0;
-        else lamp.emissiveIntensity=brake?2.65:.42;
+        brakeLight.value=brake?1:0;
       }
       function sync(r) {
         body.position.set(r.x,r.y??.045,r.z);
@@ -244,12 +307,12 @@ export async function loadRaceCoupes({distant=true,course='garage',night=false}=
         syncWheels(r);
         fitShell?.(r);
       }
-      return {root,body,wheels,syncWheels,sync,fitShell};
+      return {root,body,wheels,syncWheels,sync,fitShell,poseDriver};
     }
-    const near=variant(models[family].near);
-    const simple=allowSimple?variant(models[family].far):null;
-    return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,fitShell:near.fitShell,
+    const near=variant(models.get(car).near);
+    const simple=allowSimple?variant(models.get(car).far):null;
+    return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,fitShell:near.fitShell,poseDriver:near.poseDriver,
       hood:spec.hood,pipes:spec.pipes,number:team.number,name:team.name,color:team.base,family,setNight:sky?.setNight,
-      dispose(){ink.dispose();lamp.dispose();roofInk?.dispose();rim?.dispose();finish?.dispose();if(!index)texture.dispose();}};
+      dispose(){ink.dispose();helmet?.dispose();lamp.dispose();roofInk?.dispose();rim?.dispose();finish?.dispose();if(!index)texture.dispose();}};
   };
 }

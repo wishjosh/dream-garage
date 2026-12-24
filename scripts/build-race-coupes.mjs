@@ -1,8 +1,8 @@
 // PowerShell build (dependencies live outside the game):
 // npm install --prefix "$env:TEMP/dg-coupe-tools" @gltf-transform/core@4.3.0 meshoptimizer@1.0.1
 // node scripts/build-race-coupes.mjs "$env:TEMP/dg-coupe-tools"
-import {buildGreenCoupe} from './build-green-coupe.mjs';
-import {STOCK} from '../dist/race-coupes/customization.mjs';
+import {buildCar} from './build-green-coupe.mjs';
+import {CATALOGUE} from '../dist/race-coupes/catalog.mjs';
 import {measureCoupeFit} from './measure-coupe-fit.mjs';
 import {createRequire} from 'node:module';
 import {mkdir, readFile} from 'node:fs/promises';
@@ -99,21 +99,6 @@ function splitTrackWing(prim) {
     (part?wing:body).push(a,b,c);
   }
   return {body,wing};
-}
-// Two 44-triangle V12 licence plate mounts use the same Plastic as
-// the interior. Remove only those isolated pads, before either LOD.
-function withoutPlateMounts(prim) {
-  const pos=prim.getAttribute('POSITION').getArray(), idx=prim.getIndices().getArray();
-  const keep=[];
-  let front=0,rear=0;
-  for(let i=0;i<idx.length;i+=3){
-    const face=idx.subarray(i,i+3);
-    if(face.every(v=>Math.abs(pos[3*v])<.267 && pos[3*v+2]>2.31))front++;
-    else if(face.every(v=>Math.abs(pos[3*v])<.267 && pos[3*v+2]<-2.41))rear++;
-    else keep.push(...face);
-  }
-  if(front!==44 || rear!==44)throw Error('Check V12 plate mounts before building');
-  return keep;
 }
 function appendSurface(bin, prim, transform, far, wheel, indices=prim.getIndices().getArray()) {
   const mat = prim.getMaterial(), name = mat.getName();
@@ -238,9 +223,12 @@ function appendSurface(bin, prim, transform, far, wheel, indices=prim.getIndices
     bin.idx.push(mapping.get(i));
   }
 }
-await buildGreenCoupe({io,Document,getBounds,base,dest});
-{
-  const family='c',file='track-day-coupe';
+// An explicit ID also builds an unreleased car for review before setting ready:true.
+const selected=CATALOGUE.filter(row=>process.argv[3]?row.id===process.argv[3]:row.ready);
+if(!selected.length)throw Error('Unknown car ID');
+for(const row of selected){
+  if(!row.legacy){await buildCar({io,Document,getBounds,base,dest,row});continue;}
+  const family=row.file,file='track-day-coupe';
   const src = path.join(base,'scripts/coupe-sources',file+'-lamps.glb');
   const bytes = await readFile(src);
   const sourceAsset = JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12))).asset;
@@ -249,7 +237,7 @@ await buildGreenCoupe({io,Document,getBounds,base,dest});
   const {min,max} = getBounds(source);
   // The numbered racing graphics are applied in the shader, never on a
   // licence plate. Retain the V12 black trim when recolouring the shell.
-  const baseColor=STOCK['coupe-'+family].slice(1).match(/../g).map(hex=>linear(parseInt(hex,16)));
+  const baseColor=row.paint.slice(1).match(/../g).map(hex=>linear(parseInt(hex,16)));
   for(const mat of srcDoc.getRoot().listMaterials()){
     if(paint.test(mat.getName()) && mat.getName()!=='Paint_Black')mat.setBaseColorFactor([...baseColor,1]);
   }
@@ -270,17 +258,16 @@ await buildGreenCoupe({io,Document,getBounds,base,dest});
         const kind = paint.test(name) ? 'Paint' : red.test(name) ? 'Tail' : white.test(name) ? 'Head' : 'Finish';
         if (!groups.has(kind)) groups.set(kind,{pos:[],normal:[],color:[],idx:[]});
         const transform={scale,center:wheel?[0,0,0]:center};
-        if(!wheel && family==='c' && (name==='Carbon'||name==='Piano')){
+        if(!wheel && (name==='Carbon'||name==='Piano')){
           const {body,wing}=splitTrackWing(prim);
           if(!groups.has('StockWing'))groups.set('StockWing',{pos:[],normal:[],color:[],idx:[]});
           appendSurface(groups.get('StockWing'),prim,{...transform,wingPart:true},far,false,wing);
           appendSurface(groups.get(kind),prim,transform,far,false,body);
           continue;
         }
-        const indices=family==='d' && !wheel && name==='Plastic' ? withoutPlateMounts(prim) : undefined;
-        appendSurface(groups.get(kind),prim,transform,far,wheel,indices);
+        appendSurface(groups.get(kind),prim,transform,far,wheel);
       }
-      if(far && !wheel && family==='c')distantGrilleLiner(groups.get('Finish'),scale,center);
+      if(far && !wheel)distantGrilleLiner(groups.get('Finish'),scale,center);
       const attribute = (values,type) => doc.createAccessor().setBuffer(buffer).setType(type).setArray(values);
       for (const [kind,g] of groups) {
         if (!g.idx.length) continue;
@@ -311,7 +298,7 @@ await buildGreenCoupe({io,Document,getBounds,base,dest});
       scene.addChild(node.setTranslation(origin));
     }
     if(stockWing)body.addChild(doc.createNode('StockWing').setMesh(stockWing));
-    if(!far)fit=measureCoupeFit({body:body.getMesh(),source:source.getMesh(),scale,center,family});
+    if(!far)fit=measureCoupeFit({body:body.getMesh(),source:source.getMesh(),scale,center,row});
     Object.assign(doc.getRoot().getAsset(),{copyright:sourceAsset.copyright,extras:{...sourceAsset.extras,
       changes:sourceAsset.extras.changes+'; licence plates removed, repainted, simplified',fit}});
     const output=path.join(dest,family+'-'+(far?'far':'near')+'.glb');

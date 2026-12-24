@@ -10,7 +10,7 @@ test('eight distinct teams use a stable grid, independent of the physical cars',
  for(const choice of ['c','d'])for(const count of [4,6,8]){
   const entries=Array.from({length:count},(_,i)=>raceEntry(choice,i));
   assert.equal(entries[0].family,choice);assert.equal(entries[0].team.number,'07');
-  assert.deepEqual(entries.slice(1).map(e=>e.family),Array.from({length:count-1},(_,i)=>i%2?'d':'c'));
+  assert.ok(entries.every(e=>e.family===choice)); // raceGrid now supplies each entry's model.
   assert.deepEqual(entries.map(e=>e.team.number),teams.slice(0,count).map(t=>t.number));
  }
 });
@@ -34,7 +34,12 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
     '141bc9cf6a280850bee1709e44b4c263a6b2ad26d15b4234daf72a23f69fda1d':
     '4b249e68968d2452f9ec51b142823731234b2378dc2efc0e35d7b3cbb95bf7ac');
-  }else assert.equal(g.asset.copyright,'Dream Garage');
+  }else{
+   assert.equal(g.asset.copyright,'Dream Garage');
+   assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
+     '11c7a9ccd5dc5d27da6e73a0767b6771240997fc0b39414c92ffc83a434c2b26':
+     '364ad8313ed1faea3eb80dd3bc1340d81408e66ff9aa6c5ede449a730fe0af43');
+  }
   assert.equal(g.asset.extras.title,family==='c'?'Track Day Coupe':'Green Hypercar');
   const wheels=g.nodes.filter(n=>n.name.startsWith('Wheel_'));
   assert.deepEqual(wheels.map(n=>n.name),['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR']);

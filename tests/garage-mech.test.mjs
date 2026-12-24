@@ -70,11 +70,11 @@ test('both cars are selectable in an empty garage at zero cost', () => {
   const app = garage(0);
   const markup = vehiclePicker(app.state.save);
   assert.match(markup, /스프린트 쿠페/);
-  assert.match(markup, /그랜드 투어러/);
+  assert.match(markup, /하이퍼카/);
   assert.doesNotMatch(markup, /buy-car|잠김|부족/);
-  assert.equal((markup.match(/class="car-stat"/g) || []).length, 6);
+  assert.equal((markup.match(/class="car-stat"/g) || []).length, 4);
   for(const car of ['coupe-d','coupe-c']){
-    assert.ok(markup.includes('./assets/'+car+'.webp?v='+(car==='coupe-d'?'green-2':'coupes-r2')));
+    assert.ok(markup.includes('./assets/'+car+'.webp?v='+'nine-1'));
     app.selectCar(car);
     assert.equal(app.state.save.car,car);
     assert.equal(app.state.save.coins,0);

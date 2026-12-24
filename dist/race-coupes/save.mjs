@@ -1,7 +1,10 @@
+import {VEHICLES,DEFAULT_CAR} from './catalog.mjs?v=nine-1';
 import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS} from '../race-course-ids.mjs?v=course-tour-1';
-import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=green-2';
-import {COUPES, hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=green-2';
+import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=nine-1';
+import {COUPES, hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=nine-1';
 
+// Keep registered slots across builds even if their assets are temporarily disabled.
+const slots=Object.keys(VEHICLES);
 const compatible = CARS.filter(car=>car!=='f2002');
 function loadout(raw, fallback, owned) {
   const parts = {...fallback};
@@ -14,8 +17,8 @@ function loadout(raw, fallback, owned) {
 export function readCoupeGarage(save) {
   const ext=save.cups?.garageCoupes;
   const garage={}, livery={}, courseBest={}, unlocked=normalizeUnlocked(ext?.unlocked);
-  for(const car of COUPES){
-    garage[car]=loadout(ext?.garage?.[car],save.garage[save.car]??DEFAULT_LOADOUT,save.owned);
+  for(const car of slots){
+    garage[car]=loadout(ext?.garage?.[car],(!ext && !VEHICLES[car].price ? save.garage[save.car] : null)??DEFAULT_LOADOUT,save.owned);
     livery[car]=normalizeLivery(ext?.livery?.[car],car,unlocked);
   }
   const courses=new Set(Object.keys(save.courseBest??{}));
@@ -24,17 +27,17 @@ export function readCoupeGarage(save) {
     const times=save.courseBest?.[course]??{};
     const previous=compatible.map(id=>times[id]).filter(Number.isFinite);
     const best={};
-    for(const car of COUPES){
+    for(const car of slots){
       const t=ext?.courseBest?.[course]?.[car];
       if(Number.isFinite(t)&&t>=0) best[car]=t;
-      else if(previous.length) best[car]=Math.min(...previous);
+      else if(!ext && !VEHICLES[car].price && previous.length) best[car]=Math.min(...previous);
     }
     courseBest[course]=best;
   }
   // b46703a rejects unknown top-level fields, but accepts and skips optional fields in cups.
   const {garageCoupes,...cups}=save.cups;
   return {...save,legacy:{car:save.car,garage:save.garage,best:save.best,courseBest:save.courseBest??{}},
-    car:COUPES.includes(ext?.car)&&hasCar({unlocked},ext.car)?ext.car:COUPES[0],garage,livery,unlocked,courseBest,best:{},cups};
+    car:COUPES.includes(ext?.car)&&hasCar({unlocked},ext.car)?ext.car:DEFAULT_CAR,garage,livery,unlocked,courseBest,best:{},cups};
 }
 export function packCoupeGarage(save) {
   const {legacy,livery,unlocked,...current}=save;

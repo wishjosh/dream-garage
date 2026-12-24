@@ -1,6 +1,6 @@
-import {normalizedExtension} from './race-coupes/save.mjs?v=green-2';
+import {normalizedExtension} from './race-coupes/save.mjs?v=nine-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
-import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=green-2';
+import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=nine-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 
 import {CUPS, normalizeCups} from './race-cups.mjs?v=course-tour-1';
@@ -29,7 +29,7 @@ function checkSave(value,legacy=false){
  if(value.version!==1)throw error('unsupported_version','이 저장 버전은 아직 불러올 수 없어요. 게임을 새로고침해 주세요.');
  if(own(value,'coins')&&!integer(value.coins,1e9))invalid();
  if(own(value,'races')&&!integer(value.races))invalid();
- if(own(value,'car')&&!CARS.includes(value.car))invalid();
+ if(own(value,'car')&&(typeof value.car!=='string'||!value.car))invalid();
  for(const key of ['assist','auto'])if(own(value,key)&&typeof value[key]!=='boolean')invalid();
  if(own(value,'best')){
   shape(value.best,CARS,[]);
@@ -58,7 +58,7 @@ export function validateSave(value){
  checkSave(value);
  const cups=normalizeCups(value.cups);
  const owned=[...new Set([...value.owned,...CUPS.filter(cup=>cups.won.includes(cup.id)).map(cup=>cup.reward)])];
- return normalizedExtension({version:1,...(value.courseBest?{courseBest:JSON.parse(JSON.stringify(value.courseBest))}:{}),medals:normalizeMedals(value.medals,value.courseBest),cups,coins:value.coins,best:{...value.best},car:value.car,view:normalizeRaceView(value.view),assist:value.assist,auto:value.auto,owned,garage:Object.fromEntries(CARS.map(car=>[car,{...(value.garage[car]||DEFAULT_LOADOUT)}])),races:value.races},value);
+ return normalizedExtension({version:1,...(value.courseBest?{courseBest:JSON.parse(JSON.stringify(value.courseBest))}:{}),medals:normalizeMedals(value.medals,value.courseBest),cups,coins:value.coins,best:{...value.best},car:CARS.includes(value.car)?value.car:CARS[0],view:normalizeRaceView(value.view),assist:value.assist,auto:value.auto,owned,garage:Object.fromEntries(CARS.map(car=>[car,{...(value.garage[car]||DEFAULT_LOADOUT)}])),races:value.races},value);
 }
 function storedSave(value){checkSave(value,true);return validateSave(normalizedExtension(normalizeSave(value),value));}
 function timestamp(value){

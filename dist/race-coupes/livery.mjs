@@ -36,7 +36,7 @@ export function doorPlate(team){
 
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the numerals follow the door, bonnet and roof curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,doorSize=[.83,.40]},texture=doorPlate(team),sky){
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.21,roughness:.38,side:T.DoubleSide});
   const green=doorZ!==undefined;
   if(green){
@@ -45,7 +45,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,doorSi
     material.roughness=.34;
   }
   const uniforms={
-    doorCenter:{value:doorZ??-.03},
+    decalSpots:{value:new T.Vector2(sideZ,rearZ)},doorCenter:{value:doorZ??-.03},
     stockPaint:{value:Boolean(team.stock)}, stickerMap:{value:stickerTexture(team.sticker??'none',team.darkInk??'#172937')},
     baseInk:{value:new T.Color(team.base)}, secondInk:{value:new T.Color(team.accent)},
     keyline:{value:new T.Color(team.trim)}, plate:{value:texture}, doorSize:{value:new T.Vector2(...doorSize)},
@@ -62,7 +62,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,doorSi
         varying float shade;
         float decalCoverage=0.;
       #endif
-      uniform float doorCenter;
+      uniform vec2 decalSpots; uniform float doorCenter;
       varying vec3 carPoint; varying vec3 carNormal;
       varying vec3 originalPaint; uniform bool stockPaint; uniform sampler2D stickerMap;
       uniform vec3 baseInk,secondInk,keyline;
@@ -125,8 +125,8 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,doorSi
           vec2 size=mix(vec2(.62,.40),vec2(.68,.41),roof);
           c=applyPlate(c,vec2(-p.x,p.z-mix(placements.y,placements.z,roof))*mix(-1.,1.,roof)/size);
         }
-        vec2 decal=p.z < -1.8 ? vec2(-p.x/.18,(p.y-stickerHeight)/.146) :
-          (shoulder>.70 ? vec2(-sign(p.x)*(p.z-.41)/.28,(p.y-placements.x)/.26) : vec2(2.));
+        vec2 decal=p.z < decalSpots.y ? vec2(-p.x/.18,(p.y-stickerHeight)/.146) :
+          (shoulder>.70 ? vec2(-sign(p.x)*(p.z-decalSpots.x)/.28,(p.y-placements.x)/.26) : vec2(2.));
         #else
         if(shoulder>.57 && abs(n.x)>.48){
           c=applyPlate(c,vec2(-sign(p.x)*(p.z+.03),p.y-placements.x)/doorSize);

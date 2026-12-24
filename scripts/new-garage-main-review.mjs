@@ -1,3 +1,4 @@
+import {ACTIVE_CARS,DEFAULT_CAR,VEHICLES} from '/race-coupes/catalog.mjs';
 import {garageControls} from '/__qa__/garage-review-controls.mjs';
 import {BACKUP_KEY, SAVE_KEY, createTransfer, parseTransfer} from '/save-transfer.mjs';
 
@@ -114,18 +115,19 @@ async function open() {
 
 async function buy() {
   await action('cycle','prev');
-  check('화살표로 그랜드 투어러를 바로 선택',read().cups.garageCoupes.car === 'coupe-d');
+  check('화살표로 무료 차를 바로 선택',read().cups.garageCoupes.car === ACTIVE_CARS.filter(id=>!VEHICLES[id].price).at(-1));
   await action('screen','cars');
-  check('두 차 모두 무료',garage('.car-grid').children.length === 2 && !garage('[data-action=buy-car]'));
-  await action('car', 'coupe-c');
-  check('차량 선택 뒤 이전 차 선택도 보존', read().cups.garageCoupes.car === 'coupe-c' && read().car === 'tavaculo');
+  check('차량 목록과 무료 차',garage('.car-strip').querySelectorAll('.vehicle-card').length === ACTIVE_CARS.length && !garage('[data-action=buy-car]'));
+  await action('car', DEFAULT_CAR);
+  await action('choose-car', DEFAULT_CAR);
+  check('차량 선택 뒤 이전 차 선택도 보존', read().cups.garageCoupes.car === DEFAULT_CAR && read().car === 'tavaculo');
   await action('screen', 'exterior');
   await action('look', 'paint-sunset');
-  check('미리보기는 장착을 저장하지 않음', garage('.look-heading').textContent.includes('미리 보는 중') && read().cups.garageCoupes.garage['coupe-c'].paint === 'paint-mint');
+  check('미리보기는 장착을 저장하지 않음', garage('.look-heading').textContent.includes('미리 보는 중') && read().cups.garageCoupes.garage[DEFAULT_CAR].paint === 'paint-mint');
   await action('buy-look');
   const save = read();
   check('산 색은 바로 사용하고 이전 차의 색·휠·엔진은 유지',
-    save.owned.includes('paint-sunset') && save.coins === 3921 && save.cups.garageCoupes.garage['coupe-c'].paint === 'paint-sunset' && save.garage.tavaculo.paint === 'paint-mint' &&
+    save.owned.includes('paint-sunset') && save.coins === 3921 && save.cups.garageCoupes.garage[DEFAULT_CAR].paint === 'paint-sunset' && save.garage.tavaculo.paint === 'paint-mint' &&
     save.garage.tavaculo.wheels === 'wheels-gold' && save.garage.tavaculo.engine === 'engine-sprint');
   check('구매의 버전·완주 횟수·백업 유지', save.version === 1 && save.races === 12 && !store().has(BACKUP_KEY));
 }
@@ -173,9 +175,9 @@ async function equip() {
   mainGarage('다시 열면 새 차고');
   await action('screen', 'exterior');
   check('재접속 시 보유와 사용이 구분됨',
-    !garage('[data-value=paint-sunset] .tag') && !garage('[data-value=paint-sunset] .badge') && read().cups.garageCoupes.garage['coupe-c'].paint === 'paint-mint');
+    !garage('[data-value=paint-sunset] .tag') && !garage('[data-value=paint-sunset] .badge') && read().cups.garageCoupes.garage[DEFAULT_CAR].paint === 'paint-mint');
   await action('look', 'paint-sunset');
-  check('무료 장착 후 장착값만 변경', read().cups.garageCoupes.garage['coupe-c'].paint === 'paint-sunset' && read().coins === 3921);
+  check('무료 장착 후 장착값만 변경', read().cups.garageCoupes.garage[DEFAULT_CAR].paint === 'paint-sunset' && read().coins === 3921);
 }
 
 async function settings() {

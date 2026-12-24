@@ -1,13 +1,13 @@
 import {RACE_STYLES,recordIdOf} from './race-courses.mjs?v=overhaul-2';
-import {CATEGORIES,itemById} from './garage-core.mjs?v=green-2';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=green-2';
+import {CATEGORIES,itemById} from './garage-core.mjs?v=nine-1';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=nine-1';
 import {CUPS, cupById} from './race-cups.mjs?v=course-tour-1';
 import {MEDAL_LEVELS,MEDAL_TARGETS,medalCount} from './course-medals.mjs?v=overhaul-2';
 import {viewNames} from './race-views.mjs?v=exterior-views-1';
 
-import {readCoupeGarage} from './race-coupes/save.mjs?v=green-2';
-import {COUPES} from './race-coupes/customization.mjs?v=green-2';
-import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=green-2';
+import {readCoupeGarage} from './race-coupes/save.mjs?v=nine-1';
+import {COUPES,hasCar} from './race-coupes/customization.mjs?v=nine-1';
+import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=nine-1';
 const amount=value=>value.toLocaleString('ko-KR')+' C';
 const time=value=>Number.isFinite(value)?Math.floor(value/60)+':'+(value%60).toFixed(2).padStart(5,'0'):'아직 없어요';
 function el(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;}
@@ -26,7 +26,7 @@ function saveCard(save,title){
  card.append(el('p','완주 '+save.races.toLocaleString('ko-KR')+'회 · 구매한 물건 '+paid.length+'개','transfer-small'));
  card.append(el('p',paid.length?paid.map(item=>item.name).join(' · '):'구매한 물건이 아직 없어요.','transfer-owned'));
  save=readCoupeGarage(save);
- for(const car of COUPES){
+ for(const car of COUPES.filter(id=>hasCar(save,id))){
   const section=el('div',undefined,'transfer-car');section.append(el('h5',carNames[car]));
   const dl=el('dl');
   for(const [category,label] of Object.entries(CATEGORIES)){dl.append(el('dt',label),el('dd',itemById(save.garage[car][category])?.name||'알 수 없음'));}

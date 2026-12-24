@@ -1,4 +1,5 @@
-import {COUPES} from './race-coupes/customization.mjs?v=green-2';
+import {byCar,DEFAULT_CAR} from './race-coupes/catalog.mjs?v=nine-1';
+import {COUPES} from './race-coupes/customization.mjs?v=nine-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 import {CUPS, normalizeCups} from './race-cups.mjs?v=course-tour-1';
@@ -53,11 +54,8 @@ export function transact(save,car,id){
  return {ok:true,purchased:!owned,item};
 }
 // Each car's character. Parts multiply these, and opponents keep the shared base car.
-export const CAR_TRAITS=Object.freeze({
- 'coupe-c':Object.freeze({force:1,maxSpeed:1,grip:1,brake:1}),
- 'coupe-d':Object.freeze({force:1.05,maxSpeed:1.05,grip:.97,brake:1}),
-});
+export const CAR_TRAITS=byCar(row=>row.traits);
 export function tuning(save,car){
- const loadout=save.garage[car],trait=CAR_TRAITS[car]??CAR_TRAITS['coupe-c'],engine=itemById(loadout.engine);
+ const loadout=save.garage[car],trait=CAR_TRAITS[car]??CAR_TRAITS[DEFAULT_CAR],engine=itemById(loadout.engine);
  return {force:engine.force*trait.force,maxSpeed:engine.maxSpeed*trait.maxSpeed,grip:itemById(loadout.tires).grip*trait.grip,brake:itemById(loadout.brakes).brake*trait.brake};
 }
