@@ -5,7 +5,7 @@ import {normalizeSave,tuning} from '../dist/garage-core.mjs';
 import {createMainGarage} from '../dist/new-garage-main-state.mjs';
 import {packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {SAVE_KEY,createTransfer,parseTransfer,readSnapshot,writeLiveSave} from '../dist/save-transfer.mjs';
-import {vehiclePicker} from '../dist/studies/garage-mech/garage-mech.mjs';
+import {vehiclePicker,targetLine,recordsPage} from '../dist/studies/garage-mech/garage-mech.mjs';
 import {lookOptions} from '../dist/race-coupes/garage-controls.mjs';
 import {RacePhysics} from '../dist/course-race-physics.mjs';
 import {RacePhysics as Hills} from '../dist/studies/circuit-elevation/physics.mjs';
@@ -96,7 +96,10 @@ test('car cards use tournament price order and show four bounded bars for every 
   const save=fresh(),cards=vehiclePicker(save);
   assert.deepEqual([...cards.matchAll(/data-action="car" data-value="([^"]+)"/g)].map(m=>m[1]),TOURNAMENTS.flatMap(t=>t.cars));
   for(const id of ACTIVE_CARS){
-    const widths=[...vehiclePicker(save,'','',id).matchAll(/<i style="width:([\d.]+)%"/g)].map(m=>Number(m[1]));
+    const detail=vehiclePicker(save,'','',id);
+    const rank=TOURNAMENTS.find(t=>t.cars.includes(id)).cars.indexOf(id)+1;
+    assert.ok(detail.includes('aria-label="3단계 중 '+rank+'">'+'●'.repeat(rank)+'○'.repeat(3-rank)+'</b>'));
+    const widths=[...detail.matchAll(/<i style="width:([\d.]+)%"/g)].map(m=>Number(m[1]));
     assert.equal(widths.length,4);
     assert.ok(widths.every(w=>w>=18&&w<=94));
   }
@@ -104,7 +107,7 @@ test('car cards use tournament price order and show four bounded bars for every 
 
 // Fixed virtual driver. Use the same speed planner, reaction time and steering
 // limits on all cars. Plan backwards from each bend to leave braking distance.
-function lap(course,car) {
+function lap(course,car,cautious=false) {
   const track=course.create(),racer=makeRacer(track,{car}),hills=course.key==='circuit';
   const Physics=hills?Hills:RacePhysics;
   const physics=new Physics(track,[racer],{[car]:roadRig},{
@@ -112,18 +115,20 @@ function lap(course,car) {
     ...(hills?CIRCUIT_LAYOUT:{}),
   });
   const {s,config:c}=physics.entries[0],dt=1/60,count=Math.round(track.length/4);
+  const lateral=cautious?.42*1.4:.66*Math.min(c.frontMu,c.rearMu);
+  const braking=cautious?.30*21000:.43*c.brake;
   const limits=Array.from({length:count},(_,i)=>{
     const a=trackFrame(track,i*4-5),b=trackFrame(track,i*4+5);
     const bend=Math.max(.0004,Math.abs(angleDelta(Math.atan2(b.tx,b.tz),Math.atan2(a.tx,a.tz)))/10);
     let speed=10;
     for(let j=0;j<30;j++){
-      const grip=.66*Math.min(c.frontMu,c.rearMu)*(9.81+(c.downforce??0)*speed*speed/c.mass);
+      const grip=lateral*(9.81+(c.downforce??0)*speed*speed/c.mass);
       speed=Math.min(95,Math.sqrt(grip/bend));
     }
     return speed;
   });
   for(let pass=0;pass<2;pass++)for(let i=count-1;i>=0;i--){
-    limits[i]=Math.min(limits[i],Math.sqrt(limits[(i+1)%count]**2+8*.43*c.brake/c.mass));
+    limits[i]=Math.min(limits[i],Math.sqrt(limits[(i+1)%count]**2+8*braking/c.mass));
   }
   let time=0,thumb=0;
   while(racer.distance<track.length && time<150){
@@ -148,4 +153,27 @@ test('stock six-course mean beats the starter by 1% and 2% in each tournament',(
       assert.ok(Math.abs(percent-index)<=.2,cars[index]+' '+percent+'%');
     }
   }
+});
+
+test('fixed corner speeds and braking targets still reward the middle and top cars',()=>{
+  const courses=[...RACE_COURSES,BOOST_COURSES.at(-1)];
+  for(const {cars} of TOURNAMENTS){
+    const means=cars.map(id=>courses.reduce((sum,c)=>sum+lap(c,id,true),0)/courses.length);
+    for(const index of [1,2]){
+      const percent=100*(1-means[index]/means[0]);
+      assert.ok(percent>=.4*index && means[index]<means[index-1],cars[index]+' '+percent+'%');
+    }
+  }
+});
+
+test('a time faster than the next medal is shown as an earlier record without issuing a medal',()=>{
+  const save=fresh(),id='city-geometry-1';
+  save.car='coupe-d';
+  save.courseBest[id]={'coupe-d':59.2};
+  assert.match(targetLine(save,id),/이전 기록 0:59.20 · 다시 달려/);
+  assert.match(recordsPage(save),/이전 0:59.20/);
+  assert.deepEqual(save.tourMedals.hyper,{});
+  save.tourMedals.hyper[id]=2;
+  assert.match(targetLine(save,id),/금메달까지/);
+  assert.doesNotMatch(recordsPage(save),/이전/);
 });

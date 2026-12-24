@@ -1,7 +1,7 @@
-import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=look-price-1';
+import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=look-price-2';
 import {drawing,patternPaths,stickerPaths} from './graphics.mjs?v=garage-coupes-1';
-import {CATALOG} from '../garage-core.mjs?v=look-price-1';
-import {CUPS} from '../race-cups.mjs?v=look-price-1';
+import {CATALOG} from '../garage-core.mjs?v=look-price-2';
+import {CUPS} from '../race-cups.mjs?v=look-price-2';
 import {icon} from '../studies/garage-mech/garage-icons.mjs?v=looks-performance-1';
 
 // Everything that changes how the car looks, in one room. Paint and wheels are catalogue parts.

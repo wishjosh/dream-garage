@@ -11,7 +11,7 @@ import {packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {createMainGarage} from '../dist/new-garage-main-state.mjs';
 import {CUPS,cupById,canEnterCup,nextCupRound,settleCupRace} from '../dist/race-cups.mjs';
 import {MEDAL_TARGETS,medalTargets,medalsFor,medalLevel,settleMedal} from '../dist/course-medals.mjs';
-import {SAVE_KEY,writeLiveSave,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore,prepareReset,createTransfer,parseTransfer} from '../dist/save-transfer.mjs';
+import {SAVE_KEY,BACKUP_KEY,writeLiveSave,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore,prepareReset,createTransfer,parseTransfer} from '../dist/save-transfer.mjs';
 
 const track='city-geometry-1',order=['player','bot0','bot1','bot2'];
 const fresh=()=>readCoupeGarage(normalizeSave({version:1,coins:5000}));
@@ -175,5 +175,108 @@ test('the field shares a fixed collision step and tournament pace, while the sto
     assert.ok(Math.abs(physics.time-2/group.lapFactor)<FIXED_DT);
     assert.ok(racers.every(r=>r.speed>0));
     physics.dispose?.();
+  }
+});
+
+// Simulate the public writer, which knows the nine garages but no tournament fields.
+function publicRewrite(storage,change){
+  const raw=JSON.parse(storage.getItem(SAVE_KEY)),ext=raw.cups.garageCoupes;
+  delete ext.lastCars;
+  delete ext.lookVersion;
+  delete ext.tourMedals;
+  for(const {id} of TOURNAMENTS){
+    raw.cups.won=raw.cups.won.filter(key=>key!==id);
+    delete raw.cups.runs[id];
+  }
+  change(raw,ext);
+  storage.setItem(SAVE_KEY,JSON.stringify(raw));
+}
+
+test('a public race or purchase keeps the better medal and restricted wins, never an older balance, purchase or run',()=>{
+  for(const race of [true,false]){
+    const storage=store(),save=fresh();
+    save.medals[track]=2;
+    save.tourMedals.hyper[track]=2;
+    save.tourMedals.hatch[track]=3;
+    save.cups.won=['gt','hyper'];
+    save.cups.runs.hatch={token:'h',rounds:[order]};
+    save.unlocked=['car:coupe-p'];
+    save.lastCars.hyper='coupe-p';
+    writeLiveSave(storage,null,packCoupeGarage(save));
+    publicRewrite(storage,(raw,ext)=>{
+      raw.coins+=race?400:-1000;
+      if(race)raw.races++;
+      raw.medals[track]=3;
+      ext.tourMedals={hyper:{[track]:3},hatch:{[track]:1}};
+      ext.unlocked=['car:hatch-b'];
+      raw.cups.won.push('hatch');
+    });
+    const next=reopen(storage);
+    assert.equal(next.coins,save.coins+(race?400:-1000));
+    assert.deepEqual(next.unlocked,['car:hatch-b']);
+    assert.equal(next.lastCars.hyper,'coupe-d');
+    assert.equal(next.medals[track],3);
+    assert.deepEqual(next.tourMedals,{hyper:{[track]:3},hatch:{[track]:3}});
+    assert.deepEqual(next.cups.won,['hatch','gt','hyper']);
+    assert.deepEqual(next.cups.runs,{});
+    assert.deepEqual(reopen(storage),next);
+    next.car='coupe-d';
+    assert.equal(settleMedal(next,track,50).bonus,0);
+    next.cups.runs.hyper={token:'again',rounds:[]};
+    for(const [index,course] of cupById('hyper').courses.entries()){
+      assert.equal(settleCupRace(next,{id:'hyper',index,token:'again'},course,order).bonus,0);
+    }
+  }
+});
+
+test('reset, import and restore each replace the local award history before an old writer runs',()=>{
+  const storage=store(),a=fresh(),b=fresh();
+  a.tourMedals.hatch[track]=1;a.cups.won=['hatch'];
+  b.tourMedals.hyper[track]=3;b.cups.won=['hyper'];
+  writeLiveSave(storage,null,packCoupeGarage(a));
+  function check(expected){
+    publicRewrite(storage,raw=>{raw.races++;});
+    const next=reopen(storage);
+    assert.deepEqual(next.tourMedals,expected.tourMedals);
+    assert.deepEqual(next.cups.won,expected.cups.won);
+  }
+  applyImport(storage,prepareImport(storage,createTransfer(packCoupeGarage(b))));
+  check(b);
+  applyRestore(storage,prepareRestore(storage));
+  check(a);
+  applyImport(storage,prepareReset(storage));
+  writeLiveSave(storage,storage.getItem(SAVE_KEY),packCoupeGarage(readCoupeGarage(readSnapshot(storage).save)));
+  check(fresh());
+});
+
+test('a public reset or import changes the backup stamp even if the race count is the same',()=>{
+  const storage=store(),save=fresh();
+  save.tourMedals.hyper[track]=3;save.cups.won=['hyper'];
+  writeLiveSave(storage,null,packCoupeGarage(save));
+  publicRewrite(storage,()=>{});
+  storage.setItem(BACKUP_KEY,JSON.stringify({createdAt:new Date().toISOString()}));
+  assert.deepEqual(reopen(storage).tourMedals.hyper,{});
+  assert.deepEqual(reopen(storage).cups.won,[]);
+});
+
+test('a restore in the public release keeps the backup date but must not inherit a different tournament',()=>{
+  for(const faster of [true,false]){
+    const storage=store(),prior=fresh(),current=fresh();
+    prior.races=4;
+    prior.courseBest[track]=faster?{'coupe-d':52}:{'coupe-c':62};
+    current.races=1;
+    current.courseBest[track]={'coupe-d':58};
+    current.tourMedals.hyper[track]=2;
+    current.cups.won=['hyper'];
+    writeLiveSave(storage,null,packCoupeGarage(prior));
+    applyImport(storage,prepareImport(storage,createTransfer(packCoupeGarage(current))));
+    // Ordinary play with an existing backup must still merge the missing fields.
+    publicRewrite(storage,(raw,ext)=>{raw.races++;ext.courseBest[track]['coupe-d']=57;});
+    assert.equal(reopen(storage).tourMedals.hyper[track],2);
+    storage.setItem(SAVE_KEY,JSON.parse(storage.getItem(BACKUP_KEY)).raw);
+    publicRewrite(storage,raw=>{if(!faster)raw.races++;});
+    const restored=reopen(storage);
+    assert.deepEqual(restored.tourMedals.hyper,{});
+    assert.deepEqual(restored.cups.won,[]);
   }
 });

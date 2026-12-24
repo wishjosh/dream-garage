@@ -21,7 +21,12 @@ test('active models have both LODs and small WebP cards, missing models are neve
   const save=fresh(),html=vehiclePicker(save);
   const app=createMainGarage({getSave:()=>save,commit:()=>assert.fail('unexpected mutation')});
   for(const row of CATALOGUE){
-    assert.ok(Object.values(row.traits).every(n=>n>=.95&&n<=1.1));
+    // Only paid engines need extra straight-line force for the fixed-corner driver.
+    const forceLimit={'hatch-b':1.106,'coupe-g':1.116,'coupe-s':1.13,'coupe-p':1.185};
+    for(const [key,n] of Object.entries(row.traits)){
+      const limit=key==='force' ? (forceLimit[row.id]??1.1) : 1.1;
+      assert.ok(n>=.95&&n<=limit,row.id+' '+key);
+    }
     assert.equal(html.includes(row.thumbnail),row.ready);
     if(!row.ready){
       assert.equal(app.buyCar(row.id).reason,'invalid');

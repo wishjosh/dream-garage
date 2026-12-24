@@ -211,7 +211,9 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .picker { flex:1; display:grid; min-width:0; grid-template-columns:minmax(0,1fr) minmax(244px,34%); grid-template-rows:minmax(180px,1fr) auto; gap:6px 12px; }
 .car-info { align-self:center; display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:4px 8px; }
 .car-info>small { text-align:right; }
-.car-info .car-stats { grid-column:1/-1; grid-template-columns:1fr 1fr; margin:4px 0; gap:4px 14px; }
+.car-info .car-stats { grid-column:1/-1; grid-template-columns:auto 1fr 1fr; margin:4px 0; gap:4px 10px; }
+.car-pace { grid-row:span 2; display:grid; align-content:space-between; text-align:center; padding-right:10px; border-right:1px solid var(--garage-line); }
+.car-pace b { color:var(--garage-go); font-size:var(--garage-small); letter-spacing:1px; white-space:nowrap; }
 .car-info .car-stat { grid-template-columns:2em 1fr; gap:3px; }
 .car-stat .bar { height:7px; background:#ffffff30; }
 .car-stat .bar i { background:var(--garage-go); }
@@ -252,6 +254,9 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
   .cup-cards { grid-template-columns:repeat(5,minmax(0,1fr)); }
   .cup-card { padding:10px; }
   .cup-card button { font-size:var(--garage-small); padding-inline:4px; }
+}
+@media (orientation:landscape) and (max-height:400px) {
+  .record-row { min-height:35px; gap:8px; }
 }
 @media (orientation:landscape) and (max-width:760px) {
   .race-style { gap:5px; }

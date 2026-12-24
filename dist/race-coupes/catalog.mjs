@@ -18,7 +18,7 @@ export const CATALOGUE=Object.freeze([
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.15,sideZ:.55},
   }),
   car('coupe-d','하이퍼카','곡면','직선이 빨라요',0,'#78A405',[1.05,1.05,.97,1],{ready:true,file:'d',green:true,fit:greenFit,tail:[.55,.216,.562,.078]}),
-  car('coupe-g','그랜드 투어러','각진 쿠페','직선이 빨라요',3200,'#FFAE00',[1.083,1.1,1.03,1.035],{
+  car('coupe-g','그랜드 투어러','각진 쿠페','직선이 빨라요',3200,'#FFAE00',[1.116,1.1,1.025,1.035],{
     ready:true,goldPaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{sideZ:.315,stickerY:.63},
     // Vertical lens centre line, from the lower tip to the shoulder (y0,y1,x0,x1).
@@ -30,12 +30,12 @@ export const CATALOGUE=Object.freeze([
     // Upper and lower prongs of each rear lens (x0,x1,y0,y1).
     tailFork:[.581,.755,.772,.762],tailStep:[.55,.804,.665,.694],tailRecess:.052,
   }),
-  car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3000,'#037E83',[0.971,0.971,1.015,1.025],{
+  car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3000,'#037E83',[1.13,1.04,.981,1.025],{
     ready:true,driver:true,glassOpacity:.30,tealPaint:true,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.17,sideZ:.55,stickerY:.552},
     tailStep:[.30,.75,.501,.575],tailRecess:.068,
   }),
-  car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4800,'#6003B4',[0.99,1.06,1.032,1.01],{
+  car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4800,'#6003B4',[1.185,1.09,1,1.01],{
     ready:true,deepPaint:true,glassOpacity:.55,
     wings:Object.freeze({none:wings.none,low:wings.low,lip:wings.lip}),
     hood:{height:1.05,forward:.90,lateral:.04},decals:{doorZ:.135,sideZ:.515,stickerY:.605},
@@ -48,12 +48,12 @@ export const CATALOGUE=Object.freeze([
     // Centre of the tapered lenses. Keep their narrow black surround unlit.
     tailStep:[.425,.608,.772,.805],tailRecess:.047,
   }),
-  car('hatch-b','머슬 해치','해치백','가속이 빨라요',1000,'#0121D0',[1.085,1,1.013,1.02],{
+  car('hatch-b','머슬 해치','해치백','가속이 빨라요',1000,'#0121D0',[1.106,1,1.013,1.02],{
     ready:true,deepPaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.065,sideZ:.47,stickerY:.59},
     tailStep:[.34,.853,.685,.813],
   }),
-  car('hatch-w','핫 해치','해치백','코너에 강해요',2000,'#E3E2E6',[1,0.97,1.058,1.025],{
+  car('hatch-w','핫 해치','해치백','코너에 강해요',2000,'#E3E2E6',[1.1,1.012,1.036,1.025],{
     ready:true,accent:'#172937',whitePaint:true,
     decals:{doorZ:.145,sideZ:.55},
     // Inner and outer bends of the stepped LED in body space (x0,x1,y0,y1).
@@ -64,7 +64,7 @@ export const byCar=fn=>Object.freeze(Object.fromEntries(CATALOGUE.map(row=>[row.
 export const VEHICLES=byCar(row=>row);
 export const ACTIVE_CARS=Object.freeze(CATALOGUE.filter(row=>row.ready).map(row=>row.id));
 export const DEFAULT_CAR=ACTIVE_CARS.find(id=>!VEHICLES[id].price);
-export const ASSET_VERSION='look-price-1';
+export const ASSET_VERSION='look-price-2';
 
 // One race clock for the whole field. The first car in each list is always free.
 export const TOURNAMENTS = Object.freeze([

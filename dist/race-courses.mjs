@@ -1,4 +1,4 @@
-import {ASSET_VERSION} from './race-coupes/catalog.mjs?v=look-price-1';
+import {ASSET_VERSION} from './race-coupes/catalog.mjs?v=look-price-2';
 import {MARINA_COURSE} from './marina-city/plan.mjs?v=overhaul-2';
 import {CIRCUIT_COURSE} from './circuit-course.mjs?v=course-guide-1';
 import {createCourse as createTour,COURSES as TOUR} from './studies/city-geometry/courses.mjs?v=course-guide-1';
@@ -28,7 +28,7 @@ export const RACE_COURSES=Object.freeze(byLeg([
  MARINA_COURSE
 ]));
 // Laid out for the boost race and raced only there.
-const DRIFT_PARK={key:'park',id:'drift-park-1',name:'드리프트 파크',shortName:'드리프트 파크',type:'경주장 · 부스터형',description:'크게 도는 코너에서 드리프트로 부스터를 채우고, 이어지는 긴 직선에서 써요.',focus:'긴 코너에서 채우고 직선에서 쓰기',
+const DRIFT_PARK={key:'park',id:'drift-park-1',name:'드리프트 파크',shortName:'드리프트 파크',type:'경주장 · 드리프트형',description:'크게 도는 코너에서 드리프트로 부스터를 채우고, 이어지는 긴 직선에서 써요.',focus:'긴 코너에서 채우고 직선에서 쓰기',
  sectors:[[0,'출발 직선','DRIFT PARK'],[.08,'첫 큰 코너','FILL THE BOOST'],[.38,'긴 되돌이 코너','HOLD THE DRIFT'],[.55,'좌우 연결','CHANGE DIRECTION'],[.70,'긴 직선','USE THE BOOST'],[.85,'마지막 코너','LAST DRIFT']].map(([at,name,sign])=>({at,name,sign})),
  create:flatCircuit(createDriftPark,'드리프트 파크')};
 export const BOOST_COURSES=Object.freeze([...RACE_COURSES.filter(c=>['tour','rhythm'].includes(c.key)),DRIFT_PARK]);

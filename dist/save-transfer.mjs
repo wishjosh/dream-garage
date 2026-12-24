@@ -1,10 +1,10 @@
-import {normalizedExtension,readOutfit} from './race-coupes/save.mjs?v=look-price-1';
+import {normalizedExtension,readOutfit} from './race-coupes/save.mjs?v=look-price-2';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
-import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=look-price-1';
+import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=look-price-2';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 
-import {CUPS, normalizeCups} from './race-cups.mjs?v=look-price-1';
-import {normalizeMedals} from './course-medals.mjs?v=look-price-1';
+import {CUPS, normalizeCups} from './race-cups.mjs?v=look-price-2';
+import {normalizeMedals} from './course-medals.mjs?v=look-price-2';
 
 // v2 starts with the December 2026 prize and price tables. The v1 record stays in the browser untouched.
 export const SAVE_KEY='hojin-city-gp:save:v2';
@@ -109,7 +109,7 @@ function progressKey(save){
  return JSON.stringify([save.coins,save.races,save.owned,save.cups.won,save.cups.runs]);
 }
 // a41d010 understands the nine garages, but removes new cups and fields on
-// startup. Restore only the missing fields, and only for matching local progress.
+// startup. Only medals and wins can survive further racing or purchases.
 const TOUR_KEY='hojin-city-gp:tournaments:v1';
 function cupSubset(cups,restricted){
  const ids=CUPS.filter(c=>!!c.tournament===restricted).map(c=>c.id);
@@ -119,6 +119,22 @@ function cupSubset(cups,restricted){
 function tourProgress(save){
  return progressKey({...save,cups:cupSubset(save.cups,false)});
 }
+// Old releases also replace this backup on reset/import, but not on a race.
+// The current release rewrites the local receipt on restore as well.
+function backupInfo(storage){
+ return JSON.parse(storage.getItem(BACKUP_KEY));
+}
+// A restore in the public release reuses the backup without changing its date.
+// Continued play can improve an existing time, but cannot erase it or make it worse.
+function keepsTimes(times,previous){
+ return Object.entries(previous??{}).every(([course,records])=>
+  Object.entries(records).every(([car,time])=>times[course]?.[car]<=time));
+}
+function mergeMedals(current,previous){
+ for(const [id,level] of Object.entries(normalizeMedals(previous))){
+  current[id]=Math.max(current[id]??0,level);
+ }
+}
 function rememberTours(storage,save){
  try{
   const ext=save.cups.garageCoupes;
@@ -127,7 +143,9 @@ function rememberTours(storage,save){
    if(previous!==null)storage.removeItem(TOUR_KEY);
    return;
   }
+  const backup=backupInfo(storage);
   const raw=JSON.stringify({progress:tourProgress(save),lastCars:ext.lastCars,
+   backup:backup?.createdAt??null,times:backup?ext.courseBest:undefined,races:save.races,medals:save.medals,
    tourMedals:ext.tourMedals,cups:cupSubset(save.cups,true),car:ext.car,
    lookVersion:ext.lookVersion,livery:ext.livery});
   if(previous!==raw)storage.setItem(TOUR_KEY,raw);
@@ -139,19 +157,35 @@ function recoverTours(storage,current){
   const raw=JSON.parse(current.raw)?.cups?.garageCoupes;
   if(!ext || !raw || (raw.lastCars && raw.lookVersion===1))return current;
   const saved=JSON.parse(storage.getItem(TOUR_KEY));
-  if(!saved || saved.progress!==tourProgress(save) || (raw.lastCars && saved.lookVersion!==1))return current;
+  if(!saved || (raw.lastCars && saved.lookVersion!==1))return current;
+  const backup=backupInfo(storage),progress=tourProgress(save),same=saved.progress===progress;
+  if(own(saved,'backup') && saved.backup!==(backup?.createdAt??null))return current;
+  if(!keepsTimes(ext.courseBest,saved.times))return current;
+  if(!same){
+   if(raw.lastCars || !integer(saved.races) || save.races<saved.races)return current;
+   if(backup?.raw){
+    const prior=snapshot(backup.raw).save;
+    if(prior && tourProgress(prior)===progress && keepsTimes(prior.cups.garageCoupes?.courseBest??{},ext.courseBest))return current;
+   }
+  }
   const copy=structuredClone(save),cups=copy.cups;
   if(!raw.lastCars){
    const previous=cupSubset(normalizeCups(saved.cups),true);
-   cups.won.push(...previous.won);
-   cups.runs={...previous.runs,...cups.runs};
-   Object.assign(cups.garageCoupes,{tourMedals:saved.tourMedals,lastCars:saved.lastCars});
-   // The old build drops the newly free starter from its selection.
-   if(saved.car==='hatch-r' && ext.car==='coupe-c')cups.garageCoupes.car=saved.car;
+   cups.won=[...new Set([...cups.won,...previous.won])];
+   mergeMedals(copy.medals,saved.medals);
+   for(const [group,medals] of Object.entries(cups.garageCoupes.tourMedals)){
+    mergeMedals(medals,saved.tourMedals?.[group]);
+   }
+   if(same){
+    cups.runs={...previous.runs,...cups.runs};
+    cups.garageCoupes.lastCars=saved.lastCars;
+    // The old build drops the newly free starter from its selection.
+    if(saved.car==='hatch-r' && ext.car==='coupe-c')cups.garageCoupes.car=saved.car;
+   }
   }
   // Older builds discard the migration flag and substitute 07 for an empty
   // number on the original pair. Keep a deliberately reselected old outfit.
-  if(raw.lookVersion!==1 && saved.lookVersion===1){
+  if(same && raw.lookVersion!==1 && saved.lookVersion===1){
    for(const [id,look] of Object.entries(saved.livery)){
     const rewritten={...look};
     if((id==='coupe-c'||id==='coupe-d') && look.number===null)rewritten.number=7;

@@ -1,20 +1,20 @@
-import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=look-price-1';
+import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=look-price-2';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=look-price-1';
-import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=look-price-1';
-import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor} from '../../course-medals.mjs?v=look-price-1';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=look-price-2';
+import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=look-price-2';
+import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=look-price-2';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
-import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=look-price-1';
+import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=look-price-2';
 import {courseDiagram} from '../../race-hud.mjs?v=tournaments-1';
 import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=look-price-1';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=look-price-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=look-price-2';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=look-price-2';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 
-import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=look-price-1';
+import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=look-price-2';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=look-price-1';
+import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=look-price-2';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
 const screens = {home: '차고', cars: '차 고르기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록'};
@@ -76,7 +76,8 @@ const traitRanges=Object.fromEntries(Object.keys(traitNames).map(key=>{
   return [key,[Math.min(...values),Math.max(...values)]];
 }));
 function carTraits(car) {
-  return `<span class="car-stats">${Object.entries(traitNames).map(([key,name])=>{
+  const group=tournamentOf(car),rank=group.cars.indexOf(car)+1;
+  return `<span class="car-stats"><span class="car-pace"><small>빠르기</small><b role="img" aria-label="${group.cars.length}단계 중 ${rank}">${'●'.repeat(rank)}${'○'.repeat(group.cars.length-rank)}</b></span>${Object.entries(traitNames).map(([key,name])=>{
     const [low,high]=traitRanges[key];
     const ratio=high===low ? .5 : (traitValue(car,key)-low)/(high-low);
     return `<span class="car-stat"><small>${name}</small>${bar(18+76*ratio,100)}</span>`;
@@ -117,9 +118,10 @@ function comparison(save, preview, item) {
   const selected = tuning({...save, garage:{...save.garage, [save.car]:preview.loadout(save,save.car)}}, save.car);
   return Object.entries(statNames).filter(([key]) => key in item && current[key] !== selected[key]).map(([key, name]) => {
     const from = Math.round(current[key]*100), to = Math.round(selected[key]*100);
+    const scale=Math.max(125,from,to);
     return `<div class="stat"><span>${name}</span><span class="stat-track" aria-hidden="true">
-      <i class="installed" style="width:${from/1.25}%;z-index:${from < to ? 1 : 0}"></i>
-      <i class="candidate" style="width:${to/1.25}%;z-index:${to < from ? 1 : 0}"></i></span>
+      <i class="installed" style="width:${100*from/scale}%;z-index:${from < to ? 1 : 0}"></i>
+      <i class="candidate" style="width:${100*to/scale}%;z-index:${to < from ? 1 : 0}"></i></span>
       <b aria-label="현재 ${from}, 선택 ${to}">${from} ${icon('arrow')} ${to}</b></div>`;
   }).join('');
 }
@@ -157,13 +159,17 @@ function clock(seconds) {
   const ticks = Math.round(seconds*100);
   return `${Math.floor(ticks/6000)}:${(ticks%6000/100).toFixed(2).padStart(5,'0')}`;
 }
-function targetLine(save, id) {
+// The previous release kept the time, but credited the medal to GT.
+function earlierBest(save,id,time){
+  return medalLevel(id,time,save.car)>(medalsFor(save)[id]??0);
+}
+export function targetLine(save, id) {
   const time = best(save,id), level = medalsFor(save)[id] ?? 0;
   const next = MEDAL_LEVELS[level], target = medalTargets(id,save.car)[level];
   const record = time === null ? '' : `내 기록 ${clock(time)}`;
   if (!next) return record || '금메달 획득';
   if (time === null) return `${next.name}메달 ${clock(target)}`;
-  if (time <= target) return `${record} · ${next.name}메달 목표 ${clock(target)}`;
+  if (earlierBest(save,id,time)) return `이전 기록 ${clock(time)} · 다시 달려 메달에 도전해요`;
   return `${record} · ${next.name}메달까지 ${Math.max(0,time-target).toFixed(2).replace(/0$/,'')}초`;
 }
 function setupPage({save, course, difficulty, style}) {
@@ -195,10 +201,10 @@ function cupPage(save, storageOK) {
       <button data-action="launch-cup" data-value="${cup.id}" ${next && storageOK ? '' : 'disabled'}>${label}</button></article>`;
   }).join('')}</section><p class="target">1위 10 · 2위 6 · 3위 4 · 4위 2</p>`;
 }
-function recordsPage(save) {
+export function recordsPage(save) {
   return `<div class="record-groups">${Object.entries(RACE_STYLES).map(([style,{name}]) => `<section class="records panel" aria-label="${name} 경주 최고 기록"><h2>${name}</h2>${courses(style).map(c => {
-    const time = best(save,c.record);
-    return `<div class="record-row"><strong>${c.shortName}</strong><span>${time === null ? '기록 없음' : clock(time)}</span>${medals(save,c.record)}</div>`;
+    const time = best(save,c.record),prefix=earlierBest(save,c.record,time)?'이전 ':'';
+    return `<div class="record-row"><strong>${c.shortName}</strong><span>${time === null ? '기록 없음' : prefix+clock(time)}</span>${medals(save,c.record)}</div>`;
   }).join('')}</section>`).join('')}</div><section class="honours" aria-label="컵 우승">${CUPS.map(c => `<span class="panel">${icon(save.cups.won.includes(c.id)?'check':'trophy')}${c.name}<small>${save.cups.won.includes(c.id)?'우승':'미우승'}</small></span>`).join('')}</section>`;
 }
 
@@ -221,7 +227,7 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=look-price-1').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=look-price-2').then(module => module.createGarageStage(canvas)),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();
