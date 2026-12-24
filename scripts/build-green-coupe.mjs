@@ -37,17 +37,19 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
       const driver=name==='Driver'||name==='Driver_Head';
       if(!['Body','StockWing','Driver','Driver_Head','GarageWheel','Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'].includes(name))throw Error('Unexpected node '+name);
       if(row.green)(name==='StockWing'?built.get('Body'):scene).addChild(node);
-      if(driver||name==='GarageWheel')node.setTranslation(original.getTranslation().map((x,i)=>(x-(name==='Driver'?center[i]:0))*scale)).setRotation(original.getRotation());
+      if(driver||name==='GarageWheel')node.setTranslation(original.getTranslation().map((x,i)=>(x-(name==='Driver_Head'?0:center[i]))*scale)).setRotation(original.getRotation());
 
       const groups=new Map();
       for(const part of original.getMesh().listPrimitives()){
         const mat=part.getMaterial(),id=mat.getName();
-        const kind=({Paint_Body:driver?'Helmet':'Paint',LED:'Head',LED_Red:'Tail',Glass:detail==='near'?'Glass':'Finish'})[id]??'Finish';
+        const kind=({Paint_Body:driver?'Helmet':'Paint',LED:'Head',LED_Red:'Tail',Glass:detail==='near'||row.driver?'Glass':'Finish'})[id]??'Finish';
         if(!groups.has(kind))groups.set(kind,{pos:[],normal:[],color:[],surface:[],idx:[]});
         const bin=groups.get(kind),offset=bin.pos.length/3;
         const xyz=part.getAttribute('POSITION').getArray(),shade=part.getAttribute('COLOR_1');
         const ao=shade?.getArray(),stride=shade?.getElementSize();
-        const color=mat.getBaseColorFactor().slice(0,3).map(v=>Math.round(v*255));
+        // The open windscreen reflects sky. Keep the visor's dark tint.
+        const color=row.driver&&name==='Body'&&kind==='Glass'?[52,106,114]:
+          mat.getBaseColorFactor().slice(0,3).map(v=>Math.round(v*255));
         const rough=Math.round(mat.getRoughnessFactor()*255),metal=Math.round(mat.getMetallicFactor()*255);
         // COLOR_1.a separates finishes without adding draw calls. Reserve
         // >.5 for paintable spokes. Keep the original green export intact.
@@ -55,7 +57,7 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
         if(wheel&&id==='Rim')mask=255;
         if(!row.green&&name==='Body'&&id==='Carbon')mask=64;
         if(row.orangePaint&&id==='Accent')mask=112;
-        if((row.deepPaint||row.goldPaint)&&id==='Accent')mask=32;
+        if((row.deepPaint||row.goldPaint||row.tealPaint)&&id==='Accent')mask=32;
         for(let i=0;i<xyz.length;i+=3){
           for(let j=0;j<3;j++)bin.pos.push((xyz[i+j]-(wheel||driver||name==='GarageWheel'?0:center[j]))*scale);
           // The intake slats share Carbon with the black splitter. Lift
@@ -90,7 +92,7 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
       }
     }
     if(!row.green){
-      if(row.driver && (!built.has('Driver')||!built.has('Driver_Head')))throw Error('Missing driver nodes');
+      if(row.driver && (!built.has('Driver')||!built.has('Driver_Head')||!built.has('GarageWheel')))throw Error('Missing driver nodes');
       for(const [name,node] of built){
         const parent=name==='Driver_Head'?built.get('Driver'):name==='Driver'||name==='GarageWheel'||name==='StockWing'?built.get('Body'):scene;
         parent.addChild(node);

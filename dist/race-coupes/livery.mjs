@@ -36,9 +36,10 @@ export function doorPlate(team){
 
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the numerals follow the door, bonnet and roof curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,{whitePaint,orangePaint,redPaint,deepPaint,goldPaint}){
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,{whitePaint,orangePaint,redPaint,deepPaint,goldPaint,tealPaint}){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
   if(team.stock && whitePaint)material.defines.WHITE_PAINT=1;
+  if(team.stock && tealPaint)material.defines.TEAL_PAINT=1;
   if(team.stock && goldPaint)material.defines.GOLD_PAINT=1;
   if(team.stock && deepPaint)material.defines.DEEP_PAINT=1;
   if(team.stock && redPaint)material.defines.RED_PAINT=1;
@@ -161,6 +162,21 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         #include <tonemapping_fragment>
         float crest=hood*smoothstep(.22,.55,outward)*stock*(1.-decalCoverage);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.),.48*crest);`);
+    }else if(material.defines.TEAL_PAINT){
+      // Preserve the deep blue-green pigment under warm light.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+        #include <tonemapping_fragment>
+        vec3 teal=gl_FragColor.rgb;
+        float sheen=smoothstep(.036,.30,teal.r);
+        float level=dot(teal.gb,vec2(.58,.42));
+        level+=.82*level*(1.-level);
+        teal.gb=mix(vec2(.98,1.06)*level,teal.gb,sheen);
+        vec3 panel=normalize(carNormal);
+        float slope=panel.x*sign(carPoint.x);
+        float shoulder=smoothstep(.23,.41,slope)*(1.-smoothstep(.42,.58,slope));
+        teal=mix(teal,vec3(.25,1.,1.),.28*shoulder*smoothstep(.40,.83,panel.y));
+        teal.r*=mix(.22,1.,sheen);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,teal,stock*(1.-decalCoverage));`);
     }else if(material.defines.GOLD_PAINT){
       // Keep the gold hue in shade while preserving the bright sky reflection.
       shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`

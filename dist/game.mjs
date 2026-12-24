@@ -221,10 +221,10 @@ async function boot(){
   if(mode==='menu')return;
   if(renderer.getPixelRatio()!==quality.ratio)renderer.setPixelRatio(quality.ratio);
   paintRecovery();
-  const mirrored=view==='hood'&&!wheelInspection&&mode!=='result';
+  const hood=view==='hood'&&!wheelInspection,mirrored=hood&&mode!=='result';
   for(let i=0;i<visuals.length;i++){
     const v=visuals[i],pose=v.detail==='simple'?v.simple.poseDriver:v.coupe.poseDriver;
-    pose?.(racers[i],mode==='paused'?0:lastDt,i===0&&mirrored,reducedRecoveryMotion.matches||!bodyMotion);
+    pose?.(racers[i],mode==='paused'?0:lastDt,i===0&&hood,reducedRecoveryMotion.matches||!bodyMotion);
   }
   hoodMirrors.refresh({show:mirrored,paused:mode==='paused',racer:player,mount:visuals[0]?.coupe?.hood,hide:visuals[0]?[visuals[0].root]:[],now:performance.now(),frameMs:avgFrame});
   renderer.render(scene,camera);

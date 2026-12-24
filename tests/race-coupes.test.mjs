@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from '../dist/vendor/GLTFLoader.js';
 import {Raycaster,Vector3} from '../dist/vendor/three.module.js';
+import {driverPose} from '../dist/race-coupes/fleet.mjs';
 import {VEHICLES} from '../dist/race-coupes/catalog.mjs';
 import {teams,raceEntry} from '../dist/race-coupes/teams.mjs';
 test('eight distinct teams use a stable grid, independent of the physical cars',()=>{
@@ -171,3 +172,36 @@ test('the original Sprint Coupe replaces donor attribution in the public build',
  assert.equal(car.paint,'#F16203');
  assert.deepEqual(car.traits,{force:1,maxSpeed:1,grip:1,brake:1});
 });
+
+for(const detail of ['near','far']){
+ test('Speedster '+detail+' has a clear windscreen, separate helmet and empty-car wheel',async()=>{
+  const row=VEHICLES['coupe-s'];
+  const b=await readFile(new URL('../dist/assets/race-coupes/'+row.file+'-'+detail+'.glb',import.meta.url));
+  const {scene,asset}=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+  const body=scene.getObjectByName('Body'),driver=body.getObjectByName('Driver');
+  const head=driver.getObjectByName('Driver_Head'),wheel=body.getObjectByName('GarageWheel');
+  assert.equal(head.parent,driver);
+  assert.equal(wheel.parent,body);
+  // The two LODs are centred independently. The wheel-to-driver
+  // offset must stay identical to the authored 263 mm in both.
+  assert.ok(Math.abs(wheel.position.z-driver.position.z-.263*4.48/4.616)<1e-6);
+  assert.equal(asset.extras.fit.ink.roofZ,99);
+  assert.ok(head.children.some(m=>m.material?.name==='Helmet'));
+  assert.ok(!head.children.some(m=>m.material?.name==='Paint'));
+  for(const node of [body,head]){
+   const {material}=node.children.find(m=>m.material?.name==='Glass');
+   assert.ok(material.transparent);
+   assert.equal(material.opacity,.30);
+  }
+  driverPose(body,false);
+  assert.ok(wheel.visible&&!driver.visible);
+  const pose=driverPose(body,row.driver);
+  const input={steer:1,braking:true};
+  pose(input,1,false,false);
+  assert.ok(driver.visible&&!wheel.visible);
+  assert.ok(head.rotation.y>.09 && head.rotation.x>.08);
+  pose(input,1,true,true);
+  assert.ok(wheel.visible&&!driver.visible);
+  assert.equal(head.quaternion.w,1);
+ });
+}

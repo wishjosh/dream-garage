@@ -198,6 +198,30 @@ export function retainCars(ids,far=[]){
   }
 }
 
+// A pair of bands flank the carbon strip on the crown. Project in head
+// space so the colours move with the helmet, independent of the livery.
+function driverHelmet(team,opponent){
+  const band=new T.Color(team.base);
+  const light=.2126*band.r+.7152*band.g+.0722*band.b;
+  const dark=opponent && light>.42;
+  const mat=new T.MeshStandardMaterial({name:'Helmet',color:dark?0x162639:0xffffff,roughness:.32,metalness:.12});
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.bandColor={value:band};
+    shader.vertexShader='varying float crownX;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\ncrownX=position.x;');
+    shader.fragmentShader='varying float crownX; uniform vec3 bandColor;\n'+shader.fragmentShader
+      .replace('#include <color_fragment>',`
+        float x=abs(abs(crownX)-.040);
+        float aa=max(.001,fwidth(crownX)*.6);
+        float edge=1.-smoothstep(.020-aa,.020+aa,x);
+        float stripe=1.-smoothstep(.014-aa,.014+aa,x);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.018,.026),edge);
+        diffuseColor.rgb=mix(diffuseColor.rgb,bandColor,stripe);`)
+      .replace('#include <opaque_fragment>','outgoingLight+=.51*diffuseColor.rgb;\n#include <opaque_fragment>');
+  };
+  return mat;
+}
+
 export function driverPose(body,enabled){
   const driver=body.getObjectByName('Driver'),wheel=body.getObjectByName('GarageWheel');
   if(wheel)wheel.visible=true;
@@ -214,7 +238,9 @@ export function driverPose(body,enabled){
     const k=1-Math.exp(-9*dt);
     pitch=reduce?0:pitch+((r.braking?5:0)-pitch)*k;
     roll=reduce?0:roll+(T.MathUtils.clamp(r.steer||0,-1,1)*6-roll)*k;
-    head.quaternion.copy(rest).multiply(turn.setFromEuler(angles.set(pitch*Math.PI/180,0,roll*Math.PI/180)));
+    // Look into the corner while the head leans outward.
+    const yaw=T.MathUtils.degToRad(roll);
+    head.quaternion.copy(rest).multiply(turn.setFromEuler(angles.set(T.MathUtils.degToRad(pitch),yaw,yaw)));
   };
 }
 
@@ -258,8 +284,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],distant=false,course='g
     const sky=paintSky(course,night);
     const ink=teamMaterial(team,spec.ink,texture,sky,row);
     ink.side=T.FrontSide;
-    // The helmet uses the team's plain body colour without any projected graphics.
-    const helmet=row.driver?new T.MeshStandardMaterial({name:'Helmet',color:team.base,metalness:.24,roughness:.34}):null;
+    const helmet=row.driver?driverHelmet(team,index!==0):null;
     const brakeLight={value:0};
     const guide=spec.tail??row.tail;
     const lamp=tailLamp(brakeLight,guide,row.tailStep);

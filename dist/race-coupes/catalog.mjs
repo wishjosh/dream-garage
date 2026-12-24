@@ -25,7 +25,11 @@ export const CATALOGUE=Object.freeze([
     verticalTail:true,tailStep:[.278,.761,.79,.649],tailRecess:.067,
   }),
   car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',2200,'#EC2780',[1.03,1,.99,1],{ready:false}),
-  car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3400,'#09C7BB',[.97,.97,1.015,1.025],{ready:false,driver:true}),
+  car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3400,'#037E83',[.97,.97,1.015,1.025],{
+    ready:true,driver:true,plain:true,glassOpacity:.30,tealPaint:true,
+    hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.17,sideZ:.55,stickerY:.552},
+    tailStep:[.30,.75,.501,.575],tailRecess:.068,
+  }),
   car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4000,'#6003B4',[.97,1.02,1.01,.99],{
     ready:true,plain:true,deepPaint:true,glassOpacity:.55,
     wings:Object.freeze({none:wings.none,low:wings.low,lip:wings.lip}),

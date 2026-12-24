@@ -77,7 +77,7 @@ test('old transfer and unknown selections retain balance, parts, looks, medals a
   assert.equal(fallback.garage['coupe-d'].paint,'paint-mint');
 });
 test('unavailable registered cars retain paid outfits and lap times across transfers',()=>{
-  const save=fresh(),id='coupe-s';
+  const save=fresh(),id='coupe-r';
   save.unlocked=['car:'+id];save.livery[id].number=45;
   save.courseBest['boost:drift-park-1']={[id]:60};
   const copy=readCoupeGarage(parseTransfer(createTransfer(packCoupeGarage(save))).save);
@@ -94,6 +94,9 @@ test('driver boxes hide in garage and hood, damp head movement within limits and
   for(let i=0;i<120;i++)step(r,1/60,false,false);
   assert.ok(head.rotation.z>roll&&head.rotation.z<=Math.PI/30);
   assert.ok(head.rotation.x>.08&&head.rotation.x<=Math.PI/36);
+  assert.ok(head.rotation.y>.09&&head.rotation.y<=Math.PI/30);
+  for(let i=0;i<120;i++)step({steer:-1},1/60,false,false);
+  assert.ok(head.rotation.y<-.09&&head.rotation.z<-.09);
   step(r,1/60,true,false);assert.equal(driver.visible,false);assert.equal(wheel.visible,true);
   step(r,1/60,false,true);assert.equal(head.quaternion.w,1);
 });
@@ -112,7 +115,7 @@ test('a car purchase charges the catalogue price once, or reports the exact shor
   assert.equal(save.coins,100);assert.deepEqual(save.unlocked,['car:'+id]);
 });
 
-for(const id of ['hatch-w','hatch-r','hatch-b','coupe-p','coupe-g'])test(id+' starts blank, keeps explicit zero and can return to no number',()=>{
+for(const id of ['hatch-w','hatch-r','hatch-b','coupe-p','coupe-g','coupe-s'])test(id+' starts blank, keeps explicit zero and can return to no number',()=>{
   let save=fresh();
   assert.equal(save.garage[id].paint,'paint-stock');
   const transfer=()=>readCoupeGarage(parseTransfer(createTransfer(packCoupeGarage(save))).save);
