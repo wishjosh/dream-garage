@@ -109,3 +109,24 @@ test('a car purchase charges the catalogue price once, or reports the exact shor
   assert.deepEqual(purchaseCar(save,row,commit),{ok:false,reason:'owned'});
   assert.equal(save.coins,100);assert.deepEqual(save.unlocked,['car:'+id]);
 });
+
+test('the white hatch starts blank, keeps explicit zero and can return to no number',()=>{
+  let save=fresh();
+  const id='hatch-w';
+  const transfer=()=>readCoupeGarage(parseTransfer(createTransfer(packCoupeGarage(save))).save);
+  for(const car of ['coupe-c','coupe-d']){
+    assert.equal(save.livery[car].pattern,'twins');
+    assert.equal(save.livery[car].number,7);
+  }
+  assert.equal(save.livery[id].pattern,'solid');
+  assert.equal(save.livery[id].number,null);
+  const app=createMainGarage({getSave:()=>save,commit:next=>{save=next;}});
+  assert.equal(app.buyCar(id).ok,true);
+  assert.equal(transfer().livery[id].number,null);
+  app.customize({number:0,pattern:'twins'});
+  assert.equal(transfer().livery[id].number,0);
+  assert.equal(transfer().livery[id].pattern,'twins');
+  app.customize({number:null});
+  assert.equal(transfer().livery[id].number,null);
+  assert.equal(transfer().livery[id].pattern,'twins');
+});

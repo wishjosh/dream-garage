@@ -508,7 +508,7 @@ async function boot(){
  function resultName(id){
   const index=resultIndex(id);
   const team=visuals[index]?.coupe;
-  return team?(id==='player'?'내 차 · ':'')+team.number+'번 · '+team.name:(id==='player'?'내 차':'상대 '+index);
+  return team?(id==='player'?'내 차 · ':'')+(team.number?team.number+'번 · ':'')+team.name:(id==='player'?'내 차':'상대 '+index);
  }
  function showCupResult(result){
   $('again').disabled=Boolean(result&&!storageOK);

@@ -26,21 +26,26 @@ function roofNumber(body,z) {
 // The two original light guides share a centre line in body space. Draw their
 // warm-white core and the red light on the existing recess, without a bloom pass.
 const tailLine=`
-  uniform vec4 tailGuide;
+  uniform vec4 tailGuide,tailStep;
   varying vec3 panel;
   float tailDistance(){
     float x=abs(panel.x);
-    return length(vec2(max(abs(x-tailGuide.x)-tailGuide.y,0.),panel.y-(tailGuide.z+tailGuide.w*x)));
+    float y=tailGuide.z+tailGuide.w*x;
+    if(tailStep.y>tailStep.x){
+      y=mix(tailStep.z,tailStep.w,clamp((x-tailStep.x)/(tailStep.y-tailStep.x),0.,1.));
+    }
+    return length(vec2(max(abs(x-tailGuide.x)-tailGuide.y,0.),panel.y-y));
   }`;
-function panelPosition(shader,guide=[.55,.216,.562,.078]){
+function panelPosition(shader,guide=[.55,.216,.562,.078],step=[0,0,0,0]){
+  shader.uniforms.tailStep={value:new T.Vector4(...step)};
   shader.uniforms.tailGuide={value:new T.Vector4(...guide)};
   shader.vertexShader='varying vec3 panel;\n'+shader.vertexShader
     .replace('#include <begin_vertex>','#include <begin_vertex>\npanel=position;');
 }
-export function tailLamp(brake,guide){
+export function tailLamp(brake,guide,step){
   const mat=new T.MeshBasicMaterial({color:0xff0712,toneMapped:false});
   mat.onBeforeCompile=shader=>{
-    panelPosition(shader,guide);
+    panelPosition(shader,guide,step);
     shader.uniforms.brake=brake;
     shader.uniforms.core={value:new T.Color(1,.9,.9)};
     shader.fragmentShader=tailLine+'uniform float brake; uniform vec3 core;\n'+shader.fragmentShader
@@ -51,10 +56,10 @@ export function tailLamp(brake,guide){
   return mat;
 }
 // One finish pass per rigid part, including the complete wheel.
-function bodyFinish(wheelColor,brake,guide){
+function bodyFinish(wheelColor,brake,guide,step){
   const mat=new T.MeshStandardMaterial({name:'Finish',vertexColors:true});
   mat.onBeforeCompile=shader=>{
-    panelPosition(shader,guide);
+    panelPosition(shader,guide,step);
     shader.uniforms.brake=brake;
     shader.uniforms.rimColor={value:new T.Color(wheelColor||0)};
     shader.vertexShader='attribute vec4 color_1; varying vec4 surface;\n'+shader.vertexShader
@@ -225,23 +230,23 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],distant=false,course='g
     const row=VEHICLES[car],legacy=row.legacy,color=itemById(loadout.paint)?.color;
     const base=color??STOCK[car], rgb=new T.Color(base);
     const tone=.2126*rgb.r+.7152*rgb.g+.0722*rgb.b;
-    const player={...loadout,wing:normalizeWing(loadout.wing,car),number:String(loadout.number).padStart(2,'0'),stock:!color,base,
+    const player={...loadout,wing:normalizeWing(loadout.wing,car),number:loadout.number===null?'':String(loadout.number).padStart(2,'0'),stock:!color,base,
       trim:color ? (tone>.37?'#172937':'#edf1f4') : (legacy?'#edf1f4':'#222c32'),
       darkInk:legacy?'#172937':'#222c32',name:CAR_NAMES[car]};
     const {family,team}=raceEntry(row.file,index,player), spec=models.get(car).near.spec,pieces=parts.get(family);
     if(index && !plates.has(team.number)) plates.set(team.number,doorPlate(team));
     const texture=index?plates.get(team.number):doorPlate(team);
     const sky=!legacy?paintSky(course,night):null;
-    const ink=teamMaterial(team,spec.ink,texture,sky);
+    const ink=teamMaterial(team,spec.ink,texture,sky,row.whitePaint);
     ink.side=T.FrontSide;
     // The helmet uses the team's plain body colour without any projected graphics.
     const helmet=row.driver?new T.MeshStandardMaterial({name:'Helmet',color:team.base,metalness:.24,roughness:.34}):null;
     const roofInk=pieces.roof ? new T.MeshStandardMaterial({map:texture,alphaTest:.45,roughness:.55}) : null;
     const brakeLight={value:0};
     const guide=spec.tail??row.tail;
-    const lamp=tailLamp(brakeLight,guide);
+    const lamp=tailLamp(brakeLight,guide,row.tailStep);
     const wheelColor=!index && itemById(loadout.wheels)?.color;
-    const finish=sky?bodyFinish(wheelColor,brakeLight,guide):null;
+    const finish=sky?bodyFinish(wheelColor,brakeLight,guide,row.tailStep):null;
     const rim=wheelColor && !finish ? new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.37}) : null;
     if(rim) rim.onBeforeCompile=shader=>{
       shader.uniforms.rimColor={value:new T.Color(wheelColor)};
@@ -312,7 +317,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],distant=false,course='g
     const near=variant(models.get(car).near);
     const simple=allowSimple?variant(models.get(car).far):null;
     return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,fitShell:near.fitShell,poseDriver:near.poseDriver,
-      hood:spec.hood,pipes:spec.pipes,number:team.number,name:team.name,color:team.base,family,setNight:sky?.setNight,
+      hood:row.hood??spec.hood,pipes:spec.pipes,number:team.number,name:team.name,color:team.base,family,setNight:sky?.setNight,
       dispose(){ink.dispose();helmet?.dispose();lamp.dispose();roofInk?.dispose();rim?.dispose();finish?.dispose();if(!index)texture.dispose();}};
   };
 }

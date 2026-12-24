@@ -383,6 +383,7 @@ export function mountMechanicalGarage(root, state, {
         else{if(result.reason==='funds')notice=cash(result.missing)+' 부족해요.';render();announce(notice);}
         break;
       }
+      case 'clear-number': state.customize({number:null});render();break;
       case 'adjust': {
         const {save}=state.state;
         state.customize({number:(save.livery[save.car].number+Number(value)+100)%100});

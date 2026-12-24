@@ -27,12 +27,13 @@ export function normalizeUnlocked(raw) {
 }
 // With an unlocked list, paid options that were never bought fall back to the free default.
 export function normalizeLivery(raw, car, unlocked) {
+  const plain=VEHICLES[car]?.plain;
   const allowed=(group,id)=>!unlocked || hasCosmetic({unlocked},group,id);
   return {
     wing:normalizeWing(allowed('wing',raw?.wing)?raw?.wing:null,car),
-    pattern:typeof raw?.pattern==='string' && Object.hasOwn(PATTERNS,raw.pattern) && allowed('pattern',raw.pattern) ? raw.pattern : 'twins',
+    pattern:typeof raw?.pattern==='string' && Object.hasOwn(PATTERNS,raw.pattern) && allowed('pattern',raw.pattern) ? raw.pattern : plain?'solid':'twins',
     accent:typeof raw?.accent==='string' && Object.hasOwn(COLORS,raw.accent) ? raw.accent : VEHICLES[car]?.accent??'#edf1f4',
-    number:Number.isInteger(raw?.number) && raw.number>=0 && raw.number<=99 ? raw.number : 7,
+    number:Number.isInteger(raw?.number) && raw.number>=0 && raw.number<=99 ? raw.number : plain?null:7,
     sticker:typeof raw?.sticker==='string' && Object.hasOwn(STICKERS,raw.sticker) && allowed('sticker',raw.sticker) ? raw.sticker : 'none',
   };
 }

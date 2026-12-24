@@ -26,7 +26,12 @@ export const CATALOGUE=Object.freeze([
   car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4000,'#8F4BD8',[.97,1.02,1.01,.99],{ready:false}),
   car('hatch-r','투어링 해치','해치백','잘 멈춰요',800,'#DE2634',[1,.99,1,1.05],{ready:false}),
   car('hatch-b','머슬 해치','해치백','가속이 빨라요',1200,'#2560DB',[1.05,.99,.99,1],{ready:false}),
-  car('hatch-w','핫 해치','해치백','코너에 강해요',1600,'#F4F6FA',[.97,.95,1.02,1],{ready:false,accent:'#172937'}),
+  car('hatch-w','핫 해치','해치백','코너에 강해요',1600,'#E3E2E6',[.97,.95,1.02,1],{
+    ready:true,plain:true,accent:'#172937',whitePaint:true,
+    decals:{doorZ:.145,sideZ:.55},hood:{height:1.31,forward:.79,lateral:.04},
+    // Inner and outer bends of the stepped LED in body space (x0,x1,y0,y1).
+    tailStep:[.554,.607,.7265,.774],
+  }),
 ]);
 export const byCar=fn=>Object.freeze(Object.fromEntries(CATALOGUE.map(row=>[row.id,fn(row)])));
 export const VEHICLES=byCar(row=>row);

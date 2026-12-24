@@ -36,11 +36,12 @@ export function doorPlate(team){
 
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the numerals follow the door, bonnet and roof curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky){
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,whitePaint=false){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.21,roughness:.38,side:T.DoubleSide});
   const green=doorZ!==undefined;
   if(green){
     material.defines={...material.defines,GREEN_COUPE:1};
+    if(whitePaint && team.stock)material.defines.WHITE_PAINT=1;
     material.metalness=.24;
     material.roughness=.34;
   }
@@ -155,10 +156,21 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
     if(sky){
       addClearcoat(shader,sky);
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        // Give the stock paint a warm return in shade, leaving the livery intact.
+        // Match only the original pigment. Patterns and decals keep their own colours.
         vec3 pigment=diffuseColor.rgb;
-        float warm=stockPaint ? 1.-smoothstep(.02,.09,length(pigment-baseInk*shade)) : 0.;
-        vec3 base=totalDiffuse+warm*pigment*vec3(.28,.25,.06);
+        float stock=stockPaint ? 1.-smoothstep(.02,.09,length(pigment-baseInk*shade)) : 0.;
+        #ifdef WHITE_PAINT
+          // Preserve the cool grey of shaded panels under warm track lights.
+          float light=dot(totalDiffuse,vec3(.213,.715,.072));
+          vec3 panel=normalize(carNormal);
+          float lift=clamp(panel.y*2.5,-1.,1.);
+          // The steep bevels on the rear apron catch sky at both corners.
+          float bevel=smoothstep(.66,.94,-panel.z)*clamp(panel.y*5.,-1.,1.);
+          vec3 pearl=mix(vec3(light),totalDiffuse,.23)*vec3(.98,.98,1.04);
+          vec3 base=mix(totalDiffuse,(pearl+pigment*.36)*(1.23+.26*lift+.36*bevel),stock);
+        #else
+          vec3 base=totalDiffuse+stock*pigment*vec3(.28,.25,.06);
+        #endif
         vec3 coated=coat(normal,normalize(vViewPosition),base,totalSpecular,skyLight);
         outgoingLight=mix(coated,totalDiffuse+totalSpecular*.20,decalCoverage);
         #include <opaque_fragment>`);
