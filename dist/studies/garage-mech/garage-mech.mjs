@@ -1,5 +1,5 @@
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=overhaul-2';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=green-2';
 import {CUPS, nextCupRound} from '../../race-cups.mjs?v=course-tour-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=overhaul-2';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
@@ -7,13 +7,13 @@ import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../.
 import {courseDiagram} from '../../race-hud.mjs?v=sunset-ui-1';
 import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=coupes-r2';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=overhaul-2';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=green-2';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=green-2';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 
-import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=coupes-r2';
+import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=green-2';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=overhaul-2';
+import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=green-2';
 
 const kinds = {'coupe-c':'코너에 강해요','coupe-d':'직선이 빨라요'};
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'코너'};
@@ -65,7 +65,7 @@ function carTraits(car) {
     `<span class="car-stat"><small>${name}</small>${bar(CAR_TRAITS[car][key]-.9,.2)}</span>`).join('')}</span>`;
 }
 function vehicleImage(car) {
-  const version = 'coupes-r2';
+  const version = car==='coupe-d'?'green-2':'coupes-r2';
   return car + '.webp?v=' + version;
 }
 export function vehiclePicker(save, directory = './assets/', notice = '') {
@@ -187,7 +187,7 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=overhaul-2').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=green-2').then(module => module.createGarageStage(canvas)),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();

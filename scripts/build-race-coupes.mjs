@@ -1,6 +1,7 @@
 // PowerShell build (dependencies live outside the game):
 // npm install --prefix "$env:TEMP/dg-coupe-tools" @gltf-transform/core@4.3.0 meshoptimizer@1.0.1
 // node scripts/build-race-coupes.mjs "$env:TEMP/dg-coupe-tools"
+import {buildGreenCoupe} from './build-green-coupe.mjs';
 import {STOCK} from '../dist/race-coupes/customization.mjs';
 import {measureCoupeFit} from './measure-coupe-fit.mjs';
 import {createRequire} from 'node:module';
@@ -237,7 +238,9 @@ function appendSurface(bin, prim, transform, far, wheel, indices=prim.getIndices
     bin.idx.push(mapping.get(i));
   }
 }
-for (const [family,file] of [['c','track-day-coupe'],['d','v12-grand-coupe']]) {
+await buildGreenCoupe({io,Document,getBounds,base,dest});
+{
+  const family='c',file='track-day-coupe';
   const src = path.join(base,'scripts/coupe-sources',file+'-lamps.glb');
   const bytes = await readFile(src);
   const sourceAsset = JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12))).asset;

@@ -226,7 +226,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
  const forward=new T.Vector3(),toEye=new T.Vector3(),spot=new T.Vector3();
  let moved=false;
  // Where a car's lamps sit, in metres from its middle: sideways, up, forwards.
- const TAIL=[.56,.8,-2.16],HEAD=[.68,.63,2.1];
+ const TAIL=[.56,.7,-2.16],HEAD=[.68,.63,2.1];
  function frame({dt,camera,racers,player}){
   if(!on||!player)return;
   uniforms.focus.value=player.s;
@@ -250,7 +250,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
    const braking=racer.braking?2.1:1;
    for(const sign of [-1,1]){
     place(TAIL,sign);
-    if(behind>0)layers.carHalo.add({x:spot.x,y:spot.y,z:spot.z,w:1.5*braking**.5,h:1.1*braking**.5,color:tailColor,power:.5*behind*braking});
+    if(behind>0)layers.carHalo.add({x:spot.x,y:spot.y,z:spot.z,w:1.5*braking**.5,h:.62*braking**.5,color:tailColor,power:.36*behind*braking**.6});
     addImage(layers.carImage,{x:spot.x,z:spot.z,height:spot.y,width:.75,length:2.4,color:tailColor,power:.4*braking});
     place(HEAD,sign);
     if(front>0)layers.carHalo.add({x:spot.x,y:spot.y,z:spot.z,w:2.6,h:2.1,color:headColor,power:.9*front});

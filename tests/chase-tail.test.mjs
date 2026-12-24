@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.js';
+import {chaseView,createCameraRig,guardChase} from '../dist/studies/coastal-motion/motion.mjs';
+import {presetLevels,speedPresentation} from '../dist/speed-feel-effects.mjs';
+import {tailLamp} from '../dist/race-coupes/fleet.mjs';
+
+test('low chase maintains a view over the wing and adaptive distance stays below the default',()=>{
+  const normal=chaseView(844/390);
+  assert.deepEqual(normal,{height:1.75,back:6.3,aim:.33});
+  const preset=speedPresentation(presetLevels(1),{speed:0,view:'chase',time:0,reducedMotion:false});
+  assert.equal(normal.height+preset.vertical,1.53);
+  assert.ok(chaseView(390/844).back>normal.back);
+  for(const aspect of [844/390,390/844]){
+    const view=chaseView(aspect),rig=createCameraRig();
+    for(const speed of [0,15,31,55]){
+      const racer={x:0,y:0,z:0,s:0,heading:0,forwardSpeed:speed};
+      const distances=[];
+      for(const pull of [0,.5,1]){
+        const camera=new T.PerspectiveCamera(62,aspect,.12,700);
+        rig({camera,racer,view:'chase',dt:1/60,snap:true,reduce:false,near:true,pull});
+        assert.ok(camera.position.y<=view.height+1e-6);
+        assert.ok(camera.position.y+preset.vertical>1.4);
+        distances.push(-camera.position.z);
+      }
+      assert.ok(distances[0]<distances[1]&&distances[1]<distances[2]);
+      assert.ok(distances[2]<view.back+speed*.018);
+    }
+  }
+  const track={length:100,frames:[{x:0,z:0,tx:0,tz:1},{x:0,z:50,tx:0,tz:1}]};
+  const camera=new T.PerspectiveCamera(),racer={x:6,y:0,z:20,s:20};
+  camera.position.set(11.84,1.53,20);
+  camera.lookAt(6,.7,20);
+  guardChase(camera,racer,track,()=>0);
+  assert.ok(camera.position.x<=6.6&&camera.position.z<15);
+  assert.ok(Math.hypot(camera.position.x-6,camera.position.z-20)>5);
+});
+
+test('red tail light avoids filmic yellow shift, with a neutral core only on the centre line',()=>{
+  const brake={value:0},lamp=tailLamp(brake);
+  const shader={...T.ShaderLib.basic,uniforms:{}};
+  lamp.onBeforeCompile(shader);
+  assert.equal(lamp.toneMapped,false);
+  const edge=lamp.color.getRGB({},T.SRGBColorSpace);
+  assert.equal(lamp.color.getHex(),0xff0712);
+  assert.ok(edge.g<.05&&edge.b<.10);
+  const {core}=shader.uniforms;
+  assert.ok(core.value.r>=core.value.g&&core.value.g>.8);
+  assert.equal(core.value.g,core.value.b);
+  assert.match(shader.fragmentShader,/centre\s*\*\s*mix\(\.32,1\.,brake\)/);
+  brake.value=1;
+  assert.equal(shader.uniforms.brake.value,1);
+  lamp.dispose();
+});

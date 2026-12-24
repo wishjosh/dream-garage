@@ -1,4 +1,4 @@
-import {COUPES} from './race-coupes/customization.mjs?v=economy-2';
+import {COUPES} from './race-coupes/customization.mjs?v=green-2';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 import {CUPS, normalizeCups} from './race-cups.mjs?v=course-tour-1';

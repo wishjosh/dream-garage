@@ -1,6 +1,6 @@
-import {normalizedExtension} from './race-coupes/save.mjs?v=overhaul-2';
+import {normalizedExtension} from './race-coupes/save.mjs?v=green-2';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
-import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=overhaul-2';
+import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=green-2';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 
 import {CUPS, normalizeCups} from './race-cups.mjs?v=course-tour-1';

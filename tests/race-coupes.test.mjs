@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -27,8 +28,14 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
  test(family+' '+detail+' retains four wheels, paint and credits within its triangle budget',async()=>{
   const b=await readFile(new URL('../dist/assets/race-coupes/'+family+'-'+detail+'.glb',import.meta.url));
   const g=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
-  assert.match(g.asset.copyright,/vinish\.dev.*CC BY 4\.0/);
-  assert.equal(g.asset.extras.title,family==='c'?'Track Day Coupe':'V12 Grand Coupe');
+  if(family==='c'){
+   assert.match(g.asset.copyright,/vinish\.dev.*CC BY 4\.0/);
+   // Preserve the released orange car byte for byte (94df104).
+   assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
+    '141bc9cf6a280850bee1709e44b4c263a6b2ad26d15b4234daf72a23f69fda1d':
+    '4b249e68968d2452f9ec51b142823731234b2378dc2efc0e35d7b3cbb95bf7ac');
+  }else assert.equal(g.asset.copyright,'Dream Garage');
+  assert.equal(g.asset.extras.title,family==='c'?'Track Day Coupe':'Green Hypercar');
   const wheels=g.nodes.filter(n=>n.name.startsWith('Wheel_'));
   assert.deepEqual(wheels.map(n=>n.name),['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR']);
   for(const wheel of wheels){
@@ -38,15 +45,23 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   const frontZ=g.nodes[1].translation[2], rearZ=g.nodes[3].translation[2];
   assert.ok(frontZ>0 && rearZ<0 && frontZ-rearZ>2.4 && frontZ-rearZ<2.9);
   const fit=g.asset.extras.fit;
-  assert.ok(fit.mount.tailY>.7 && fit.hood.height>.8);
-  assert.deepEqual(fit.pipes,family==='c'?[.073,.362,-2.002]:[.431,.304,-2.228],'the mirrored flames originate at the exhaust rims');
+  assert.ok(fit.mount.tailY>(family==='c'?.7:.68) && fit.hood.height>.8);
+  assert.deepEqual(fit.pipes,family==='c'?[.073,.362,-2.002]:[.673,.418,-2.085],'the mirrored flames originate at the exhaust rims');
   assert.ok(fit.ink.hoodZ>1 && Math.abs(fit.ink.roofZ)<.8 && fit.ink.stickerY>fit.pipes[1]);
   const wing=g.nodes.findIndex(n=>n.name==='StockWing');
   if(family==='c'){
    assert.ok(g.nodes[0].children.includes(wing));
    assert.equal(g.meshes[g.nodes[wing].mesh].primitives.length,1);
   }else{
-   assert.equal(wing,-1,'the V12 uses the selectable procedural high wing');
+   assert.ok(g.nodes[0].children.includes(wing));
+   assert.deepEqual(fit.hood,{height:.99,forward:.93,lateral:.04});
+   assert.deepEqual([fit.mount.supportX,fit.mount.tailY,fit.mount.tailZ],[.351,.69,-1.984]);
+   assert.deepEqual([fit.ink.doorZ,fit.ink.doorY,fit.ink.hoodZ,fit.ink.roofZ],[-.019,.446,1.689,.043]);
+   assert.equal(g.materials.some(m=>m.alphaMode==='BLEND'),detail==='near');
+   for(const wheel of wheels)assert.equal(g.meshes[wheel.mesh].primitives.length,1);
+   for(const m of g.meshes)for(const p of m.primitives){
+    if(['Finish','Paint'].includes(g.materials[p.material].name))assert.ok(g.accessors[p.attributes.COLOR_1]?.normalized);
+   }
   }
   assert.ok(!('tailSize' in fit.ink) && !('tailY' in fit.ink),'no rear number projection');
   assert.ok(!g.materials.some(m=>/^Plate/.test(m.name)));
@@ -59,7 +74,7 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    const ray=new Raycaster(new Vector3(x,side>0 ? .24 : .56,4*side),new Vector3(0,0,-side));
    const hit=ray.intersectObject(shell,true)[0];
    assert.ok(hit && hit.point.z*side>1.8,'bumper or grille covers the plate area');
-   if(family==='d')assert.equal(hit.object.material.name,'Paint','no V12 plastic plate mounts');
+   if(family==='d')assert.ok(['Paint','Finish'].includes(hit.object.material.name),'the new nose and diffuser include dark inserts');
   }
   const body=g.meshes[g.nodes[0].mesh];
   for(const name of ['Head','Tail']){
@@ -68,7 +83,9 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    const pos=g.accessors[guide.attributes.POSITION];
    assert.ok(pos.min[0]<-.7 && pos.max[0]>.7,'lights span both sides');
    assert.ok(name==='Head'?pos.min[2]>1.3:pos.max[2]<-1.7);
-   assert.ok(g.accessors[guide.indices].count>=3*32);
+   // Stage 3 uses a single thin ribbon per side in the distant mesh.
+   const minimum=family==='d'&&detail==='far'?(name==='Head'?20:12):32;
+   assert.ok(g.accessors[guide.indices].count>=3*minimum);
   }
   const paint=g.materials.findIndex(m=>m.name==='Paint');
   assert.ok(paint>=0);
@@ -77,6 +94,12 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   }
   const triangles=g.nodes.reduce((a,n)=>a+g.meshes[n.mesh].primitives.reduce((s,p)=>s+g.accessors[p.indices].count/3,0),0);
   assert.ok(Number.isInteger(triangles));
-  assert.ok(triangles>0 && triangles<=(detail==='far'?3000:38000));
+  if(family==='d'){
+   // Preserve every authored triangle of each LOD, with no second decimation.
+   assert.equal(triangles,detail==='far'?3464:29670);
+   const positions=g.meshes.flatMap(m=>m.primitives.map(p=>g.accessors[p.attributes.POSITION]));
+   const length=Math.max(...positions.map(p=>p.max[2]))-Math.min(...positions.map(p=>p.min[2]));
+   assert.ok(Math.abs(length-4.48)<1e-5);
+  }else assert.ok(triangles>0 && triangles<=(detail==='far'?3000:38000));
  });
 }

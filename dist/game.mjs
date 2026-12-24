@@ -2,7 +2,7 @@ import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,n
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {createQuality,topRatio} from './render-quality.mjs?v=course-tour-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=overhaul-2';
+import {loadCourseRuntime} from './course-runtime.mjs?v=green-2';
 import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=phone-sound-1';
 import {createDriftEffects} from './drift-boost-visuals.mjs?v=sunset-ui-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pro-spread-1';
@@ -28,25 +28,25 @@ import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './sele
 import {resetRetiredRecords} from './race-course-ids.mjs?v=course-tour-1';
 import {createImpactSound} from './collision-feel.mjs?v=phone-sound-1';
 import {installCitySteering} from './city-steering.mjs?v=race-hud-1';
-import {installSaveTransfer} from './save-transfer-ui.mjs?v=overhaul-2';
-import {installSaveReset} from './save-reset-ui.mjs?v=overhaul-2';
-import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=overhaul-2';
-import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=overhaul-2';
+import {installSaveTransfer} from './save-transfer-ui.mjs?v=green-2';
+import {installSaveReset} from './save-reset-ui.mjs?v=green-2';
+import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=green-2';
+import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=green-2';
 import {createFineMotion} from './fine-motion.mjs?v=car-weight-1';
 import {createCameraFeel,applyCameraFeel} from './camera-feel.mjs?v=car-weight-1';
 import {createFrameClock} from './frame-smoothing.mjs?v=car-weight-1';
-import {createCameraRig} from './studies/coastal-motion/motion.mjs?v=car-weight-1';
+import {createCameraRig,chaseView,guardChase} from './studies/coastal-motion/motion.mjs?v=green-2';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import * as T from './vendor/three.module.js';
-import {CAR_NAMES} from './vehicle-presentation.mjs?v=coupes-r2';
+import {CAR_NAMES} from './vehicle-presentation.mjs?v=green-2';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
 import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=phone-sound-1';
-import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=overhaul-2';
-import {COUPES} from './race-coupes/customization.mjs?v=coupes-r2';
-import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=overhaul-2';
+import {loadRaceCoupes} from './race-coupes/fleet.mjs?v=green-2';
+import {COUPES} from './race-coupes/customization.mjs?v=green-2';
+import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=green-2';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
 import {HDRLoader} from './studies/vehicle-compare/HDRLoader.js';
-import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=overhaul-2';
+import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=green-2';
 import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-city-3';
 
 import {bindPress, createProgress, onTap} from './tap-feedback.mjs?v=pedal-lamp-1';
@@ -157,7 +157,7 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=pause-3'):null;
+ const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=green-2'):null;
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,night:readPreference('mood')==='night'});
  const groundHeight=courseScene.groundHeight;
@@ -249,32 +249,26 @@ async function boot(){
    const adaptive=chaseSetting.value==='adaptive';
    const pull=adaptive?chaseDistance.update(nearbyTraffic(player,racers,length),cameraDt,reducedRecoveryMotion.matches):0;
    raceCamera({camera,racer:seen,view,dt:snap?1/60:lastDt,snap,reduce,near:true,pull,response:feel});
-   // Keep the lens within the road corridor, including when the car points into a wall.
-   const frame=trackFrame(track,player.s);
-   const back=(camera.position.x-player.x)*frame.tx+(camera.position.z-player.z)*frame.tz;
-   const road=trackFrame(track,player.s+back);
-   const lateral=(camera.position.x-road.x)*road.rx+(camera.position.z-road.z)*road.rz;
-   const correction=clamp(lateral,-6.6,6.6)-lateral;
-   camera.position.x+=road.rx*correction;
-   camera.position.z+=road.rz*correction;
   }else if(view==='hood'){
    raceCamera({camera,racer:seen,view,dt:snap?1/60:lastDt,snap,reduce,hoodMount:visuals[0]?.coupe?.hood,response:feel});
   }else{
    camera.up.set(0,1,0);camera.fov=62+Math.min(player.speed/38*7,7);
-   const back=6.5+player.speed*.018;
+   const chase=chaseView(camera.aspect),back=chase.back+player.speed*.018;
+   const height=(player.y||0)+chase.height,aimHeight=(player.y||0)+chase.aim;
    if(feel.active){
     const heading=seen.heading+feel.slideOffset,fx=Math.sin(heading),fz=Math.cos(heading),sx=fz,sz=-fx,aim=feel.aimSide*(back+6)/10.4;
-    desired.set(player.x-fx*back+sx*feel.cameraSide,2.9+(player.y||0),player.z-fz*back+sz*feel.cameraSide);
-    camera.position.copy(desired);cameraTarget.set(player.x+fx*6+sx*aim,(player.y||0)+.85,player.z+fz*6+sz*aim);
-    lookTarget.copy(cameraTarget);camera.lookAt(lookTarget);if(document.body.dataset.controlsDesign==='gt')camera.lookAt(lookTarget.x,lookTarget.y-.9,lookTarget.z);
+    desired.set(player.x-fx*back+sx*feel.cameraSide,height,player.z-fz*back+sz*feel.cameraSide);
+    camera.position.copy(desired);cameraTarget.set(player.x+fx*6+sx*aim,aimHeight,player.z+fz*6+sz*aim);
+    lookTarget.copy(cameraTarget);camera.lookAt(lookTarget);
    }else{
-    desired.set(player.x-direction.x*back,2.9+(player.y||0),player.z-direction.z*back);
-    camera.position.lerp(desired,snap?1:1-Math.exp(-lastDt*6));cameraTarget.set(player.x+direction.x*6,(player.y||0)+.85,player.z+direction.z*6);lookTarget.lerp(cameraTarget,snap?1:1-Math.exp(-lastDt*9));camera.lookAt(lookTarget);if(document.body.dataset.controlsDesign==='gt')camera.lookAt(lookTarget.x,lookTarget.y-.9,lookTarget.z);
+    desired.set(player.x-direction.x*back,height,player.z-direction.z*back);
+    camera.position.lerp(desired,snap?1:1-Math.exp(-lastDt*6));cameraTarget.set(player.x+direction.x*6,aimHeight,player.z+direction.z*6);lookTarget.lerp(cameraTarget,snap?1:1-Math.exp(-lastDt*9));camera.lookAt(lookTarget);
    }
   }
   // The chase rig interpolates from its previous position. Keep effects out of that state.
   baseCameraPosition.copy(camera.position);
   speedFeel?.applyCamera(camera,player,direction,view);
+  if(view==='chase')guardChase(camera,player,track,groundHeight);
   if(arcade){
    boostView+=((player.boosting?1:0)-boostView)*(snap?1:1-Math.exp(-lastDt*(player.boosting?7:2.5)));
    camera.fov+=boostView*(reducedRecoveryMotion.matches?2:11);
@@ -289,7 +283,7 @@ async function boot(){
  function showToast(message){$('toast').textContent=message;$('toast').classList.add('visible');toastTime=2.5;}
  let mapOpen=false;
  async function resetRace(){
-  const buildCoupe=await loadRaceCoupes();
+  const buildCoupe=await loadRaceCoupes({course:COURSE_META.key,night:courseScene.mood?.on});
   newGarage?.hide();lastRace=null;
   const cup=racingCup&&cupById(racingCup.id);
   const cars=cup?cupGridSize(racingCup.token):singleRaceCars(params);
@@ -374,6 +368,7 @@ async function boot(){
     if(coast)coast.moveShell(v.body,v.lamps,r,reducedRecoveryMotion.matches);
     v.coupe.syncWheels(r);
     moveFinely(v,r);
+    v.coupe.fitShell?.(r);
    }
    v.shadow.position.set(r.x,groundHeight(r.x,r.z)+.062,r.z);v.shadow.rotation.z=-r.heading;
    if(coast)coast.lightOnGround(v.shadow,r.heading);
@@ -553,7 +548,10 @@ async function boot(){
    const then=++revision,wanted=choice.value;
    const applied=await courseScene.mood.set(wanted==='night');
    if(then!==revision)return;
-   if(applied)rememberPreference('mood',wanted);
+   if(applied){
+    rememberPreference('mood',wanted);
+    for(const v of visuals)v.coupe.setNight?.(courseScene.mood.on);
+   }
    else{choice.value=courseScene.mood.on?'night':'day';refreshSettings();}
    renderScene();
   };
@@ -650,7 +648,7 @@ async function boot(){
  addEventListener('resize',()=>{quality.setTop(topRatio(devicePixelRatio,innerWidth,innerHeight));renderer.setPixelRatio(quality.ratio);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=overhaul-2');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=green-2');
   const state=createMainGarage({
   getSave:()=>save,
   commit:next=>{save=next;selected=save.car;persist();syncOptions();},

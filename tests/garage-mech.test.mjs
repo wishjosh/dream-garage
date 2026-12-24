@@ -74,7 +74,7 @@ test('both cars are selectable in an empty garage at zero cost', () => {
   assert.doesNotMatch(markup, /buy-car|잠김|부족/);
   assert.equal((markup.match(/class="car-stat"/g) || []).length, 6);
   for(const car of ['coupe-d','coupe-c']){
-    assert.ok(markup.includes('./assets/'+car+'.webp?v=coupes-r2'));
+    assert.ok(markup.includes('./assets/'+car+'.webp?v='+(car==='coupe-d'?'green-2':'coupes-r2')));
     app.selectCar(car);
     assert.equal(app.state.save.car,car);
     assert.equal(app.state.save.coins,0);

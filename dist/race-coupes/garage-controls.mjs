@@ -1,6 +1,6 @@
-import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=coupes-r2';
+import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=green-2';
 import {drawing,patternPaths,stickerPaths} from './graphics.mjs?v=garage-coupes-1';
-import {CATALOG} from '../garage-core.mjs?v=overhaul-2';
+import {CATALOG} from '../garage-core.mjs?v=green-2';
 import {CUPS} from '../race-cups.mjs?v=course-tour-1';
 import {icon} from '../studies/garage-mech/garage-icons.mjs?v=looks-performance-1';
 

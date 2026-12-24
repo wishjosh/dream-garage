@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.module.js';
 import {sunDirection} from './sky.mjs';
-import {angleDelta,clamp} from '../../race-core.mjs';
+import {angleDelta,clamp,trackFrame} from '../../race-core.mjs';
 
 const deg=T.MathUtils.degToRad;
 const worldUp=new T.Vector3(0,1,0);
@@ -85,6 +85,45 @@ const hoodMounts={
   'muscle-coupe':{height:1.30,forward:.87,lateral:.08},
 };
 
+// Eye and aim heights are before the speed preset lowers the eye (normally .22 m).
+const landscape={height:1.75,back:6.3,aim:.33};
+const portraitView={height:1.94,back:8.3,aim:1.18};
+export const chaseView=aspect=>aspect<1?portraitView:landscape;
+
+// Keep the lens inside the barriers, even with the back of a sliding car against a wall.
+// Preserve the existing look-ahead, including the lateral lead through a bend.
+const aimDirection=new T.Vector3();
+export function guardChase(camera,racer,track,groundHeight){
+  const p=camera.position;
+  const frame=trackFrame(track,racer.s);
+  const back=(p.x-racer.x)*frame.tx+(p.z-racer.z)*frame.tz;
+  let road=trackFrame(track,racer.s+back);
+  const lateral=(p.x-road.x)*road.rx+(p.z-road.z)*road.rz;
+  const correction=clamp(lateral,-6.6,6.6)-lateral;
+  if(correction){
+    const distance=Math.hypot(p.x-racer.x,p.z-racer.z);
+    camera.getWorldDirection(aimDirection).multiplyScalar(distance).add(p);
+    p.x+=road.rx*correction;
+    p.z+=road.rz*correction;
+    // When the car turns broadside at the barrier, sliding the eye sideways
+    // alone would put it inside the car. Slide down the rail as well.
+    const gap=Math.hypot(p.x-racer.x,p.z-racer.z);
+    if(gap<distance*.96){
+      const along=Math.sqrt(Math.max(0,back*back+distance*distance-gap*gap));
+      road=trackFrame(track,racer.s+(back>.1?along:-along));
+      p.x=road.x+road.rx*(lateral+correction);
+      p.z=road.z+road.rz*(lateral+correction);
+    }
+    camera.lookAt(aimDirection);
+  }
+  // Pitch with the local road instead of sinking into a downhill or hiding the horizon uphill.
+  const rise=groundHeight(p.x,p.z)-groundHeight(racer.x,racer.z);
+  if(rise){
+    p.y+=rise;
+    camera.rotateX(-Math.atan2(rise,Math.max(1,Math.hypot(p.x-racer.x,p.z-racer.z))));
+  }
+}
+
 export function createCameraRig({tunedHood=false}={}){
   let heading=null,previousView=null;
   const forward=new T.Vector3(),side=new T.Vector3(),target=new T.Vector3();
@@ -105,15 +144,16 @@ export function createCameraRig({tunedHood=false}={}){
     if(view==='chase'){
       // Follow in car space. Filtering an absolute position used to leave the car farther away at high speed.
       forward.set(Math.sin(heading),0,Math.cos(heading));side.set(forward.z,0,-forward.x);
-      const distance=near?(portrait?7.25:5.6)+speedRatio*.35:(portrait?6.8:5.58)+speedRatio*.34;
+      const chase=chaseView(camera.aspect);
+      const distance=near?chase.back-.7+speedRatio*.35+pull*(.65+.15*speedRatio):(portrait?6.8:5.58)+speedRatio*.34;
       const carY=racer.y||0;
-      const height=near?carY+(portrait?2.05:1.9):carY+(portrait?2.03:1.83)-speedRatio*.17;
+      const height=near?carY+chase.height-.06+pull*.06:carY+(portrait?2.03:1.83)-speedRatio*.17;
       const cornerOffset=direct?0:clamp(angleDelta(racer.heading,heading)*2.15,-.48,.48);
-      camera.position.set(racer.x,height+pull*.3,racer.z)
-        .addScaledVector(forward,-distance-pull*1.3).addScaledVector(side,direct?response.cameraSide:(reduce?0:-cornerOffset));
-      target.set(racer.x,(racer.y||0)+(portrait?.84:.69),racer.z)
+      camera.position.set(racer.x,height,racer.z)
+        .addScaledVector(forward,-distance).addScaledVector(side,direct?response.cameraSide:(reduce?0:-cornerOffset));
+      target.set(racer.x,carY+(near?(portrait?1.06:.58):(portrait?.84:.69)),racer.z)
         .addScaledVector(forward,4.5).addScaledVector(side,direct?response.aimSide:cornerOffset*.85);
-      camera.fov=(near?50+speedRatio*7:(portrait?49:48)+speedRatio*6.8)+fast*5;
+      camera.fov=(near?(portrait?58:50)+speedRatio*7:(portrait?49:48)+speedRatio*6.8)+fast*5;
     }else if(view==='hood'){
       forward.set(Math.sin(racer.heading),0,Math.cos(racer.heading));side.set(forward.z,0,-forward.x);
       const mount=hoodMount||(tunedHood&&hoodMounts[racer.car])||originalHoodMount;
