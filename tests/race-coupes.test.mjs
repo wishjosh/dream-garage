@@ -34,10 +34,10 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    assert.equal(g.asset.extras.source,'Original procedural model, 2026-12-24');
    const source=await readFile(new URL('../scripts/coupe-sources/coupe-c/'+detail+'.glb',import.meta.url));
    assert.equal(createHash('sha256').update(source).digest('hex'),detail==='near'?
-    '98da85d3a7eef6223cfb6573b0ba3fcabd3371247015bdf21ac559977bd4f60a':
+    '105471d538e53f446fe450159c9072a3b1940f525de183e76d6ffb5c143c8422':
     'baa0ac431f784787a4a8e323458b20223b28d7264d723932d31def4e5e429527');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-    'a0ce64b1dd3c5fbe204fb390c6fde0ca0f71556df34316bc4778331f24b676e0':
+    '268ce38d20b832f3196d7fb77c805797c0a890267276e882c7e7769a76d79f05':
     '6c5ecef39f21bf4f42a51f3cb5b0ebbf976d369f4dbeb535169d809a5d08a4cd');
   }else{
    assert.equal(g.asset.copyright,'Dream Garage');
