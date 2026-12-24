@@ -76,7 +76,7 @@ test('old transfer and unknown selections retain balance, parts, looks, medals a
   assert.equal(fallback.car,DEFAULT_CAR);assert.equal(fallback.coins,5000);
   assert.equal(fallback.garage['coupe-d'].paint,'paint-mint');
 });
-test('unavailable registered cars retain paid outfits and lap times across transfers',()=>{
+test('registered cars retain paid outfits and lap times across transfers',()=>{
   const save=fresh(),id='coupe-r';
   save.unlocked=['car:'+id];save.livery[id].number=45;
   save.courseBest['boost:drift-park-1']={[id]:60};
@@ -115,7 +115,7 @@ test('a car purchase charges the catalogue price once, or reports the exact shor
   assert.equal(save.coins,100);assert.deepEqual(save.unlocked,['car:'+id]);
 });
 
-for(const id of ['hatch-w','hatch-r','hatch-b','coupe-p','coupe-g','coupe-s'])test(id+' starts blank, keeps explicit zero and can return to no number',()=>{
+for(const id of ['hatch-w','hatch-r','hatch-b','coupe-p','coupe-g','coupe-s','coupe-r'])test(id+' starts blank, keeps explicit zero and can return to no number',()=>{
   let save=fresh();
   assert.equal(save.garage[id].paint,'paint-stock');
   const transfer=()=>readCoupeGarage(parseTransfer(createTransfer(packCoupeGarage(save))).save);

@@ -36,10 +36,11 @@ export function doorPlate(team){
 
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the numerals follow the door, bonnet and roof curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,{whitePaint,orangePaint,redPaint,deepPaint,goldPaint,tealPaint}){
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,{whitePaint,orangePaint,redPaint,deepPaint,goldPaint,tealPaint,magentaPaint}){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
   if(team.stock && whitePaint)material.defines.WHITE_PAINT=1;
   if(team.stock && tealPaint)material.defines.TEAL_PAINT=1;
+  if(team.stock && magentaPaint)material.defines.MAGENTA_PAINT=1;
   if(team.stock && goldPaint)material.defines.GOLD_PAINT=1;
   if(team.stock && deepPaint)material.defines.DEEP_PAINT=1;
   if(team.stock && redPaint)material.defines.RED_PAINT=1;
@@ -207,6 +208,20 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         deep=mix(deep,vec3(.76,.86,1.),.24*edge*smoothstep(.36,.82,panel.y));
         deep*=1.-.40*smoothstep(.02,.55,-panel.y);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,deep,stock*(1.-decalCoverage));`);
+    }else if(material.defines.MAGENTA_PAINT){
+      // Preserve the cool magenta return even under the orange sunset.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+        #include <tonemapping_fragment>
+        vec3 pink=gl_FragColor.rgb;
+        float glint=smoothstep(.10,.42,pink.g);
+        pink.r+=.87*pink.r*(1.-pink.r);
+        pink.gb=mix(vec2(.33*pink.g,.30*pink.b+.143*pink.r),pink.gb,glint);
+        vec3 panel=normalize(carNormal);
+        float slope=panel.x*sign(carPoint.x);
+        float ridge=smoothstep(.16,.40,slope)*(1.-smoothstep(.47,.68,slope));
+        pink=mix(pink,vec3(1.,.44,.66),.31*ridge*smoothstep(.40,.82,panel.y));
+        pink*=1.-.39*smoothstep(.03,.55,-panel.y);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,pink,stock*(1.-decalCoverage));`);
     }else if(material.defines.RED_PAINT){
       // Keep the deep red in shadow and limit pastel reflections to the
       // narrow specular highlights. Decals and custom paints are untouched.

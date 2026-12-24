@@ -44,7 +44,7 @@ npm test
 
 ## 사용한 자료
 
-- 스프린트 쿠페, 핫 해치, 투어링 해치, 머슬 해치, 슈퍼카, 그랜드 투어러와 스피드스터는 앞뒤 기준 그림을, 하이퍼카는 인트로 그림을 바탕으로 직접 설계하고 만들었습니다. [차량 제작 내역](dist/assets/race-coupes/NOTICE.txt)
+- 스프린트 쿠페, 핫 해치, 투어링 해치, 머슬 해치, 슈퍼카, 그랜드 투어러, 스피드스터와 스포츠 쿠페는 앞뒤 기준 그림을, 하이퍼카는 인트로 그림을 바탕으로 직접 설계하고 만들었습니다. [차량 제작 내역](dist/assets/race-coupes/NOTICE.txt)
 - 보관 중인 옛 원본 `scripts/coupe-sources/v12-grand-coupe*.glb`는 vinish.dev의 V12 Grand Coupe(CC BY 4.0)와 램프 수정본이며 현재 게임에는 넣지 않습니다.
 - 첫 화면 그림(`dist/assets/ui/opening-landscape.webp`, `opening-portrait.webp`)은 이전 G2·H2 콘셉트 그림을 참고해 이미지 생성으로 자체 제작했습니다(2026-12-16). 외부 사진이나 모델을 쓰지 않았습니다.
 - 해안 배경과 환경광은 Greg Zaal의 Poly Haven 사진을 사용합니다(CC0). [배경 자료](dist/studies/coastal-motion/NOTICE.txt)

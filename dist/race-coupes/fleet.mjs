@@ -16,12 +16,21 @@ const loader=new GLTFLoader();
 const tailLine=`
   uniform vec4 tailGuide,tailStep;
   varying vec3 panel;
+  #ifdef FORKED_TAIL
+  float prong(vec4 ends,float x){
+    float h=clamp(x,ends.x,ends.y);
+    float y=mix(ends.z,ends.w,(h-ends.x)/(ends.y-ends.x));
+    return length(vec2(x-h,panel.y-y));
+  }
+  #endif
   float tailDistance(){
     float x=abs(panel.x);
     #ifdef VERTICAL_TAIL
       float h=clamp(panel.y,tailStep.x,tailStep.y);
       float u=(h-tailStep.x)/(tailStep.y-tailStep.x);
       return length(vec2(x-mix(tailStep.z,tailStep.w,u),panel.y-h));
+    #elif defined(FORKED_TAIL)
+      return min(prong(tailGuide,x),prong(tailStep,x));
     #else
     float y=tailGuide.z+tailGuide.w*x;
     if(tailStep.y>tailStep.x){
@@ -286,10 +295,14 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],distant=false,course='g
     ink.side=T.FrontSide;
     const helmet=row.driver?driverHelmet(team,index!==0):null;
     const brakeLight={value:0};
-    const guide=spec.tail??row.tail;
+    const guide=row.tailFork??spec.tail??row.tail;
     const lamp=tailLamp(brakeLight,guide,row.tailStep);
     const wheelColor=!index && itemById(loadout.wheels)?.color;
     const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess);
+    if(row.tailFork){
+      lamp.defines={FORKED_TAIL:1};
+      finish.defines.FORKED_TAIL=1;
+    }
     if(row.verticalTail){
       lamp.defines={VERTICAL_TAIL:1};
       finish.defines.VERTICAL_TAIL=1;

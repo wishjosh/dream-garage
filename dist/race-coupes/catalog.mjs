@@ -24,7 +24,12 @@ export const CATALOGUE=Object.freeze([
     // Vertical lens centre line, from the lower tip to the shoulder (y0,y1,x0,x1).
     verticalTail:true,tailStep:[.278,.761,.79,.649],tailRecess:.067,
   }),
-  car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',2200,'#EC2780',[1.03,1,.99,1],{ready:false}),
+  car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',2200,'#D90350',[1.03,1,.99,1],{
+    ready:true,plain:true,magentaPaint:true,glassOpacity:.60,
+    hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.05,sideZ:.434,stickerY:.615},
+    // Upper and lower prongs of each rear lens (x0,x1,y0,y1).
+    tailFork:[.581,.755,.772,.762],tailStep:[.55,.804,.665,.694],tailRecess:.052,
+  }),
   car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3400,'#037E83',[.97,.97,1.015,1.025],{
     ready:true,driver:true,plain:true,glassOpacity:.30,tealPaint:true,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.17,sideZ:.55,stickerY:.552},

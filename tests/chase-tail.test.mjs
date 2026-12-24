@@ -89,3 +89,18 @@ test('Grand Tourer brake cores follow both vertical lenses from tip to shoulder'
     }
   }
 });
+
+test('Sports Coupe brake cores stay inside each fork of both rear lamps',async()=>{
+  const {file,tailFork,tailStep}=VEHICLES['coupe-r'];
+  for(const detail of ['near','far']){
+    const b=await readFile(new URL('../dist/assets/race-coupes/'+file+'-'+detail+'.glb',import.meta.url));
+    const {scene}=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+    scene.updateMatrixWorld();
+    const shell=scene.getObjectByName('Body');
+    for(const [x0,x1,y0,y1] of [tailFork,tailStep])for(const side of [-1,1])for(let i=0;i<=10;i++){
+      const x=T.MathUtils.lerp(x0,x1,i/10)*side,y=T.MathUtils.lerp(y0,y1,i/10);
+      const ray=new T.Raycaster(new T.Vector3(x,y,-4),new T.Vector3(0,0,1));
+      assert.equal(ray.intersectObject(shell,true)[0]?.object.material.name,'Tail',detail+' x='+x+' y='+y);
+    }
+  }
+});
