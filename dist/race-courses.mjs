@@ -1,3 +1,4 @@
+import {ASSET_VERSION} from './race-coupes/catalog.mjs?v=nine-cars-2';
 import {MARINA_COURSE} from './marina-city/plan.mjs?v=overhaul-2';
 import {CIRCUIT_COURSE} from './circuit-course.mjs?v=course-guide-1';
 import {createCourse as createTour,COURSES as TOUR} from './studies/city-geometry/courses.mjs?v=course-guide-1';
@@ -40,4 +41,11 @@ export const offersStyle=(key,style)=>Boolean(RACE_STYLES[style]?.courses.some(c
 export const recordIdOf=(course,style)=>raceRecordId(course.id,style);
 const aliases={'bayfront-long-1':'tour','beginner-speed-1':'circuit',speed:'circuit','geometry-speed-1':'circuit','beginner-rhythm-1':'rhythm','beginner-braking-1':'braking'};
 export const raceCourse=key=>[...RACE_COURSES,DRIFT_PARK].find(c=>c.key===(aliases[key]||key)||c.id===key)||RACE_COURSES[0];
-export function courseURL(href,key,{garage=true,screen}={}){const url=new URL(href);url.searchParams.set('course',raceCourse(key).key);if(garage)url.searchParams.set('garage','1');if(screen==='race')url.searchParams.set('screen','race');else url.searchParams.delete('screen');return url.href;}
+// A cached entry document can boot the previous save writer, even if every
+// module it references was correctly versioned. Keep paths and deep links.
+export function pageURL(href){
+ const url=new URL(href);
+ url.searchParams.set('v',ASSET_VERSION);
+ return url;
+}
+export function courseURL(href,key,{garage=true,screen}={}){const url=pageURL(href);url.searchParams.set('course',raceCourse(key).key);if(garage)url.searchParams.set('garage','1');if(screen==='race')url.searchParams.set('screen','race');else url.searchParams.delete('screen');return url.href;}

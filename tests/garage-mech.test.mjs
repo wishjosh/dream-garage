@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {itemById, normalizeSave, tuning} from '../dist/garage-core.mjs';
 import {createMainGarage} from '../dist/new-garage-main-state.mjs';
+import {ASSET_VERSION} from '../dist/race-coupes/catalog.mjs';
 import {readCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {performanceRoom, vehiclePicker, workOrder} from '../dist/studies/garage-mech/garage-mech.mjs';
 import {LOOKS, exteriorRoom, lookOptions} from '../dist/race-coupes/garage-controls.mjs';
@@ -74,7 +75,7 @@ test('both cars are selectable in an empty garage at zero cost', () => {
   assert.doesNotMatch(markup, /buy-car|잠김|부족/);
   assert.equal((markup.match(/class="car-stat"/g) || []).length, 4);
   for(const car of ['coupe-d','coupe-c']){
-    assert.ok(markup.includes('./assets/'+car+'.webp?v='+'nine-cars-1'));
+    assert.ok(markup.includes('./assets/'+car+'.webp?v='+ASSET_VERSION));
     app.selectCar(car);
     assert.equal(app.state.save.car,car);
     assert.equal(app.state.save.coins,0);

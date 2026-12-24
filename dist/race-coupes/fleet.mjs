@@ -1,13 +1,13 @@
-import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=nine-cars-1';
+import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=nine-cars-2';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {rearWing} from './parts.mjs?v=nine-cars-1';
 import {teamMaterial,doorPlate} from './livery.mjs?v=nine-cars-1';
 import {paintSky} from './clearcoat.mjs?v=green-2';
-import {CAR_NAMES} from '../vehicle-presentation.mjs?v=nine-cars-1';
-import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=nine-cars-1';
-import {itemById} from '../garage-core.mjs?v=nine-cars-1';
-import {raceEntry} from './teams.mjs?v=nine-cars-1';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=nine-cars-2';
+import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=nine-cars-2';
+import {itemById} from '../garage-core.mjs?v=nine-cars-2';
+import {raceEntry} from './teams.mjs?v=nine-cars-2';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();
@@ -86,6 +86,14 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10){
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=surface.b;')
       .replace('#include <tonemapping_fragment>',`
         #include <tonemapping_fragment>
+        #ifdef SPRINT_HOUSING
+          // Only the Sprint's alloy reflector behind the two LEDs. Bound
+          // specular highlights even at grazing angles. Far LOD uses dark trim.
+          if(panel.z>1.60 && panel.y>.42 && surface.b>.55){
+            vec3 lit=gl_FragColor.rgb;
+            gl_FragColor.rgb=lit/(1.+32.*lit)+vec3(.002,.004,.007)*surface.r;
+          }
+        #endif
         // Deep-coloured calipers and centre rings retain their own hue.
         if(surface.a>.10 && surface.a<.15)gl_FragColor.rgb+=vColor.rgb*.36*surface.r;
         // Orange accents (112/255) remain visible in the wheel well and
@@ -171,11 +179,35 @@ function archClearance(body,wheels,rest,{tiltLimit=.009,travel=[.004,.004,.018,.
     if(lift>0)body.translateY(lift);
   };
 }
+// The shared loader deduplicates requests, including stalled ones. Own the
+// transfer so a retry can start fresh. Parsing the self-contained GLB is local.
+export async function readCarFile(url,idleMs=12000){
+  const controller=new AbortController();
+  let timer;
+  const progress=()=>{
+    clearTimeout(timer);
+    timer=setTimeout(()=>controller.abort(),idleMs);
+  };
+  progress();
+  try{
+    const response=await fetch(url,{signal:controller.signal});
+    if(!response.ok)throw Error('Car download failed: '+response.status);
+    if(!response.body)return await response.arrayBuffer();
+    const reader=response.body.getReader(),chunks=[];
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      if(value.byteLength){chunks.push(value);progress();}
+    }
+    return new Blob(chunks).arrayBuffer();
+  }finally{clearTimeout(timer);}
+}
 function load(family,detail) {
   const key=family+'-'+detail;
   const version=ASSET_VERSION;
   if(!cache.has(key)){
-    const pending=loader.loadAsync(new URL('../assets/race-coupes/'+key+'.glb?v='+version,import.meta.url).href)
+    const pending=readCarFile(new URL('../assets/race-coupes/'+key+'.glb?v='+version,import.meta.url).href)
+    .then(bytes=>loader.parseAsync(bytes,''))
     .then(({scene,asset})=>{
       scene.updateMatrixWorld(true);
       const body=scene.getObjectByName('Body');
@@ -253,7 +285,7 @@ export function driverPose(body,enabled){
   };
 }
 
-export async function loadRaceCoupes({cars=[DEFAULT_CAR],distant=false,course='garage',night=false}={}) {
+export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=false,course='garage',night=false}={}) {
   const models=new Map();
   const ids=[...new Set(cars)],farIds=distant?[...new Set(cars.slice(1))]:[];
   if(ids.some(id=>!VEHICLES[id]?.ready)||ids.length>4)throw Error('Invalid grid');
@@ -279,7 +311,8 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],distant=false,course='g
     retainCars(old.map(row=>row.id),old.filter(row=>previous.has(row.file+'-far')).map(row=>row.id));
     throw error;
   }
-  retainCars(ids,farIds);
+  // Protect only the owned car while previewing another model.
+  retainCars(keepParked&&course==='garage'?[...ids,keepParked]:ids,farIds);
   return (car,index,loadout,rig,allowSimple)=>{
     const row=VEHICLES[car],color=itemById(loadout.paint)?.color;
     const base=color??STOCK[car], rgb=new T.Color(base);
@@ -299,6 +332,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],distant=false,course='g
     const lamp=tailLamp(brakeLight,guide,row.tailStep);
     const wheelColor=!index && itemById(loadout.wheels)?.color;
     const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess);
+    if(row.orangePaint)finish.defines.SPRINT_HOUSING=1;
     if(row.tailFork){
       lamp.defines={FORKED_TAIL:1};
       finish.defines.FORKED_TAIL=1;

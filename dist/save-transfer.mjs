@@ -1,6 +1,6 @@
-import {normalizedExtension} from './race-coupes/save.mjs?v=nine-cars-1';
+import {normalizedExtension} from './race-coupes/save.mjs?v=nine-cars-2';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
-import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=nine-cars-1';
+import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=nine-cars-2';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 
 import {CUPS, normalizeCups} from './race-cups.mjs?v=course-tour-1';
@@ -102,9 +102,54 @@ function previousSettings(storage){
  try{const old=JSON.parse(storage.getItem(PREVIOUS_KEY));return {view:normalizeRaceView(old.view),assist:old.assist!==false,auto:!!old.auto};}
  catch{return {};}
 }
+// The two-car release rewrites garageCoupes on startup. Keep the paid slots
+// separately, tied to the progress of this local save, never to a transfer.
+const RECEIPT_KEY='hojin-city-gp:purchased-cars:v2';
+function progressKey(save){
+ return JSON.stringify([save.coins,save.races,save.owned,save.cups.won,save.cups.runs]);
+}
+function rememberCars(storage,save){
+ try{
+  const ext=save?.cups?.garageCoupes;
+  const cars=ext?.unlocked.filter(key=>key.startsWith('car:')).map(key=>key.slice(4))??[];
+  const previous=storage.getItem(RECEIPT_KEY);
+  if(!cars.length){
+   if(previous!==null)storage.removeItem(RECEIPT_KEY);
+   return;
+  }
+  const paid=slots=>Object.fromEntries(cars.map(id=>[id,slots[id]]));
+  const receipt=JSON.stringify({progress:progressKey(save),car:ext.car,
+   garage:paid(ext.garage),livery:paid(ext.livery),
+   courseBest:Object.fromEntries(Object.entries(ext.courseBest).map(([course,times])=>[course,paid(times)]))});
+  if(previous!==receipt)storage.setItem(RECEIPT_KEY,receipt);
+ }catch{} // Optional storage must never block the primary save.
+}
+function recoverCars(storage,current){
+ const save=current.save;
+ if(!current.raw||!save)return current;
+ try{
+  const old=JSON.parse(current.raw).cups?.garageCoupes?.garage;
+  if(!old?.['coupe-c']||!old['coupe-d']||Object.keys(old).length!==2)return current;
+  const receipt=JSON.parse(storage.getItem(RECEIPT_KEY));
+  if(!receipt||receipt.progress!==progressKey(save))return current;
+  const copy=structuredClone(save),ext=copy.cups.garageCoupes;
+  for(const id of Object.keys(receipt.garage)){
+   if(!own(ext.garage,id)||own(old,id))continue;
+   ext.unlocked.push('car:'+id);
+   ext.garage[id]=receipt.garage[id];
+   ext.livery[id]=receipt.livery[id];
+   for(const [course,times] of Object.entries(receipt.courseBest)){
+    if(own(ext.courseBest,course)&&own(times,id))ext.courseBest[course][id]=times[id];
+   }
+   if(receipt.car===id)ext.car=id;
+  }
+  const restored=validateSave(copy);
+  return {...current,save:restored,summary:summarizeSave(restored),recovered:true};
+ }catch{return current;}
+}
 export function readSnapshot(storage){
  const raw=read(storage,SAVE_KEY);
- return snapshot(raw,raw===null?previousSettings(storage):undefined);
+ return recoverCars(storage,snapshot(raw,raw===null?previousSettings(storage):undefined));
 }
 export function prepareImport(storage,text){
  const parsed=parseTransfer(text),current=readSnapshot(storage);
@@ -128,6 +173,7 @@ export function writeLiveSave(storage,expectedRaw,save){
  if(read(storage,SAVE_KEY)!==expectedRaw)throw error('save_changed','다른 탭에서 기록이 바뀌었어요. 이 탭을 다시 열어 주세요.');
  const raw=JSON.stringify(save);
  if(raw!==expectedRaw)writeExact(storage,SAVE_KEY,raw);
+ rememberCars(storage,save);
  return raw;
 }
 function rollback(storage,key,raw){
@@ -147,9 +193,12 @@ function checkExpected(storage,prepared,kind){
 export function applyImport(storage,prepared){
  checkExpected(storage,prepared,'import');
  const save=validateSave(prepared.save);
- if(unchanged(prepared.expectedRaw,save))return {save,unchanged:true};
+ if(!prepared.current?.recovered&&unchanged(prepared.expectedRaw,save)){
+  rememberCars(storage,save);
+  return {save,unchanged:true};
+ }
  const previousBackup=read(storage,BACKUP_KEY);
- const backup=JSON.stringify({app:BACKUP_APP,formatVersion:1,createdAt:new Date().toISOString(),raw:prepared.expectedRaw});
+ const backup=JSON.stringify({app:BACKUP_APP,formatVersion:1,createdAt:new Date().toISOString(),raw:prepared.current?.recovered?JSON.stringify(prepared.current.save):prepared.expectedRaw});
  try{writeExact(storage,BACKUP_KEY,backup);}catch{
   rollback(storage,BACKUP_KEY,previousBackup);
   throw error('backup_failed','현재 기록의 백업을 만들지 못해 가져오기를 중단했어요. 현재 기록은 바꾸지 않았어요.');
@@ -165,6 +214,7 @@ export function applyImport(storage,prepared){
   if(restored)rollback(storage,BACKUP_KEY,previousBackup);
   throw error(restored?'save_failed':'recovery_required',restored?'기록을 저장하지 못해 가져오기를 취소했어요. 원래 기록을 유지했어요.':'기록 저장을 마치지 못했어요. 가져오기 전 원문은 이 브라우저의 별도 백업에 보관했어요.');
  }
+ rememberCars(storage,save);
  return {save,unchanged:false};
 }
 function parseBackup(raw){
@@ -187,11 +237,15 @@ export function applyRestore(storage,prepared){
  checkExpected(storage,prepared,'restore');
  if(typeof prepared.backupRaw!=='string'||read(storage,BACKUP_KEY)!==prepared.backupRaw)throw error('backup_changed','백업이 바뀌었어요. 복원할 내용을 다시 확인해 주세요.');
  const backup=parseBackup(prepared.backupRaw);
- if(prepared.expectedRaw===backup.raw)return {save:backup.save,unchanged:true};
+ if(prepared.expectedRaw===backup.raw){
+  rememberCars(storage,backup.save);
+  return {save:backup.save,unchanged:true};
+ }
  try{writeExact(storage,SAVE_KEY,backup.raw);}
  catch{
   const restored=rollback(storage,SAVE_KEY,prepared.expectedRaw);
   throw error(restored?'restore_failed':'recovery_required',restored?'복원을 저장하지 못했어요. 현재 기록을 유지했어요.':'복원을 마치지 못했어요. 가져오기 전 백업은 지우지 않았어요.');
  }
+ rememberCars(storage,backup.save);
  return {save:backup.save,unchanged:false};
 }

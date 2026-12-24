@@ -1,20 +1,20 @@
-import {ASSET_VERSION,VEHICLES} from '../../race-coupes/catalog.mjs?v=nine-cars-1';
+import {ASSET_VERSION,VEHICLES} from '../../race-coupes/catalog.mjs?v=nine-cars-2';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=nine-cars-1';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=nine-cars-2';
 import {CUPS, nextCupRound} from '../../race-cups.mjs?v=course-tour-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount} from '../../course-medals.mjs?v=overhaul-2';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
-import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs';
+import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=nine-cars-2';
 import {courseDiagram} from '../../race-hud.mjs?v=sunset-ui-1';
 import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=nine-cars-1';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=nine-cars-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=nine-cars-2';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=nine-cars-2';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 
-import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=nine-cars-1';
+import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=nine-cars-2';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=nine-cars-1';
+import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=nine-cars-2';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
 const screens = {home: '차고', cars: '차 고르기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록'};
@@ -39,8 +39,10 @@ function cupProgress(save, cup) {
 }
 function topbar(screen, save, settings) {
   const home = screen === 'home';
+  const remaining=home?COUPES.filter(car=>!hasCar(save,car)).length:0;
+  const hint=remaining?'새 차 '+remaining+'대':'';
   const title = home
-    ? go('cars', `<small>차 고르기 · ${COUPES.indexOf(save.car)+1} / ${COUPES.length}</small><strong class="car-name">${CAR_NAMES[save.car]}</strong>`, 'name-link', `aria-label="차량 목록, ${CAR_NAMES[save.car]}" data-car="${save.car}"`)
+    ? go('cars', `<small>차 고르기 · ${COUPES.indexOf(save.car)+1} / ${COUPES.length}${hint?`<span class="car-hint">${hint}</span>`:''}</small><strong class="car-name">${CAR_NAMES[save.car]}</strong>`, 'name-link', `aria-label="차량 목록, ${CAR_NAMES[save.car]}${hint?', '+hint:''}" data-car="${save.car}"`)
     : screens[screen];
   return `${home ? '' : go(screen === 'cups' ? 'setup' : 'home', icon('prev'), 'round', 'aria-label="뒤로 가기"')}
     <h1 tabindex="-1">${title}</h1><span class="head-balance" aria-label="잔액 ${cash(save.coins)}">${icon('coin')}<strong>${cash(save.coins)}</strong></span>
@@ -198,7 +200,7 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=nine-cars-1').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=nine-cars-2').then(module => module.createGarageStage(canvas)),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();

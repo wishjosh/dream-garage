@@ -1,5 +1,5 @@
-import {byCar,DEFAULT_CAR} from './race-coupes/catalog.mjs?v=nine-cars-1';
-import {COUPES} from './race-coupes/customization.mjs?v=nine-cars-1';
+import {byCar,DEFAULT_CAR} from './race-coupes/catalog.mjs?v=nine-cars-2';
+import {COUPES} from './race-coupes/customization.mjs?v=nine-cars-2';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 import {CUPS, normalizeCups} from './race-cups.mjs?v=course-tour-1';

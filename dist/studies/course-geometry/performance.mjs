@@ -1,4 +1,4 @@
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=nine-cars-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=nine-cars-2';
 // Actual unclamped game RAF intervals. No storage or network access.
 export function createFrameMeasure(){
  const groups=new Map();let previous=null,lastKey=null,warm=0;

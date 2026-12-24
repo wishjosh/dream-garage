@@ -38,6 +38,7 @@ button[aria-pressed=true] { border-color: var(--garage-pick); }
 .round { width:44px; height:44px; justify-content:center; padding:0; flex:none; }
 .name-link { background:none; border:0; text-align:left; padding:0; }
 .name-link small,.name-link strong,.card strong,.card small,.vehicle-card strong,.vehicle-card small { display:block; }
+.car-hint { margin-left:8px; color:var(--garage-go); white-space:nowrap; }
 .name-link strong { font-size:var(--garage-title); line-height:1.12; }
 #study-body { display:flex; flex:1; flex-direction:column; gap:var(--gap); min-width:0; }
 .home-grid { flex:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,31%); grid-template-rows:minmax(184px,1fr) auto; gap:var(--gap) 16px; }
