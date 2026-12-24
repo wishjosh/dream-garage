@@ -75,7 +75,8 @@ export function measureFit(metrics,center,decals={}){
   pipes[2]=round(pipes[2]-.003);
   const height=round(Math.min(.40,(spots.door.clearRadius??.18)*2*MODEL_SCALE));
   return {
-    mount:{supportX:Math.abs(supportX),tailY,tailZ:round(footZ-.13),width:scaled(metrics.size.width*.46)},
+    mount:{supportX:Math.abs(supportX),tailY,tailZ:round(footZ-.13),width:scaled(metrics.size.width*.46),
+      ...(metrics.stockWing.lipSeat?{lipSeat:metrics.stockWing.lipSeat.map(point)}:{})},
     hood:metrics.hoodCamera??{height:round(Math.max(hoodY+.48,(roof?.[1]??tailY)+.07)),forward:round(hoodZ*.55),lateral:.04},
     pipes,tail:bar?[0,hi[0],y,0]:[Math.abs(x),round((hi[0]-lo[0])*.48),round(y-slope*x),slope],
     ink:{doorY,doorZ,doorSize:[round(height*1.6),height],hoodZ,roofZ:roof?.[2]??99,

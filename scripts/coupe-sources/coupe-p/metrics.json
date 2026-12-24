@@ -1,0 +1,390 @@
+{
+ "units": "m",
+ "axes": "glTF: +Y 위, +Z 앞, 차의 왼쪽이 +X. 원점은 바닥 높이의 앞뒤 바퀴축 가운데",
+ "paint": "#6003B4",
+ "size": {
+  "length": 4.451,
+  "width": 2.058,
+  "height": 1.239,
+  "min": [
+   -1.029,
+   0.0,
+   -2.161
+  ],
+  "max": [
+   1.029,
+   1.239,
+   2.29
+  ],
+  "withoutWing": {
+   "length": 4.451,
+   "height": 1.239,
+   "min": [
+    -1.029,
+    0.0,
+    -2.161
+   ],
+   "max": [
+    1.029,
+    1.239,
+    2.29
+   ]
+  }
+ },
+ "wheels": {
+  "Wheel_FL": {
+   "center": [
+    0.858,
+    0.365,
+    1.365
+   ],
+   "diameter": 0.73,
+   "width": 0.254
+  },
+  "Wheel_FR": {
+   "center": [
+    -0.858,
+    0.365,
+    1.365
+   ],
+   "diameter": 0.73,
+   "width": 0.254
+  },
+  "Wheel_RL": {
+   "center": [
+    0.845,
+    0.375,
+    -1.365
+   ],
+   "diameter": 0.75,
+   "width": 0.324
+  },
+  "Wheel_RR": {
+   "center": [
+    -0.845,
+    0.375,
+    -1.365
+   ],
+   "diameter": 0.75,
+   "width": 0.324
+  }
+ },
+ "wheelbase": 2.73,
+ "triangles": {
+  "near": {
+   "total": 29694,
+   "bytes": 912744,
+   "nodes": {
+    "Body": {
+     "total": 21674,
+     "Accent": 422,
+     "Alloy": 160,
+     "Carbon": 2010,
+     "Exhaust": 520,
+     "Glass": 836,
+     "LED": 530,
+     "LED_Red": 414,
+     "Paint_Body": 11874,
+     "Trim": 4908
+    },
+    "Wheel_FL": {
+     "total": 2005,
+     "Tyre": 600,
+     "Accent": 90,
+     "Carbon": 200,
+     "Rim": 1115
+    },
+    "Wheel_FR": {
+     "total": 2005,
+     "Tyre": 600,
+     "Accent": 90,
+     "Carbon": 200,
+     "Rim": 1115
+    },
+    "Wheel_RL": {
+     "total": 2005,
+     "Tyre": 600,
+     "Accent": 90,
+     "Carbon": 200,
+     "Rim": 1115
+    },
+    "Wheel_RR": {
+     "total": 2005,
+     "Tyre": 600,
+     "Accent": 90,
+     "Carbon": 200,
+     "Rim": 1115
+    }
+   },
+   "maxVerticesPerMaterial": 6798
+  },
+  "far": {
+   "total": 3450,
+   "bytes": 143780,
+   "nodes": {
+    "Body": {
+     "total": 2530,
+     "Accent": 48,
+     "Carbon": 228,
+     "Exhaust": 78,
+     "Glass": 66,
+     "LED": 34,
+     "LED_Red": 38,
+     "Paint_Body": 1312,
+     "Trim": 726
+    },
+    "Wheel_FL": {
+     "total": 230,
+     "Tyre": 120,
+     "Rim": 110
+    },
+    "Wheel_FR": {
+     "total": 230,
+     "Tyre": 120,
+     "Rim": 110
+    },
+    "Wheel_RL": {
+     "total": 230,
+     "Tyre": 120,
+     "Rim": 110
+    },
+    "Wheel_RR": {
+     "total": 230,
+     "Tyre": 120,
+     "Rim": 110
+    }
+   },
+   "maxVerticesPerMaterial": 868
+  }
+ },
+ "frontLight": {
+  "center": [
+   0.611,
+   0.48,
+   2.008
+  ],
+  "min": [
+   0.198,
+   0.368,
+   1.808
+  ],
+  "max": [
+   0.858,
+   0.572,
+   2.119
+  ]
+ },
+ "rearLight": {
+  "center": [
+   0.533,
+   0.69,
+   -1.988
+  ],
+  "min": [
+   0.111,
+   0.626,
+   -2.037
+  ],
+  "max": [
+   0.841,
+   0.766,
+   -1.923
+  ]
+ },
+ "exhaust": {
+  "rims": [
+   [
+    0.112,
+    0.424,
+    -2.092
+   ],
+   [
+    -0.112,
+    0.424,
+    -2.092
+   ]
+  ],
+  "size": [
+   0.168,
+   0.167
+  ],
+  "note": "좌우 배기구 금속 테의 바깥 끝. 변환기가 z를 0.003 m 뒤로 옮긴다"
+ },
+ "stockWing": {
+  "present": false,
+  "foot": [
+   0.46,
+   0.852,
+   -1.85
+  ],
+  "footSize": [
+   0.06,
+   0.12
+  ],
+  "lipSeat": [
+   [
+    0.0,
+    0.837,
+    -2.013
+   ],
+   [
+    0.2,
+    0.838,
+    -2.009
+   ],
+   [
+    0.4,
+    0.842,
+    -1.996
+   ],
+   [
+    0.6,
+    0.85,
+    -1.971
+   ],
+   [
+    0.7,
+    0.852,
+    -1.949
+   ],
+   [
+    0.8,
+    0.845,
+    -1.916
+   ]
+  ],
+  "note": "기본 날개가 없어 StockWing 노드도 없다. foot은 게임의 낮은 날개와 작은 꼬리 날개가 함께 쓰는 +X 쪽 받침 자리(데크 높이)이고 footSize는 권하는 받침의 폭과 앞뒤 길이다. lipSeat는 작은 꼬리 날개가 따라갈 꼬리 끝선 5.5 cm 앞의 데크 점들(+X 쪽, 가운데부터)이다"
+ },
+ "calipers": {
+  "node": "Body",
+  "material": "Accent",
+  "note": "앞바퀴 조향 ±0.46 rad와 살 회전 간극은 work/caliper.py로 측정한다"
+ },
+ "steeringWheel": {
+  "side": "+X(차의 왼쪽)",
+  "note": "좌우 대칭이 아닌 부품은 운전대 하나뿐이다"
+ },
+ "clearance": {
+  "near": {
+   "FL": {
+    "minimum": 0.017283,
+    "angle": 0.42,
+    "sweep": 93,
+    "atRest": 0.029066,
+    "width": 0.258,
+    "diameter": 0.73,
+    "bottom": -0.0
+   },
+   "FR": {
+    "minimum": 0.017283,
+    "angle": -0.42,
+    "sweep": 93,
+    "atRest": 0.029066,
+    "width": 0.258,
+    "diameter": 0.73,
+    "bottom": -0.0
+   },
+   "RL": {
+    "minimum": 0.028857,
+    "angle": 0.0,
+    "sweep": 1,
+    "atRest": 0.028857,
+    "width": 0.328,
+    "diameter": 0.75,
+    "bottom": 0.0
+   },
+   "RR": {
+    "minimum": 0.028857,
+    "angle": 0.0,
+    "sweep": 1,
+    "atRest": 0.028857,
+    "width": 0.328,
+    "diameter": 0.75,
+    "bottom": 0.0
+   }
+  },
+  "far": {
+   "FL": {
+    "minimum": 0.017173,
+    "angle": -0.22,
+    "sweep": 93,
+    "atRest": 0.02951,
+    "width": 0.254,
+    "diameter": 0.73,
+    "bottom": -0.0
+   },
+   "FR": {
+    "minimum": 0.017173,
+    "angle": 0.22,
+    "sweep": 93,
+    "atRest": 0.02951,
+    "width": 0.254,
+    "diameter": 0.73,
+    "bottom": -0.0
+   },
+   "RL": {
+    "minimum": 0.028651,
+    "angle": 0.0,
+    "sweep": 1,
+    "atRest": 0.028651,
+    "width": 0.324,
+    "diameter": 0.75,
+    "bottom": 0.0
+   },
+   "RR": {
+    "minimum": 0.028651,
+    "angle": 0.0,
+    "sweep": 1,
+    "atRest": 0.028651,
+    "width": 0.324,
+    "diameter": 0.75,
+    "bottom": 0.0
+   }
+  }
+ },
+ "numberSpots": {
+  "door": {
+   "center": [
+    0.902,
+    0.548,
+    0.288
+   ],
+   "normal": [
+    0.961,
+    0.278,
+    -0.002
+   ],
+   "clearRadius": 0.18,
+   "normalSpreadDeg": 25.2
+  },
+  "hood": {
+   "center": [
+    0.0,
+    0.614,
+    1.752
+   ],
+   "normal": [
+    0.0,
+    0.91,
+    0.414
+   ],
+   "clearRadius": 0.296,
+   "normalSpreadDeg": 11.4
+  },
+  "roof": {
+   "center": [
+    0.0,
+    1.239,
+    -0.132
+   ],
+   "normal": [
+    0.0,
+    1.0,
+    0.02
+   ],
+   "clearRadius": 0.476,
+   "normalSpreadDeg": 27.5
+  },
+  "note": "center에서 clearRadius 안에는 문선, 구멍, 유리가 없고 면의 기울기가 45도 안이다. normal은 그 원 안의 평균이고 normalSpreadDeg는 평균에서 벗어난 정도(95%)다. 문은 왼쪽(+X) 값이고 오른쪽은 x의 부호만 바꾼다"
+ }
+}

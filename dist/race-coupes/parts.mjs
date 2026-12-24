@@ -25,8 +25,24 @@ function bar(group,material,a,b,r){
   mesh.position.copy(start).lerp(end,.5);
   mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());
 }
-export function rearWing(wing,{tailY,tailZ,width,supportX=.47}){
+export function rearWing(wing,{tailY,tailZ,width,supportX=.47,lipSeat}){
   const group=new T.Group();
+  if(wing==='lip' && lipSeat){
+    // Fit a continuous, tapered lip to the measured rear deck curve.
+    const n=lipSeat.length-1;
+    const blade=new T.BoxGeometry(1,1,1,2*n,1,1);
+    const p=blade.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const step=Math.round(p.getX(i)*2*n);
+      const [x,y,z]=lipSeat[Math.abs(step)];
+      const top=p.getY(i)>0;
+      const lift=.068-.036*(step/n)**4;
+      p.setXYZ(i,Math.sign(step)*x,y+(top?lift:-.015),z+(top?-.026:0)+p.getZ(i)*(top?.054:.096));
+    }
+    blade.computeVertexNormals();
+    part(group,blade,carbon,0,0,0);
+    return group;
+  }
   const span=width*(wing==='high'?.98:.88);
   const lift=wing==='high'?.43:wing==='low'?.25:.052;
   for(const s of [-1,1]){

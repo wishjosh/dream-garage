@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {lookOptions} from '../dist/race-coupes/garage-controls.mjs';
 import assert from 'node:assert/strict';
 import {readFile,stat} from 'node:fs/promises';
 import {BoxGeometry,Mesh,Group} from '../dist/vendor/three.module.js';
@@ -111,7 +112,7 @@ test('a car purchase charges the catalogue price once, or reports the exact shor
   assert.equal(save.coins,100);assert.deepEqual(save.unlocked,['car:'+id]);
 });
 
-for(const id of ['hatch-w','hatch-r','hatch-b'])test(id+' starts blank, keeps explicit zero and can return to no number',()=>{
+for(const id of ['hatch-w','hatch-r','hatch-b','coupe-p'])test(id+' starts blank, keeps explicit zero and can return to no number',()=>{
   let save=fresh();
   assert.equal(save.garage[id].paint,'paint-stock');
   const transfer=()=>readCoupeGarage(parseTransfer(createTransfer(packCoupeGarage(save))).save);
@@ -132,4 +133,20 @@ for(const id of ['hatch-w','hatch-r','hatch-b'])test(id+' starts blank, keeps ex
   app.customize({number:null});
   assert.equal(transfer().livery[id].number,null);
   assert.equal(transfer().livery[id].pattern,'twins');
+});
+
+test('Supercar offers one bare deck and two fitted wings, including after transfer',()=>{
+  let save=fresh();
+  const app=createMainGarage({getSave:()=>save,commit:next=>{save=next;}});
+  assert.equal(app.buyCar('coupe-p').ok,true);
+  assert.deepEqual(lookOptions(save,'wing').map(o=>o.id),['none','low','lip']);
+  const transfer=()=>readCoupeGarage(parseTransfer(createTransfer(packCoupeGarage(save))).save);
+  assert.equal(transfer().livery['coupe-p'].wing,'none');
+  for(const id of ['low','lip']){
+    assert.equal(app.buyCosmetic('wing',id).ok,true);
+    assert.equal(transfer().livery['coupe-p'].wing,id);
+  }
+  app.customize({wing:'none'});
+  assert.equal(transfer().livery['coupe-p'].wing,'none');
+  assert.equal(transfer().livery['coupe-c'].wing,'stock');
 });

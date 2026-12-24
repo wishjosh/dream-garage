@@ -21,7 +21,12 @@ export const CATALOGUE=Object.freeze([
   car('coupe-g','그랜드 투어러','각진 쿠페','직선이 빨라요',2600,'#FFD42A',[1.02,1.05,.98,1],{ready:false}),
   car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',2200,'#EC2780',[1.03,1,.99,1],{ready:false}),
   car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3400,'#09C7BB',[.97,.97,1.015,1.025],{ready:false,driver:true}),
-  car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4000,'#8F4BD8',[.97,1.02,1.01,.99],{ready:false}),
+  car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4000,'#6003B4',[.97,1.02,1.01,.99],{
+    ready:true,plain:true,deepPaint:true,glassOpacity:.55,
+    wings:Object.freeze({none:wings.none,low:wings.low,lip:wings.lip}),
+    hood:{height:1.05,forward:.90,lateral:.04},decals:{doorZ:.135,sideZ:.515,stickerY:.605},
+    tailStep:[.147,.81,.628,.716],
+  }),
   car('hatch-r','투어링 해치','해치백','잘 멈춰요',800,'#D4020D',[1,.99,1,1.05],{
     ready:true,plain:true,redPaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.085,sideZ:.49,stickerY:.54},
