@@ -67,6 +67,8 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10){
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=surface.b;')
       .replace('#include <tonemapping_fragment>',`
         #include <tonemapping_fragment>
+        // Deep-coloured calipers and centre rings retain their own hue.
+        if(surface.a>.10 && surface.a<.15)gl_FragColor.rgb+=vColor.rgb*.36*surface.r;
         // Orange accents (112/255) remain visible in the wheel well and
         // behind the tinted glass even with custom wheels or body paint.
         if(surface.a>.4 && surface.a<.5){

@@ -111,7 +111,7 @@ test('a car purchase charges the catalogue price once, or reports the exact shor
   assert.equal(save.coins,100);assert.deepEqual(save.unlocked,['car:'+id]);
 });
 
-for(const id of ['hatch-w','hatch-r'])test(id+' starts blank, keeps explicit zero and can return to no number',()=>{
+for(const id of ['hatch-w','hatch-r','hatch-b'])test(id+' starts blank, keeps explicit zero and can return to no number',()=>{
   let save=fresh();
   assert.equal(save.garage[id].paint,'paint-stock');
   const transfer=()=>readCoupeGarage(parseTransfer(createTransfer(packCoupeGarage(save))).save);

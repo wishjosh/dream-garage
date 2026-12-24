@@ -36,9 +36,10 @@ export function doorPlate(team){
 
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the numerals follow the door, bonnet and roof curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,{whitePaint,orangePaint,redPaint}){
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,{whitePaint,orangePaint,redPaint,deepPaint}){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
   if(team.stock && whitePaint)material.defines.WHITE_PAINT=1;
+  if(team.stock && deepPaint)material.defines.DEEP_PAINT=1;
   if(team.stock && redPaint)material.defines.RED_PAINT=1;
   if(team.stock && orangePaint)material.defines.ORANGE_PAINT=1;
   const uniforms={
@@ -152,7 +153,22 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         #endif
         outgoingLight=mix(coated,decalLight,decalCoverage);
         #include <opaque_fragment>`);
-    if(material.defines.RED_PAINT){
+    if(material.defines.DEEP_PAINT){
+      // Restore the pigment ratios lost when filmic mapping clips dark
+      // blue paint. Keep the sky streaks, decals and replacement colours.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+        #include <tonemapping_fragment>
+        vec3 deep=gl_FragColor.rgb;
+        float glint=smoothstep(.09,.40,max(deep.r,deep.g));
+        deep.b=min(1.,deep.b+1.13*deep.b*(1.-deep.b));
+        deep.rg=mix(deep.rg*.52+deep.b*baseInk.rg/baseInk.b,deep.rg,glint);
+        vec3 panel=normalize(carNormal);
+        float slope=panel.x*sign(carPoint.x);
+        float edge=smoothstep(.11,.41,slope)*(1.-smoothstep(.48,.83,slope));
+        deep=mix(deep,vec3(.76,.86,1.),.24*edge*smoothstep(.36,.82,panel.y));
+        deep*=1.-.40*smoothstep(.02,.55,-panel.y);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,deep,stock*(1.-decalCoverage));`);
+    }else if(material.defines.RED_PAINT){
       // Keep the deep red in shadow and limit pastel reflections to the
       // narrow specular highlights. Decals and custom paints are untouched.
       shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`

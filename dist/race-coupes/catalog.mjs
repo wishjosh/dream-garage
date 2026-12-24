@@ -29,7 +29,11 @@ export const CATALOGUE=Object.freeze([
     // Centre of the tapered lenses. Keep their narrow black surround unlit.
     tailStep:[.425,.608,.772,.805],tailRecess:.047,
   }),
-  car('hatch-b','머슬 해치','해치백','가속이 빨라요',1200,'#2560DB',[1.05,.99,.99,1],{ready:false}),
+  car('hatch-b','머슬 해치','해치백','가속이 빨라요',1200,'#0121D0',[1.05,.99,.99,1],{
+    ready:true,plain:true,deepPaint:true,glassOpacity:.60,
+    hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.065,sideZ:.47,stickerY:.59},
+    tailStep:[.34,.853,.685,.813],
+  }),
   car('hatch-w','핫 해치','해치백','코너에 강해요',1600,'#E3E2E6',[.97,.95,1.02,1],{
     ready:true,plain:true,accent:'#172937',whitePaint:true,
     decals:{doorZ:.145,sideZ:.55},hood:{height:1.31,forward:.79,lateral:.04},
