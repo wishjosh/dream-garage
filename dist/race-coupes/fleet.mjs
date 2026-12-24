@@ -2,12 +2,12 @@ import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=nine-cars-2';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {rearWing} from './parts.mjs?v=nine-cars-1';
-import {teamMaterial,doorPlate} from './livery.mjs?v=nine-cars-1';
-import {paintSky} from './clearcoat.mjs?v=green-2';
+import {teamMaterial,doorPlate} from './livery.mjs?v=car-light-1';
 import {CAR_NAMES} from '../vehicle-presentation.mjs?v=nine-cars-2';
 import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=nine-cars-2';
 import {itemById} from '../garage-core.mjs?v=nine-cars-2';
 import {raceEntry} from './teams.mjs?v=nine-cars-2';
+import {createWearLook} from './wear-look.mjs?v=wear-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();
@@ -84,6 +84,8 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10){
         diffuseColor.rgb*=surface.r;`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=surface.g;')
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=surface.b;')
+      // Bare metal mirrors the surroundings, but a small pipe must not turn as blue as the sky.
+      .replace('#include <lights_fragment_end>','radiance=mix(vec3(dot(radiance,vec3(.2126,.7152,.0722))),radiance,.35);\n#include <lights_fragment_end>')
       .replace('#include <tonemapping_fragment>',`
         #include <tonemapping_fragment>
         #ifdef SPRINT_HOUSING
@@ -95,11 +97,11 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10){
           }
         #endif
         // Deep-coloured calipers and centre rings retain their own hue.
-        if(surface.a>.10 && surface.a<.15)gl_FragColor.rgb+=vColor.rgb*.36*surface.r;
+        if(surface.a>.10 && surface.a<.15)gl_FragColor.rgb+=vColor.rgb*.10*surface.r;
         // Orange accents (112/255) remain visible in the wheel well and
         // behind the tinted glass even with custom wheels or body paint.
         if(surface.a>.4 && surface.a<.5){
-          gl_FragColor.rgb+=vec3(.38,.087,.001)*surface.r;
+          gl_FragColor.rgb+=vec3(.12,.025,.001)*surface.r;
         }
         // Lower carbon trim has its own mask (64/255). Compress bright
         // reflections while retaining the edge of the splitter and fins.
@@ -258,7 +260,7 @@ function driverHelmet(team,opponent){
         float stripe=1.-smoothstep(.014-aa,.014+aa,x);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.018,.026),edge);
         diffuseColor.rgb=mix(diffuseColor.rgb,bandColor,stripe);`)
-      .replace('#include <opaque_fragment>','outgoingLight+=.51*diffuseColor.rgb;\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>','outgoingLight+=.08*diffuseColor.rgb;\n#include <opaque_fragment>');
   };
   return mat;
 }
@@ -285,7 +287,7 @@ export function driverPose(body,enabled){
   };
 }
 
-export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=false,course='garage',night=false}={}) {
+export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=false,course='garage',light=null}={}) {
   const models=new Map();
   const ids=[...new Set(cars)],farIds=distant?[...new Set(cars.slice(1))]:[];
   if(ids.some(id=>!VEHICLES[id]?.ready)||ids.length>4)throw Error('Invalid grid');
@@ -323,8 +325,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const {family,team}=raceEntry(row.file,index,player), spec=models.get(car).near.spec,pieces=parts.get(family);
     if(index && !plates.has(team.number)) plates.set(team.number,doorPlate(team));
     const texture=index?plates.get(team.number):doorPlate(team);
-    const sky=paintSky(course,night);
-    const ink=teamMaterial(team,spec.ink,texture,sky,row);
+    const ink=teamMaterial(team,spec.ink,texture,light?.fill);
     ink.side=T.FrontSide;
     const helmet=row.driver?driverHelmet(team,index!==0):null;
     const brakeLight={value:0};
@@ -341,6 +342,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
       lamp.defines={VERTICAL_TAIL:1};
       finish.defines.VERTICAL_TAIL=1;
     }
+    const worn=!index&&loadout.condition?createWearLook({master:models.get(car).near,condition:loadout.condition,soil:loadout.soil,pipes:spec.pipes,wiper:row.series==='해치백'?spec.ink.stickerY+.27:0,paint:ink,finish,lamp}):null;
     function variant(master) {
       const body=master.body.clone(true);
       body.traverse(m=>{
@@ -357,6 +359,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         fitted.name='Wing_'+wing;
         body.add(fitted);
       }
+      worn?.fitBody(body,master);
       const spinCorrection=master.wheels.map(w=>1-rig.radius/w.position.y);
       const offsets=master.wheels.map((w,i)=>w.position.clone().sub(new T.Vector3(...rig.wheels[i].position)));
       const wheels=master.wheels.map((w,i)=>{
@@ -367,6 +370,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         return hub;
       });
       const root=new T.Group().add(body,...wheels);
+      light?.dress(root,[ink,finish,helmet,...worn?.materials??[]]);
       const ringsByWheel=master.wheels.map(treadRing);
       const normal=new T.Vector3(),groundRotation=new T.Euler();
       const fitShell=archClearance(body,wheels,master.wheels,master.spec.arch);
@@ -398,7 +402,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const near=variant(models.get(car).near);
     const simple=allowSimple?variant(models.get(car).far):null;
     return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,fitShell:near.fitShell,poseDriver:near.poseDriver,
-      hood:row.hood??spec.hood,pipes:spec.pipes,number:team.number,name:team.name,color:team.base,family,setNight:sky.setNight,
-      dispose(){ink.dispose();helmet?.dispose();lamp.dispose();finish.dispose();if(!index)texture.dispose();}};
+      hood:row.hood??spec.hood,pipes:spec.pipes,number:team.number,name:team.name,color:team.base,family,lampSpots:ink.userData.lampSpots,wear:worn,
+      dispose(){worn?.dispose();ink.dispose();helmet?.dispose();lamp.dispose();finish.dispose();if(!index)texture.dispose();}};
   };
 }

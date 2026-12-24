@@ -274,7 +274,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   if(on!==night)apply(night);
   return true;
  }
- return {set,frame,get on(){return on;}};
+ return {set,frame,lamps,get on(){return on;}};
 }
 
 // A few lit rooms on each tower floor, drawn once; each tower style lights a different pattern of rooms.

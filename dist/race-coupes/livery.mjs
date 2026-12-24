@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {addClearcoat} from './clearcoat.mjs?v=green-2';
+import {addClearcoat} from './clearcoat.mjs?v=car-light-1';
 
 import {stickerPaths} from './graphics.mjs?v=garage-coupes-1';
 const stickerTextures=new Map();
@@ -34,20 +34,17 @@ export function doorPlate(team){
   return texture;
 }
 
+// The garage is a dark room: its lamps light the car, and little comes back from the walls.
+const SHOWROOM={value:new T.Vector3(.30,.32,.36)};
+
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the numerals follow the door, bonnet and roof curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),sky,{whitePaint,orangePaint,redPaint,deepPaint,goldPaint,tealPaint,magentaPaint}){
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),fill=SHOWROOM){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
-  if(team.stock && whitePaint)material.defines.WHITE_PAINT=1;
-  if(team.stock && tealPaint)material.defines.TEAL_PAINT=1;
-  if(team.stock && magentaPaint)material.defines.MAGENTA_PAINT=1;
-  if(team.stock && goldPaint)material.defines.GOLD_PAINT=1;
-  if(team.stock && deepPaint)material.defines.DEEP_PAINT=1;
-  if(team.stock && redPaint)material.defines.RED_PAINT=1;
-  if(team.stock && orangePaint)material.defines.ORANGE_PAINT=1;
+  const lampSpots=material.userData.lampSpots=Array.from({length:4},()=>new T.Vector4());
   const uniforms={
     decalSpots:{value:new T.Vector2(sideZ,rearZ)},doorCenter:{value:doorZ},
-    stockPaint:{value:Boolean(team.stock)}, stickerMap:{value:stickerTexture(team.sticker??'none',team.darkInk??'#172937')},
+    skyFill:fill, indoors:{value:fill===SHOWROOM?1:0}, lampSpots:{value:lampSpots}, stickerMap:{value:stickerTexture(team.sticker??'none',team.darkInk??'#172937')},
     baseInk:{value:new T.Color(team.base)}, secondInk:{value:new T.Color(team.accent)},
     keyline:{value:new T.Color(team.trim)}, plate:{value:texture}, doorSize:{value:new T.Vector2(...doorSize)},
     stickerHeight:{value:stickerY}, design:{value:patterns.indexOf(team.pattern)}, placements:{value:new T.Vector4(doorY,hoodZ,roofZ,roofY)},
@@ -63,7 +60,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
       float decalCoverage=0.;
       uniform vec2 decalSpots; uniform float doorCenter;
       varying vec3 carPoint; varying vec3 carNormal;
-      uniform bool stockPaint; uniform sampler2D stickerMap;
+      uniform sampler2D stickerMap; uniform vec3 skyFill; uniform float indoors; uniform vec4 lampSpots[4];
       uniform vec3 baseInk,secondInk,keyline;
       uniform vec2 doorSize; uniform float stickerHeight; uniform sampler2D plate; uniform int design; uniform vec4 placements;
       float edge(float distance) {
@@ -125,137 +122,57 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         return c;
       }
     `+shader.fragmentShader;
-    addClearcoat(shader,sky);
+    addClearcoat(shader);
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        // Match only the original pigment. Patterns and decals keep their own colours.
+        // Sunlight falls from above. The light of the sky and the road fades towards the car's own shadow.
         vec3 pigment=diffuseColor.rgb;
-        float stock=stockPaint ? 1.-smoothstep(.02,.09,length(pigment-baseInk*shade)) : 0.;
-        #ifdef WHITE_PAINT
-          // Preserve the cool grey of shaded panels under warm track lights.
-          float light=dot(totalDiffuse,vec3(.213,.715,.072));
-          vec3 panel=normalize(carNormal);
-          // On the hood both sides of each ridge face up. The signed
-          // lateral slope separates the bright outer face from its return.
-          float outward=panel.x*sign(carPoint.x);
-          float hood=smoothstep(.60,.94,carPoint.z)*smoothstep(.58,.80,panel.y);
-          float ridge=hood*(1.28*smoothstep(.07,.33,outward)-.45*smoothstep(.05,.23,-outward));
-          float lift=clamp(panel.y*2.5,-1.,1.)*mix(.52,.23,smoothstep(.74,.96,panel.y));
-          float bevel=smoothstep(.55,.92,-panel.z)*clamp(panel.y*5.,-1.,1.);
-          vec3 pearl=mix(vec3(light),totalDiffuse,.23)*vec3(.98,.98,1.04);
-          vec3 base=mix(totalDiffuse,(pearl+pigment*.36)*(1.34+lift+.45*bevel+ridge),stock);
-        #elif defined(ORANGE_PAINT)
-          // A saturated return keeps the orange pigment visible in shade.
-          vec3 base=mix(totalDiffuse,totalDiffuse*vec3(1.2,.97,.72)+pigment*vec3(.80,.53,.08),stock);
-        #else
-          vec3 base=totalDiffuse+stock*pigment*vec3(.28,.25,.06);
+        float open=mix(.22,1.,smoothstep(.02,.80,carPoint.y));
+        // Even a sunlit side sinks towards the road, and an edge that tips upwards catches the light first.
+        float settle=mix(.50,1.08,smoothstep(.06,.86,carPoint.y));
+        // Coloured light tints the paint, but only so far that everyone still knows whose car it is.
+        vec3 sunny=reflectedLight.directDiffuse/max(material.diffuseColor,vec3(.0004));
+        vec3 around=(irradiance+iblIrradiance)*RECIPROCAL_PI;
+        float strong=max(pigment.r,max(pigment.g,pigment.b)),vivid=1.-min(pigment.r,min(pigment.g,pigment.b))/max(strong,.001);
+        sunny=mix(vec3(dot(sunny,vec3(.2126,.7152,.0722))),sunny,mix(.85,.60,vivid))*1.22;
+        #if NUM_DIR_LIGHTS>0
+          vec3 tipped=normalize(normal+.75*(viewMatrix*vec4(0.,1.,0.,0.)).xyz);
+          float edge=smoothstep(.10,.45,normalize(carNormal).y)*(1.-smoothstep(.80,.97,normalize(carNormal).y));
+          sunny+=directionalLights[0].color*RECIPROCAL_PI*.75*edge*max(0.,dot(tipped,directionalLights[0].direction)-max(0.,dot(normal,directionalLights[0].direction)));
         #endif
-        vec3 coated=coat(normal,normalize(vViewPosition),base,totalSpecular,skyLight);
-        vec3 decalLight=totalDiffuse+totalSpecular*.20;
-        #ifdef ORANGE_PAINT
-          decalLight+=pigment*.33;
-        #endif
+        // The lamps of the garage hang over the car, so its back and shoulders shine a little more than its sides.
+        sunny*=mix(settle,mix(1.,settle,.55)*(.86+.26*smoothstep(-.05,.80,normalize(carNormal).y)),indoors);
+        around=mix(vec3(dot(around,vec3(.2126,.7152,.0722))),around,mix(.55,.45,vivid));
+        vec3 eye=normalize(vViewPosition),gleam=vec3(0.);
+        for(int i=0;i<4;i++){
+          if(lampSpots[i].w<=0.)continue;
+          vec3 to=(viewMatrix*vec4(lampSpots[i].xyz,1.)).xyz+vViewPosition;
+          float reach=dot(to,to),power=lampSpots[i].w*100./(60.+reach);
+          to/=sqrt(reach);
+          vec3 lamp=vec3(1.,.43,.13)*power;
+          sunny+=mix(vec3(dot(lamp,vec3(.2126,.7152,.0722))),lamp,mix(.9,.6,vivid))*max(dot(normal,to)*1.35-.35,0.);
+          gleam+=lamp*pow(max(dot(reflect(-eye,normal),to),0.),260.)*1.6;
+        }
+        vec3 base=material.diffuseColor*(sunny+around*open*skyFill+.02);
+        vec4 lacquer=coatOnly(normal,eye);
+        lacquer.rgb=mix(lacquer.rgb,vec3(dot(lacquer.rgb,vec3(.2126,.7152,.0722))),.8*indoors);
+        vec3 coated=coat(lacquer,base,pigment,totalSpecular)+gleam;
+        vec3 decalLight=base+totalSpecular*.20;
         outgoingLight=mix(coated,decalLight,decalCoverage);
-        #include <opaque_fragment>`);
-    if(material.defines.WHITE_PAINT){
-      // The steep outer faces of the two bonnet folds catch a narrow
-      // white reflection even when the sky is brighter than the paint.
-      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+        #include <opaque_fragment>`)
+      // The filmic curve bleaches strong pigments and turns their shade grey. Keep the brightness it
+      // chose, and most of the colour the light and the paint had before it.
+      .replace('#include <tonemapping_fragment>',`
+        vec3 mixed=gl_FragColor.rgb;
         #include <tonemapping_fragment>
-        float crest=hood*smoothstep(.22,.55,outward)*stock*(1.-decalCoverage);
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.),.48*crest);`);
-    }else if(material.defines.TEAL_PAINT){
-      // Preserve the deep blue-green pigment under warm light.
-      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
-        #include <tonemapping_fragment>
-        vec3 teal=gl_FragColor.rgb;
-        float sheen=smoothstep(.036,.30,teal.r);
-        float level=dot(teal.gb,vec2(.58,.42));
-        level+=.82*level*(1.-level);
-        teal.gb=mix(vec2(.98,1.06)*level,teal.gb,sheen);
-        vec3 panel=normalize(carNormal);
-        float slope=panel.x*sign(carPoint.x);
-        float shoulder=smoothstep(.23,.41,slope)*(1.-smoothstep(.42,.58,slope));
-        teal=mix(teal,vec3(.25,1.,1.),.28*shoulder*smoothstep(.40,.83,panel.y));
-        teal.r*=mix(.22,1.,sheen);
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,teal,stock*(1.-decalCoverage));`);
-    }else if(material.defines.GOLD_PAINT){
-      // Keep the gold hue in shade while preserving the bright sky reflection.
-      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
-        #include <tonemapping_fragment>
-        vec3 gold=gl_FragColor.rgb;
-        float glint=smoothstep(.12,.45,gold.b);
-        gold.r+=min(.98,.41+.68*gold.r)*(1.-gold.r)*smoothstep(.025,.25,gold.r);
-        gold.g=mix(gold.g,gold.r*.53,.84*(1.-glint));
-        gold.b*=mix(.38,1.,glint);
-        vec3 panel=normalize(carNormal);
-        float slope=panel.x*sign(carPoint.x);
-        float ridge=smoothstep(.13,.33,slope)*(1.-smoothstep(.40,.65,slope));
-        gold=mix(gold,vec3(1.,.92,.72),ridge*smoothstep(.54,.88,panel.y)*.42);
-        gold*=1.-.36*smoothstep(.03,.55,-panel.y);
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,gold,stock*(1.-decalCoverage));`);
-    }else if(material.defines.DEEP_PAINT){
-      // Restore the pigment ratios lost when filmic mapping clips dark
-      // blue paint. Keep the sky streaks, decals and replacement colours.
-      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
-        #include <tonemapping_fragment>
-        vec3 deep=gl_FragColor.rgb;
-        float glint=smoothstep(.09,.40,max(deep.r,deep.g));
-        deep.b=min(1.,deep.b+1.13*deep.b*(1.-deep.b));
-        deep.rg=mix(deep.rg*.52+deep.b*baseInk.rg/baseInk.b,deep.rg,glint);
-        vec3 panel=normalize(carNormal);
-        float slope=panel.x*sign(carPoint.x);
-        float edge=smoothstep(.11,.41,slope)*(1.-smoothstep(.48,.83,slope));
-        deep=mix(deep,vec3(.76,.86,1.),.24*edge*smoothstep(.36,.82,panel.y));
-        deep*=1.-.40*smoothstep(.02,.55,-panel.y);
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,deep,stock*(1.-decalCoverage));`);
-    }else if(material.defines.MAGENTA_PAINT){
-      // Preserve the cool magenta return even under the orange sunset.
-      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
-        #include <tonemapping_fragment>
-        vec3 pink=gl_FragColor.rgb;
-        float glint=smoothstep(.10,.42,pink.g);
-        pink.r+=.87*pink.r*(1.-pink.r);
-        pink.gb=mix(vec2(.33*pink.g,.25*pink.b+.086*pink.r),pink.gb,glint);
-        vec3 panel=normalize(carNormal);
-        float slope=panel.x*sign(carPoint.x);
-        float ridge=smoothstep(.16,.40,slope)*(1.-smoothstep(.47,.68,slope));
-        pink=mix(pink,vec3(1.,.44,.66),.31*ridge*smoothstep(.40,.82,panel.y));
-        pink*=1.-.39*smoothstep(.03,.55,-panel.y);
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,pink,stock*(1.-decalCoverage));`);
-    }else if(material.defines.RED_PAINT){
-      // Keep the deep red in shadow and limit pastel reflections to the
-      // narrow specular highlights. Decals and custom paints are untouched.
-      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
-        #include <tonemapping_fragment>
-        vec3 red=gl_FragColor.rgb;
-        vec3 panel=normalize(carNormal);
-        red.r+=.76*red.r*(1.-red.r);
-        float glint=smoothstep(.13,.42,max(red.g,red.b));
-        red.gb=mix(red.gb*vec2(.34,.52)+red.r*vec2(.0006,.006),red.gb,glint);
-        red*=1.-.44*smoothstep(.02,.52,-panel.y);
-        float slope=panel.x*sign(carPoint.x);
-        float edge=smoothstep(.21,.45,slope)*(1.-smoothstep(.48,.65,slope));
-        red=mix(red,vec3(1.,.44,.49),.15*edge*smoothstep(.4,.84,panel.y));
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,red,stock*(1.-decalCoverage));`);
-    }else if(material.defines.ORANGE_PAINT){
-      // Filmic tone mapping clips the green component of deep orange in
-      // the shade. Restore its hue without colouring decals or white glints.
-      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
-        #include <tonemapping_fragment>
-        vec3 orange=gl_FragColor.rgb;
-        orange.g+=.135*max(orange.r-orange.g,0.);
-        orange.r+=.44*orange.r*(1.-orange.r);
-        // A narrow sky reflection follows the sloping shoulder and bonnet.
-        vec3 panel=normalize(carNormal);
-        float slope=panel.x*sign(carPoint.x);
-        float band=smoothstep(.17,.45,slope)*(1.-smoothstep(.62,.85,slope));
-        float shine=band*smoothstep(.42,.83,panel.y);
-        orange*=1.-.47*smoothstep(.025,.55,-panel.y);
-        orange=mix(orange,vec3(1.,.82,.59),shine*.32);
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,orange,stock*(1.-decalCoverage));`);
-    }
+        float peak=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));
+        mixed*=peak/max(max(mixed.r,max(mixed.g,mixed.b)),.0001);
+        mixed=max(mix(vec3(dot(mixed,vec3(.2126,.7152,.0722))),mixed,1.05),0.);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,mixed,.72*(1.-decalCoverage));
+        // A strong colour keeps its own hue in the shade, and glows a little. Orange must not turn to brick.
+        vec3 own=mix(peak,sqrt(peak),.16)*pow(max(pigment/max(strong,.001),.0001),vec3(mix(.98,1.08,peak)));
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,own,.80*vivid*smoothstep(.03,.12,strong)*(1.-smoothstep(.20,.60,lacquer.a))*(1.-decalCoverage));`);
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb *= paintCar();');
   };
-  material.customProgramCacheKey=()=>'race-coupe-team-2';
+  material.customProgramCacheKey=()=>'race-coupe-team-3';
   return material;
 }
