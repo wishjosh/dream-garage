@@ -46,7 +46,7 @@ export const CATALOGUE=Object.freeze([
   }),
   car('hatch-w','핫 해치','해치백','코너에 강해요',1600,'#E3E2E6',[.97,.95,1.02,1],{
     ready:true,plain:true,accent:'#172937',whitePaint:true,
-    decals:{doorZ:.145,sideZ:.55},hood:{height:1.31,forward:.79,lateral:.04},
+    decals:{doorZ:.145,sideZ:.55},
     // Inner and outer bends of the stepped LED in body space (x0,x1,y0,y1).
     tailStep:[.554,.607,.7265,.774],
   }),

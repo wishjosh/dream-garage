@@ -25,6 +25,29 @@ test('each available number leaves all eight grid numbers unique',()=>{
  }
 });
 
+for(const detail of ['near','far']){
+ test('Hot Hatch '+detail+' keeps the revised nose, headlamps and bonnet camera',async()=>{
+  const row=VEHICLES['hatch-w'];
+  const source=await readFile(new URL('../scripts/coupe-sources/hatch-w/'+detail+'.glb',import.meta.url));
+  const b=await readFile(new URL('../dist/assets/race-coupes/'+row.file+'-'+detail+'.glb',import.meta.url));
+  assert.equal(createHash('sha256').update(source).digest('hex'),detail==='near'?
+   '4794cda6ebfc1d960ff822c14eb8536d658fe8660e84efc6c6092cbcc61a223c':
+   '0fd61347ff515414a53e0048e90487783da3eacfb55a737bae0fee3aec34b66b');
+  assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
+   '02a6d70f410cc5539ef7d67af36a85e86a71c2bebf1d099a566e2fc1df3c5ac5':
+   '200435f01c240e67c396bfb316fd56ef4f899be98a8b223ac4af06d83da5fb2a');
+  const g=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
+  const {fit,title}=g.asset.extras;
+  assert.equal(title,row.name);
+  assert.equal(g.asset.copyright,'Dream Garage');
+  assert.deepEqual(row.hood??fit.hood,{height:1.233,forward:.83,lateral:.04});
+  assert.equal(fit.ink.hoodZ,1.4285);
+  const head=g.meshes[0].primitives.find(p=>g.materials[p.material].name==='Head');
+  const {min,max}=g.accessors[head.attributes.POSITION];
+  assert.ok(min[0]<-.85 && max[0]>.85 && min[1]>.50 && max[1]<.65 && min[2]>1.78);
+ });
+}
+
 for(const family of ['c','d'])for(const detail of ['near','far']){
  test(family+' '+detail+' retains four wheels, paint and credits within its triangle budget',async()=>{
   const b=await readFile(new URL('../dist/assets/race-coupes/'+family+'-'+detail+'.glb',import.meta.url));

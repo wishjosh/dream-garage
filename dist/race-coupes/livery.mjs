@@ -136,7 +136,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
           // lateral slope separates the bright outer face from its return.
           float outward=panel.x*sign(carPoint.x);
           float hood=smoothstep(.60,.94,carPoint.z)*smoothstep(.58,.80,panel.y);
-          float ridge=hood*(.96*smoothstep(.08,.38,outward)-.34*smoothstep(.01,.18,-outward));
+          float ridge=hood*(1.28*smoothstep(.07,.33,outward)-.45*smoothstep(.05,.23,-outward));
           float lift=clamp(panel.y*2.5,-1.,1.)*mix(.52,.23,smoothstep(.74,.96,panel.y));
           float bevel=smoothstep(.55,.92,-panel.z)*clamp(panel.y*5.,-1.,1.);
           vec3 pearl=mix(vec3(light),totalDiffuse,.23)*vec3(.98,.98,1.04);
@@ -154,7 +154,14 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         #endif
         outgoingLight=mix(coated,decalLight,decalCoverage);
         #include <opaque_fragment>`);
-    if(material.defines.GOLD_PAINT){
+    if(material.defines.WHITE_PAINT){
+      // The steep outer faces of the two bonnet folds catch a narrow
+      // white reflection even when the sky is brighter than the paint.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+        #include <tonemapping_fragment>
+        float crest=hood*smoothstep(.22,.55,outward)*stock*(1.-decalCoverage);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.),.48*crest);`);
+    }else if(material.defines.GOLD_PAINT){
       // Keep the gold hue in shade while preserving the bright sky reflection.
       shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
         #include <tonemapping_fragment>

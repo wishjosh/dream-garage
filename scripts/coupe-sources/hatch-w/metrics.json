@@ -3,7 +3,7 @@
  "axes": "glTF: +Y 위, +Z 앞, 차의 왼쪽이 +X. 원점은 바닥 높이의 앞뒤 바퀴축 가운데",
  "paint": "#E3E2E6",
  "size": {
-  "length": 4.399,
+  "length": 4.386,
   "width": 2.061,
   "height": 1.403,
   "min": [
@@ -14,10 +14,10 @@
   "max": [
    1.03,
    1.403,
-   2.29
+   2.277
   ],
   "withoutWing": {
-   "length": 4.399,
+   "length": 4.386,
    "height": 1.403,
    "min": [
     -1.03,
@@ -27,7 +27,7 @@
    "max": [
     1.03,
     1.403,
-    2.29
+    2.277
    ]
   }
  },
@@ -72,21 +72,21 @@
  "wheelbase": 2.66,
  "triangles": {
   "near": {
-   "total": 28736,
-   "bytes": 855440,
+   "total": 29842,
+   "bytes": 882068,
    "nodes": {
     "Body": {
-     "total": 18616,
+     "total": 19722,
      "Accent": 250,
      "Alloy": 112,
-     "Carbon": 786,
+     "Carbon": 818,
      "Exhaust": 260,
      "Glass": 840,
-     "LED": 176,
+     "LED": 280,
      "LED_Red": 176,
-     "Paint_Body": 11570,
+     "Paint_Body": 12496,
      "Rim": 160,
-     "Trim": 4286
+     "Trim": 4330
     },
     "Wheel_FL": {
      "total": 2440,
@@ -122,22 +122,22 @@
      "Paint_Body": 228
     }
    },
-   "maxVerticesPerMaterial": 6685
+   "maxVerticesPerMaterial": 7161
   },
   "far": {
-   "total": 3438,
-   "bytes": 138532,
+   "total": 3362,
+   "bytes": 136836,
    "nodes": {
     "Body": {
-     "total": 2548,
+     "total": 2472,
      "Accent": 56,
-     "Carbon": 222,
+     "Carbon": 220,
      "Exhaust": 16,
      "Glass": 72,
-     "LED": 16,
+     "LED": 28,
      "LED_Red": 20,
-     "Paint_Body": 1538,
-     "Trim": 608
+     "Paint_Body": 1446,
+     "Trim": 614
     },
     "Wheel_FL": {
      "total": 200,
@@ -165,23 +165,23 @@
      "Paint_Body": 70
     }
    },
-   "maxVerticesPerMaterial": 983
+   "maxVerticesPerMaterial": 930
   }
  },
  "frontLight": {
   "center": [
-   0.6,
-   0.631,
-   2.158
+   0.601,
+   0.572,
+   2.101
   ],
   "min": [
-   0.329,
-   0.575,
-   2.084
+   0.229,
+   0.523,
+   1.931
   ],
   "max": [
-   0.872,
-   0.705,
+   0.885,
+   0.656,
    2.191
   ]
  },
@@ -251,19 +251,19 @@
  "clearance": {
   "near": {
    "FL": {
-    "minimum": 0.02031,
+    "minimum": 0.020312,
     "angle": -0.11,
     "sweep": 93,
-    "atRest": 0.025532,
+    "atRest": 0.025833,
     "width": 0.273,
     "diameter": 0.78,
     "bottom": 0.0
    },
    "FR": {
-    "minimum": 0.02031,
+    "minimum": 0.020312,
     "angle": 0.11,
     "sweep": 93,
-    "atRest": 0.025532,
+    "atRest": 0.025833,
     "width": 0.273,
     "diameter": 0.78,
     "bottom": 0.0
@@ -344,16 +344,16 @@
   "hood": {
    "center": [
     0.0,
-    0.849,
-    1.572
+    0.845,
+    1.556
    ],
    "normal": [
     0.0,
-    0.989,
-    0.15
+    0.981,
+    0.193
    ],
-   "clearRadius": 0.476,
-   "normalSpreadDeg": 9.0
+   "clearRadius": 0.46,
+   "normalSpreadDeg": 13.9
   },
   "roof": {
    "center": [
@@ -370,5 +370,10 @@
    "normalSpreadDeg": 6.0
   },
   "note": "center에서 clearRadius 안에는 문선, 구멍, 유리가 없고 면의 기울기가 45도 안이다. normal은 그 원 안의 평균이고 normalSpreadDeg는 평균에서 벗어난 정도(95%)다. 문은 왼쪽(+X) 값이고 오른쪽은 x의 부호만 바꾼다"
+ },
+ "hoodCamera": {
+  "height": 1.233,
+  "forward": 0.83,
+  "lateral": 0.04
  }
 }
