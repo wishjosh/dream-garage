@@ -16,6 +16,7 @@ const G=9.81,UP=new C.Vec3(0,1,0);
 export class RacePhysics extends FlatPhysics{
  constructor(track,racers,rigs,options={}){
   super(track,racers,rigs,{...options,barriers:false,autoRecovery:false});
+  this.terrain=terrainHeight;this.kerbs=7.375;
   this.canyon=!!options.canyon;this.spectators=spectatorVariant(options.spectators||'before');this.facilities=facilityVariant(options.facilities||'before');this.layout=pitLayout(options.layout);this.pitRoute=createPit(this.layout);
   this.autoRecovery=options.autoRecovery??true;this.merge={clear:false,reason:'출구 접근 전',horizon:15};this.predictAt=0;
   this.metrics={minContacts:4,maxWheelError:0,maxGrade:0,gateWait:0,mergeReleases:0,minMergeGap:null};
@@ -80,6 +81,7 @@ export class RacePhysics extends FlatPhysics{
  }
  collisions(){super.collisions();for(const e of this.entries)if(e.pit?.active&&!e.pit.released&&e.s.z>HOLD_Z){e.s.z=HOLD_Z;e.s.u=0;e.s.v=0;this.placeBody(e);}}
  sync(e,progress=true){
+  if(e.flight)return super.sync(e,progress);
   // Base constructor dispatches here before the subclass is initialized.
   const record=progress&&!e.pit?.active&&nearestTrack(this.track,e.s.x,e.s.z).distance<=12;
   super.sync(e,record);
@@ -100,7 +102,7 @@ export class RacePhysics extends FlatPhysics{
   if(this.metrics&&progress){if(e.index===0&&e.pit?.released){for(const o of this.entries.slice(1)){const gap=Math.hypot(s.x-o.s.x,s.z-o.s.z);this.metrics.minMergeGap=Math.min(this.metrics.minMergeGap??Infinity,gap);}}this.metrics.minContacts=Math.min(this.metrics.minContacts,r.grounded);this.metrics.maxGrade=Math.max(this.metrics.maxGrade,Math.abs(r.grade));for(const w of r.wheels)this.metrics.maxWheelError=Math.max(this.metrics.maxWheelError,w.error);}
  }
  checkRecovery(){
-  const e=this.entries[0];if(!this.autoRecovery||!e||e.r.finished)return;const n=nearestTrack(this.track,e.s.x,e.s.z);
+  const e=this.entries[0];if(!this.autoRecovery||!e||e.flight||e.r.finished)return;const n=nearestTrack(this.track,e.s.x,e.s.z);
   if(n.distance<8.2&&!e.pit?.active)e.recovery.anchorS=n.s;
   const allowed=inside(SITE,e.s.x,e.s.z)&&(e.pit?.active||inRunoff(e.s.x,e.s.z)||withinYard(e.s.x,campusPoint(e.s.x,e.s.z)[0],this.facilities)||withinSpectatorPaving(e.s.x,campusPoint(e.s.x,e.s.z)[0],this.spectators)||n.distance<12);
   if(allowed){e.offTime=0;return;}e.offTime=(e.offTime||0)+FIXED_DT;

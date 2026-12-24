@@ -10,6 +10,8 @@ export {FIXED_DT};
 export class RacePhysics extends CityPhysics{
  constructor(track,racers,rigs,options={}){
   super(track,racers,rigs,options);
+  this.crashes=true;
+  this.kerbs=track.id==='marina-city-1'?0:7.395;
   this.lapFactor=tournamentOf(racers[0]?.car).lapFactor;
   this.opponentLevel=LEVELS[options.difficulty];
   if(this.opponentLevel && racers.length>4){

@@ -180,6 +180,10 @@ export function createArcade(physics){
   entry.helped=(entry.helped??0)+clamp(target-(entry.helped??0),-4.5*DT,4.5*DT);
   return entry.helped;
  }
+ physics.onCrash=e=>{
+  if(e!==entry)return;
+  state.mode='grip';state.slide=state.boost=0;tapAge=9;asked=false;
+ };
  physics.drive=drive;
  const recover=physics.recover.bind(physics);
  physics.recover=(r,options)=>{const done=recover(r,options);if(r===entry.r&&done!==false){state.mode='grip';state.slide=0;state.boost=0;tapAge=9;}return done;};

@@ -12,6 +12,7 @@ import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=shift-spark-1';
 import {GEARBOX} from './gearbox.mjs?v=shift-spark-1';
 import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=economy-2';
 import {wheelVisualPose} from './vehicle-physics.mjs?v=economy-2';
+import {beforeFlight,syncFlight,tryImpact,tripWheel,separated} from './rollover.mjs';
 export const FIXED_DT=DT;
 // A GT race car: about 550 hp, 1.3 t, slick tyres and a wing.
 export const RACE_CAR=Object.freeze({...CAR,engine:11800,brake:21000,maxSpeed:80,speedCap:90,
@@ -33,6 +34,7 @@ const UP=new C.Vec3(0,1,0);
 export class RacePhysics{
  constructor(track,racers,rigs,{barriers=true,playerTuning=null,autoRecovery=false,raceRecovery=false,finishDriveThrough=false}={}){
   Object.assign(this,{track,racers,rigs,accumulator:0,time:0,entries:[],hits:[],recoveries:[],autoRecovery,raceRecovery,finishDriveThrough,presentationEnabled:true});
+  this.rails=barriers;this.fixedStep=DT;
   this.world=new C.World({gravity:new C.Vec3(0,0,0),allowSleep:false});
   this.world.broadphase=new RaceBroadphase(this.world);this.world.collisionMatrix=new RaceContacts();this.world.collisionMatrixPrevious=new RaceContacts();this.world.solver.iterations=12;
   this.world.defaultContactMaterial.friction=.12;this.world.defaultContactMaterial.restitution=.08;
@@ -43,7 +45,7 @@ export class RacePhysics{
    body.addShape(new C.Box(new C.Vec3(rig.collision?.halfWidth??(r.car==='f2002'?.88:.98),.26,rig.collision?.halfLength??(r.car==='f2002'?2.37:2.14))));
    body.linearFactor.set(1,0,1);body.angularFactor.set(0,1,0);
    body.invInertia.set(0,1/config.inertia,0);body.updateInertiaWorld(true);
-   body.raceKind='car';body.racerId=r.id;this.world.addBody(body);
+   body.collisionFilterGroup=2;body.collisionFilterMask=3;body.raceKind='car';body.racerId=r.id;this.world.addBody(body);
    const s=Object.assign(createCar(0),{x:r.x,z:r.z,heading:r.heading});
    const e={r,index,config,rig,body,s,inputSteer:0,driftLevel:0,motion:createBodyMotion(),collisionAt:-10,impactRecovery:0,recovery:createRecovery(r.s),nearCourse:null};this.entries.push(e);
    this.placeBody(e);this.sync(e,false);
@@ -103,10 +105,18 @@ export class RacePhysics{
   b.force.set(0,0,0);b.torque.set(0,0,0);b.aabbNeedsUpdate=true;b.updateInertiaWorld(true);
  }
  collisions(){
-  this.entries.forEach(e=>this.placeBody(e,DT));
+  for(const e of this.entries){
+   if(e.flight){beforeFlight(e);continue;}
+   // Don't turn contacts back on while a passing car still overlaps us.
+   if(e.protectedUntil&&this.time>=e.protectedUntil&&this.entries.every(o=>separated(e,o))){
+    e.protectedUntil=0;e.body.collisionFilterMask=3;
+   }
+   this.placeBody(e,DT);
+  }
   const before=new Map(this.entries.map(e=>[e.body.id,{x:e.body.velocity.x,z:e.body.velocity.z,yaw:e.body.angularVelocity.y}]));
   this.world.step(DT);
   for(const e of this.entries){
+   if(e.flight)continue;
    const contacts=this.world.contacts.filter(c=>c.bi===e.body||c.bj===e.body);
    if(!contacts.length)continue;
    const{s,body:b}=e,oldV=Math.hypot(b.velocity.x-(s.u*Math.sin(s.heading)+s.v*Math.cos(s.heading)),b.velocity.z-(s.u*Math.cos(s.heading)-s.v*Math.sin(s.heading)));
@@ -127,12 +137,15 @@ export class RacePhysics{
    if(closing>.5&&oldV>.08&&this.time-e.collisionAt>.22){
     e.collisionAt=this.time;
     const c=strongest.c,other=c.bi===b?c.bj:c.bi;
-    this.hits.push({id:e.r.id,kind:other.raceKind,impact:oldV,closing,level:impactLevel(closing),deltaX,deltaZ});
+    const hit={id:e.r.id,kind:other.raceKind,impact:oldV,closing,level:impactLevel(closing),deltaX,deltaZ};
+    if(this.crashes)tryImpact(this,e,hit,previous,this.entries.find(o=>o.body===other));
+    this.hits.push(hit);
    }
   }
  }
  sync(e,progress=true){
   e.pose=null;
+  if(e.flight)return syncFlight(this,e,progress,DT);
   const{s,r,rig}=e,sh=Math.sin(s.heading),ch=Math.cos(s.heading),q=new C.Quaternion();q.setFromAxisAngle(UP,s.heading);
   const bodyQ=q.clone(),tilt=new C.Quaternion();
   if(this.presentationEnabled){tilt.setFromEuler(e.motion.pitch,0,e.motion.roll,'XYZ');bodyQ.mult(tilt,bodyQ);}
@@ -162,20 +175,22 @@ export class RacePhysics{
   this.accumulator+=clamp(dt,0,.1);this.hits=[];this.recoveries=[];let steps=0;
   while(this.accumulator+1e-10>=DT&&steps<12){
    for(const e of this.entries)e.lastPose=e.pose;
-   for(const e of this.entries)this.drive(e,e.index?(e.r.finished&&!this.finishDriveThrough?{brake:1}:this.route(e)):this.time<e.recovery.holdUntil?{brake:1}:input,e.index?false:assist);
-   this.collisions();this.time+=DT;this.entries.forEach(e=>this.sync(e));this.checkRecovery();this.accumulator-=DT;steps++;
+   for(const e of this.entries)if(!e.flight)this.drive(e,e.index?(e.r.finished&&!this.finishDriveThrough?{brake:1}:this.route(e)):this.time<e.recovery.holdUntil?{brake:1}:input,e.index?false:assist);
+   this.collisions();
+   if(this.crashes)for(const e of this.entries)if(!e.flight)tripWheel(this,e);
+   this.time+=DT;this.entries.forEach(e=>this.sync(e));this.checkRecovery();this.accumulator-=DT;steps++;
    for(const e of this.entries){e.pose=poseOf(e.r);e.lastPose??=e.pose;}
   }
   return{steps,hits:this.hits,recoveries:this.recoveries};
  }
  checkRecovery(){
-  const e=this.entries[0];if(!this.autoRecovery||!e||e.r.finished||!e.nearCourse)return;
+  const e=this.entries[0];if(!this.autoRecovery||!e||e.flight||e.r.finished||!e.nearCourse)return;
   const n=e.nearCourse,reason=sampleRecovery(e.recovery,{distance:n.distance,s:n.s,inWater:(this.track.waterAt ?? isCityWater)(e.s.x,e.s.z),dt:DT,time:this.time});
   if(reason&&!this.recover(e.r,{atS:e.recovery.anchorS,reason}))e.recovery.nextCheck=this.time+RECOVERY.retry;
  }
  recoveryStats(){const e=this.entries[0];return e?{...e.recovery,remaining:Math.max(0,e.recovery.flashUntil-this.time)}:{count:0,remaining:0};}
  recover(r,{atS,reason='manual'}={}){
-  const e=this.entries.find(e=>e.r===r);if(!e)return;
+  const e=this.entries.find(e=>e.r===r);if(!e||e.flight)return false;
   const f=this.raceRecovery&&e.index===0?trackFrame(this.track,r.s):Number.isFinite(atS)?trackFrame(this.track,atS):nearestTrack(this.track,r.x,r.z);
   const lane=[0,-3.2,3.2,-5.4,5.4].find(l=>this.entries.every(other=>other===e||Math.hypot(other.s.x-(f.x+f.rx*l),other.s.z-(f.z+f.rz*l))>5.8));
   if(lane===undefined)return false;
