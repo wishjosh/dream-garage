@@ -1,10 +1,10 @@
-import {normalizedExtension,readOutfit} from './race-coupes/save.mjs?v=outdoor-1';
+import {normalizedExtension,readOutfit} from './race-coupes/save.mjs?v=repair-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
-import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=outdoor-1';
+import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=repair-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 
-import {CUPS, normalizeCups} from './race-cups.mjs?v=outdoor-1';
-import {normalizeMedals} from './course-medals.mjs?v=outdoor-1';
+import {CUPS, normalizeCups} from './race-cups.mjs?v=repair-1';
+import {normalizeMedals} from './course-medals.mjs?v=repair-1';
 
 // v2 starts with the December 2026 prize and price tables. The v1 record stays in the browser untouched.
 export const SAVE_KEY='hojin-city-gp:save:v2';
@@ -199,7 +199,41 @@ function recoverTours(storage,current){
   return {...current,save:restored,summary:summarizeSave(restored),recovered:true};
  }catch{return current;}
 }
+// 95a168d rewrites both garageCoupes and the tournament receipt. Use a
+// separate local receipt that can restore condition only, never a wallet or car.
+const CONDITION_KEY='hojin-city-gp:condition:v1';
+function rememberConditions(storage,save){
+ try{
+  const ext=save.cups.garageCoupes;
+  if(!ext?.conditions){
+   if(storage.getItem(CONDITION_KEY)!==null)storage.removeItem(CONDITION_KEY);
+   return;
+  }
+  const data=JSON.stringify({conditions:ext.conditions,races:save.races,times:ext.courseBest,progress:progressKey(save),
+   backup:backupInfo(storage)?.createdAt??null});
+  if(storage.getItem(CONDITION_KEY)!==data)storage.setItem(CONDITION_KEY,data);
+ }catch{} // A failed spare write must not block the main save.
+}
+function recoverConditions(storage,current){
+ try{
+  const save=current.save,ext=save?.cups.garageCoupes;
+  if(!ext || own(JSON.parse(current.raw).cups.garageCoupes,'conditions'))return current;
+  const saved=JSON.parse(storage.getItem(CONDITION_KEY)),backup=backupInfo(storage);
+  if(!saved?.conditions || saved.backup!==(backup?.createdAt??null) ||
+    !integer(saved.races) || saved.races>save.races || !keepsTimes(ext.courseBest,saved.times))return current;
+  if(backup?.raw && saved.progress!==progressKey(save)){
+   const prior=snapshot(backup.raw).save;
+   if(prior && progressKey(prior)===progressKey(save) &&
+      keepsTimes(prior.cups.garageCoupes?.courseBest??{},ext.courseBest))return current;
+  }
+  const copy=structuredClone(save);
+  copy.cups.garageCoupes.conditions=saved.conditions;
+  const restored=validateSave(copy);
+  return {...current,save:restored,summary:summarizeSave(restored),recovered:true};
+ }catch{return current;}
+}
 function rememberCars(storage,save){
+ rememberConditions(storage,save);
  rememberTours(storage,save);
  try{
   const ext=save?.cups?.garageCoupes;
@@ -241,7 +275,7 @@ function recoverCars(storage,current){
 }
 export function readSnapshot(storage){
  const raw=read(storage,SAVE_KEY);
- return recoverTours(storage,recoverCars(storage,snapshot(raw,raw===null?previousSettings(storage):undefined)));
+ return recoverConditions(storage,recoverTours(storage,recoverCars(storage,snapshot(raw,raw===null?previousSettings(storage):undefined))));
 }
 export function prepareImport(storage,text){
  const parsed=parseTransfer(text),current=readSnapshot(storage);

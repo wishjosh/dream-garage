@@ -47,10 +47,14 @@ body:has(#result:not([hidden])) #hud { display: none; }
 #race-order [data-player=true] { background: var(--garage-pick); color: var(--garage-on-pick); font-weight: 750; }
 #cup-reward { font-size: 13px; font-weight: 700; color: var(--garage-gold); }
 
+.result-payout { min-width:0; display:grid; gap:6px; align-content:center; }
+#result-service:not([hidden]) { display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:44px; font-size:var(--garage-small); }
+#result-repair { min-height:44px; min-width:44px; padding:4px 12px; color:var(--garage-ink); background:var(--garage-glass); border:1px solid var(--garage-line); border-radius:99px; font:650 13px/1.25 var(--garage-font); white-space:nowrap; cursor:pointer; }
+#result-repair:disabled { color:var(--garage-muted); }
 .prize { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 0 2px; min-width: 0; }
 .prize span { display: block; font-size: 13px; font-weight: 600; }
 .prize strong { font-size: 30px; line-height: 1.1; font-weight: 800; white-space: nowrap; color: var(--garage-gold); }
-.result-actions { display: grid; grid-template-columns: minmax(0, 1.9fr) repeat(2, minmax(0, 1fr)); gap: 8px; }
+.result-actions { align-self:end; display: grid; grid-template-columns: minmax(0, 1.9fr) repeat(2, minmax(0, 1fr)); gap: 8px; }
 .result-actions button {
   min-width: 0; min-height: 50px; margin: 0; padding: 6px 8px; border-radius: 99px; box-shadow: none; cursor: pointer; touch-action: manipulation;
   font: 650 13px/1.2 var(--garage-font); color: var(--garage-ink); background: var(--garage-glass); border: 1px solid var(--garage-line);
@@ -74,3 +78,10 @@ body:has(#result:not([hidden])) #hud { display: none; }
   .result-actions button { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .result-flash, .result-panel { animation: none !important; } }
+
+@media (orientation:landscape) and (max-height:410px) {
+  .result-panel:has(#result-service:not([hidden])) { row-gap:6px; column-gap:18px; }
+  #race-order li { min-height:26px; padding-block:0; }
+  #race-order:has(li:nth-child(8)) li { min-height:21px; }
+  .result-actions button { min-height:44px; }
+}

@@ -1,12 +1,12 @@
-import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=outdoor-1';
+import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=repair-1';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {rearWing} from './parts.mjs?v=nine-cars-1';
 import {teamMaterial,doorPlate} from './livery.mjs?v=outdoor-1';
-import {CAR_NAMES} from '../vehicle-presentation.mjs?v=outdoor-1';
-import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=outdoor-1';
-import {itemById} from '../garage-core.mjs?v=outdoor-1';
-import {raceEntry} from './teams.mjs?v=outdoor-1';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=repair-1';
+import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=repair-1';
+import {itemById} from '../garage-core.mjs?v=repair-1';
+import {raceEntry} from './teams.mjs?v=repair-1';
 import {createWearLook} from './wear-look.mjs?v=outdoor-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();

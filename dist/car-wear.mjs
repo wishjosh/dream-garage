@@ -1,5 +1,4 @@
-// Keeps the condition of each car while the game is open and applies it to the race.
-// Nothing is saved yet: createCondition() already reads and writes the plain object to store.
+// Drive a copy until finish. Leaving the race or restarting discards only that copy.
 import {createCondition,addDistance,addHit,pace} from './car-condition.mjs?v=outdoor-1';
 
 const PRESETS={
@@ -23,29 +22,38 @@ export function readWearQuery(params){
 const SOIL={tour:'#5b3a1d',rhythm:'#54402a',circuit:'#7d3a17',braking:'#775129',park:'#74421a',marina:'#4a3a2c'};
 export const soilOf=course=>SOIL[course]??'#5b3a1d';
 
-export function createCarWear({start={},rate=1}={}){
+export function createCarWear({start={},rate=1,read}={}){
  const cars=new Map();
  let racing=null;
- const of=car=>{if(!cars.has(car))cars.set(car,createCondition(start));return cars.get(car);};
+ const of=car=>{
+  if(racing?.car===car)return racing.condition;
+  if(read)return read(car);
+  if(!cars.has(car))cars.set(car,createCondition(start));
+  return cars.get(car);
+ };
  function slow(){
   const {entry,base,condition}=racing,{force,maxSpeed}=pace(condition);
   entry.config.engine=base.engine*force;entry.config.maxSpeed=base.maxSpeed*maxSpeed;
  }
  return {of,
   dress:(car,look,course)=>({...look,condition:of(car),soil:soilOf(course)}),
-  begin(car,entry,look){
-   racing={condition:of(car),entry,look,base:{engine:entry.config.engine,maxSpeed:entry.config.maxSpeed}};slow();
+  begin(car,entry,look,wing=true){
+   const condition=read?createCondition(read(car)):of(car);
+   racing={car,condition,entry,look,wing,base:{engine:entry.config.engine,maxSpeed:entry.config.maxSpeed}};slow();
   },
   step(dt,racer,hits){
    if(!racing)return;
    addDistance(racing.condition,Math.abs(racer.speed||0)*dt*rate);
    for(const hit of hits)if(hit.id===racer.id){
-    for(const piece of addHit(racing.condition,hit,racer.heading))racing.look?.tear(piece,racer);
+    for(const piece of addHit(racing.condition,hit,racer.heading)){
+     if(piece==='wing'&&!racing.wing)racing.condition.lost=racing.condition.lost.filter(id=>id!==piece);
+     else racing.look?.tear(piece,racer);
+    }
     slow();
    }
   },
   show(dt){racing?.look?.update(dt,racing.condition);},
   end(){racing=null;},
-  snapshot:()=>({cars:Object.fromEntries([...cars].map(([id,c])=>[id,structuredClone(c)])),rate,pace:racing&&pace(racing.condition)}),
+  snapshot:()=>({cars:Object.fromEntries((read&&racing?[[racing.car,racing.condition]]:[...cars]).map(([id,c])=>[id,structuredClone(c)])),rate,pace:racing&&pace(racing.condition)}),
  };
 }

@@ -1,8 +1,9 @@
-import {normalizeMedals} from '../course-medals.mjs?v=outdoor-1';
-import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=outdoor-1';
+import {readCondition} from '../car-service.mjs?v=repair-1';
+import {normalizeMedals} from '../course-medals.mjs?v=repair-1';
+import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=repair-1';
 import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS} from '../race-course-ids.mjs?v=course-tour-1';
-import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=outdoor-1';
-import {hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=outdoor-1';
+import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=repair-1';
+import {hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=repair-1';
 
 // Keep registered slots across builds even if their assets are temporarily disabled.
 const slots=Object.keys(VEHICLES);
@@ -30,7 +31,7 @@ export function readOutfit(ext,car,parts,unlocked){
 
 export function readCoupeGarage(save) {
   const ext=save.cups?.garageCoupes;
-  const garage={}, livery={}, courseBest={}, unlocked=normalizeUnlocked(ext?.unlocked);
+  const garage={}, livery={}, conditions={}, courseBest={}, unlocked=normalizeUnlocked(ext?.unlocked);
   // Consume the original receipt. Re-reading or transferring the converted
   // save cannot issue another refund, even after an older release rewrites it.
   const receipt=unlocked.indexOf('car:hatch-r');
@@ -45,6 +46,7 @@ export function readCoupeGarage(save) {
   }
   lastCars[tournamentOf(car).id]=car;
   for(const car of slots){
+    conditions[car]=readCondition(ext?.conditions?.[car]);
     garage[car]=loadout(ext?.garage?.[car],(!ext && !VEHICLES[car].price ? save.garage[save.car] : null)??DEFAULT_LOADOUT,save.owned);
     livery[car]=readOutfit(ext,car,garage[car],unlocked);
   }
@@ -64,13 +66,13 @@ export function readCoupeGarage(save) {
   // b46703a rejects unknown top-level fields, but accepts and skips optional fields in cups.
   const {garageCoupes,...cups}=save.cups;
   return {...save,legacy:{car:save.car,garage:save.garage,best:save.best,courseBest:save.courseBest??{}},
-    car,lastCars,tourMedals,coins,garage,livery,unlocked,courseBest,best:{},cups};
+    car,lastCars,tourMedals,conditions,coins,garage,livery,unlocked,courseBest,best:{},cups};
 }
 export function packCoupeGarage(save) {
-  const {legacy,livery,unlocked,lastCars,tourMedals,...current}=save;
+  const {legacy,livery,unlocked,lastCars,tourMedals,conditions,...current}=save;
   if(!legacy) return save;
   return {...current,...legacy,cups:{...current.cups,garageCoupes:{
-    lookVersion:1,car:current.car,lastCars,tourMedals,garage:current.garage,livery,unlocked,courseBest:current.courseBest,
+    lookVersion:1,car:current.car,lastCars,tourMedals,conditions,garage:current.garage,livery,unlocked,courseBest:current.courseBest,
   }}};
 }
 export function normalizedExtension(save, raw) {

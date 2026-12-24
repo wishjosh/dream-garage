@@ -273,3 +273,14 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 @media (orientation:portrait), (max-width:600px) {
   .screen-detail { display:block; margin-left:0; }
 }
+
+/* Keep both actions in place when the other is used. */
+.service { margin-left:auto; display:grid; grid-template-columns:84px 134px; gap:6px; align-items:center; text-align:center; color:var(--garage-muted); font-size:var(--garage-small); }
+.service button { display:grid; place-content:center; padding:2px 5px; line-height:1.35; border-radius:14px; color:var(--garage-ink); }
+.service button:disabled { color:var(--garage-muted); }
+.service small { font-weight:500; }
+.service button:not(:disabled):active { background:var(--garage-light); }
+@media (orientation:portrait), (max-width:600px) {
+  .topbar:has(.service) { flex-wrap:wrap; }
+  .service { order:1; width:100%; grid-template-columns:1fr 1.4fr; min-height:44px; }
+}

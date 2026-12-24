@@ -79,7 +79,7 @@ test('a battered car loses under three per cent of a lap and steers and brakes a
   assert.deepEqual(pace(createCondition()),{force:1,maxSpeed:1});
 });
 
-test('only the check address turns wear on, and a race feeds the owned car alone',()=>{
+test('only the check address overrides the starting condition, and a race feeds the owned car alone',()=>{
   const read=text=>readWearQuery(new URLSearchParams(text));
   assert.equal(read(''),null);
   assert.equal(read('wear=full'),null);

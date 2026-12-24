@@ -1,20 +1,21 @@
-import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=outdoor-1';
+import {damageLabel,damageLevel} from '../../car-service.mjs?v=repair-1';
+import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=repair-1';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=outdoor-1';
-import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=outdoor-1';
-import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=outdoor-1';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=repair-1';
+import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=repair-1';
+import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=repair-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
-import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=outdoor-1';
+import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=repair-1';
 import {courseDiagram} from '../../race-hud.mjs?v=tournaments-1';
 import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=outdoor-1';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=outdoor-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=repair-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=repair-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 
-import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=outdoor-1';
+import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=repair-1';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=outdoor-1';
+import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=repair-1';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
 const screens = {home: '차고', cars: '차 고르기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록'};
@@ -37,6 +38,15 @@ const medalsInAll = MEDAL_LEVELS.length * Object.keys(MEDAL_TARGETS).length;
 function cupProgress(save, cup) {
   return save.cups.runs[cup.id]?.rounds.length ?? (save.cups.won.includes(cup.id) ? cup.courses.length : 0);
 }
+export function serviceControls(save){
+  const c=save.conditions?.[save.car];
+  if(!c)return '';
+  const harm=damageLevel(c),missing=c.due-save.coins;
+  if(!c.wear&&!harm)return '';
+  const wash=c.wear?`<button data-action="wash"><small>먼지 ${Math.ceil(c.wear*100)}%</small>무료 세차</button>`:'<span>깨끗해요</span>';
+  const repair=harm?`<button data-action="repair" ${missing>0?'disabled':''}><small>${damageLabel(harm)}${missing>0?' · '+cash(missing)+' 부족':''}</small>고치기 ${cash(c.due)}</button>`:'<span>손상 없음</span>';
+  return `<div class="service" role="group" aria-label="내 차 상태">${wash}${repair}</div>`;
+}
 function topbar(screen, save, settings, inspection) {
   const detail=screen==='setup' ? CAR_NAMES[save.car] : screen==='cars' ? tournamentOf(inspection).name :
     ['cups','records'].includes(screen) ? tournamentOf(save.car).name : '';
@@ -47,7 +57,7 @@ function topbar(screen, save, settings, inspection) {
     ? go('cars', `<small>차 고르기 · ${tournamentOf(save.car).name}${hint?`<span class="car-hint">${hint}</span>`:''}</small><strong class="car-name">${CAR_NAMES[save.car]}</strong>`, 'name-link', `aria-label="차량 목록, ${CAR_NAMES[save.car]}${hint?', '+hint:''}" data-car="${save.car}"`)
     : screens[screen] + (detail ? `<small class="screen-detail">${detail}</small>` : '');
   return `${home ? '' : go(screen === 'cups' ? 'setup' : 'home', icon('prev'), 'round', 'aria-label="뒤로 가기"')}
-    <h1 tabindex="-1">${title}</h1><span class="head-balance" aria-label="잔액 ${cash(save.coins)}">${icon('coin')}<strong>${cash(save.coins)}</strong></span>
+    <h1 tabindex="-1">${title}</h1>${home?serviceControls(save):''}<span class="head-balance" aria-label="잔액 ${cash(save.coins)}">${icon('coin')}<strong>${cash(save.coins)}</strong></span>
     ${settings ? `<button class="round" data-action="settings" aria-haspopup="dialog" aria-label="설정">${icon('menu',true)}</button>` : ''}`;
 }
 function home({save, course, difficulty, style}) {
@@ -227,7 +237,7 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=outdoor-1').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=repair-1').then(module => module.createGarageStage(canvas)),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();
@@ -255,6 +265,7 @@ export function mountMechanicalGarage(root, state, {
     if (!slot) return;
     const car=screen==='cars'?inspection:save.car;
     const loadout = {...preview.loadout(save,car),...save.livery?.[car]};
+    if(save.conditions)loadout.condition=save.conditions[car];
     if(screen==='cars' && sample)loadout.paint=sample;
     if (screen === 'exterior' && trying) loadout[lookGroup] = trying;
     const raised = screen === 'exterior' || screen === 'performance';
@@ -395,6 +406,14 @@ export function mountMechanicalGarage(root, state, {
       case 'screen':
         if(screen==='cars' && !(await prepare(state.state.save.car)))return;
         open(value); break;
+      case 'wash':
+      case 'repair': {
+        if(screen!=='home')break;
+        const result=state.service(action);
+        render();
+        if(result.ok)announce(action==='wash'?'깨끗해졌어요':'다 고쳤어요');
+        break;
+      }
       case 'start': return start();
       case 'settings': onSettings(); break;
       case 'launch-cup': return launchCup(value);
