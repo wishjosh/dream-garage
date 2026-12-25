@@ -58,10 +58,10 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    assert.equal(g.asset.extras.source,'Original procedural model, 2026-12-24');
    const source=await readFile(new URL('../scripts/coupe-sources/coupe-c/'+detail+'.glb',import.meta.url));
    assert.equal(createHash('sha256').update(source).digest('hex'),detail==='near'?
-    '86c4c2f3d4485c52a291c2088ca49a5b9d96841df6b3529bd5f314c2609e73fb':
+    'd890c702950d9e84c478f7304ad251862e748e2e3498bcc9ac110b2e2133b7f2':
     'baa0ac431f784787a4a8e323458b20223b28d7264d723932d31def4e5e429527');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-    '32907726507f7ecc7dcfd8af93ef83a4caf864bde9c6f2d41cf3ace20290e38a':
+    '7d29052df57af3864c3813d6a025798c5787ba9b98c63abacb886bccdba4fcf7':
     '6c5ecef39f21bf4f42a51f3cb5b0ebbf976d369f4dbeb535169d809a5d08a4cd');
   }else{
    assert.equal(g.asset.copyright,'Dream Garage');
@@ -130,7 +130,7 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    assert.ok(pos.min[0]<-.7 && pos.max[0]>.7,'lights span both sides');
    assert.ok(name==='Head'?pos.min[2]>1.3:pos.max[2]<-1.7);
    if(family==='c'){
-    const faces=detail==='near'?{Head:482,Tail:232}:{Head:18,Tail:30};
+    const faces=detail==='near'?{Head:448,Tail:232}:{Head:18,Tail:30};
     assert.equal(g.accessors[guide.indices].count,3*faces[name]);
    }else{
     const minimum=detail==='far'?(name==='Head'?20:12):32;
@@ -151,12 +151,14 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    const length=Math.max(...positions.map(p=>p.max[2]))-Math.min(...positions.map(p=>p.min[2]));
    assert.ok(Math.abs(length-4.48)<1e-5);
   }else{
-   // Restored 111 triangles inside narrow gaps and around the steering wheel.
-   assert.equal(triangles,detail==='far'?3390:30074);
+   // The near model carries the lamp interiors, clear covers and turned wheels, within 38,000 triangles and 1.2 MB.
+   assert.equal(triangles,detail==='far'?3390:35221);
+   assert.ok(b.length<=1.2*1024*1024);
+   assert.equal(g.materials.some(m=>m.name==='Lens'),detail==='near');
    const mask=shell.children.find(mesh=>mesh.material?.name==='Finish').geometry.attributes.color_1;
    assert.ok(mask.normalized);
    const tags=new Set(Array.from({length:mask.count},(_,i)=>Math.round(255*mask.getW(i))));
-   assert.deepEqual(tags,new Set([0,64,112]),'trim and orange accents have separate finish masks');
+   assert.deepEqual(tags,new Set(detail==='near'?[0,44,64,112]:[0,64,112]),'trim, lamp interiors and orange accents have separate finish masks');
   }
  });
 }
