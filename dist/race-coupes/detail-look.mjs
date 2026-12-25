@@ -7,6 +7,7 @@ import * as T from '../vendor/three.module.js';
 const COMMON={
   flanks:.5,          // how dark the band under the shoulder line gets. The sides are modelled with their real curve, so
                       // the paint adds none of its own. 0 is for a car with flat sides
+  sash:0,             // how far the upper edge of the sash livery climbs at the tail to stay on the edge of the boot
   // Headlamps
   headFlute:[1,0],    // the direction across the prisms of the reflector: [1,-lean] for upright ones, [0,1] for level ones,
                       // [0,0] for none
@@ -32,7 +33,7 @@ const COMMON={
   glow:.30,           // what is left of the accent colour's own light on the calipers
 };
 export const DETAILS=Object.freeze(Object.fromEntries(Object.entries({
-  'coupe-c':{headFlute:[1,-.86],tip:[.30,.42],bowl:true,caliper:[.80,.165,.006]},
+  'coupe-c':{sash:.028,headFlute:[1,-.86],tip:[.30,.42],bowl:true,caliper:[.80,.165,.006]},
   'coupe-d':{flanks:.35,headFlute:[1,-.45],ribs:60,fade:.93,gloss:.35,prisms:.6,bar:.0095,spill:.022,disc:.112},
   'hatch-r':{headFlute:[1,-.72],ribs:16,fade:.80,gloss:.5,tailFlute:[2.2,0],prisms:.5,bar:.030,spill:.010,lit:.9,disc:.105},
   'hatch-b':{headFlute:[0,0],ribs:100,fade:.95,gloss:.35,prisms:.4,bar:.0095,spill:.022,disc:.105,glow:.6},

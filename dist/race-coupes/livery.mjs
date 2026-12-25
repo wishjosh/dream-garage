@@ -92,7 +92,12 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         }else if(design==2){
           c=mix(mix(c,keyline,edge(p.y-.51)),secondInk,edge(p.y-.47));
         }else if(design==3){
-          c=outlineBand(c,abs(p.y-.46+.105*p.z),.14,.025);
+          // The upper edge can climb onto the tail edge of a car whose lamp sits in the shade below it.
+          float rise=0.;
+          #ifdef SASH_RISE
+            rise=.5*SASH_RISE*smoothstep(1.72,1.95,-p.z);
+          #endif
+          c=outlineBand(c,abs(p.y-.46+.105*p.z-rise),.14+rise,.025);
         }else if(design==4){
           float wrap=shoulder+max(0.,.78-p.y);
           vec2 tile=vec2(wrap,p.z)*4.3;

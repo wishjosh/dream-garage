@@ -84,7 +84,7 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10,detail=null){
     shader.uniforms.rimColor={value:new T.Color(wheelColor||0)};
     shader.vertexShader='attribute vec4 color_1; varying vec4 surface;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\nsurface=color_1;');
-    shader.fragmentShader=tailLine+'uniform float brake,recess; varying vec4 surface; uniform vec3 rimColor;\n'+shader.fragmentShader
+    shader.fragmentShader=tailLine+'uniform float brake,recess; uniform vec2 rearHub; varying vec4 surface; uniform vec3 rimColor;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         if(surface.a>.5 && dot(rimColor,rimColor)>0.) diffuseColor.rgb=rimColor;
@@ -152,6 +152,12 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10,detail=null){
           bool nearLens=panel.y>tailStep.x-.10 && panel.y<tailStep.y+.10;
         #else
           bool nearLens=abs(panel.y-tailGuide.z)<.30;
+        #endif
+        #ifdef CAR_DETAIL
+          // The rear wheel wells lie at the height of the lamps too, but the body keeps the light out of them.
+          vec3 faces=cross(dFdx(panel),dFdy(panel));
+          vec2 toHub=rearHub-panel.zy;
+          nearLens=nearLens && length(toHub)>(dot(toHub,faces.zy)>.4*length(toHub)*length(faces) ? .55 : .45);
         #endif
         if(panel.z< -1.45 && nearLens){
           float d=tailDistance();
@@ -370,9 +376,10 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const brakeLight={value:0};
     const guide=row.tailFork??spec.tail??row.tail;
     const wheelColor=!index && itemById(loadout.wheels)?.color;
-    const detail=DETAILS[car],spin=spinUniform(),shapes=detail&&{spinStep:spin,...detailUniforms(detail,guide)};
+    const detail=DETAILS[car],spin=spinUniform(),shapes=detail&&{spinStep:spin,rearHub:{value:new T.Vector2(models.get(car).near.wheels[2].position.z,models.get(car).near.wheels[2].position.y)},...detailUniforms(detail,guide)};
     const lamp=tailLamp(brakeLight,guide,row.tailStep,shapes);
     if(detail?.flanks)ink.defines.SHAPED_FLANKS=detail.flanks.toFixed(2);
+    if(detail?.sash)ink.defines.SASH_RISE=detail.sash.toFixed(3);
     const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,shapes);
     const headGuide=detail&&new HeadGuide(detail),lampCover=detail&&new LampCover(detail);
     // The shape of the tail lamp and the close-up detail go together in one program.
