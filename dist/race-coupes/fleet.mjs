@@ -157,7 +157,9 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10,detail=null){
           // The rear wheel wells lie at the height of the lamps too, but the body keeps the light out of them.
           vec3 faces=cross(dFdx(panel),dFdy(panel));
           vec2 toHub=rearHub-panel.zy;
-          nearLens=nearLens && length(toHub)>(dot(toHub,faces.zy)>.4*length(toHub)*length(faces) ? .55 : .45);
+          float away=length(toHub);
+          bool well=away<.55 && dot(toHub,faces.zy)>.4*away*length(faces) || away<.45 && faces.z>-.4*length(faces);
+          nearLens=nearLens && (isLamp>.5 || !well);
         #endif
         if(panel.z< -1.45 && nearLens){
           float d=tailDistance();
