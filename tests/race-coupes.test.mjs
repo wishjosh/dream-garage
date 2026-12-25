@@ -58,11 +58,11 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    assert.equal(g.asset.extras.source,'Original procedural model, 2026-12-24');
    const source=await readFile(new URL('../scripts/coupe-sources/coupe-c/'+detail+'.glb',import.meta.url));
    assert.equal(createHash('sha256').update(source).digest('hex'),detail==='near'?
-    '5149a33ceac5ef92ea44bd8ff2e9fb79660a63801b3dd92555db9959185fd438':
-    '60d854f43a8d65f306459c3704c1e3edf8f5cf2eecba811477676c89ea8b21a4');
+    '68f54763665db4866970b31e260c64f4e54e717a8889f395e78b1ebf19806ff9':
+    '00905032085f595f9f04aa55d31b2dbee50070dc44f52b14b59760e16ec94f5f');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-    '2cc2a38e9de03089d1ad1082e69adfd94b08457208d63e44b1cb1446e9866289':
-    'b38af8714986db5c53c93142053d66321180d7c050e2f2544bff5c1ae21a43b3');
+    '752e535ce8f85ee77ec68885aaa6057b595b4159d1ca5b9450afec1dfe0517a3':
+    'fd8f77cab90277bd69b4a9f138044c6e038e6017827c6ee71577748e0c2f1a64');
   }else{
    assert.equal(g.asset.copyright,'Dream Garage');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
@@ -130,7 +130,7 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    assert.ok(pos.min[0]<-.7 && pos.max[0]>.7,'lights span both sides');
    assert.ok(name==='Head'?pos.min[2]>1.3:pos.max[2]<-1.7);
    if(family==='c'){
-    const faces=detail==='near'?{Head:448,Tail:232}:{Head:20,Tail:14};
+    const faces=detail==='near'?{Head:448,Tail:232}:{Head:18,Tail:12};
     assert.equal(g.accessors[guide.indices].count,3*faces[name]);
    }else{
     const minimum=detail==='far'?(name==='Head'?20:12):32;
@@ -152,7 +152,7 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    assert.ok(Math.abs(length-4.48)<1e-5);
   }else{
    // The near model carries the body line's own edges, the lamp interiors, clear covers and turned wheels, within 40,000 triangles and 1.2 MB.
-   assert.equal(triangles,detail==='far'?3542:34930);
+   assert.equal(triangles,detail==='far'?3614:34806);
    assert.ok(b.length<=1.2*1024*1024);
    assert.equal(g.materials.some(m=>m.name==='Lens'),detail==='near');
    const mask=shell.children.find(mesh=>mesh.material?.name==='Finish').geometry.attributes.color_1;
