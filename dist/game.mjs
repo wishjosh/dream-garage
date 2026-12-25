@@ -1,4 +1,5 @@
 import {prepareCrash} from './crash-review.mjs?v=rollover-1';
+import {carSize} from './race-coupes/catalog.mjs?v=rollover-1';
 import {crashView,airbornePose} from './crash-view.mjs?v=rollover-1';
 import {raceGrid} from './race-coupes/teams.mjs?v=rollover-1';
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
@@ -274,16 +275,20 @@ async function boot(){
   const feel=cameraFeel.evaluate({track,racer:seen,view,portrait:camera.aspect<1,reduce,driftView:course!=null,snap});
   const testing=view==='chase' && ['race','countdown'].includes(mode) && chaseSetting && chaseSetting.value!=='current';
   document.body.toggleAttribute('data-near-chase',testing);
+  // Preserve the road above the roof, while keeping the small cars visibly smaller.
+  const [,sy,sz]=carSize(player.car);
+  const extra=Math.max(0,(sz-1)*2.14+(sy-1)*.65),lift=Math.max(0,sy-1)*1.48;
   if(testing){
    const adaptive=chaseSetting.value==='adaptive';
    const pull=adaptive?chaseDistance.update(nearbyTraffic(player,racers,length),cameraDt,reducedRecoveryMotion.matches):0;
    raceCamera({camera,racer:seen,view,dt:snap?1/60:lastDt,snap,reduce,near:true,pull,response:feel});
+   camera.position.addScaledVector(direction,-extra);camera.position.y+=lift;
   }else if(view==='hood'){
    raceCamera({camera,racer:seen,view,dt:snap?1/60:lastDt,snap,reduce,hoodMount:visuals[0]?.coupe?.hood,response:feel});
   }else{
    camera.up.set(0,1,0);camera.fov=62+Math.min(player.speed/38*7,7);
-   const chase=chaseView(camera.aspect),back=chase.back+player.speed*.018;
-   const height=(player.y||0)+chase.height,aimHeight=(player.y||0)+chase.aim;
+   const chase=chaseView(camera.aspect),back=chase.back+player.speed*.018+extra;
+   const height=(player.y||0)+chase.height+lift,aimHeight=(player.y||0)+chase.aim+lift*.3;
    if(feel.active){
     const heading=seen.heading+feel.slideOffset,fx=Math.sin(heading),fz=Math.cos(heading),sx=fz,sz=-fx,aim=feel.aimSide*(back+6)/10.4;
     desired.set(player.x-fx*back+sx*feel.cameraSide,height,player.z-fz*back+sz*feel.cameraSide);
@@ -320,7 +325,7 @@ async function boot(){
   const grid=raceGrid(selected,cars,seed);
   let buildCoupe;
   try{
-   buildCoupe=await loadRaceCoupes({cars:grid,distant:opponentLod,course:COURSE_META.key,light:carLight});
+   buildCoupe=await loadRaceCoupes({cars:grid,distant:opponentLod,course:COURSE_META.key,light:carLight,groundHeight});
   }catch{
    if(mode==='menu'&&$('new-garage').hidden)toMenu();
    const alert=document.createElement('p');
@@ -347,6 +352,8 @@ async function boot(){
    const {full,body,wheels,calipers,lamps,simple}=coupe;
    const root=new T.Group();
    const shadow=carLight.shadow();
+   shadow.scale.fromArray(carSize(r.car));
+   r.tyreOffsets=coupe.tyreOffsets;
    const rendering=prepareRaceVisual({body,wheels,calipers,opponent:false});rendering.setOptimized(trafficOptimized);
    root.add(full,shadow);scene.add(root);
    visuals.push({root,full,body,wheels,hubs:wheels.map(w=>w.position.clone()),radius:rigs[r.car].radius,calipers,shadow,rendering,lamps,simple,coupe,detail:'full'});

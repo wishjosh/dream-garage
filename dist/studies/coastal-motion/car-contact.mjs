@@ -1,8 +1,8 @@
 import * as T from '../../vendor/three.module.js';
 
-export function parkCar(car,shadow){
+export function parkCar(car,shadow,[sx,sy,sz]=[1,1,1]){
   if(shadow){
-    const ao=new T.Mesh(new T.PlaneGeometry(2.77,5.35),new T.MeshBasicMaterial({
+    const ao=new T.Mesh(new T.PlaneGeometry(2.77*sx,5.35*sz),new T.MeshBasicMaterial({
       map:shadow,blending:T.MultiplyBlending,transparent:true,toneMapped:false,depthWrite:false,
       premultipliedAlpha:true,polygonOffset:true,polygonOffsetFactor:-1,
     }));
@@ -20,9 +20,9 @@ export function parkCar(car,shadow){
   const contact=(x,z,w,l,sort)=>{
     const sm=new T.Mesh(plane,m);sm.rotation.x=-Math.PI/2;sm.scale.set(w,l,1);sm.position.set(x,.008,z);sm.renderOrder=sort;car.add(sm);
   };
-  contact(-.12,-.22,3.25,5.24,2);
+  contact(-.12*sx,-.22*sz,3.25*sx,5.24*sz,2);
   for(const id of ['fl','fr','rl','rr']){
     const wheel=car.getObjectByName('wheel_'+id);
-    if(wheel)contact(wheel.position.x,wheel.position.z,.57,.75,3);
+    if(wheel)contact(wheel.position.x,wheel.position.z,.57*sy,.75*sy,3);
   }
 }

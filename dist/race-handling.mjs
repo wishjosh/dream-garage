@@ -1,3 +1,4 @@
+import {carSize} from './race-coupes/catalog.mjs?v=rollover-1';
 import {RECOVERY,createRecovery,sampleRecovery,isCityWater,markRecovered} from './course-recovery.mjs?v=race-safety-1';
 import {contactClosing,impactLevel,recoverImpact,kickBody} from './collision-feel.mjs?v=phone-sound-1';
 import {ADVICE} from './race-advice.mjs?v=pedal-lamp-1';
@@ -42,7 +43,8 @@ export class RacePhysics{
   racers.forEach((r,index)=>{
    const config=vehicleConfig(r.car,index===0?playerTuning||{}:{}),rig=rigs[r.car];
    const body=new C.Body({mass:config.mass,linearDamping:0,angularDamping:0});
-   body.addShape(new C.Box(new C.Vec3(rig.collision?.halfWidth??(r.car==='f2002'?.88:.98),.26,rig.collision?.halfLength??(r.car==='f2002'?2.37:2.14))));
+   const [width,height,length]=carSize(r.car);
+   body.addShape(new C.Box(new C.Vec3(width*(rig.collision?.halfWidth??(r.car==='f2002'?.88:.98)),.26*height,length*(rig.collision?.halfLength??(r.car==='f2002'?2.37:2.14)))));
    body.linearFactor.set(1,0,1);body.angularFactor.set(0,1,0);
    body.invInertia.set(0,1/config.inertia,0);body.updateInertiaWorld(true);
    body.collisionFilterGroup=2;body.collisionFilterMask=3;body.raceKind='car';body.racerId=r.id;this.world.addBody(body);

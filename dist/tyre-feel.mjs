@@ -22,3 +22,11 @@ export function markStrength(racer,{tyres=true}={}){
  if(!racer.braking||use<BRAKE_MARK.from||!(racer.speed>BRAKE_MARK.minSpeed))return 0;
  return BRAKE_MARK.faint+(BRAKE_MARK.dark-BRAKE_MARK.faint)*clamp((use-BRAKE_MARK.from)/(BRAKE_MARK.full-BRAKE_MARK.from),0,1);
 }
+
+// Smoke and skid marks follow the visual hubs, without moving the physics contacts.
+export function tyrePosition(racer,i){
+ const p=racer.wheels[i].position,d=racer.tyreOffsets?.[i];
+ if(!d)return p;
+ const c=Math.cos(racer.heading),s=Math.sin(racer.heading);
+ return [p[0]+c*d.x+s*d.z,p[1]+d.y,p[2]+c*d.z-s*d.x];
+}

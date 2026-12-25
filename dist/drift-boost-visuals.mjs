@@ -1,3 +1,4 @@
+import {tyrePosition} from './tyre-feel.mjs?v=shift-marks-1';
 // Race effects: tyre smoke while drifting or sliding, fire from both exhausts while boosting, and now
 // and then a small pop of unburnt fuel from them as the push returns after an upshift.
 import * as T from './vendor/three.module.js';
@@ -106,8 +107,8 @@ export function createDriftEffects(scene,random=Math.random){
    const slip=racer.crash?0:Math.max(racer.driftLevel||0,haze);
    if(slip>.45&&racer.wheels&&wait<=0&&dt>0){
     wait=.028;
-    for(const wheel of racer.wheels.slice(2)){
-     const p=puffs[next++%COUNT],[x,,z]=wheel.position;
+    for(let i=2;i<racer.wheels.length;i++){
+     const p=puffs[next++%COUNT],[x,,z]=tyrePosition(racer,i);
      Object.assign(p,{kind:0,age:0,x:x+(Math.random()-.5)*.3,z:z+(Math.random()-.5)*.3,y:ground(x,z)+.22,vx:racer.velocity[0]*.16+(Math.random()-.5)*1.4,vz:racer.velocity[2]*.16+(Math.random()-.5)*1.4,strong:slip});
     }
    }
