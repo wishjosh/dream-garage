@@ -15,9 +15,6 @@ import {smoothPanels,splitSides} from './smooth-panels.mjs';
 // fine: more points where the shape bends. brow: [near the paint's border, further out than, looking up more than] for the roll above a lamp.
 // tail: the band over which the drop fades out behind the rear axle.
 const SHAPES={
-  'coupe-r':{was:[.886,.886,.895,.893,.884,.868,.846,.819,.781,.729,.681],now:[.816,.814,.816,.815,.811,.803,.790,.773,.757,.728,.681],
-    hood:[.069,.0675,.0655,.0625,.058,.052,.044,.035,.025,.014,.005,.001,0],edge:[.35,.75],cabin:.070,door:.070,rear:.045,ridge:.77,roof:.80,nose:[.02,.96],calm:{turns:3,settle:20,drawn:8},
-    tail:[.44,.64],mirror:[.73,.80],mirrorFoot:[.80,.83,.50]},
   'coupe-p':{was:[.793,.797,.831,.854,.865,.860,.841,.804,.756,.696,.616],now:[.760,.766,.775,.782,.785,.784,.774,.754,.723,.682,.616],
     hood:[.052,.038,.022,.009,.002,0,0,0,0,0,0],edge:[.52,.82],cabin:.066,door:.060,rear:.035,ridge:.80,roof:.92,nose:[.12,.77],chin:.40,fine:true,brow:[.05,0,0],
     tail:[.75,.87],mirror:[.73,.71],mirrorFoot:[.80,.73,.76]},
