@@ -27,7 +27,7 @@ export const CATALOGUE=Object.freeze([
   }),
   car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',1800,'#D9035A',[1.061,1.01,1.011,1.016],{
     size:[1.03,1,1.04],ready:true,sourcePaint:'#D90350',magentaPaint:true,glassOpacity:.60,
-    hood:{height:1.13,forward:.90,lateral:.04},decals:{doorZ:.05,sideZ:-.435,stickerY:.615},
+    hood:{height:1.13,forward:.90,lateral:.04},decals:{doorZ:.05,sideZ:-.435,stickerY:.66},
     // Upper and lower prongs of each rear lens (x0,x1,y0,y1).
     tailFork:[.581,.755,.727,.717],tailStep:[.55,.804,.620,.649],tailRecess:.052,
   }),
