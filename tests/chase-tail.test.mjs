@@ -56,6 +56,8 @@ test('red tail light avoids filmic yellow shift, with a neutral core only on the
   lamp.dispose();
 });
 
+// Close up a clear cover stands in front of the lamp. What it covers is the first thing behind it.
+const behindCover=(ray,shell)=>ray.intersectObject(shell,true).find(hit=>hit.object.material.name!=='Lens')?.object.material.name;
 test('the Touring Hatch light cores stay inside both tapered lenses at either distance',async()=>{
   const {file,tailStep:[x0,x1,y0,y1],tailRecess}=VEHICLES['hatch-r'];
   for(const detail of ['near','far']){
@@ -66,7 +68,7 @@ test('the Touring Hatch light cores stay inside both tapered lenses at either di
     for(const side of [-1,1])for(const x of [.47,.51,.56,.61,.68]){
       const y=T.MathUtils.lerp(y0,y1,T.MathUtils.clamp((x-x0)/(x1-x0),0,1));
       const ray=new T.Raycaster(new T.Vector3(x*side,y,-4),new T.Vector3(0,0,1));
-      assert.equal(ray.intersectObject(shell,true)[0]?.object.material.name,'Tail',detail+' x='+x*side);
+      assert.equal(behindCover(ray,shell),'Tail',detail+' x='+x*side);
     }
     // At the wide end the red spill must stop before the recess meets the bumper.
     assert.ok(tailRecess>0 && y1-tailRecess>.744);
@@ -85,7 +87,7 @@ test('Grand Tourer brake cores follow both vertical lenses from tip to shoulder'
     for(const side of [-1,1])for(const y of [.29,.32,.42,.52,.62,.72,.76]){
       const x=T.MathUtils.lerp(x0,x1,(y-y0)/(y1-y0))*side;
       const ray=new T.Raycaster(new T.Vector3(x,y,-4),new T.Vector3(0,0,1));
-      assert.equal(ray.intersectObject(shell,true)[0]?.object.material.name,'Tail',detail+' y='+y+' side='+side);
+      assert.equal(behindCover(ray,shell),'Tail',detail+' y='+y+' side='+side);
     }
   }
 });
@@ -100,7 +102,7 @@ test('Sports Coupe brake cores stay inside each fork of both rear lamps',async()
     for(const [x0,x1,y0,y1] of [tailFork,tailStep])for(const side of [-1,1])for(let i=0;i<=10;i++){
       const x=T.MathUtils.lerp(x0,x1,i/10)*side,y=T.MathUtils.lerp(y0,y1,i/10);
       const ray=new T.Raycaster(new T.Vector3(x,y,-4),new T.Vector3(0,0,1));
-      assert.equal(ray.intersectObject(shell,true)[0]?.object.material.name,'Tail',detail+' x='+x+' y='+y);
+      assert.equal(behindCover(ray,shell),'Tail',detail+' x='+x+' y='+y);
     }
   }
 });

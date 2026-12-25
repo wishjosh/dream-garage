@@ -3,9 +3,54 @@
 // also fade before they turn too far between two frames. Other cars keep their own programs unchanged.
 import * as T from '../vendor/three.module.js';
 
-// slant: how far the bars of the headlamp lean outwards per metre of height.
-// flanks: the sides are modelled with their real curve, so the paint adds none of its own.
-export const DETAILS=Object.freeze({'coupe-c':Object.freeze({slant:.86,flanks:true})});
+// What differs from car to car, in metres of the finished model. A row only names what departs from these.
+const COMMON={
+  flanks:false,       // the sides are modelled with their real curve, so the paint adds none of its own
+  // Headlamps
+  headFlute:[1,0],    // the direction across the prisms of the reflector: [1,-lean] for upright ones, [0,1] for level ones,
+                      // [0,0] for none
+  tip:[-2,-1],        // the inside is dark up to the first distance from the middle of the car and lit from the second
+  ribs:22,            // prisms along the longest light guide
+  fade:.70,           // where that guide starts to dim towards its ends, as a share of half its length
+  gloss:1,            // how much the dark inside of every lamp mirrors. A wide open lamp needs less to stay black
+  // Tail lamps
+  tailFlute:[1,0],    // as headFlute. Longer than 1 makes the prisms finer, which a broad red face needs
+  bar:.0085,          // half the height of the red light guide
+  spill:.017,         // how far its light reaches into the lamp
+  lit:0,              // how much of the light stored in the model (the first number of _DETAIL) counts there as well
+  prisms:1,           // how strongly the prisms behind the red glass show
+  bowl:false,         // both ends are half circles around the ends of the guide
+  // Black parts
+  vent:[-1.6,.62],    // openings behind the first and below the second mark carry a mesh
+  grille:[1.6,.52],   // blades ahead of the first and below the second mark stay in the shade of the nose
+  weave:.52,          // carbon shows its weave below this height and is gloss black above
+  sills:[1.9,.80],    // carbon between the first mark ahead and behind and beyond the second from the middle faces sideways
+  // Wheels
+  disc:.082,          // width of the ring that the brake pads touch
+  caliper:null,       // paint of the calipers in linear light, where the colour of the part is not right yet
+  glow:.30,           // what is left of the accent colour's own light on the calipers
+};
+export const DETAILS=Object.freeze(Object.fromEntries(Object.entries({
+  'coupe-c':{flanks:true,headFlute:[1,-.86],tip:[.30,.42],bowl:true,caliper:[.80,.165,.006]},
+  'coupe-r':{headFlute:[1,-0.45],disc:0.104,lit:1.0,ribs:16,fade:0.95,tailFlute:[2.2,0],gloss:0.5,prisms:0.5},
+  'coupe-g':{headFlute:[0,1],tailFlute:[0,1],lit:1.0,ribs:30,fade:0.95,vent:[-1.55,0.83],prisms:0.6},
+  'coupe-s':{headFlute:[1,0],disc:0.088,lit:1.0,ribs:24,fade:0.95,tailFlute:[2.2,0],gloss:0.5,prisms:0.5},
+  'coupe-p':{headFlute:[1,-0.35],lit:1.0,ribs:30,fade:0.95,tailFlute:[2.2,0],gloss:0.5,prisms:0.5},
+}).map(([car,row])=>[car,Object.freeze({...COMMON,...row})])));
+// The same row as numbers for the shaders. guide is the centre line of the tail lamp.
+export function detailUniforms(row,guide){
+  const four=(...v)=>({value:new T.Vector4(...v)});
+  return {
+    lampShape:four(...row.headFlute,...row.tip),
+    lampBowl:{value:row.bowl?guide[0]+guide[1]:9},
+    lampCalm:{value:new T.Vector2(row.gloss,row.prisms)},
+    tailShape:four(...row.tailFlute,row.bar,row.spill),
+    trimPlace:four(...row.vent,...row.grille),
+    partShape:four(row.weave,row.disc,row.glow,row.lit),
+    sillPlace:{value:new T.Vector2(...row.sills)},
+    caliperPaint:{value:new T.Vector3(...row.caliper??[-1,0,0])},
+  };
+}
 
 const CARBON=.011;      // width of one tow of the carbon weave (m)
 const MESH=.017;        // width of one cell of the mesh in the vents (m)
@@ -19,7 +64,10 @@ const finishPars=`
   #ifndef WORN
     uniform mat3 normalMatrix;
   #endif
-  uniform float spinStep,lampSlant;
+  uniform float spinStep,lampBowl;
+  uniform vec2 sillPlace,lampCalm;
+  uniform vec4 lampShape,trimPlace,partShape;
+  uniform vec3 caliperPaint;
   ${noise}
   // Rubber: raised rings on the wall, a ribbed band without letters, grooves and blocks on the tread.
   // Returns the slope away from the hub, the slope around it, the slope across the tread and the depth of a groove.
@@ -55,7 +103,7 @@ const finishPars=`
     float still=coarse(spinStep*36.);
     for(int i=0;i<3;i++){
       float at=float(i);
-      vec2 q=vec2((fract(turn*36.+at*.3333)-.5)*6.2831853*r/36.,(s-.20-.29*at)*.082);
+      vec2 q=vec2((fract(turn*36.+at*.3333)-.5)*6.2831853*r/36.,(s-.20-.29*at)*partShape.y);
       float d=length(q),inside=1.-smoothstep(.0036-px,.0036+px,d);
       hole=max(hole,inside);
       lean+=q/.0036*(smoothstep(.0030,.0040,d)-smoothstep(.0044,.0062,d))*coarse(px*110.);
@@ -85,7 +133,10 @@ const finishColor=`
   float isTyre=step(.86,surface.g)*step(surface.b,.01);
   float isDisc=step(.30,surface.a)*step(surface.a,.36),isLamp=step(.15,surface.a)*step(surface.a,.19);
   float isWeave=step(.20,surface.a)*step(surface.a,.30),isTrim=step(.78,surface.g)*step(surface.g,.82)*step(surface.b,.01);
-  float isRim=step(.5,surface.a),isCaliper=step(.40,surface.a)*step(surface.a,.50)*step(.2,panel.y);
+  #ifdef BARE_CARBON
+    isWeave=max(isWeave,step(.12,surface.b)*step(surface.b,.18));
+  #endif
+  float isRim=step(.5,surface.a),isCaliper=max(step(.40,surface.a)*step(surface.a,.50),step(.10,surface.a)*step(surface.a,.15))*step(.2,panel.y);
   float detailRough=surface.g,detailMetal=surface.b,detailDust=0.,detailHole=0.,detailWire=0.;
   vec3 detailLean=vec3(0.);
   float plain=step(vColor.r+vColor.g+vColor.b,.06);
@@ -115,34 +166,38 @@ const finishColor=`
     float mirror=step(.35,vColor.g)*step(vColor.g,.75),ring=step(.75,vColor.g);
     // Broad flutes lie along the lamp like the prisms of a reflector. Only the reflector has them, and in a
     // headlamp they stay faint, or the dark inside would look like cloth.
-    float along=panel.z>0. ? abs(panel.x)-lampSlant*panel.y : panel.x,cycles=fwidth(along)*90.;
-    float flute=sin(along*6.2831853*90.)*coarse(cycles)*(panel.z>0. ? .38*mirror : 1.);
+    float along=panel.z>0. ? abs(panel.x)*lampShape.x+panel.y*lampShape.y : panel.x*tailShape.x+sign(panel.x)*panel.y*tailShape.y;
+    float cycles=fwidth(along)*90.;
+    float flute=sin(along*6.2831853*90.)*coarse(cycles)*(panel.z>0. ? .38*mirror : lampCalm.y);
     // A tail lamp ends in a plain round bowl.
-    if(panel.z<0.)flute*=1.-smoothstep(-.050,-.012,abs(panel.x)-tailGuide.x-tailGuide.y);
+    if(panel.z<0.)flute*=1.-smoothstep(-.050,-.012,abs(panel.x)-lampBowl);
     detailWire=flute;
-    diffuseColor.rgb=(mirror*vec3(.012,.0125,.0135)*(1.+.7*flute)+ring*vec3(.055,.057,.062)+(1.-mirror-ring)*vec3(.006,.006,.0065))*surface.r;
+    // Clear blades between the lights (the third number of _DETAIL) stay a shade paler than the dark around them.
+    diffuseColor.rgb=(mirror*mix(vec3(.012,.0125,.0135),vec3(.040,.044,.056),vColor.b)*(1.+.7*flute)+ring*vec3(.055,.057,.062)+(1.-mirror-ring)*vec3(.006,.006,.0065))*surface.r;
     detailRough=mix(.30,.24,ring);detailMetal=mirror*.60+ring*.80;
-    detailLean=vec3(flute*(.30*mirror+.04*(1.-mirror-ring)),0.,0.);
+    detailLean=vec3(panel.z<0. ? tailShape.xy : lampShape.x>.5 ? vec2(1.,0.) : vec2(0.,1.),0.)*flute*(.30*mirror+.04*(1.-mirror-ring));
   }else if(isWeave>.5){
-    bool low=panel.y<.52;
+    bool low=panel.y<partShape.x;
     vec3 face=abs(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
-    vec3 tow=twill(low&&abs(panel.z)<1.9&&abs(panel.x)>.80 ? panel.zy : panel.y>.70||panel.y<.20 ? panel.xz : panel.xy);
+    vec3 tow=twill(low&&abs(panel.z)<sillPlace.x&&abs(panel.x)>sillPlace.y ? panel.zy : panel.y>.70||panel.y<.20 ? panel.xz : panel.xy);
     detailWire=tow.z;
     diffuseColor.rgb=vec3(.0125,.0128,.0135)*(1.+.12*tow.z)*surface.r;
     detailLean=low ? vec3(tow.x,0.,tow.y)*.05 : vec3(0.);
     detailRough=.40;detailMetal=0.;
   }else if(isTrim>.5&&abs(panel.z)>1.45){
     // Behind each opening a mesh stands in front of the dark. The blades of the grille are satin plastic.
-    float wire=honey(panel.xy);
-    // Only faces that look backwards carry it, or the cells would stretch into stripes.
-    vec3 flat_=cross(dFdx(panel),dFdy(panel));
-    float vent=step(panel.z,-1.6)*step(panel.y,.62)*step(.6*length(flat_),abs(flat_.z));
+    float wire=0.,vent=0.;
+    if(panel.z<trimPlace.x){
+      // Only faces that look backwards carry it, or the cells would stretch into stripes.
+      vec3 flat_=cross(dFdx(panel),dFdy(panel));
+      wire=honey(panel.xy);vent=step(panel.y,trimPlace.y)*step(.6*length(flat_),abs(flat_.z));
+    }
     detailWire=vent*wire;
     float grain=speck(panel.xy*1300.)*coarse(length(fwidth(panel))*700.);
     diffuseColor.rgb=mix(vec3(.0078,.0077,.0076)*(.85+.3*grain),vec3(.001)+vec3(.030)*wire,vent)*surface.r*smoothstep(.30,.80,surface.r+.45*vent);
     detailRough=mix(.62,.52,vent);
   }
-  if(isCaliper>.5&&abs(panel.x)>.70)diffuseColor.rgb=vec3(.80,.165,.006)*surface.r;
+  if(isCaliper>.5&&abs(panel.x)>.70&&caliperPaint.x>=0.)diffuseColor.rgb=caliperPaint*surface.r;
   if(isRim>.5){
     float deep=smoothstep(.30,1.,surface.r);
     detailRough=.30;detailMetal=.72;
@@ -170,24 +225,24 @@ const finishTone=`
     }
   #endif
   // Gloss black shows an edge of light, never a white sheet.
-  if(isWeave>.5&&panel.y>=.52){vec3 lit=gl_FragColor.rgb;gl_FragColor.rgb=lit/(1.+5.*lit);}
+  if(isWeave>.5&&panel.y>=partShape.x){vec3 lit=gl_FragColor.rgb;gl_FragColor.rgb=lit/(1.+5.*lit);}
   // The blades of the front grille stay in the shade of the nose, and far off they close up like the distant model.
-  if(isTrim>.5&&panel.z>1.6&&panel.y<.52)gl_FragColor.rgb*=mix(.70,.22,smoothstep(9.,19.,vViewPosition.z));
+  if(isTrim>.5&&panel.z>trimPlace.z&&panel.y<trimPlace.w)gl_FragColor.rgb*=mix(.70,.22,smoothstep(9.,19.,vViewPosition.z));
   if(isDisc>.5)gl_FragColor.rgb=mix(vec3(dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)))*vec3(.985,1.,1.03),gl_FragColor.rgb,.12);
   if(isLamp>.5){
     vec3 lit=gl_FragColor.rgb;
     float ring=step(.75,vColor.g);
     // The sharp inner corner of the opening is too narrow for a highlight.
-    if(panel.z>0.)lit*=smoothstep(.30,.42,abs(panel.x));
+    if(panel.z>0.)lit*=smoothstep(lampShape.z,lampShape.w,abs(panel.x));
     // The round bowl at the end of a tail lamp is only lit by its own light, or its few faces would fan out.
-    else lit*=1.-smoothstep(-.034,-.014,abs(panel.x)-tailGuide.x-tailGuide.y);
+    else lit*=1.-smoothstep(-.034,-.014,abs(panel.x)-lampBowl);
     // Reflections inside a lamp stay calmer than its light, so the two bars always read as two.
-    gl_FragColor.rgb=lit/(1.+mix(46.,16.,ring)*lit);
+    lit*=mix(lampCalm.x,1.,max(ring,vColor.b));
+    gl_FragColor.rgb=lit/(1.+mix(46.,16.,max(ring,vColor.b))*lit);
     if(panel.z>0.)gl_FragColor.rgb+=vec3(.74,.87,1.)*pow(vColor.r,1.5)*(.40+.24*detailWire);
   }`;
 
-export function detailFinish(shader,uniforms){
-  Object.assign(shader.uniforms,uniforms);
+export function detailFinish(shader){
   shader.fragmentShader=shader.fragmentShader
     .replace('void main() {',finishPars+'\nvoid main() {')
     .replace('diffuseColor.rgb*=surface.r;','diffuseColor.rgb*=surface.r;\n'+finishColor)
@@ -202,20 +257,22 @@ export const spinUniform=()=>({value:0});
 // ---- Headlamps ----
 // Materials that survive clone(), because a worn car makes its own copy of each lamp.
 class LampMaterial extends T.MeshStandardMaterial{
-  constructor(parameters){super(parameters);this.name='Head';}
-  customProgramCacheKey(){return this.constructor.key;}
+  // What differs between cars is kept in userData, which copy() carries over.
+  constructor(parameters,own){super(parameters);this.name='Head';this.userData={...own};}
+  customProgramCacheKey(){return this.constructor.key+JSON.stringify(this.userData);}
 }
 // The bars are thick light guides: brightest along the middle, dim and glassy at the edges.
 export class HeadGuide extends LampMaterial{
   static key='head-guide-1';
-  constructor(){super({color:0x2b3036,roughness:.16,metalness:0});}
+  constructor({ribs=COMMON.ribs,fade=COMMON.fade}={}){super({color:0x2b3036,roughness:.16,metalness:0},{ribs,fade});}
   onBeforeCompile(shader){
+    const {ribs,fade}=this.userData;
     shader.vertexShader='varying vec2 guide;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nguide=uv;');
     shader.fragmentShader='varying vec2 guide;\n'+noise+'\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
       float side=abs(guide.x-.5)*2.,end=abs(guide.y-.5)*2.;
-      float ribs=guide.y*22.,rib=.5+.5*cos(ribs*6.2831853),near=coarse(fwidth(ribs));
+      float ribs=guide.y*${ribs.toFixed(1)},rib=.5+.5*cos(ribs*6.2831853),near=coarse(fwidth(ribs));
       float core=1.-smoothstep(.16,.86,side),body=1.-smoothstep(.60,1.04,side);
-      float reach=1.-smoothstep(.70,1.,end);
+      float reach=1.-smoothstep(${fade.toFixed(2)},1.,end);
       float power=(9.*core*core+1.1*body+.20)*mix(.25,1.,reach)*mix(1.,.92+.16*rib,near*(1.-.7*core));
       // The distant model has no such coordinates. It shows the average of a bar.
       if(guide.x+guide.y<=0.)power=2.2;
@@ -226,7 +283,7 @@ export class HeadGuide extends LampMaterial{
 // The clear cover follows the body over the opening. It mirrors the surroundings and carries a dark printed edge.
 export class LampCover extends LampMaterial{
   static key='lamp-cover-1';
-  constructor(){super({color:0x000000,roughness:.05,metalness:0,transparent:true,depthWrite:false});}
+  constructor({bowl=false}={}){super({color:0x000000,roughness:.05,metalness:0,transparent:true,depthWrite:false},{bowl});}
   onBeforeCompile(shader){
     shader.vertexShader='varying vec2 cover;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncover=uv;');
     // The cover works out its own light below, so the usual lighting would only be thrown away.
@@ -239,8 +296,10 @@ export class LampCover extends LampMaterial{
         seen=min(getIBLRadiance(eye,normal,.06),vec3(1.1));
         seen=mix(seen,vec3(dot(seen,vec3(.2126,.7152,.0722))),.35);
       #endif
-      // The rim of a tail lamp follows its height alone, so its round end stays plain.
-      float rear=step(.495,cover.y),upper=clamp((cover.y-.5*rear)/.48,0.,1.),rim=mix(cover.x,min(upper,1.-upper)*2.,rear),print_=1.-smoothstep(.10,.26,rim);
+      float rear=step(.495,cover.y),upper=clamp((cover.y-.5*rear)/.48,0.,1.),rim=cover.x;
+      // The rim of a tail lamp with round ends follows its height alone, so the ends stay plain.
+      ${this.userData.bowl?'rim=mix(rim,min(upper,1.-upper)*2.,rear);':''}
+      float print_=1.-smoothstep(.10,.26,rim);
       // The brow of the opening shades the rest, so only the upper edge shows a faint reflection.
       mirror*=mix(.07,1.,smoothstep(.70,.96,upper))*mix(1.,.45,rear)*smoothstep(.0,.16,rim);
       seen*=mirror;
@@ -260,8 +319,9 @@ export class LampCover extends LampMaterial{
 // The same guide behind red glass: a clear seam of light, faint cells along it, and a soft falloff above and below.
 export const DETAIL_TAIL=`
   #ifdef CAR_DETAIL
-    float cells=.5+.5*cos(panel.x*6.2831853/.021),fineCells=1.-smoothstep(.16,.46,fwidth(panel.x)/.021);
-    float away=clamp(tailDistance()/.0085,0.,1.);
+    float along=abs(panel.x)*tailShape.x+panel.y*tailShape.y;
+    float cells=.5+.5*cos(along*6.2831853/.021),fineCells=1.-smoothstep(.16,.46,fwidth(along)/.021);
+    float away=clamp(tailDistance()/tailShape.z,0.,1.);
     diffuseColor.rgb*=mix(mix(1.08,.62,away*away)*mix(1.,.76+.36*cells,fineCells*.8*away),1.06,brake);
     diffuseColor.gb*=mix(.42,1.,brake);
   #endif`;
