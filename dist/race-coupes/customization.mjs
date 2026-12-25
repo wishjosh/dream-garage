@@ -1,4 +1,4 @@
-import {byCar,VEHICLES,ACTIVE_CARS} from './catalog.mjs?v=form-1';
+import {byCar,VEHICLES,ACTIVE_CARS} from './catalog.mjs?v=line-1';
 export const COUPES=ACTIVE_CARS;
 export const PATTERNS = {twins:'쌍줄', slash:'사선 분할', twoTone:'상하 투톤', sash:'측면 띠', checker:'체커보드', solid:'단색', chevron:'갈매기', offset:'한쪽 세로 띠'};
 export const COLORS = {'#ed752e':'주황', '#edf1f4':'흰색', '#172937':'남색', '#e43656':'빨강', '#facd49':'노랑', '#75e7ce':'민트', '#479fe8':'파랑', '#a781d6':'보라', '#366f47':'초록'};

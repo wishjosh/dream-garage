@@ -1,12 +1,12 @@
-import {carSize} from '../../race-coupes/catalog.mjs?v=form-1';
+import {carSize} from '../../race-coupes/catalog.mjs?v=line-1';
 import * as T from '../../vendor/three.module.js';
 import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
-import {parkCar} from '../coastal-motion/car-contact.mjs?v=form-1';
+import {parkCar} from '../coastal-motion/car-contact.mjs?v=line-1';
 
-import {STOCK} from '../../race-coupes/customization.mjs?v=form-1';
+import {STOCK} from '../../race-coupes/customization.mjs?v=line-1';
 import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs';
-import {CATALOG, itemById} from '../../garage-core.mjs?v=form-1';
+import {CATALOG, itemById} from '../../garage-core.mjs?v=line-1';
 
 // What the car mirrors in the garage: a wide soft lamp in the ceiling, walls that fade upwards and a dark floor.
 // It is drawn as numbers once, small enough to cost nothing, and takes the place of an outdoor photograph.
