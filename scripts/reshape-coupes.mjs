@@ -2,24 +2,27 @@
 // scripts/coupe-sources keeps the first shapes. Every length here is in the game's metres, with the
 // origin on the ground midway between the axles (+z forward, y up). Wheels, width and tail stay put.
 import {MODEL_SCALE} from './measure-car.mjs';
-import {smoothPanels} from './smooth-panels.mjs';
+import {smoothPanels,splitSides} from './smooth-panels.mjs';
 
 // was/now: the front fender's crown line, every 10 cm from 40 cm behind the front axle to 60 cm ahead of it.
 // hood: how far the middle of the bonnet comes down along the same marks, edge: where it turns into the fender.
 // cabin/door: the drop at the windscreen and at the top of the door, rear: behind them.
 // roof: what is left of the height above .98, ridge: how far out the top of the fenders runs.
 // stay: the band above which a hatchback keeps its height, seats included.
-// nose: [how far it moves forward, where it ended], calm: a lighter smoothing that leaves the drawn lines of an angular bonnet.
+// nose: [how far it moves forward, where it ended], calm: other smoothing than usual, such as a lighter one for an angular bonnet.
+// wide: the whole width goes forward, fading out between these two distances from the middle. lean: how much less the top does.
+// chin: ahead of the wheel the drop reaches down to here, so the paint above a lamp is not pinched.
+// fine: more points where the shape bends. brow: [near the paint's border, further out than, looking up more than] for the roll above a lamp.
 // tail: the band over which the drop fades out behind the rear axle.
 const SHAPES={
   'coupe-r':{was:[.886,.886,.895,.893,.884,.868,.846,.819,.781,.729,.681],now:[.816,.814,.816,.815,.811,.803,.790,.773,.757,.728,.681],
     hood:[.069,.0675,.0655,.0625,.058,.052,.044,.035,.025,.014,.005,.001,0],edge:[.35,.75],cabin:.070,door:.070,rear:.045,ridge:.77,roof:.80,nose:[.02,.96],calm:{turns:3,settle:20,drawn:8},
     tail:[.44,.64],mirror:[.73,.80],mirrorFoot:[.80,.83,.50]},
   'coupe-s':{was:[.835,.855,.870,.878,.872,.848,.804,.739,.657,.563,.463],now:[.784,.789,.792,.793,.790,.780,.760,.723,.656,.563,.463],
-    hood:[.045,.038,.031,.023,.015,.008,.003,.001,0,0,0],edge:[.50,.82],cabin:.060,door:.046,rear:.05,ridge:.77,roof:1,nose:[.18,.71],
+    hood:[.045,.038,.031,.023,.015,.008,.003,.001,0,0,0],edge:[.50,.82],cabin:.060,door:.046,rear:.05,ridge:.77,roof:1,nose:[.13,.64],wide:[.77,.95],lean:.42,fine:true,brow:[.05,.3,.4],calm:{settle:200},
     tail:[.70,.86],mirror:[.59,.76],mirrorFoot:[.65,.78,.54]},
   'coupe-p':{was:[.793,.797,.831,.854,.865,.860,.841,.804,.756,.696,.616],now:[.760,.766,.775,.782,.785,.784,.774,.754,.723,.682,.616],
-    hood:[.052,.038,.022,.009,.002,0,0,0,0,0,0],edge:[.52,.82],cabin:.066,door:.060,rear:.035,ridge:.80,roof:.92,nose:[.12,.77],
+    hood:[.052,.038,.022,.009,.002,0,0,0,0,0,0],edge:[.52,.82],cabin:.066,door:.060,rear:.035,ridge:.80,roof:.92,nose:[.12,.77],chin:.40,fine:true,brow:[.05,0,0],
     tail:[.75,.87],mirror:[.73,.71],mirrorFoot:[.80,.73,.76]},
   'hatch-b':{was:[.855,.881,.914,.941,.957,.964,.961,.949,.921,.868,.788,.704,.643],now:[.811,.824,.837,.847,.852,.850,.844,.832,.814,.791,.760,.701,.643],
     hood:[.040,.036,.030,.023,.016,.011,.007,.004,.002,0,0,0,0],edge:[.42,.80],cabin:.043,door:.043,rear:0,stay:[.90,1.28],ridge:.77,roof:1,nose:[0,1.1],
@@ -50,7 +53,7 @@ export function reshaper(id,metrics){
   const lip=z=>wheels.reduce((low,{z:at,r})=>{
     const R=r+.035,d=Math.abs(z-at),turn=.8*R,h=r+(d<turn?Math.sqrt(R*R-d*d):.6*R-(d-turn)*4/3)+.012;
     return low+ramp(h-low,.08);
-  },.55);
+  },mix(.55,s.chin??.55,ease(.10,.45,z-front)));
   // The height of the original skin seen from above, every centimetre, and along the top of the fender.
   const CELL=.01,WIDE=110,LONG=520,skin=new Float32Array(WIDE*LONG);
   let shoulder;
@@ -91,7 +94,9 @@ export function reshaper(id,metrics){
     const drop=mix(hood(z),crown(z),ease(...s.edge,side))*mix(cabin,nose,ease(-.55,-.25,dz))*(s.stay?1-ease(...s.stay,y):1);
     // High up the nose may start to reach forward earlier than beside the wheel.
     const aloft=ease(.52,.76,y),start=mix(.40,.30,aloft),width=mix(.06,.12,aloft);
-    return [x,y-drop-(1-s.roof)*ramp(y-.98,.10),z+s.nose[0]*between(start,s.nose[1],width,dz)];
+    // A wide nose goes forward as one, so its V keeps its angle and both lamps stay in sight. Only the outer corner is held by the arch.
+    const forward=s.wide?(1-ease(...s.wide,side))*(1-s.lean*ease(.34,.66,y))*between(.05,s.nose[1]-.35*x*x,.25,dz):between(start,s.nose[1],width,dz);
+    return [x,y-drop-(1-s.roof)*ramp(y-.98,.10),z+s.nose[0]*forward];
   }
   // The same stretch and squeeze on a surface normal: the transposed inverse of the local slope.
   function turn(p,n){
@@ -119,7 +124,7 @@ export function reshaper(id,metrics){
   }
   // Mirrors and the steering wheel are carried along whole. A squeezed housing or an oval wheel would show.
   const movers={mirror:p=>lift(p,[Math.sign(p[0])*s.mirrorFoot[0],s.mirrorFoot[1],s.mirrorFoot[2]]),wheel:p=>lift(p,[.32,.84,.42]),seat:settle,shell:move};
-  function body(mesh){
+  function body(mesh,fine){
     const parent=[],ids=new Map(),box=[];
     const find=i=>{while(parent[i]!==i)i=parent[i]=parent[parent[i]];return i;};
     const parts=mesh.listPrimitives().map(part=>{
@@ -143,6 +148,18 @@ export function reshaper(id,metrics){
       }
       trace(triangles);
     }
+    if(fine){
+      // Where the new shape bends a long side by more than two millimetres, give it a point in between first.
+      // What is carried along whole keeps its sides, and so does the round of a wheel arch.
+      const name=p=>p.map(v=>Math.round(v/k*5000)).join(),whole=new Set([...ids].filter(([,i])=>group(box[find(i)])!=='shell').map(([at])=>at));
+      const arch=([x,y,z])=>Math.abs(x)>.7&&wheels.some(({z:at,r})=>Math.abs(Math.hypot(y-r,z-at)-r-.045)<.045);
+      splitSides(mesh,k,(a,b)=>{
+        if(Math.hypot(...a.map((v,i)=>v-b[i]))<.03||arch(a)&&arch(b)||whole.has(name(a)))return false;
+        const [u,v,m]=[a,b,a.map((q,i)=>(q+b[i])/2)].map(move);
+        return Math.hypot(...m.map((q,i)=>q-(u[i]+v[i])/2))>.002;
+      });
+      return body(mesh);
+    }
     const kinds=new Map();
     for(const {part,list} of parts)change(part,(p,i)=>{
       const root=find(list[i]);
@@ -164,8 +181,8 @@ export function reshaper(id,metrics){
       for(const node of document.getRoot().listNodes()){
         const name=node.getName(),at=node.getTranslation();
         if(name==='Body'){
-          body(node.getMesh());
-          if(detail==='near')console.log(id,smoothPanels(node.getMesh(),{...s.calm,scale:k,wheels:wheels.map(({z,r})=>({y:r,z,r}))}));
+          body(node.getMesh(),detail==='near'&&s.fine);
+          if(detail==='near')console.log(id,smoothPanels(node.getMesh(),{...s.calm,brow:s.brow&&{crease:12,reach:s.brow[0],side:s.brow[1],up:s.brow[2],from:front+.38},scale:k,wheels:wheels.map(({z,r})=>({y:r,z,r}))}));
         }
         else if(name==='StockWing'){
           // Standing on the rear deck, it only goes down with it.

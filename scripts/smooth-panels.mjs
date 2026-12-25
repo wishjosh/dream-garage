@@ -27,12 +27,60 @@ function solve(m,r){
   return r;
 }
 
+// A face with new points m on some of its sides (-1 for none) becomes two to four faces.
+function divide(t,m,far,out){
+  const n=m.filter(v=>v>=0).length;
+  if(!n)out.push(...t);
+  else if(n===3)out.push(t[0],m[0],m[2],m[0],t[1],m[1],m[2],m[1],t[2],...m);
+  else if(n===1){const s=m.findIndex(v=>v>=0),[a,b,c]=[t[s],t[(s+1)%3],t[(s+2)%3]];out.push(a,m[s],c,m[s],b,c);}
+  else{
+    // Two new points: cut off the corner between them, then halve the rest along its shorter diagonal.
+    const s=m.findIndex(v=>v<0),a=t[s],b=t[(s+1)%3],c=t[(s+2)%3],bc=m[(s+1)%3],ca=m[(s+2)%3];
+    out.push(ca,bc,c);
+    if(far(a,bc)<far(b,ca))out.push(a,b,bc,a,bc,ca);else out.push(a,b,ca,b,bc,ca);
+  }
+}
+
+// Halves the sides of the paint for which asks(a,b) is true, given both ends in metres. The surface itself stays the same.
+// The answer hangs only on the places of the ends, and other materials that share a side are cut alike, so no gap opens.
+export function splitSides(mesh,scale,asks,{rounds=3,paint='Paint_Body'}={}){
+  const isPaint=part=>part.getMaterial().getName()===paint,parts=mesh.listPrimitives().sort((a,b)=>isPaint(b)-isPaint(a));
+  let points=0;
+  for(let round=0;round<rounds;round++){
+    const known=new Map(),name=p=>p.map(v=>Math.round(v*5000)).join();
+    let some=false;
+    for(const part of parts){
+      const data=part.listSemantics().map(key=>{const a=part.getAttribute(key);return {key,a,size:a.getElementSize(),type:a.getArray().constructor,list:[...a.getArray()]};}),at=data.find(({key})=>key==='POSITION').list;
+      const place=i=>[at[i*3],at[i*3+1],at[i*3+2]],first=at.length/3,names=Array.from({length:first},(_,i)=>name(place(i))),fresh=new Map(),old=part.getIndices().getArray(),out=[];
+      let count=first;
+      const point=(i,j)=>{
+        const own=i<j?i*65536+j:j*65536+i;
+        if(fresh.has(own))return fresh.get(own);
+        const side=names[i]<names[j]?names[i]+'|'+names[j]:names[j]+'|'+names[i];
+        if(!known.has(side)&&isPaint(part))known.set(side,names[i]!==names[j]&&asks(place(i).map(v=>v*scale),place(j).map(v=>v*scale)));
+        if(!known.get(side)){fresh.set(own,-1);return -1;}
+        for(const {key,size,type,list} of data){const mean=Array.from({length:size},(_,c)=>(list[i*size+c]+list[j*size+c])/2);list.push(...key==='NORMAL'?unit(mean):type===Float32Array?mean:mean.map(Math.round));}
+        fresh.set(own,count);return count++;
+      };
+      for(let i=0;i<old.length;i+=3){const t=[old[i],old[i+1],old[i+2]];divide(t,[point(t[0],t[1]),point(t[1],t[2]),point(t[2],t[0])],(p,q)=>Math.hypot(...sub(place(p),place(q))),out);}
+      if(count===first)continue;
+      some=true;points+=count-first;
+      for(const {a,type,list} of data)a.setArray(type.from(list));
+      part.getIndices().setArray((count>65535?Uint32Array:Uint16Array).from(out));
+    }
+    if(!some)break;
+  }
+  return points;
+}
+
 // reach: how far around a point the surface is compared, crease: the bend in degrees that counts as an edge,
 // shift: the furthest a point may move, split: the turn in degrees along a side that asks for one more point,
 // counted up to three times on sides longer than 4.5 cm. longer: sides below this stay whole.
 // turns/settle: how often the light is evened out before and after that, drawn: the bend that stays as a line.
+// brow: the roll above a lamp, where a smaller bend already counts. It lies ahead of from, this near to the border
+// of the paint, further out than side, and one of its faces looks up more than up.
 // wheels: axle height, place and radius, arc: the angle a side of a wheel arch may span.
-export function smoothPanels(mesh,{scale=1,reach=.09,crease=22,shift=.004,split=8,longer=.03,rounds=2,arc=6,wheels=[],turns=4,settle=20,drawn=25,where=()=>1,paint='Paint_Body'}={}){
+export function smoothPanels(mesh,{scale=1,reach=.09,crease=22,shift=.004,split=8,longer=.03,rounds=2,arc=6,wheels=[],turns=4,settle=20,drawn=25,brow,where=()=>1,paint='Paint_Body'}={}){
   const ids=new Map(),spot=[];
   const parts=mesh.listPrimitives().map(part=>{
     const position=part.getAttribute('POSITION').getArray(),list=[];
@@ -65,10 +113,13 @@ export function smoothPanels(mesh,{scale=1,reach=.09,crease=22,shift=.004,split=
   // hard: on a crease. rim: on the border of the paint. Neither moves, and nothing is compared across a crease.
   const hard=new Uint8Array(span),rim=new Uint8Array(span),limit=Math.cos(crease*Math.PI/180),sharp=new Set();
   for(const [p,n] of split1)if(!n)hard[p]=1;
+  const ends=id=>[Math.floor(id/span),id%span];
+  for(const [id,faces] of lines)if(faces.length!==2)for(const p of ends(id))rim[p]=1;
+  const border=brow?spot.filter((p,i)=>rim[i]&&p[2]>brow.from):[],fold=brow&&Math.cos(brow.crease*Math.PI/180);
+  const rolled=p=>brow&&p[2]>brow.from&&Math.abs(p[0])>brow.side&&border.some(q=>Math.hypot(...sub(p,q))<brow.reach);
   for(const [id,faces] of lines){
-    const p=Math.floor(id/span),q=id%span;
-    if(faces.length!==2)rim[p]=rim[q]=1;
-    else if(dot(...faces)<limit){hard[p]=hard[q]=1;sharp.add(id);}
+    const [p,q]=ends(id);
+    if(faces.length===2&&(dot(...faces)<limit||dot(...faces)<fold&&Math.max(faces[0][1],faces[1][1])>brow.up&&rolled(spot[p])&&rolled(spot[q]))){hard[p]=hard[q]=1;sharp.add(id);}
   }
   const used=[...split1.keys()],weight=new Map(used.map(i=>[i,where(spot[i])]));
   const around=new Map();
@@ -171,18 +222,11 @@ export function smoothPanels(mesh,{scale=1,reach=.09,crease=22,shift=.004,split=
         }
         return fresh.get(own);
       };
+      const far=(p,q)=>Math.hypot(...sub(moved[list[p]],moved[list[q]]));
       for(let i=0;i<old.length;i+=3){
-        const t=[old[i],old[i+1],old[i+2]],m=[point(t[0],t[1]),point(t[1],t[2]),point(t[2],t[0])],n=m.filter(v=>v>=0).length;
-        added+=n;
-        if(!n)out.push(...t);
-        else if(n===3)out.push(t[0],m[0],m[2],m[0],t[1],m[1],m[2],m[1],t[2],...m);
-        else if(n===1){const s=m.findIndex(v=>v>=0),[a,b,c]=[t[s],t[(s+1)%3],t[(s+2)%3]];out.push(a,m[s],c,m[s],b,c);}
-        else{
-          // Two new points: cut off the corner between them, then halve the rest along its shorter diagonal.
-          const s=m.findIndex(v=>v<0),a=t[s],b=t[(s+1)%3],c=t[(s+2)%3],bc=m[(s+1)%3],ca=m[(s+2)%3],far=(p,q)=>Math.hypot(...sub(moved[list[p]],moved[list[q]]));
-          out.push(ca,bc,c);
-          if(far(a,bc)<far(b,ca))out.push(a,b,bc,a,bc,ca);else out.push(a,b,ca,b,bc,ca);
-        }
+        const t=[old[i],old[i+1],old[i+2]],m=[point(t[0],t[1]),point(t[1],t[2]),point(t[2],t[0])];
+        added+=m.filter(v=>v>=0).length;
+        divide(t,m,far,out);
       }
       item.index=out;
     }
