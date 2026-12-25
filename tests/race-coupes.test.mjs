@@ -32,10 +32,10 @@ for(const detail of ['near','far']){
   const source=await readFile(new URL('../scripts/coupe-sources/hatch-w/'+detail+'.glb',import.meta.url));
   const b=await readFile(new URL('../dist/assets/race-coupes/'+row.file+'-'+detail+'.glb',import.meta.url));
   assert.equal(createHash('sha256').update(source).digest('hex'),detail==='near'?
-   '4794cda6ebfc1d960ff822c14eb8536d658fe8660e84efc6c6092cbcc61a223c':
+   '717de5da39316f46f740209c4497dbe2ee37dec31474ff72f13d8dd30adca71a':
    '0fd61347ff515414a53e0048e90487783da3eacfb55a737bae0fee3aec34b66b');
   assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-   '02a6d70f410cc5539ef7d67af36a85e86a71c2bebf1d099a566e2fc1df3c5ac5':
+   '1a2a3c6d30bf8a12d9f3d97ef32b53c4cf445e21c5b9960fb879c94d81a0d90e':
    '200435f01c240e67c396bfb316fd56ef4f899be98a8b223ac4af06d83da5fb2a');
   const g=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
   const {fit,title}=g.asset.extras;
@@ -66,7 +66,7 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   }else{
    assert.equal(g.asset.copyright,'Dream Garage');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-     '797405f67165b6a7d5e60b7aabf4102f48b6acfb1e2a967e4a7cb6313917b58b':
+     '1a244ed4933279a492184b74e1e7cbb0aff150489cbdd5eb7205947426a4bd02':
      '364ad8313ed1faea3eb80dd3bc1340d81408e66ff9aa6c5ede449a730fe0af43');
   }
   assert.equal(g.asset.extras.title,family==='c'?'스프린트 쿠페':'Green Hypercar');
@@ -146,7 +146,7 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   assert.ok(Number.isInteger(triangles));
   if(family==='d'){
    // Preserve every authored triangle of each LOD, with no second decimation.
-   assert.equal(triangles,detail==='far'?3464:29868);
+   assert.equal(triangles,detail==='far'?3464:32398);
    const positions=g.meshes.flatMap(m=>m.primitives.map(p=>g.accessors[p.attributes.POSITION]));
    const length=Math.max(...positions.map(p=>p.max[2]))-Math.min(...positions.map(p=>p.min[2]));
    assert.ok(Math.abs(length-4.48)<1e-5);
