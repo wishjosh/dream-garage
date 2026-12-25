@@ -1,9 +1,9 @@
-import {serviceCar} from './car-service.mjs?v=repair-1';
-import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=repair-1';
-import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=repair-1';
-import {CARS, itemById, transact} from './garage-core.mjs?v=repair-1';
+import {serviceCar} from './car-service.mjs?v=rollover-1';
+import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=rollover-1';
+import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=rollover-1';
+import {CARS, itemById, transact} from './garage-core.mjs?v=rollover-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=pro-spread-1';
-import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=repair-1';
+import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=rollover-1';
 
 export function newGarageCourseURL(href, course, screen = 'garage') {
   const url = new URL(courseURL(href, course, {garage: false}));

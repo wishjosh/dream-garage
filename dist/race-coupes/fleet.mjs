@@ -1,13 +1,13 @@
-import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=repair-1';
+import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=rollover-1';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {rearWing} from './parts.mjs?v=nine-cars-1';
-import {teamMaterial,doorPlate} from './livery.mjs?v=outdoor-1';
-import {CAR_NAMES} from '../vehicle-presentation.mjs?v=repair-1';
-import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=repair-1';
-import {itemById} from '../garage-core.mjs?v=repair-1';
-import {raceEntry} from './teams.mjs?v=repair-1';
-import {createWearLook} from './wear-look.mjs?v=outdoor-1';
+import {teamMaterial,doorPlate} from './livery.mjs?v=rollover-1';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=rollover-1';
+import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=rollover-1';
+import {itemById} from '../garage-core.mjs?v=rollover-1';
+import {raceEntry} from './teams.mjs?v=rollover-1';
+import {createWearLook} from './wear-look.mjs?v=rollover-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();
@@ -390,6 +390,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         });
         const brake=r.braking||r.driveMode==='reverse';
         brakeLight.value=brake?1:0;
+        tailAt[3]=worn?.lampOut?0:1;r.tailAt=tailAt;
       }
       function sync(r) {
         body.position.set(r.x,r.y??.045,r.z);
@@ -399,6 +400,17 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
       }
       return {root,body,wheels,syncWheels,sync,fitShell,poseDriver};
     }
+    // The middle of each tail lamp, for the glare around it at night. The last number is the right lamp.
+    const tailAt=[0,0,0,1],lens=[9,0,9,0,0];
+    models.get(car).near.body.traverse(m=>{
+      if(m.material?.name!=='Tail')return;
+      const {position:p}=m.geometry.attributes;
+      for(let i=0;i<p.count;i++){
+        const x=Math.abs(p.getX(i)),y=p.getY(i);
+        lens[0]=Math.min(lens[0],x);lens[1]=Math.max(lens[1],x);lens[2]=Math.min(lens[2],y);lens[3]=Math.max(lens[3],y);lens[4]=Math.min(lens[4],p.getZ(i));
+      }
+    });
+    tailAt[0]=(lens[0]+lens[1])/2;tailAt[1]=(lens[2]+lens[3])/2;tailAt[2]=lens[4]-.02;
     const near=variant(models.get(car).near);
     const simple=allowSimple?variant(models.get(car).far):null;
     return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,fitShell:near.fitShell,poseDriver:near.poseDriver,

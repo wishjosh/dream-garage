@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {addClearcoat} from './clearcoat.mjs?v=outdoor-1';
+import {addClearcoat} from './clearcoat.mjs?v=rollover-1';
 
 import {stickerPaths} from './graphics.mjs?v=garage-coupes-1';
 const stickerTextures=new Map();
@@ -41,7 +41,8 @@ const SHOWROOM={value:new T.Vector3(.30,.32,.36)};
 // continuously, and the numerals follow the door, bonnet and roof curvature.
 export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),fill=SHOWROOM){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
-  const lampSpots=material.userData.lampSpots=Array.from({length:4},()=>new T.Vector4());
+  // The last number is the power of a street lamp near the car. All are out until the race lights them.
+  const lampSpots=material.userData.lampSpots=Array.from({length:4},()=>new T.Vector4(0,0,0,0));
   const uniforms={
     decalSpots:{value:new T.Vector2(sideZ,rearZ)},doorCenter:{value:doorZ},
     skyFill:fill, indoors:{value:fill===SHOWROOM?1:0}, lampSpots:{value:lampSpots}, stickerMap:{value:stickerTexture(team.sticker??'none',team.darkInk??'#172937')},
@@ -141,7 +142,8 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         #endif
         // The lamps of the garage hang over the car, so its back and shoulders shine a little more than its sides.
         sunny*=mix(settle,mix(1.,settle,.55)*(.86+.26*smoothstep(-.05,.80,normalize(carNormal).y)),indoors);
-        around=mix(vec3(dot(around,vec3(.2126,.7152,.0722))),around,mix(.55,.45,vivid));
+        around=mix(vec3(dot(around,vec3(.2126,.7152,.0722))),around,mix(.55,.20,vivid));
+        // The wet road under a lamp sends some of its light back up, which brings out a strong colour at night.
         vec3 eye=normalize(vViewPosition),gleam=vec3(0.);
         for(int i=0;i<4;i++){
           if(lampSpots[i].w<=0.)continue;
@@ -149,7 +151,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
           float reach=dot(to,to),power=lampSpots[i].w*100./(60.+reach);
           to/=sqrt(reach);
           vec3 lamp=vec3(1.,.43,.13)*power;
-          sunny+=mix(vec3(dot(lamp,vec3(.2126,.7152,.0722))),lamp,mix(.9,.6,vivid))*max(dot(normal,to)*1.35-.35,0.);
+          sunny+=mix(vec3(dot(lamp,vec3(.2126,.7152,.0722))),lamp,mix(.9,.6,vivid))*(max(dot(normal,to)*1.35-.35,0.)+.24*vivid*open);
           gleam+=lamp*pow(max(dot(reflect(-eye,normal),to),0.),260.)*1.6;
         }
         vec3 base=material.diffuseColor*(sunny+around*open*skyFill+.02);
@@ -168,11 +170,12 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         mixed*=peak/max(max(mixed.r,max(mixed.g,mixed.b)),.0001);
         mixed=max(mix(vec3(dot(mixed,vec3(.2126,.7152,.0722))),mixed,1.05),0.);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,mixed,.72*(1.-decalCoverage));
-        // A strong colour keeps its own hue in the shade, and glows a little. Orange must not turn to brick.
-        vec3 own=mix(peak,sqrt(peak),.16)*pow(max(pigment/max(strong,.001),.0001),vec3(mix(.98,1.08,peak)));
+        // A strong colour keeps its own hue in the shade. The screen darkens its weaker parts faster than its
+        // strong one, which turns orange to brick and magenta to red, so they fall a little less there.
+        vec3 own=mix(peak,sqrt(peak),.16)*pow(max(pigment/max(strong,.001),.0001),vec3(mix(.80,1.08,sqrt(peak))));
         gl_FragColor.rgb=mix(gl_FragColor.rgb,own,.80*vivid*smoothstep(.03,.12,strong)*(1.-smoothstep(.20,.60,lacquer.a))*(1.-decalCoverage));`);
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb *= paintCar();');
   };
-  material.customProgramCacheKey=()=>'race-coupe-team-3';
+  material.customProgramCacheKey=()=>'race-coupe-team-4';
   return material;
 }

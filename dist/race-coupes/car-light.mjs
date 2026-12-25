@@ -3,7 +3,7 @@
 // the lacquer and the glass. The background, the exposure and the lights of the course stay as they were.
 import * as T from '../vendor/three.module.js';
 import {trackFrame} from '../race-core.mjs';
-import {addClearcoat} from './clearcoat.mjs?v=outdoor-1';
+import {addClearcoat} from './clearcoat.mjs?v=rollover-1';
 
 const CUBE=128;
 // Where the course is seen from, as a share of the lap, and how strongly the surroundings light the shaded
@@ -100,36 +100,49 @@ export function surroundings(renderer,scene){
       }`,
   }));
   room.add(box);
-  return {room,draw(position){
-    // Ask for all programs of the course at once. Drawing right away would wait for them one by one.
-    renderer.compile(scene,camera);
-    const ratio=renderer.getPixelRatio(),tested=renderer.getScissorTest();
-    renderer.getViewport(view);renderer.getScissor(scissor);renderer.setScissorTest(true);
-    FACES.forEach(({forward,up},i)=>{
-      const at=[i%3*CUBE/ratio,Math.floor(i/3)*CUBE/ratio,CUBE/ratio,CUBE/ratio];
-      renderer.setViewport(...at);renderer.setScissor(...at);
+  return {room,camera,
+    // One of the six views. Each is copied at once, because the canvas does not keep its picture between frames.
+    draw(position,i){
+      const {forward,up}=FACES[i],x=i%3*CUBE,y=Math.floor(i/3)*CUBE,ratio=renderer.getPixelRatio(),tested=renderer.getScissorTest();
+      renderer.getViewport(view);renderer.getScissor(scissor);
+      const at=[x/ratio,y/ratio,CUBE/ratio,CUBE/ratio];
+      renderer.setViewport(...at);renderer.setScissor(...at);renderer.setScissorTest(true);
       camera.position.copy(position);camera.up.copy(up);camera.lookAt(position.clone().add(forward));
       renderer.render(scene,camera);
-    });
-    renderer.copyFramebufferToTexture(picture);
-    renderer.setScissorTest(tested);renderer.setViewport(view);renderer.setScissor(scissor);
-  }};
+      renderer.initTexture(picture);
+      const gl=renderer.getContext();
+      renderer.state.activeTexture(gl.TEXTURE0);
+      renderer.state.bindTexture(gl.TEXTURE_2D,renderer.properties.get(picture).__webglTexture);
+      gl.copyTexSubImage2D(gl.TEXTURE_2D,0,x,y,x,y,CUBE,CUBE);
+      renderer.state.unbindTexture();
+      renderer.setScissorTest(tested);renderer.setViewport(view);renderer.setScissor(scissor);
+    }};
 }
+// A pause until the page has nothing better to do.
+const spare=wait=>new Promise(done=>setTimeout(()=>typeof requestIdleCallback==='function'?requestIdleCallback(done,{timeout:1500}):done(),wait));
 
 export function createCourseLight({renderer,scene,track,course,groundHeight=()=>0,lamps=[],night=()=>false}){
   const around=surroundings(renderer,scene),fitted=new Set(),own=new Map();
   const sun=[];scene.traverse(o=>{if(o.isDirectionalLight)sun.push(o);});
   const sunDirection={value:new T.Vector3(0,1,0)},sunShade={value:0},ground=new T.PlaneGeometry(9,11).rotateX(-Math.PI/2);
   const shade=shadowMaterial(sunDirection,sunShade);
-  let target,dark=false;const fill={value:new T.Vector3()};
+  let target,dark=false,views=0,turn=0,early=false;const fill={value:new T.Vector3()};
+  function look(){
+    const [share]=lightView(course,!!night()),f=trackFrame(track,track.length*share);
+    around.draw(new T.Vector3(f.x,groundHeight(f.x,f.z)+.85,f.z),views++);
+  }
+  // Takes whatever views are still missing and lights the cars with them.
   // Cars must not appear in their own reflections, so those already on the road are hidden meanwhile.
   function refresh(hide=[]){
-    dark=!!night();
-    const [share,strength]=lightView(course,dark),f=trackFrame(track,track.length*share),shown=hide.map(o=>o.visible);
+    turn++;dark=!!night();
+    const [,strength]=lightView(course,dark),shown=hide.map(o=>o.visible);
     hide.forEach(o=>{o.visible=false;});
     const old=target,pmrem=new T.PMREMGenerator(renderer);
-    try{around.draw(new T.Vector3(f.x,groundHeight(f.x,f.z)+.85,f.z));}
-    finally{hide.forEach((o,i)=>{o.visible=shown[i];});}
+    try{
+      // Ask for all programs of the course at once. Drawing right away would wait for them one by one.
+      if(!views)renderer.compile(scene,around.camera);
+      while(views<FACES.length)look();
+    }finally{hide.forEach((o,i)=>{o.visible=shown[i];});}
     target=pmrem.fromScene(around.room,0,.1,30,{size:CUBE});
     pmrem.dispose();
     fill.value.set(...[strength].flat().length>1?strength:[strength,strength,strength]);
@@ -149,8 +162,45 @@ export function createCourseLight({renderer,scene,track,course,groundHeight=()=>
     return material;
   }
   return {fill,
-    // The weather changed. Nothing to do before the first race, which takes the view as it is by then.
-    renew(hide){if(target)refresh(hide);},
+    // While the player looks around the garage, the course gets ready in small steps between the frames: its
+    // programs, its pictures, then one view at a time. A race that starts sooner does only what is still missing.
+    async warm(){
+      if(target||views)return;
+      early=true;
+      const mine=++turn,ready=async wait=>{await spare(wait);return mine===turn;};
+      if(!await ready(500))return;
+      const meshes=new Map(),pictures=new Set();
+      const add=value=>{if(value?.isTexture&&value.image&&!value.isRenderTargetTexture&&!value.isFramebufferTexture)pictures.add(value);};
+      scene.traverseVisible(o=>{
+        for(const material of [o.material??[]].flat()){
+          if(!meshes.has(material))meshes.set(material,o);
+          Object.values(material).forEach(add);
+          for(const uniform of Object.values(material.uniforms??{}))add(uniform?.value);
+        }
+      });
+      const small=[...meshes.values(),around.room.children[0]].map(mesh=>()=>{renderer.compile(mesh,around.camera,mesh.parent===around.room?around.room:scene);});
+      for(let at=0;at<small.length;){
+        const start=performance.now();
+        while(at<small.length&&performance.now()-start<6)small[at++]();
+        if(!await ready(20))return;
+      }
+      await renderer.compileAsync(scene,around.camera);
+      for(const picture of pictures){
+        try{await picture.image.decode?.();}catch{}
+        if(!await ready(20))return;
+        renderer.initTexture(picture);
+      }
+      while(await ready(40)){
+        if(views===FACES.length){refresh();return;}
+        look();
+      }
+    },
+    // The weather changed, so every view has to be taken again.
+    renew(hide=[]){
+      const used=target||views||early;views=0;turn++;
+      if(target&&hide.length)refresh(hide);
+      else if(used){target?.dispose();target=undefined;this.warm();}
+    },
     // At night the street lamps pass over each car. Two pairs are always in reach, so none ever pops in.
     follow(visuals,racers){
       if(!lamps.length)return;

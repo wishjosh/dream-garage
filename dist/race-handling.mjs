@@ -12,7 +12,7 @@ import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=shift-spark-1';
 import {GEARBOX} from './gearbox.mjs?v=shift-spark-1';
 import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=economy-2';
 import {wheelVisualPose} from './vehicle-physics.mjs?v=economy-2';
-import {beforeFlight,syncFlight,tryImpact,tripWheel,separated} from './rollover.mjs';
+import {beforeFlight,syncFlight,tryImpact,tripWheel,separated} from './rollover.mjs?v=rollover-1';
 export const FIXED_DT=DT;
 // A GT race car: about 550 hp, 1.3 t, slick tyres and a wing.
 export const RACE_CAR=Object.freeze({...CAR,engine:11800,brake:21000,maxSpeed:80,speedCap:90,
