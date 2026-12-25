@@ -1,3 +1,4 @@
+import {carSize} from '../../race-coupes/catalog.mjs?v=rollover-1';
 import * as T from '../../vendor/three.module.js';
 import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
@@ -103,7 +104,7 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
         const next = makeModel(car,loadout);
         releaseCar();
         model = next;
-        parkCar(model, fleet.assets.shadow);
+        parkCar(model, fleet.assets.shadow,carSize(car));
         vehicleMount.add(model);
         // The light in the garage, and behind the result page, is the colour of the car on show.
         const glow = garageGlow(itemById(loadout.paint)?.color ?? STOCK[car]);

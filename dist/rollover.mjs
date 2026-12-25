@@ -1,5 +1,6 @@
 // Only a violent side impact or a wheel tripping at the edge unlocks the
 // other three axes of the existing Cannon body. Distances in m, speeds in m/s.
+import {carSize} from './race-coupes/catalog.mjs?v=rollover-1';
 import * as C from './vendor/cannon-es.js';
 import {nearestTrack,trackFrame,clamp,angleDelta,recordProgress} from './race-core.mjs';
 import {wheelVisualPose} from './vehicle-physics.mjs';
@@ -9,7 +10,7 @@ export const CRASH=Object.freeze({
  speed:43, closing:18, impulse:7, side:.34, rollAt:26, tripSpeed:39, slip:16, outwards:12,
  gravity:9.81, timeout:2.85, immune:1.4, bounce:.16, maxLift:7.4, maxSpin:5.6
 });
-const up=new C.Vec3(0,1,0),ahead=new C.Vec3(0,0,1),half=new C.Vec3(1.06,.745,2.31);
+const up=new C.Vec3(0,1,0),ahead=new C.Vec3(0,0,1);
 const flat=()=>0;
 const eligible=(p,e)=>!e.flight&&!e.r.finished&&!e.pit?.active&&!e.protectedUntil;
 // A close but parallel car should not keep the immunity window open.
@@ -17,7 +18,7 @@ const eligible=(p,e)=>!e.flight&&!e.r.finished&&!e.pit?.active&&!e.protectedUnti
 export function separated(a,b){
  if(a===b)return true;
  const dx=b.s.x-a.s.x,dz=b.s.z-a.s.z;
- if(dx*dx+dz*dz>27)return true;
+ if(dx*dx+dz*dz>Math.max(27,(a.body.boundingRadius+b.body.boundingRadius+.12)**2))return true;
  if(b.flight)return false;
  const angle=a.s.heading-b.s.heading,c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
  function clear(e,o){
@@ -66,7 +67,8 @@ function takeOff(p,e,hit,type,side,previous){
  hit.crash=type;
  const group=4<<e.index;
  const floor=new C.Body({mass:0,shape:new C.Box(new C.Vec3(5,.5,5)),collisionFilterGroup:group,collisionFilterMask:2});
- const f=e.flight={body:b,floor,shape:b.shapes[0],height:p.terrain||flat,age:0,type,spin:r.wheelSpin,rest:0};
+ const [width,height,length]=carSize(r.car),half=new C.Vec3(1.06*width,.745*height,2.31*length);
+ const f=e.flight={body:b,floor,half,shape:b.shapes[0],height:p.terrain||flat,age:0,type,spin:r.wheelSpin,rest:0};
  p.world.addBody(floor);
  b.removeShape(f.shape);b.addShape(new C.Box(half));
  b.linearFactor.set(1,1,1);b.angularFactor.set(1,1,1);b.collisionFilterMask=3|group;
@@ -92,7 +94,7 @@ export function beforeFlight(e){
  floorAt(f);
  f.body.force.y=-CRASH.gravity*f.body.mass;
 }
-function support(q,axis){
+function support(q,axis,half){
  const a=q.conjugate().vmult(axis);
  return Math.abs(a.x)*half.x+Math.abs(a.y)*half.y+Math.abs(a.z)*half.z;
 }
@@ -103,7 +105,7 @@ function groundContact(p,e,normal,gap){
  if(gap>.025){f.touched=null;return;}
  if(gap>.001||f.age<.08)return;
  const d=b.quaternion.conjugate().vmult(normal);
- const corner=new C.Vec3(-Math.sign(d.x)*half.x,-Math.sign(d.y)*half.y,-Math.sign(d.z)*half.z);
+ const half=f.half,corner=new C.Vec3(-Math.sign(d.x)*half.x,-Math.sign(d.y)*half.y,-Math.sign(d.z)*half.z);
  const arm=b.quaternion.vmult(corner),velocity=b.angularVelocity.cross(arm).vadd(b.velocity);
  const closing=-velocity.dot(normal);
  if(closing<1)return;
@@ -137,11 +139,12 @@ function flatten(p,e){
 }
 export function syncFlight(p,e,advance,dt){
  const {flight:f,body:b,r,s}=e,{position:a,quaternion:q,velocity:v}=b;
+ const half=f.half;
  let n=nearestTrack(p.track,a.x,a.z);
  // The solid side of a continuous rail also catches a body above its mesh.
  if(p.rails){
   const side=Math.sign(n.lateral),axis=new C.Vec3(n.rx*side,0,n.rz*side);
-  const excess=Math.abs(n.lateral)+support(q,axis)-8.45;
+  const excess=Math.abs(n.lateral)+support(q,axis,half)-8.45;
   if(excess>0){
    a.x-=axis.x*excess;a.z-=axis.z*excess;
    const push=Math.max(0,v.dot(axis))*(1+CRASH.bounce);
@@ -149,7 +152,7 @@ export function syncFlight(p,e,advance,dt){
    n=nearestTrack(p.track,a.x,a.z);
   }
  }
- const {normal,y}=floorAt(f),base=y+support(q,normal)/normal.y;
+ const {normal,y}=floorAt(f),base=y+support(q,normal,half)/normal.y;
  if(a.y<base)a.y=base;
  const forward=q.vmult(ahead),upright=q.vmult(up).dot(normal);
  const heading=Math.atan2(forward.x,forward.z),road=Math.atan2(n.tx,n.tz);

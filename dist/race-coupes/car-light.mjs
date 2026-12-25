@@ -23,8 +23,12 @@ export function shadowMaterial(sunDirection,sunShade){
         at=position.xz;
         // The sun in the car's own directions, so the shadow turns correctly on every heading and slope.
         vec3 sun=vec3(dot(modelMatrix[0].xyz,sunDirection),dot(modelMatrix[1].xyz,sunDirection),dot(modelMatrix[2].xyz,sunDirection));
+        // Return to model space after accounting for the body's projection height.
+        vec3 scale=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
+        sun/=scale;
         thrown=-sun.xz/max(sun.y,.12);
         thrown*=min(1.,2.6/max(length(thrown),.01));
+        thrown*=scale.y/scale.xz;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`

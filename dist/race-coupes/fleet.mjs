@@ -158,7 +158,7 @@ function seatTyre(hub,ring,radius,normal){
   normal.applyQuaternion(inverseSpin.copy(hub.quaternion).invert());
   let reach=0;
   for(let i=0;i<ring.length;i+=2)reach=Math.max(reach,-normal.y*ring[i]-normal.z*ring[i+1]);
-  hub.position.y+=reach-radius;
+  hub.position.y+=reach*hub.scale.y-radius;
 }
 
 // The painted arches are 33 mm outside the tread. Reserve most of that for
@@ -287,7 +287,7 @@ export function driverPose(body,enabled){
   };
 }
 
-export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=false,course='garage',light=null}={}) {
+export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=false,course='garage',light=null,groundHeight=null}={}) {
   const models=new Map();
   const ids=[...new Set(cars)],farIds=distant?[...new Set(cars.slice(1))]:[];
   if(ids.some(id=>!VEHICLES[id]?.ready)||ids.length>4)throw Error('Invalid grid');
@@ -343,6 +343,10 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
       finish.defines.VERTICAL_TAIL=1;
     }
     const worn=!index&&loadout.condition?createWearLook({master:models.get(car).near,condition:loadout.condition,soil:loadout.soil,pipes:spec.pipes,wiper:row.series==='해치백'?spec.ink.stickerY+.27:0,paint:ink,finish,lamp}):null;
+    const [sx,sy,sz]=row.size,scale=new T.Vector3(sx,sy,sz);
+    const resized=sx!==1||sy!==1||sz!==1;
+    const mount=row.hood??spec.hood;
+    const hood={...mount,height:mount.height*sy,forward:mount.forward*sz,lateral:mount.lateral*sx};
     function variant(master) {
       const body=master.body.clone(true);
       body.traverse(m=>{
@@ -360,12 +364,19 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         body.add(fitted);
       }
       worn?.fitBody(body,master);
-      const spinCorrection=master.wheels.map(w=>1-rig.radius/w.position.y);
-      const offsets=master.wheels.map((w,i)=>w.position.clone().sub(new T.Vector3(...rig.wheels[i].position)));
+      // Body attachments use model coordinates. Tyres turn independently on round hubs.
+      body.scale.multiply(scale);
+      const rest=master.wheels.map((w,i)=>{
+        // Some far meshes round hub coordinates. Keep the near axle line across LODs.
+        const hub=resized?models.get(car).near.wheels[i]:w;
+        return {position:hub.position.clone().setY(w.position.y).multiply(scale)};
+      });
+      const spinCorrection=rest.map(w=>1-rig.radius/w.position.y);
+      const offsets=rest.map((w,i)=>w.position.clone().sub(new T.Vector3(...rig.wheels[i].position)));
       const wheels=master.wheels.map((w,i)=>{
         const hub=new T.Group(), wheel=w.clone(true);
         wheel.traverse(mesh=>{if(mesh.isMesh)mesh.material=finish;});
-        hub.name=rig.wheels[i].name;hub.position.copy(w.position);
+        hub.name=rig.wheels[i].name;hub.position.copy(rest[i].position);hub.scale.setScalar(sy);
         wheel.position.set(0,0,0);hub.add(wheel);
         return hub;
       });
@@ -373,7 +384,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
       light?.dress(root,[ink,finish,helmet,...worn?.materials??[]]);
       const ringsByWheel=master.wheels.map(treadRing);
       const normal=new T.Vector3(),groundRotation=new T.Euler();
-      const fitShell=archClearance(body,wheels,master.wheels,master.spec.arch);
+      const fitShell=archClearance(body,wheels,rest,master.spec.arch);
       const poseDriver=driverPose(body,row.driver && course!=='garage');
       function syncWheels(r) {
         const cs=Math.cos(r.heading),sn=Math.sin(r.heading);
@@ -383,10 +394,13 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
           wheel.position.x+=cs*d.x+sn*d.z;
           wheel.position.y+=d.y;
           wheel.position.z+=cs*d.z-sn*d.x;
+          if(resized&&groundHeight&&pose.contact&&(r.terrainPitch||r.terrainRoll)){
+            wheel.position.y+=groundHeight(wheel.position.x,wheel.position.z)-groundHeight(pose.position[0],pose.position[2]);
+          }
           wheel.quaternion.fromArray(pose.visualQuaternion??pose.quaternion);
           if(pose.rotation)wheel.rotateX(pose.rotation*spinCorrection[i]);
           normal.set(0,1,0).applyEuler(groundRotation.set(r.terrainPitch||0,r.heading,r.terrainRoll||0,'YXZ'));
-          seatTyre(wheel,ringsByWheel[i],master.wheels[i].position.y,normal);
+          seatTyre(wheel,ringsByWheel[i],rest[i].position.y,normal);
         });
         const brake=r.braking||r.driveMode==='reverse';
         brakeLight.value=brake?1:0;
@@ -398,7 +412,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         syncWheels(r);
         fitShell(r);
       }
-      return {root,body,wheels,syncWheels,sync,fitShell,poseDriver};
+      return {root,body,wheels,syncWheels,sync,fitShell,poseDriver,offsets};
     }
     // The middle of each tail lamp, for the glare around it at night. The last number is the right lamp.
     const tailAt=[0,0,0,1],lens=[9,0,9,0,0];
@@ -410,11 +424,11 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         lens[0]=Math.min(lens[0],x);lens[1]=Math.max(lens[1],x);lens[2]=Math.min(lens[2],y);lens[3]=Math.max(lens[3],y);lens[4]=Math.min(lens[4],p.getZ(i));
       }
     });
-    tailAt[0]=(lens[0]+lens[1])/2;tailAt[1]=(lens[2]+lens[3])/2;tailAt[2]=lens[4]-.02;
+    tailAt[0]=(lens[0]+lens[1])/2*sx;tailAt[1]=(lens[2]+lens[3])/2*sy;tailAt[2]=(lens[4]-.02)*sz;
     const near=variant(models.get(car).near);
     const simple=allowSimple?variant(models.get(car).far):null;
     return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,fitShell:near.fitShell,poseDriver:near.poseDriver,
-      hood:row.hood??spec.hood,pipes:spec.pipes,number:team.number,name:team.name,color:team.base,family,lampSpots:ink.userData.lampSpots,wear:worn,
+      tyreOffsets:resized?near.offsets:null,hood,pipes:spec.pipes,number:team.number,name:team.name,color:team.base,family,lampSpots:ink.userData.lampSpots,wear:worn,
       dispose(){worn?.dispose();ink.dispose();helmet?.dispose();lamp.dispose();finish.dispose();if(!index)texture.dispose();}};
   };
 }

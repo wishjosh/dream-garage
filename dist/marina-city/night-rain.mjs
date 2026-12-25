@@ -1,3 +1,4 @@
+import {carSize} from '../race-coupes/catalog.mjs?v=rollover-1';
 import * as T from '../vendor/three.module.js';
 
 // A rainy night for Marina City, built from cheap parts so a phone can draw it:
@@ -244,6 +245,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   for(const racer of racers){
    const sin=Math.sin(racer.heading),cos=Math.cos(racer.heading),y=racer.y||0;
    forward.set(sin,0,cos);
+   const [sx,sy,sz]=carSize(racer.car);
    const place=([side,up,along],sign)=>spot.set(racer.x+sin*along+cos*side*sign,y+up,racer.z+cos*along-sin*side*sign);
    toEye.set(camera.position.x-racer.x,camera.position.y-y,camera.position.z-racer.z).normalize();
    const facing=forward.dot(toEye);
@@ -254,7 +256,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
     place(tail,sign);
     if(behind>0&&lit)layers.carHalo.add({x:spot.x,y:spot.y,z:spot.z,w:1.5*braking**.5,h:.62*braking**.5,color:tailColor,power:.36*behind*braking**.6});
     if(lit)addImage(layers.carImage,{x:spot.x,z:spot.z,height:spot.y,width:.75,length:2.4,color:tailColor,power:.4*braking});
-    place(HEAD,sign);
+    place([HEAD[0]*sx,HEAD[1]*sy,HEAD[2]*sz],sign);
     if(front>0)layers.carHalo.add({x:spot.x,y:spot.y,z:spot.z,w:2.6,h:2.1,color:headColor,power:.9*front});
     if(front>0)addImage(layers.carImage,{x:spot.x,z:spot.z,height:spot.y,width:.9,length:4,color:headColor,power:.45*front});
    }
@@ -263,7 +265,8 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   }
   for(const name of ['carHalo','carImage','carPool'])layers[name].commit(true);
   const sin=Math.sin(player.heading),cos=Math.cos(player.heading),y=player.y||0;
-  headlight.position.set(player.x+sin*1.7,y+.75,player.z+cos*1.7);
+  const [,sy,sz]=carSize(player.car);
+  headlight.position.set(player.x+sin*1.7*sz,y+.75*sy,player.z+cos*1.7*sz);
   headlight.target.position.set(player.x+sin*26,y-.6,player.z+cos*26);
   headlight.intensity=230;
  }
