@@ -48,7 +48,7 @@ import {loadRaceCoupes,retainCars} from './race-coupes/fleet.mjs?v=rollover-1';
 import {COUPES} from './race-coupes/customization.mjs?v=rollover-1';
 import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=rollover-1';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
-import {damageLevel,damageLabel,readCondition} from './car-service.mjs?v=rollover-1';
+import {damageLevel,damageLabel,readCondition,fitWing} from './car-service.mjs?v=rollover-1';
 import {createCarWear,readWearQuery,soilOf} from './car-wear.mjs?v=rollover-1';
 import {createCourseLight} from './race-coupes/car-light.mjs?v=rollover-1';
 import {HDRLoader} from './studies/vehicle-compare/HDRLoader.js';
@@ -750,7 +750,10 @@ async function boot(){
   });
   await prepareCar(save.car);
   const stageFleet={prepareCar,assets:{environment},rig:roadRig,makeModel(car,look){
-    const coupe=buildParked(car,0,carWear.dress(car,look),rigs[car],false);
+    const dressed=carWear.dress(car,look);
+    // Show another wing on the car while it is being chosen, also where the last one was torn off.
+    if(look.wing!==save.livery[car]?.wing)dressed.condition=fitWing(dressed.condition);
+    const coupe=buildParked(car,0,dressed,rigs[car],false);
     coupe.full.userData.dreamOwned={geometry:[],materials:[]};
     coupe.full.addEventListener('release',()=>coupe.dispose());
     return coupe.full;

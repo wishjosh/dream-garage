@@ -5,6 +5,7 @@ import {readCondition,damageLevel,serviceCar,settleCondition} from '../dist/car-
 import {createCarWear} from '../dist/car-wear.mjs';
 import {createRaceSettlement} from '../dist/race-settlement.mjs';
 import {readCoupeGarage,packCoupeGarage} from '../dist/race-coupes/save.mjs';
+import {WINGS,cosmeticPrice} from '../dist/race-coupes/customization.mjs';
 import {createMainGarage} from '../dist/new-garage-main-state.mjs';
 import {serviceControls} from '../dist/studies/garage-mech/garage-mech.mjs';
 import {SAVE_KEY,writeLiveSave,readSnapshot,applyImport,prepareImport,prepareReset,applyRestore,prepareRestore,createTransfer,parseTransfer} from '../dist/save-transfer.mjs';
@@ -192,4 +193,21 @@ test('seeded prize, purchase and repair ledger balances across saves, nine cars,
   assert.ok(ledger>=0);
  }
  assert.equal(save.unlocked.filter(x=>x.startsWith('car:')).length,6);
+});
+
+test('choosing another wing replaces a torn one; the crash still has to be paid and nothing else heals',()=>{
+ let save=fresh();save.coins=2000;
+ const app=createMainGarage({getSave:()=>save,commit:n=>{save=n;}}),car=save.car;
+ const hurt={wear:.4,damage:{front:.2,rear:.9,left:0,right:0},lost:['mirrorL','wing'],due:60};
+ save.conditions[car]=readCondition(hurt);
+ app.customize({number:7});
+ assert.ok(save.conditions[car].lost.includes('wing'),'another look leaves the wing off');
+ const id=Object.keys(WINGS[car]).find(id=>cosmeticPrice('wing',id)>0),coins=save.coins;
+ const bought=app.buyCosmetic('wing',id);
+ assert.ok(bought.ok);assert.equal(save.coins,coins-bought.price);
+ assert.equal(save.livery[car].wing,id);
+ assert.deepEqual(save.conditions[car],{...readCondition(hurt),lost:['mirrorL']});
+ save.conditions[car]=readCondition(hurt);
+ app.customize({wing:'none'});app.customize({wing:id});
+ assert.deepEqual(save.conditions[car].lost,['mirrorL']);assert.equal(save.conditions[car].due,60);
 });

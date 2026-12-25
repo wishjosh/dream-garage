@@ -1,4 +1,4 @@
-import {serviceCar} from './car-service.mjs?v=rollover-1';
+import {serviceCar, fitWing} from './car-service.mjs?v=rollover-1';
 import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=rollover-1';
 import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=rollover-1';
 import {CARS, itemById, transact} from './garage-core.mjs?v=rollover-1';
@@ -14,6 +14,14 @@ export function newGarageCourseURL(href, course, screen = 'garage') {
 function withCar(save,car){
   if(!save.legacy)return {...save,car};
   return {...save,car,lastCars:{...save.lastCars,[tournamentOf(car).id]:car}};
+}
+
+// The livery of the current car, with a torn wing replaced when another one is chosen.
+function withLook(save,change,unlocked=save.unlocked){
+  const car=save.car, before=save.livery[car], next=normalizeLivery({...before,...change},car,unlocked);
+  const draft={...save,unlocked,livery:{...save.livery,[car]:next}};
+  if(next.wing!==before?.wing && save.conditions?.[car])draft.conditions={...save.conditions,[car]:fitWing(save.conditions[car])};
+  return draft;
 }
 
 export function createMainGarage({getSave, commit, getCourse, getDifficulty, getStyle = () => 'normal', applySetup, getNotice, getStorageOK}) {
@@ -40,9 +48,9 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, get
       if ((save.legacy ? COUPES : CARS).includes(car) && (!save.legacy || hasCar(save,car))) commit(withCar(save,car));
     },
     customize(change) {
-      const save=getSave(), car=save.car;
+      const save=getSave();
       if (Object.entries(change).some(([group,id])=>!hasCosmetic(save,group,id))) return;
-      commit({...save,livery:{...save.livery,[car]:normalizeLivery({...save.livery[car],...change},car,save.unlocked)}});
+      commit(withLook(save,change));
     },
     // Buying a look also puts it on the current car: the player has just previewed it there.
     buyCosmetic(group, id) {
@@ -52,8 +60,7 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, get
       if (hasCosmetic(save,group,id)) return {ok:false,reason:'owned'};
       if (save.coins<price) return {ok:false,reason:'funds',missing:price-save.coins};
       const unlocked=[...save.unlocked,unlockKey(group,id)];
-      commit({...save,coins:save.coins-price,unlocked,
-        livery:{...save.livery,[car]:normalizeLivery({...save.livery[car],[group]:id},car,unlocked)}});
+      commit({...withLook(save,{[group]:id},unlocked),coins:save.coins-price});
       return {ok:true,price};
     },
     buyCar(car) {

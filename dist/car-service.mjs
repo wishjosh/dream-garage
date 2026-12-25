@@ -5,6 +5,10 @@ export function readCondition(raw){
  const due=Number.isSafeInteger(raw?.due)?Math.min(1e9,Math.max(0,raw.due)):0;
  return {...car,due:damageLevel(car)?due:0};
 }
+// A newly fitted wing stands where the torn one was. The bill for the crash stays as it is.
+export function fitWing(c){
+ return c?.lost.includes('wing')?{...c,lost:c.lost.filter(id=>id!=='wing')}:c;
+}
 export function damageLevel(c){
  return c.lost.length?1:Math.max(...SIDES.map(side=>c.damage[side]));
 }
