@@ -38,8 +38,13 @@ export function struckSides(hit,heading){
 }
 // Returns the pieces that this knock tore off.
 export function addHit(c,hit,heading){
- const struck=struckSides(hit,heading),torn=[];
- for(const side of SIDES){
+ const struck=hit.struck??struckSides(hit,heading),torn=[];
+ if(hit.struck){
+  // A hard landing can crush a panel in one impact. Wheel landings
+  // transmit only a little of that load through the suspension.
+  const amount=clamp((hit.closing/8)**1.5);
+  for(const [side,weight] of Object.entries(struck))c.damage[side]+=(1-c.damage[side])*amount*weight;
+ }else for(const side of SIDES){
   const closing=(Number(hit.closing)||0)*struck[side];
   if(closing<.35)continue;
   const limit=worst(closing);

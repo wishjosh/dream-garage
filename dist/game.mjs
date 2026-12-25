@@ -7,7 +7,7 @@ import {createQuality,topRatio} from './render-quality.mjs?v=course-tour-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
 import {loadCourseRuntime} from './course-runtime.mjs?v=rollover-1';
 import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=rollover-1';
-import {createDriftEffects} from './drift-boost-visuals.mjs?v=sunset-ui-1';
+import {createDriftEffects} from './drift-boost-visuals.mjs?v=rollover-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {canEnterCup,cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=rollover-1';
 import {MEDAL_LEVELS,medalsFor} from './course-medals.mjs?v=rollover-1';
@@ -49,7 +49,7 @@ import {COUPES} from './race-coupes/customization.mjs?v=rollover-1';
 import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=rollover-1';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
 import {damageLevel,damageLabel,readCondition} from './car-service.mjs?v=rollover-1';
-import {createCarWear,readWearQuery} from './car-wear.mjs?v=rollover-1';
+import {createCarWear,readWearQuery,soilOf} from './car-wear.mjs?v=rollover-1';
 import {createCourseLight} from './race-coupes/car-light.mjs?v=rollover-1';
 import {HDRLoader} from './studies/vehicle-compare/HDRLoader.js';
 import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=rollover-1';
@@ -446,7 +446,7 @@ async function boot(){
  }
  function setPause(feedback = false){
   if(!['race','countdown'].includes(mode))return;
-  pausedFrom=mode;mode='paused';drivingSound.stop();clearInput();
+  pausedFrom=mode;mode='paused';driftEffects?.clearScrapes();drivingSound.stop();clearInput();
   function showPause(){
    updateCamera(true);speedFeel?.interrupt?.();speedFeel?.updateBoard?.();
    refreshSettings();$('pause-menu').hidden=false;$('pause-menu').querySelector('.compact').scrollTop=0;$('countdown').hidden=true;
@@ -578,7 +578,10 @@ async function boot(){
   readInput();const drive=crashDemo&&elapsed<.65?{}:forcedInput||{...input,...(steeringControl?.mode==='slide'&&!input.left&&!input.right?{steer:steeringControl.value}:{}),throttle:input.throttle||(save.auto&&!input.reverse&&!input.brake&&(player.forwardSpeed||0)>-.2)};const result=physics.step(dt,drive,boostRace||save.assist);tyreLevel=tyresOn?tyreSlip({...player,driftLevel:0}):0;if(result.recoveries.length){fineMotion.reset();cameraFeel.reset();clearInput();skidMarks.lift(player.id);toastTime=0;$('toast').classList.remove('visible');speedFeel?.reset(player);syncVisuals();updateCamera(true);}skidMarks.step(result.steps*FIXED_DT,racers,{tyres:tyresOn});elapsed+=result.raceSeconds;
   if(result.steps>0){const simDt=result.steps*FIXED_DT;speedFeel?.step(player,racers,simDt);fineMotion.step(racers.filter((r,i)=>visuals[i]?.detail!=='simple'),simDt);cameraFeel.step(player,simDt,{driftView:Boolean(arcade?.course()),reduce:reducedRecoveryMotion.matches||!bodyMotion});}
   carWear.step(result.steps*FIXED_DT,player,result.hits);
-  for(const hit of result.hits)if(hit.id===player.id){recentImpact={...hit};impactSound.play(hit);
+  for(const hit of result.hits){
+   if(hit.scrape)driftEffects?.scrape(hit.scrape,soilOf(COURSE_META.key),reducedRecoveryMotion.matches||!bodyMotion);
+   if(hit.id!==player.id||hit.kind==='ground'||hit.kind==='scrape')continue;
+   recentImpact={...hit};impactSound.play(hit);
    if(hit.crash){cameraFeel.reset();fineMotion.reset();skidMarks.lift(player.id);}
    else cameraFeel.hit(hit);}
   racers.slice(1).forEach(r=>finishRacer(r,track,elapsed));

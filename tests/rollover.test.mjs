@@ -12,7 +12,10 @@ import {CRASH,impactType} from '../dist/rollover.mjs';
 import {normalizeSave} from '../dist/garage-core.mjs';
 import {readCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {createRaceSettlement} from '../dist/race-settlement.mjs';
-import {createCarWear} from '../dist/car-wear.mjs';
+import {createDriftEffects} from '../dist/drift-boost-visuals.mjs';
+import {addHit,createCondition} from '../dist/car-condition.mjs';
+import {settleCondition} from '../dist/car-service.mjs';
+import {createCarWear,soilOf} from '../dist/car-wear.mjs';
 import {createArcade} from '../dist/drift-boost.mjs';
 import {terrainHeight} from '../dist/studies/circuit-elevation/terrain.mjs';
 import {crashView} from '../dist/crash-view.mjs';
@@ -150,4 +153,65 @@ test('no contact: enabling crash checks preserves every fixed-step road state an
   assert.equal(current.entries[0].r.distance,old.entries[0].r.distance);
   assert.ok(!current.entries[0].flight);
  }
+});
+
+test('rolling records each new panel at contact once, a wheels-first landing remains light',()=>{
+ for(const kind of ['roll','launch','pair']){
+  const p=race(),me=p.entries[0],wear=createCarWear(),torn=[],contacts=[];
+  prepareCrash(p,kind);
+  wear.begin(me.r.car,me,{tear:id=>torn.push(id)},false);
+  for(let i=0;i<320&&!me.protectedUntil;i++){
+   const {hits}=p.step(dt,{});
+   wear.step(dt,me.r,hits);
+   contacts.push(...hits.filter(h=>h.kind==='ground'&&h.id===me.r.id));
+  }
+  assert.ok(contacts.length>0);
+  const car=wear.of(me.r.car);
+  assert.ok(!car.lost.includes('wing')&&!torn.includes('wing'));
+  if(kind==='launch'){
+   assert.ok(car.damage.rear<.05&&car.damage.right<.05);
+   assert.ok(contacts.every(h=>!h.scrape));
+  }else{
+   assert.ok(car.damage.rear>.62&&car.damage.right>.8);
+   assert.ok(contacts.some(h=>h.scrape&&!h.scrape.dirt));
+   assert.equal(contacts.filter(h=>h.struck.rear).length,1);
+  }
+  if(kind==='roll'){
+   const save=readCoupeGarage(normalizeSave(null));
+   assert.equal(settleCondition(save,me.r.car,car,40).fee,12);
+   assert.equal(contacts.filter(h=>h.struck.right).length,1);
+  }
+  p.dispose();
+ }
+});
+
+test('ground damage follows the struck panel and closing speed, never the other car',()=>{
+ const hit={id:'bot0',kind:'ground',struck:{rear:1},closing:11};
+ const wear=createCarWear();
+ wear.begin('coupe-c',{config:{engine:100,maxSpeed:55}},null);
+ wear.step(dt,{id:'player'},[hit]);
+ assert.deepEqual(wear.of('coupe-c'),createCondition());
+ const a=createCondition(),b=createCondition();
+ addHit(a,{...hit,closing:3},0);
+ assert.deepEqual(addHit(b,hit,Math.PI),['wing']);
+ assert.ok(a.damage.rear>0&&a.damage.rear<b.damage.rear);
+ assert.deepEqual(b.damage,{front:0,rear:1,left:0,right:0});
+});
+
+test('scrapes reuse smoke points, shrink in reduced motion and clear on pause or reset',()=>{
+ const scene=new T.Scene(),effects=createDriftEffects(scene),points=scene.children[0];
+ const step=dt=>effects.step(dt,{racer:{},height:390});
+ const count=()=>Array.from(points.geometry.attributes.look.array).filter((x,i)=>i%3===1&&x>0).length;
+ for(const dirt of [false,true]){
+  const at=new T.Vector3(1,.05,2),soil=soilOf('circuit');
+  effects.scrape({at,dirt},soil,false);step(dt);
+  const normal=count();
+  assert.equal(normal,dirt?4:9);
+  if(dirt)assert.ok(points.material.uniforms.soil.value.equals(new T.Color(soil).convertLinearToSRGB()));
+  effects.clearScrapes();assert.equal(count(),0);assert.equal(points.visible,false);
+  effects.scrape({at,dirt},soil,true);step(dt);assert.ok(count()>0&&count()<normal);
+  step(.4);assert.equal(points.visible,false);
+  effects.scrape({at,dirt},soil,false);step(dt);effects.reset();assert.equal(points.visible,false);
+ }
+ assert.equal(scene.children.length,1);
 });

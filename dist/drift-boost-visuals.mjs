@@ -64,38 +64,68 @@ void main(){
  return mesh;
 }
 export function createDriftEffects(scene,random=Math.random){
- const place=new Float32Array(COUNT*3),look=new Float32Array(COUNT*2),puffs=Array.from({length:COUNT},()=>({age:LIFE,x:0,y:-50,z:0,vx:0,vz:0}));
+ const place=new Float32Array(COUNT*3),look=new Float32Array(COUNT*3),puffs=Array.from({length:COUNT},()=>({age:LIFE,x:0,y:-50,z:0,vx:0,vz:0}));
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.BufferAttribute(place,3).setUsage(T.DynamicDrawUsage));
- geometry.setAttribute('look',new T.BufferAttribute(look,2).setUsage(T.DynamicDrawUsage));
- const material=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{height:{value:400}},
-  vertexShader:'attribute vec2 look;uniform float height;varying float seen;void main(){seen=look.y;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(look.x*projectionMatrix[1][1]*height*.5/max(.5,-p.z),height*.5);}',
-  fragmentShader:'varying float seen;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.86,.88,.9,seen*smoothstep(1.,.1,d));}'});
+ geometry.setAttribute('look',new T.BufferAttribute(look,3).setUsage(T.DynamicDrawUsage));
+ const material=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{height:{value:400},soil:{value:new T.Color()}},
+  vertexShader:'attribute vec3 look;varying float kind;uniform float height;varying float seen;void main(){seen=look.y;kind=look.z;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(look.x*projectionMatrix[1][1]*height*.5/max(.5,-p.z),height*.5);}',
+  fragmentShader:`varying float seen,kind;uniform vec3 soil;
+   void main(){
+    float d=length(gl_PointCoord-.5)*2.;
+    vec3 color=kind>1.5?soil:kind>.5?vec3(1.,.72,.23):vec3(.86,.88,.9);
+    gl_FragColor=vec4(color,seen*(1.-smoothstep(.1,1.,d)));
+   }`});
  const smoke=new T.Points(geometry,material);smoke.frustumCulled=false;smoke.visible=false;scene.add(smoke);
  const fire=exhaustFire(),heat=fire.material.uniforms;
  const shifted=watchUpshifts();
  let next=0,wait=0,time=0,flash=0,flashes=0,quiet=0,pops=[];
  return {
   reset(){for(const p of puffs)p.age=LIFE;smoke.visible=fire.visible=false;heat.power.value=heat.burst.value=0;fire.removeFromParent();wait=flash=quiet=0;pops=[];shifted(null);},
+  clearScrapes(){
+   puffs.forEach((p,i)=>{if(p.kind){p.age=LIFE;look[3*i+1]=0;}});
+   geometry.attributes.look.needsUpdate=true;
+   smoke.visible=puffs.some(p=>p.age<LIFE);
+  },
+  scrape({at,dirt},soil,reduce){
+   if(dirt)material.uniforms.soil.value.set(soil).convertLinearToSRGB();
+   const count=reduce?2:dirt?4:9;
+   for(let i=0;i<count;i++){
+    const angle=i*2.4,speed=(dirt?.8:3.2)*(1+i/count);
+    Object.assign(puffs[next++%COUNT],{age:0,kind:dirt?2:1,x:at.x,y:at.y+.045,z:at.z,
+     vx:Math.sin(angle)*speed,vz:Math.cos(angle)*speed,vy:dirt?.7:1+i*.2,
+     strong:(dirt?.38:.92)*(reduce?.5:1),life:dirt?.36:.21});
+   }
+  },
   // Draws the unlit fire once before the race, so the first flash does not wait for its shader.
   warm(body){body.add(fire);fire.visible=true;},
   // haze: smoke from an ordinary slide at the grip limit, on the same 0 to 1 scale as a drift.
   step(dt,{racer,body,pipes,ground,height,haze=0,throttle=false,dark=false}){
    time+=dt;wait-=dt;
    material.uniforms.height.value=height;
-   const slip=Math.max(racer.driftLevel||0,haze);
+   const slip=racer.crash?0:Math.max(racer.driftLevel||0,haze);
    if(slip>.45&&racer.wheels&&wait<=0&&dt>0){
     wait=.028;
     for(const wheel of racer.wheels.slice(2)){
      const p=puffs[next++%COUNT],[x,,z]=wheel.position;
-     Object.assign(p,{age:0,x:x+(Math.random()-.5)*.3,z:z+(Math.random()-.5)*.3,y:ground(x,z)+.22,vx:racer.velocity[0]*.16+(Math.random()-.5)*1.4,vz:racer.velocity[2]*.16+(Math.random()-.5)*1.4,strong:slip});
+     Object.assign(p,{kind:0,age:0,x:x+(Math.random()-.5)*.3,z:z+(Math.random()-.5)*.3,y:ground(x,z)+.22,vx:racer.velocity[0]*.16+(Math.random()-.5)*1.4,vz:racer.velocity[2]*.16+(Math.random()-.5)*1.4,strong:slip});
     }
    }
    let alive=0;
    puffs.forEach((p,i)=>{
-    p.age+=dt;const t=p.age/LIFE;
+    p.age+=dt;
+    if(p.kind){
+     const t=p.age/p.life,spark=p.kind===1;
+     if(t>=1){look[i*3+1]=0;p.age=LIFE;return;}
+     alive++;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;
+     if(spark)p.vy-=9.81*dt;
+     place.set([p.x,p.y,p.z],i*3);
+     look.set([spark?.14:.32+.7*t,p.strong*(1-t),p.kind],i*3);
+     return;
+    }
+    const t=p.age/LIFE;
     if(t<1){alive++;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=.75*dt;}
-    place.set([p.x,t<1?p.y:-50,p.z],i*3);look.set([.7+2.5*Math.min(1,t),t<1?.42*p.strong*(1-t)*(1-t):0],i*2);
+    place.set([p.x,t<1?p.y:-50,p.z],i*3);look.set([.7+2.5*Math.min(1,t),t<1?.42*p.strong*(1-t)*(1-t):0,0],i*3);
    });
    smoke.visible=alive>0;
    if(alive){geometry.attributes.position.needsUpdate=true;geometry.attributes.look.needsUpdate=true;}

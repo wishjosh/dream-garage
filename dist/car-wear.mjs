@@ -44,7 +44,7 @@ export function createCarWear({start={},rate=1,read}={}){
   step(dt,racer,hits){
    if(!racing)return;
    addDistance(racing.condition,Math.abs(racer.speed||0)*dt*rate);
-   for(const hit of hits)if(hit.id===racer.id){
+   for(const hit of hits)if(hit.id===racer.id&&hit.kind!=='scrape'){
     for(const piece of addHit(racing.condition,hit,racer.heading)){
      if(piece==='wing'&&!racing.wing)racing.condition.lost=racing.condition.lost.filter(id=>id!==piece);
      else racing.look?.tear(piece,racer);

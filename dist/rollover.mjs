@@ -96,6 +96,33 @@ function support(q,axis){
  const a=q.conjugate().vmult(axis);
  return Math.abs(a.x)*half.x+Math.abs(a.y)*half.y+Math.abs(a.z)*half.z;
 }
+// Measure the speed into the road at the lowest corner, including spin.
+// Read the pose before flattening it, without adding a second impulse.
+function groundContact(p,e,normal,gap){
+ const {flight:f,body:b}=e;
+ if(gap>.025){f.touched=null;return;}
+ if(gap>.001||f.age<.08)return;
+ const d=b.quaternion.conjugate().vmult(normal);
+ const corner=new C.Vec3(-Math.sign(d.x)*half.x,-Math.sign(d.y)*half.y,-Math.sign(d.z)*half.z);
+ const arm=b.quaternion.vmult(corner),velocity=b.angularVelocity.cross(arm).vadd(b.velocity);
+ const closing=-velocity.dot(normal);
+ if(closing<1)return;
+ // Nearly upright with little rotation, the suspension takes most of the load.
+ const wheels=d.y>.92&&b.angularVelocity.length()<2;
+ const struck={};
+ f.touched??=new Set();
+ const sides=[];
+ if(Math.abs(d.x)>.005)sides.push(d.x<0?'left':'right');
+ if(Math.abs(d.z)>.005)sides.push(d.z<0?'front':'rear');
+ for(const side of sides){
+  if(f.touched.has(side))continue;
+  f.touched.add(side);struck[side]=wheels?.05:1;
+ }
+ if(!Object.keys(struck).length)return;
+ const at=b.position.vadd(arm);
+ const dirt=!wheels&&p.surface?.({s:at})==='grass';
+ p.hits.push({id:e.r.id,kind:'ground',struck,closing,scrape:wheels?null:{at,dirt}});
+}
 function flatten(p,e){
  const f=e.flight,b=e.body;
  p.world.removeBody(f.floor);
@@ -128,6 +155,14 @@ export function syncFlight(p,e,advance,dt){
  const heading=Math.atan2(forward.x,forward.z),road=Math.atan2(n.tx,n.tz);
  const speed=Math.hypot(v.x,v.z),touch=a.y-base<.05;
  if(advance){
+  groundContact(p,e,normal,a.y-base);
+  // Only physical contacts, never the invisible guard above the rail.
+  const wall=p.world.contacts.find(c=>(c.bi===b&&c.bj.raceKind==='barrier')||(c.bj===b&&c.bi.raceKind==='barrier'));
+  if(wall&&!f.wall&&speed>4&&f.age>(f.wallAt??-.2)+.15){
+   f.wallAt=f.age;
+   p.hits.push({id:r.id,kind:'scrape',scrape:{at:a.vadd(wall.bi===b?wall.ri:wall.rj)}});
+  }
+  f.wall=!!wall;
   f.age+=dt;f.spin-=speed*dt/e.rig.radius;
   f.rest=touch&&b.angularVelocity.length()<1&&Math.abs(v.y)<1?f.rest+dt:0;
   const gapS=Math.abs(n.s-r.s);
