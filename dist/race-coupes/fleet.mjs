@@ -388,7 +388,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     // The green car's carbon carries no mark of its own.
     if(detail&&row.green)finish.defines.BARE_CARBON=1;
     if(row.orangePaint)finish.defines.SPRINT_HOUSING=1;
-    const worn=!index&&loadout.condition?createWearLook({master:models.get(car).near,condition:loadout.condition,soil:loadout.soil,pipes:spec.pipes,wiper:row.series==='해치백'?spec.ink.stickerY+.27:0,paint:ink,finish,lamp}):null;
+    const worn=!index&&loadout.condition?createWearLook({master:models.get(car).near,condition:loadout.condition,soil:loadout.soil,pipes:spec.pipes,wiper:row.series==='해치백'?row.wiperY??spec.ink.stickerY+.27:0,paint:ink,finish,lamp}):null;
     // The worn shader already declares the normal matrix that the detail patterns read.
     if(detail&&worn)finish.defines.WORN=1;
     const [sx,sy,sz]=row.size,scale=new T.Vector3(sx,sy,sz);
