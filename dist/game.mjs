@@ -513,9 +513,11 @@ async function boot(){
   row.hidden=!damageLevel(c);
   if(row.hidden)return;
   const missing=c.due-save.coins;
-  $('result-damage').textContent=damage>0?damageLabel(damage)+' · 이번 수리비 '+fee.toLocaleString()+' C':'남은 수리비';
+  const all=c.due.toLocaleString()+' C',now=fee.toLocaleString()+' C';
+  $('result-damage').textContent=!(damage>0)?'남은 수리비'+(missing>0?' '+all:''):c.due===fee?damageLabel(damage)+' · 이번 수리비 '+now:
+   '이번 수리비 '+now+(missing>0?' · 모두 '+all:'');
   button.disabled=missing>0||!storageOK;
-  button.textContent=missing>0?missing.toLocaleString()+' C 부족':(c.due>fee?'모두 고치기 ':'고치기 ')+c.due.toLocaleString()+' C';
+  button.textContent=missing>0?missing.toLocaleString()+' C 부족':(c.due>fee?'모두 고치기 ':'고치기 ')+all;
  }
  onTap($('result-repair'),()=>{
   if(mode!=='result'||!storageOK||!lastRace||lastRace.car!==save.car)return;

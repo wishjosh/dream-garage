@@ -44,7 +44,7 @@ export function serviceControls(save){
   const harm=damageLevel(c),missing=c.due-save.coins;
   if(!c.wear&&!harm)return '';
   const wash=c.wear?`<button data-action="wash"><small>먼지 ${Math.ceil(c.wear*100)}%</small>무료 세차</button>`:'<span>깨끗해요</span>';
-  const repair=harm?`<button data-action="repair" ${missing>0?'disabled':''}><small>${damageLabel(harm)}${missing>0?' · '+cash(missing)+' 부족':''}</small>고치기 ${cash(c.due)}</button>`:'<span>손상 없음</span>';
+  const repair=harm?`<button data-action="repair" ${missing>0?'disabled':''}><small>${missing>0?cash(missing)+' 부족':damageLabel(harm)}</small>고치기 ${cash(c.due)}</button>`:'<span>손상 없음</span>';
   return `<div class="service" role="group" aria-label="내 차 상태">${wash}${repair}</div>`;
 }
 function topbar(screen, save, settings, inspection) {
