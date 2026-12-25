@@ -32,11 +32,11 @@ for(const detail of ['near','far']){
   const source=await readFile(new URL('../scripts/coupe-sources/hatch-w/'+detail+'.glb',import.meta.url));
   const b=await readFile(new URL('../dist/assets/race-coupes/'+row.file+'-'+detail+'.glb',import.meta.url));
   assert.equal(createHash('sha256').update(source).digest('hex'),detail==='near'?
-   '717de5da39316f46f740209c4497dbe2ee37dec31474ff72f13d8dd30adca71a':
-   '0fd61347ff515414a53e0048e90487783da3eacfb55a737bae0fee3aec34b66b');
+   '62f112c49b39b9a6185a49f72a95de56b558d23f8922442bdfc1e766e45b80f9':
+   'ef4e2a9e722b9f00273438023fd360a63820be571b442de5d3baa2ec8b6f90c9');
   assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-   '1a2a3c6d30bf8a12d9f3d97ef32b53c4cf445e21c5b9960fb879c94d81a0d90e':
-   '200435f01c240e67c396bfb316fd56ef4f899be98a8b223ac4af06d83da5fb2a');
+   '38063fb7390f0b3c74c17577a8b3632ecc9f4ead0a6d385c5e1a2b82010735f4':
+   '6844956220db6a6b4934a1f91293b88bb7a74c2133771c1aa62137b302ccff5d');
   const g=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
   const {fit,title}=g.asset.extras;
   assert.equal(title,row.name);
