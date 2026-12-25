@@ -16,7 +16,8 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
     const nodes=src.getRoot().listNodes();
     const {min,max}=getBounds(src.getRoot().listScenes()[0]);
     const scale=row.green?4.48/(max[2]-min[2]):MODEL_SCALE;
-    const center=[0,0,(min[2]+max[2])/2];
+    // A car whose source already has its final shape keeps the centre of its first shape, so its axles stay put.
+    const center=[0,0,metrics?.center?.[detail]??(min[2]+max[2])/2];
     // The centre comes from the original shape, so a longer nose leaves the wheels where they were.
     shape?.model(src,detail);
     fit??=row.green?row.fit:measureFit(shape?.metrics()??metrics,center,row.decals);
