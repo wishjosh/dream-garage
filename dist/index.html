@@ -9,10 +9,10 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/app-icon/icon-192.png?v=chase-icon-2">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/app-icon/apple-touch-icon.png?v=chase-icon-2">
   <meta name="apple-mobile-web-app-title" content="드림 개러지">
-  <link rel="manifest" href="./manifest.webmanifest?v=line-1">
+  <link rel="manifest" href="./manifest.webmanifest?v=view-1">
   <script>
     // An installed game fills the whole screen on Android. iPhones keep the browser icon, because their home-screen apps cannot see the saves made in Safari.
-    if (/Android/.test(navigator.userAgent)) document.querySelector('link[rel=manifest]').href = './manifest-android.webmanifest?v=line-1';
+    if (/Android/.test(navigator.userAgent)) document.querySelector('link[rel=manifest]').href = './manifest-android.webmanifest?v=view-1';
   </script>
   <link rel="stylesheet" href="./studies/garage-mech/garage-theme.css?v=deep-color-1">
   <link rel="stylesheet" href="./style.css?v=deep-color-1">
@@ -29,13 +29,13 @@
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=line-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=view-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=touch-controls-1">
   <link rel="stylesheet" href="./control-rails.css?v=boost-guide-1">
   <link rel="stylesheet" href="./opening.css?v=deep-color-1">
   <link rel="stylesheet" href="./drift-boost.css?v=race-hud-1">
   <link rel="stylesheet" href="./settings.css?v=pause-3">
-  <link rel="stylesheet" href="./result.css?v=line-1">
+  <link rel="stylesheet" href="./result.css?v=view-1">
   <link rel="stylesheet" href="./drift-guide.css?v=pause-3">
 </head>
 <body>
@@ -225,7 +225,7 @@
   <p>달리며 묻은 때는 차고에서 무료로 씻고, 부딪혀 조금 느려진 차는 완주 뒤나 차고에서 고칠 수 있어요. 이번 수리비는 순위 상금의 30%를 넘지 않고, 고치지 않아도 바로 달릴 수 있어요.</p>
   <p>입문 난이도의 1~6위 상금은 400 / 280 / 200 / 120 / 80 / 40 C예요. 상대가 강할수록 상금이 커져요(클럽 1.25배 · 프로 1.5배 · 마스터 2배). 모은 상금으로 차고의 ‘외관’에서 색·휠·무늬·스티커·날개를, ‘성능’에서 엔진·타이어·브레이크를 사요. 새 차는 차고에서 차 이름을 눌러 사요. 진행은 이 브라우저에 저장돼요.</p>
   <button class="primary" data-close="help">알겠어요</button></dialog>
-  <dialog id="credits" aria-labelledby="credits-title"><h2 id="credits-title" tabindex="-1">함께 만든 게임</h2><a id="credits-content" href="./credits.html?v=line-1" target="_blank" rel="noopener">자료 출처 열기</a><button class="primary" data-close="credits">닫기</button></dialog>
+  <dialog id="credits" aria-labelledby="credits-title"><h2 id="credits-title" tabindex="-1">함께 만든 게임</h2><a id="credits-content" href="./credits.html?v=view-1" target="_blank" rel="noopener">자료 출처 열기</a><button class="primary" data-close="credits">닫기</button></dialog>
   <div id="fatal" class="overlay" hidden><section class="panel compact"><h2>게임을 열지 못했어요</h2><p id="fatal-message"></p><button class="save-transfer-entry" data-save-transfer-open>저장 기록 옮기기</button><button class="primary" onclick="location.reload()">다시 열기</button></section></div>
 </body>
 </html>

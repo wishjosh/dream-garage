@@ -3,7 +3,7 @@ import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
 import {addPanorama,blendGround} from '../course-panorama.mjs?v=overhaul-2';
-import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=line-1';
+import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=view-1';
 import {buildCity} from '../roadside/city.mjs';
 import {flatCircuitTurns} from '../track-turns.mjs';
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;

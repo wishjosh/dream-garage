@@ -1,9 +1,9 @@
-import {serviceCar, fitWing} from './car-service.mjs?v=line-1';
-import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=line-1';
-import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=line-1';
-import {CARS, itemById, transact} from './garage-core.mjs?v=line-1';
+import {serviceCar, fitWing} from './car-service.mjs?v=view-1';
+import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=view-1';
+import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=view-1';
+import {CARS, itemById, transact} from './garage-core.mjs?v=view-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=pro-spread-1';
-import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=line-1';
+import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=view-1';
 
 export function newGarageCourseURL(href, course, screen = 'garage') {
   const url = new URL(courseURL(href, course, {garage: false}));
@@ -72,7 +72,7 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, get
       const known = Object.keys(RACE_STYLES).some(key => offersStyle(course, key));
       if (known && next && Object.hasOwn(LEVELS, difficulty)) applySetup(next, difficulty, style);
     },
-    service: action=>serviceCar(getSave(),action,draft=>commit(draft,true)),
+    service: (action,side)=>serviceCar(getSave(),action,draft=>commit(draft,true),side),
     buy: id => partAction(id, true),
     equip: id => partAction(id, false),
   };

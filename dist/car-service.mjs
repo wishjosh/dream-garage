@@ -1,4 +1,4 @@
-import {createCondition,SIDES} from './car-condition.mjs?v=line-1';
+import {createCondition,SIDES,PIECES} from './car-condition.mjs?v=view-1';
 
 export function readCondition(raw){
  const car=createCondition(raw);
@@ -14,6 +14,25 @@ export function damageLevel(c){
 }
 export function damageLabel(level){
  return level>=.65?'큰 손상':level>=.25?'작은 찌그러짐':level>0?'긁힘':'손상 없음';
+}
+
+// What there is to mend, side by side, each with its part of the bill. The parts always add up to the bill.
+export const PLACES=Object.freeze({front:'앞',rear:'뒤',left:'왼쪽',right:'오른쪽'});
+const PIECE_NAMES={mirrorL:'거울',mirrorR:'거울',splitter:'앞범퍼 아래판',wing:'뒷날개'};
+export function damagedPlaces(c){
+ const places=SIDES.map(side=>{
+  const lost=c.lost.filter(id=>PIECES[id]===side),level=c.damage[side];
+  return {side,name:PLACES[side],lost,level:lost.length?1:level,cost:level*100+20*lost.length,
+   label:lost.length?lost.map(id=>PIECE_NAMES[id]).join('·')+' 떨어짐':damageLabel(level)};
+ }).filter(place=>place.level>0);
+ const whole=places.reduce((sum,place)=>sum+place.cost,0);
+ let sum=0,billed=0;
+ return places.map(({cost,...place})=>{
+  sum+=cost;
+  const upTo=Math.round(c.due*Math.min(1,sum/whole)),price=upTo-billed;
+  billed=upTo;
+  return {...place,price};
+ });
 }
 
 // A whole panel costs 100 C, an additional loose part 20 C. Round the
@@ -33,13 +52,16 @@ export function settleCondition(save,car,after,basePrize){
 
 // Update the balance and the selected car in a single draft. A repeated
 // command cannot charge for a car already repaired.
-export function serviceCar(save,action,commit){
+// With a side, only that side is mended and only its part of the bill is paid.
+export function serviceCar(save,action,commit,side=null){
  const car=save.car,c=save.conditions?.[car];
  if(!c||!['wash','repair'].includes(action))return {ok:false,reason:'invalid'};
- const wash=action==='wash',price=wash?0:c.due;
- if(!(wash?c.wear:damageLevel(c)))return {ok:false,reason:'clean'};
+ const wash=action==='wash',place=side===null?null:damagedPlaces(c).find(row=>row.side===side);
+ if(side!==null&&!place||!(wash?c.wear:damageLevel(c)))return {ok:false,reason:'clean'};
+ const price=wash?0:place?place.price:c.due;
  if(price>save.coins)return {ok:false,reason:'funds',missing:price-save.coins};
- const next=wash?{...c,wear:0}:readCondition({wear:c.wear});
+ const next=wash?{...c,wear:0}:!place?readCondition({wear:c.wear}):
+  readCondition({...c,damage:{...c.damage,[side]:0},lost:c.lost.filter(id=>PIECES[id]!==side),due:c.due-price});
  const draft={...save,coins:save.coins-price,conditions:{...save.conditions,[car]:next}};
  if(commit(draft)===false)return {ok:false,reason:'storage'};
  return {ok:true,price};

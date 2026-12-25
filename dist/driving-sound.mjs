@@ -1,7 +1,7 @@
 import {drivingReadout} from './race-hud.mjs?v=tournaments-1';
 import {watchUpshifts} from './gearbox.mjs?v=shift-spark-1';
 import {playInSilentMode} from './phone-audio.mjs?v=phone-sound-1';
-import {tyreSlip} from './tyre-feel.mjs?v=line-1';
+import {tyreSlip} from './tyre-feel.mjs?v=view-1';
 import {ENGINE_WORKLET_NAME,createCrackleState,createEngineSynth,stepCrackle} from './engine-sound.mjs?v=shift-marks-1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // Synthesised six-cylinder engine layered over a light CC0 mechanical bed; pitch and load follow

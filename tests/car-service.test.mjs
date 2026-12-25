@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeSave} from '../dist/garage-core.mjs';
-import {readCondition,damageLevel,serviceCar,settleCondition} from '../dist/car-service.mjs';
+import {readCondition,damageLevel,damagedPlaces,serviceCar,settleCondition} from '../dist/car-service.mjs';
 import {createCarWear} from '../dist/car-wear.mjs';
 import {createRaceSettlement} from '../dist/race-settlement.mjs';
 import {readCoupeGarage,packCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {WINGS,cosmeticPrice} from '../dist/race-coupes/customization.mjs';
 import {createMainGarage} from '../dist/new-garage-main-state.mjs';
-import {serviceControls} from '../dist/studies/garage-mech/garage-mech.mjs';
+import {repairRoom,serviceControls} from '../dist/studies/garage-mech/garage-mech.mjs';
 import {SAVE_KEY,writeLiveSave,readSnapshot,applyImport,prepareImport,prepareReset,applyRestore,prepareRestore,createTransfer,parseTransfer} from '../dist/save-transfer.mjs';
 
 const fresh=(coins=0)=>readCoupeGarage(normalizeSave({version:1,coins}));
@@ -106,7 +106,8 @@ test('the garage washes dirt only and spends the displayed amount once or report
  let save=fresh(33);
  const car=save.car;save.conditions[car]={...wreck(),due:50};
  const app=createMainGarage({getSave:()=>save,commit:next=>{save=next;}});
- assert.match(serviceControls(save),/17 C 부족/);
+ assert.match(serviceControls(save),/data-value="repair"/);
+ assert.match(repairRoom(save),/<button class="primary" data-action="repair" disabled>모두 고치기 50 C · 17 C 부족/);
  assert.deepEqual(app.service('repair'),{ok:false,reason:'funds',missing:17});
  assert.equal(app.service('wash').price,0);
  assert.equal(app.service('wash').ok,false);
@@ -120,7 +121,46 @@ test('the garage washes dirt only and spends the displayed amount once or report
  assert.equal(app.service('repair').ok,false);
  assert.equal(save.coins,2);
  assert.deepEqual(save.conditions[car],readCondition({wear:.4}));
- assert.doesNotMatch(serviceControls(save),/data-action="repair"/);
+ assert.doesNotMatch(serviceControls(save),/data-value="repair"/);
+ assert.doesNotMatch(repairRoom(save),/data-action="repair"/);
+});
+
+test('mending side by side costs exactly the whole bill, in any order, and leaves the other sides as they were',()=>{
+ const sides=['front','rear','left','right'];
+ let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647;
+ for(let round=0;round<400;round++){
+  let save=fresh(1000);const car=save.car;
+  const damage=Object.fromEntries(sides.map(side=>[side,random()<.3?0:random()]));
+  const lost=['mirrorL','mirrorR','splitter','wing'].filter(()=>random()<.4);
+  const whole=save.conditions[car]=readCondition({wear:.3,damage,lost,due:Math.floor(random()*240)});
+  const places=damagedPlaces(whole);
+  assert.equal(places.reduce((sum,place)=>sum+place.price,0),whole.due);
+  assert.ok(places.every(place=>place.price>=0&&place.label));
+  for(const {side} of places.sort(()=>random()-.5)){
+   const before=save.conditions[car],coins=save.coins,price=damagedPlaces(before).find(place=>place.side===side).price;
+   assert.ok(serviceCar(save,'repair',next=>{save=next;},side).ok);
+   const after=save.conditions[car];
+   assert.equal(coins-save.coins,price);
+   assert.equal(after.due,before.due-price);
+   assert.equal(after.wear,.3);
+   for(const other of sides)assert.equal(after.damage[other],other===side?0:before.damage[other]);
+   assert.ok(!damagedPlaces(after).some(place=>place.side===side));
+   assert.equal(serviceCar(save,'repair',()=>{},side).reason,'clean');
+  }
+  assert.equal(save.coins,1000-whole.due);
+  assert.equal(damageLevel(save.conditions[car]),0);
+ }
+});
+
+test('one side can be mended when the whole bill is out of reach',()=>{
+ let save=fresh(20);const car=save.car;
+ save.conditions[car]=readCondition({damage:{front:1,left:.1},due:44});
+ const commit=next=>{save=next;};
+ assert.equal(serviceCar(save,'repair',commit).reason,'funds');
+ assert.equal(serviceCar(save,'repair',commit,'front').reason,'funds');
+ assert.equal(serviceCar(save,'repair',commit,'roof').ok,false);
+ assert.equal(serviceCar(save,'repair',commit,'left').price,4);
+ assert.deepEqual([save.coins,save.conditions[car].due],[16,40]);
 });
 
 test('public rewrites can advance progress without rolling back ownership or crediting money',()=>{

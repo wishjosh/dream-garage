@@ -86,8 +86,9 @@ const hoodMounts={
 };
 
 // Eye and aim heights are before the speed preset lowers the eye (normally .22 m).
-const landscape={height:1.75,back:6.3,aim:.33};
-const portraitView={height:1.94,back:8.3,aim:1.18};
+// High enough to see the car in front and the next bend over the roof of the car being driven.
+const landscape={height:2.6,back:6.6,aim:.9};
+const portraitView={height:2.8,back:8.5,aim:1.75};
 export const chaseView=aspect=>aspect<1?portraitView:landscape;
 
 // Keep the lens inside the barriers, even with the back of a sliding car against a wall.
@@ -151,7 +152,7 @@ export function createCameraRig({tunedHood=false}={}){
       const cornerOffset=direct?0:clamp(angleDelta(racer.heading,heading)*2.15,-.48,.48);
       camera.position.set(racer.x,height,racer.z)
         .addScaledVector(forward,-distance).addScaledVector(side,direct?response.cameraSide:(reduce?0:-cornerOffset));
-      target.set(racer.x,carY+(near?(portrait?1.06:.58):(portrait?.84:.69)),racer.z)
+      target.set(racer.x,carY+(near?(portrait?1.7:1.2):(portrait?.84:.69)),racer.z)
         .addScaledVector(forward,4.5).addScaledVector(side,direct?response.aimSide:cornerOffset*.85);
       camera.fov=(near?(portrait?58:50)+speedRatio*7:(portrait?49:48)+speedRatio*6.8)+fast*5;
     }else if(view==='hood'){

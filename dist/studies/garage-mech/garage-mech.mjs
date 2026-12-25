@@ -1,24 +1,24 @@
-import {damageLabel,damageLevel} from '../../car-service.mjs?v=line-1';
-import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=line-1';
+import {damagedPlaces,PLACES} from '../../car-service.mjs?v=view-1';
+import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=view-1';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=line-1';
-import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=line-1';
-import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=line-1';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=view-1';
+import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=view-1';
+import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=view-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
-import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=line-1';
+import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=view-1';
 import {courseDiagram} from '../../race-hud.mjs?v=tournaments-1';
 import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=line-1';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=line-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=view-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=view-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 
-import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=line-1';
+import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=view-1';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=line-1';
+import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=view-1';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
-const screens = {home: '차고', cars: '차 고르기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록'};
+const screens = {home: '차고', cars: '차 고르기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록', repair: '수리'};
 const cash = value => value.toLocaleString('ko-KR') + ' C';
 const pressed = active => `aria-pressed="${active}"`;
 const badge = name => `<span class="badge">${icon(name)}</span>`;
@@ -41,11 +41,26 @@ function cupProgress(save, cup) {
 export function serviceControls(save){
   const c=save.conditions?.[save.car];
   if(!c)return '';
-  const harm=damageLevel(c),missing=c.due-save.coins;
-  if(!c.wear&&!harm)return '';
+  const places=damagedPlaces(c);
+  if(!c.wear&&!places.length)return '';
   const wash=c.wear?`<button data-action="wash"><small>먼지 ${Math.ceil(c.wear*100)}%</small>무료 세차</button>`:'<span>깨끗해요</span>';
-  const repair=harm?`<button data-action="repair" ${missing>0?'disabled':''}><small>${missing>0?cash(missing)+' 부족':damageLabel(harm)}</small>고치기 ${cash(c.due)}</button>`:'<span>손상 없음</span>';
+  const repair=places.length?go('repair',`<small>${places.map(place=>place.name).join('·')} 손상</small>보고 고치기`):'<span>손상 없음</span>';
   return `<div class="service" role="group" aria-label="내 차 상태">${wash}${repair}</div>`;
+}
+// How badly a place is hit, in the same three steps as its label.
+const grade = level => level>=.65 ? 'heavy' : level>=.25 ? 'dent' : 'scratch';
+export function repairRoom(save, chosen = null, notice = '') {
+  const c=save.conditions[save.car], places=damagedPlaces(c), missing=c.due-save.coins;
+  const wash=c.wear?`<button data-action="wash"><small>먼지 ${Math.ceil(c.wear*100)}%</small> 무료 세차</button>`:'';
+  const rows=places.map((place,i)=>`<div class="damage-row" data-grade="${grade(place.level)}">
+      <button class="damage-place" data-action="place" data-value="${place.side}" ${pressed(place.side===chosen)}>
+        <i class="pin-mark" aria-hidden="true">${i+1}</i><span><strong>${place.name}</strong><small>${place.label}</small></span></button>
+      <button data-action="repair" data-value="${place.side}" ${place.price>save.coins?'disabled':''} aria-label="${place.name} 고치기 ${cash(place.price)}"><small>고치기</small>${cash(place.price)}</button></div>`).join('');
+  return `<div class="tuning-grid repair-grid"><div class="tuning-vehicle"><div data-stage-slot></div>
+    <div class="repair-foot">${wash}<small>${places.length?'망가진 곳을 누르면 차가 그쪽으로 돌아요':'원래 빠르기로 달릴 수 있어요'}</small></div></div>
+    <section class="parts panel" aria-label="망가진 곳">${places.length?rows:`<div class="mended">${icon('check',true)}<strong>망가진 곳이 없어요</strong></div>`}
+    <div class="order-footer">${notice?`<small class="notice">${notice}</small>`:places.length?'<small>고치면 원래 빠르기로 돌아와요</small>':''}
+    ${places.length?`<button class="primary" data-action="repair" ${missing>0?'disabled':''}>모두 고치기 ${cash(c.due)}${missing>0?` · ${cash(missing)} 부족`:''}</button>`:go('home','차고로','primary')}</div></section></div>`;
 }
 function topbar(screen, save, settings, inspection) {
   const detail=screen==='setup' ? CAR_NAMES[save.car] : screen==='cars' ? tournamentOf(inspection).name :
@@ -223,6 +238,7 @@ function createStage() {
   section.className = 'stage';
   section.innerHTML = `<img class="stage-fallback" alt="">
     <canvas aria-hidden="true"></canvas>
+    <div class="pins" aria-hidden="true"></div>
     <div class="stage-loading tap-pill" role="status">차량 불러오는 중</div>
     <p class="stage-error" hidden>이 브라우저에서 3D 차량을 불러오지 못했어요.</p>`;
   section.setAttribute('aria-busy','true');
@@ -237,7 +253,7 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=line-1').then(module => module.createGarageStage(canvas)),
+  loadStage = canvas => import('./garage-mech-stage.mjs?v=view-1').then(module => module.createGarageStage(canvas)),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();
@@ -245,7 +261,7 @@ export function mountMechanicalGarage(root, state, {
   const stage = createStage();
   const canvas = stage.querySelector('canvas');
   let screen = 'home', group = 'engine', itemId, view, notice = '';
-  let lookGroup = 'paint', trying = null;
+  let lookGroup = 'paint', trying = null, chosen = null;
   let suspended = false, inspection, sample, confirming=false;
   root.innerHTML = `<header class="topbar"></header><main id="study-body"></main>
     <p class="announcement visually-hidden" role="status"></p>`;
@@ -268,12 +284,25 @@ export function mountMechanicalGarage(root, state, {
     if(save.conditions)loadout.condition=save.conditions[car];
     if(screen==='cars' && sample)loadout.paint=sample;
     if (screen === 'exterior' && trying) loadout[lookGroup] = trying;
-    const raised = screen === 'exterior' || screen === 'performance';
+    const raised = screen === 'exterior' || screen === 'performance' || screen === 'repair';
     stage.dataset.raised = String(raised);
     stage.setAttribute('aria-label', CAR_NAMES[car] + ' · 좌우로 끌거나 화살표 키로 회전');
     stage.querySelector('.stage-fallback').src = assetDirectory + vehicleImage(car);
     slot.append(stage);
     if (!suspended) view?.show(car, loadout, raised);
+    placePins(screen==='repair' ? damagedPlaces(save.conditions[car]) : []);
+  }
+
+  // Numbered marks on the car, one for every row of the list beside it.
+  function placePins(places) {
+    const box = stage.querySelector('.pins');
+    box.innerHTML = places.map((place,i) => `<button type="button" tabindex="-1" class="pin" data-action="place" data-value="${place.side}"
+      data-grade="${grade(place.level)}" ${pressed(place.side===chosen)}><i class="pin-mark">${i+1}</i></button>`).join('');
+    const pins = [...box.children];
+    view?.follow?.(places.map(({side,lost}) => lost.some(id => id.startsWith('mirror')) ? side+'Mirror' : side), spots => spots.forEach(({x,y,near},i) => {
+      pins[i].style.translate = `${x}px ${y}px`;
+      pins[i].toggleAttribute('data-far', !near);
+    }));
   }
 
   function render() {
@@ -307,6 +336,7 @@ export function mountMechanicalGarage(root, state, {
     if (screen === 'setup') main.innerHTML = setupPage(state.state);
     if (screen === 'records') main.innerHTML = recordsPage(save);
     if (screen === 'cups') main.innerHTML = cupPage(save, state.state.storageOK);
+    if (screen === 'repair') main.innerHTML = repairRoom(save, chosen, notice);
     if (screen === 'performance') main.innerHTML = performanceRoom(save, group, itemById(itemId), preview, notice);
     const messages = [state.state.storageOK === false && '기록 저장 실패', screen === 'home' && state.state.notice].filter(Boolean);
     if (messages.length) {
@@ -333,6 +363,7 @@ export function mountMechanicalGarage(root, state, {
     preview.cancel();
     drag.cancel();
     if (next === 'exterior') lookGroup = 'paint';
+    chosen = null;
     if (next === 'performance') {
       group = 'engine';
       itemId = state.state.save.garage[state.state.save.car].engine;
@@ -408,12 +439,21 @@ export function mountMechanicalGarage(root, state, {
         open(value); break;
       case 'wash':
       case 'repair': {
-        if(screen!=='home')break;
-        const result=state.service(action);
+        if(screen!=='home' && screen!=='repair')break;
+        const result=state.service(action,value??null);
+        if(result.ok){
+          notice=action==='wash'?'깨끗해졌어요':value?PLACES[value]+(value==='rear'?'를':'을')+' 고쳤어요':'다 고쳤어요';
+          if(!value || value===chosen)chosen=null;
+        }
         render();
-        if(result.ok)announce(action==='wash'?'깨끗해졌어요':'다 고쳤어요');
+        if(result.ok)announce(notice);
+        if(screen==='home')notice='';
         break;
       }
+      case 'place':
+        chosen=value;notice='';render();view?.face(value);
+        announce(PLACES[value]);
+        break;
       case 'start': return start();
       case 'settings': onSettings(); break;
       case 'launch-cup': return launchCup(value);

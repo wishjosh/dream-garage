@@ -1,8 +1,8 @@
-import {tournamentOf} from './race-coupes/catalog.mjs?v=line-1';
-import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=line-1';
+import {tournamentOf} from './race-coupes/catalog.mjs?v=view-1';
+import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=view-1';
 import {trackFrame,nearestTrack,angleDelta,clamp} from './race-core.mjs';
-import {vehicleConfig} from './race-handling.mjs?v=line-1';
-import {itemById} from './garage-core.mjs?v=line-1';
+import {vehicleConfig} from './race-handling.mjs?v=view-1';
+import {itemById} from './garage-core.mjs?v=view-1';
 import {LEVELS,BOOST_RIVALS,boostLevel} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {raceGridPace} from './race-lab.mjs?v=cleanup-six-1';
 export {FIXED_DT};

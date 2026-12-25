@@ -1,12 +1,12 @@
-import {carSize} from '../../race-coupes/catalog.mjs?v=line-1';
+import {carSize} from '../../race-coupes/catalog.mjs?v=view-1';
 import * as T from '../../vendor/three.module.js';
 import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
-import {parkCar} from '../coastal-motion/car-contact.mjs?v=line-1';
+import {parkCar} from '../coastal-motion/car-contact.mjs?v=view-1';
 
-import {STOCK} from '../../race-coupes/customization.mjs?v=line-1';
+import {STOCK} from '../../race-coupes/customization.mjs?v=view-1';
 import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs';
-import {CATALOG, itemById} from '../../garage-core.mjs?v=line-1';
+import {CATALOG, itemById} from '../../garage-core.mjs?v=view-1';
 
 // What the car mirrors in the garage: a wide soft lamp in the ceiling, walls that fade upwards and a dark floor.
 // It is drawn as numbers once, small enough to cost nothing, and takes the place of an outdoor photograph.
@@ -91,6 +91,29 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
   scene.environment = garageRoom();
   scene.environmentIntensity = .8;
   let current, model;
+  // Marks on the damaged sides: where each side is on the car, and who wants to know where that is on screen.
+  const spots = {}, watched = {sides: [], tell: null};
+  let turning = 0;
+  const place = new T.Vector3(), outward = new T.Vector3();
+  function measure(car) {
+    const {min, max} = new T.Box3().setFromObject(car), height = max.y - min.y;
+    const spot = (x, y, z, nx, nz) => ({at: new T.Vector3(x, min.y + height * y, z), out: new T.Vector3(nx, 0, nz)});
+    Object.assign(spots, {front: spot(0, .42, max.z * .94, 0, 1), rear: spot(0, .55, min.z * .94, 0, -1),
+      left: spot(max.x * .88, .48, 0, 1, 0), right: spot(min.x * .88, .48, 0, -1, 0),
+      leftMirror: spot(max.x * .84, .70, max.z * .24, 1, 0), rightMirror: spot(min.x * .84, .70, max.z * .24, -1, 0)});
+  }
+  function tellSpots(width, height) {
+    if (!watched.tell) return;
+    turntable.updateMatrixWorld();
+    watched.tell(watched.sides.map(side => {
+      const {at, out} = spots[side];
+      turntable.localToWorld(place.copy(at));
+      outward.copy(out).applyQuaternion(turntable.quaternion);
+      const near = outward.dot(camera.position.clone().sub(place).setY(0).normalize()) > .12;
+      place.project(camera);
+      return {x: (place.x + 1) / 2 * width, y: (1 - place.y) / 2 * height, near};
+    }));
+  }
   const wheels = new Map();
 
   function draw() {
@@ -110,6 +133,7 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
     camera.updateProjectionMatrix();
     canvas.dataset.angle = String(turntable.rotation.y);
     renderFrame(scene, camera, width, height);
+    tellSpots(width, height);
   }
 
   new ResizeObserver(draw).observe(canvas);
@@ -146,6 +170,7 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
         const next = makeModel(car,loadout);
         releaseCar();
         model = next;
+        measure(model);
         const mirror = floorMirror(model);
         parkCar(model, fleet.assets.shadow,carSize(car));
         model.add(mirror);
@@ -163,12 +188,35 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
       current = {car, finish, raised};
       draw();
     },
+    // Report where these sides are on screen, now and whenever the car turns.
+    follow(sides, tell) {
+      watched.sides = sides; watched.tell = sides.length ? tell : null;
+      if (model && canvas.clientWidth) tellSpots(canvas.clientWidth, canvas.clientHeight);
+    },
+    // Turn the car until this side looks at the viewer, a little askew so its shape shows.
+    face(side) {
+      if (!model || !spots[side]) return;
+      cancelAnimationFrame(turning);
+      const {out} = spots[side], askew = out.z ? .42 * out.z : 0;
+      const from = turntable.rotation.y, goal = Math.atan2(camera.position.x, camera.position.z) - Math.atan2(out.x, out.z) + askew;
+      const way = Math.atan2(Math.sin(goal - from), Math.cos(goal - from));
+      const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420, began = performance.now();
+      const step = now => {
+        const part = time ? Math.min(1, Math.max(0, now - began) / time) : 1;
+        turntable.rotation.y = from + way * (1 - (1 - part) ** 3);
+        draw();
+        if (part < 1) turning = requestAnimationFrame(step);
+      };
+      step(began);
+    },
     rotate(delta) {
       if (!model) return;
+      cancelAnimationFrame(turning);
       turntable.rotation.y += delta;
       draw();
     },
     suspend() {
+      cancelAnimationFrame(turning);
       current = undefined;
       releaseCar();
       canvas.width = canvas.height = 0;

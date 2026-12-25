@@ -1,5 +1,5 @@
 export {buildCircuit,firstTurnCue} from './circuit.mjs?v=overhaul-2';
-export {attachRoadShade,lightOnGround,createCameraRig,moveShell,prepareCar} from './motion.mjs?v=green-2';
+export {attachRoadShade,lightOnGround,createCameraRig,moveShell,prepareCar} from './motion.mjs?v=view-1';
 
 const newAsset=file=>new URL(file,import.meta.url).href;
 export function installCoastalRaceUI(){

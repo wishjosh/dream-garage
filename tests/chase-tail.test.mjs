@@ -8,11 +8,11 @@ import {chaseView,createCameraRig,guardChase} from '../dist/studies/coastal-moti
 import {presetLevels,speedPresentation} from '../dist/speed-feel-effects.mjs';
 import {tailLamp} from '../dist/race-coupes/fleet.mjs';
 
-test('low chase maintains a view over the wing and adaptive distance stays below the default',()=>{
+test('the chase view clears the roof and adaptive distance stays below the default',()=>{
   const normal=chaseView(844/390);
-  assert.deepEqual(normal,{height:1.75,back:6.3,aim:.33});
+  assert.deepEqual(normal,{height:2.6,back:6.6,aim:.9});
   const preset=speedPresentation(presetLevels(1),{speed:0,view:'chase',time:0,reducedMotion:false});
-  assert.equal(normal.height+preset.vertical,1.53);
+  assert.ok(Math.abs(normal.height+preset.vertical-2.38)<1e-9);
   assert.ok(chaseView(390/844).back>normal.back);
   for(const aspect of [844/390,390/844]){
     const view=chaseView(aspect),rig=createCameraRig();
@@ -23,7 +23,7 @@ test('low chase maintains a view over the wing and adaptive distance stays below
         const camera=new T.PerspectiveCamera(62,aspect,.12,700);
         rig({camera,racer,view:'chase',dt:1/60,snap:true,reduce:false,near:true,pull});
         assert.ok(camera.position.y<=view.height+1e-6);
-        assert.ok(camera.position.y+preset.vertical>1.4);
+        assert.ok(camera.position.y+preset.vertical>2.2);
         distances.push(-camera.position.z);
       }
       assert.ok(distances[0]<distances[1]&&distances[1]<distances[2]);

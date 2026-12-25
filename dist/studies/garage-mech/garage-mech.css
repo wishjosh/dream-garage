@@ -284,3 +284,25 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
   .topbar:has(.service) { flex-wrap:wrap; }
   .service { order:1; width:100%; grid-template-columns:1fr 1.4fr; min-height:44px; }
 }
+
+/* Repairs: the same number on the car and in the list beside it. */
+.pins { position:absolute; inset:0; pointer-events:none; }
+.pin { position:absolute; left:-22px; top:-22px; width:44px; height:44px; padding:0; display:grid; place-items:center; background:none; border:0; pointer-events:auto; }
+.pin-mark { display:grid; place-items:center; flex:none; width:26px; height:26px; border-radius:50%; font:800 14px/1 var(--garage-font); font-style:normal; color:#1b1206; background:var(--harm); }
+.pin .pin-mark { box-shadow:0 0 0 2px #0009, 0 0 0 5px color-mix(in srgb,var(--harm) 40%,transparent); }
+.pin[aria-pressed=true] .pin-mark { box-shadow:0 0 0 2px #fff, 0 0 0 7px color-mix(in srgb,var(--harm) 55%,transparent); }
+/* The far side of the car is reached from the list, which turns it round. */
+.pin[data-far] { visibility:hidden; }
+[data-grade=heavy] { --harm:#ff7a5c; }
+[data-grade=dent] { --harm:#ffb547; }
+[data-grade=scratch] { --harm:#f1e3a0; }
+.repair-grid .parts { gap:6px; }
+.damage-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
+.damage-place { display:flex; align-items:center; gap:10px; text-align:left; padding:4px 10px; border-radius:12px; min-width:0; }
+.damage-place strong,.damage-place small,.damage-row>[data-action=repair] small { display:block; line-height:1.25; }
+.damage-row>[data-action=repair] { min-width:78px; border-radius:12px; padding:2px 8px; line-height:1.25; }
+.damage-place[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--garage-pick); }
+.repair-foot { display:flex; align-items:center; gap:12px; min-height:44px; }
+.repair-foot button { flex:none; border-radius:99px; }
+.repair-grid .order-footer { gap:5px; }
+.mended { flex:1; display:grid; place-items:center; align-content:center; gap:8px; color:var(--garage-go); }

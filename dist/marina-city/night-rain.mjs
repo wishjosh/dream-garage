@@ -1,4 +1,4 @@
-import {carSize} from '../race-coupes/catalog.mjs?v=line-1';
+import {carSize} from '../race-coupes/catalog.mjs?v=view-1';
 import * as T from '../vendor/three.module.js';
 
 // A rainy night for Marina City, built from cheap parts so a phone can draw it:
