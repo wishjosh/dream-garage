@@ -15,7 +15,7 @@ const greenFit={
 export const CATALOGUE=Object.freeze([
   car('coupe-c','스프린트 쿠페','각진 쿠페','고르게 달려요',0,'#F16203',[1,1,1,1],{
     size:[1.015,1.04,1.05],ready:true,file:'c',accent:'#172937',keyline:'#edf1f4',numberInk:'#172937',orangePaint:true,glassOpacity:.60,
-    hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.15,sideZ:.55},
+    hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.15,sideZ:.55,stickerY:.557},
   }),
   car('coupe-d','하이퍼카','곡면','직선이 빨라요',0,'#78A405',[1.05,1.05,.97,1],{
     size:[1.02,1.12,1.10],ready:true,file:'d',green:true,fit:greenFit,tail:[.55,.216,.562,.078]}),
@@ -39,7 +39,7 @@ export const CATALOGUE=Object.freeze([
   car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4800,'#6003B4',[1.185,1.09,1,1.01],{
     size:[1.025,1,1.03],ready:true,deepPaint:true,glassOpacity:.55,
     wings:Object.freeze({none:wings.none,low:wings.low,lip:wings.lip}),
-    hood:{height:1.03,forward:.90,lateral:.04},decals:{doorZ:.135,sideZ:.515,stickerY:.605},
+    hood:{height:1.03,forward:.90,lateral:.04},decals:{doorZ:.135,sideZ:.515,stickerY:.655},
     tailStep:[.147,.81,.628,.716],
   }),
   car('hatch-r','투어링 해치','해치백','잘 멈춰요',0,'#D4020D',[1,.99,1,1.05],{
