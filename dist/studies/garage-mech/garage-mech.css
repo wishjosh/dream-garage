@@ -306,3 +306,4 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .repair-foot button { flex:none; border-radius:99px; }
 .repair-grid .order-footer { gap:5px; }
 .mended { flex:1; display:grid; place-items:center; align-content:center; gap:8px; color:var(--garage-go); }
+@media (orientation:landscape) and (max-height:380px) { .repair-grid .parts { gap:4px; padding-block:7px; } }

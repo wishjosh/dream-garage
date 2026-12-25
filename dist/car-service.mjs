@@ -18,7 +18,7 @@ export function damageLabel(level){
 
 // What there is to mend, side by side, each with its part of the bill. The parts always add up to the bill.
 export const PLACES=Object.freeze({front:'앞',rear:'뒤',left:'왼쪽',right:'오른쪽'});
-const PIECE_NAMES={mirrorL:'거울',mirrorR:'거울',splitter:'앞범퍼 아래판',wing:'뒷날개'};
+const PIECE_NAMES={mirrorL:'거울',mirrorR:'거울',splitter:'아래판',wing:'뒷날개'};
 export function damagedPlaces(c){
  const places=SIDES.map(side=>{
   const lost=c.lost.filter(id=>PIECES[id]===side),level=c.damage[side];
