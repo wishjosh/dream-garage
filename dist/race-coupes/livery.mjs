@@ -123,7 +123,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         return c;
       }
     `+shader.fragmentShader;
-    addClearcoat(shader);
+    addClearcoat(shader,fill.roadside);
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         // Sunlight falls from above. The light of the sky and the road fades towards the car's own shadow.
         vec3 pigment=diffuseColor.rgb;
@@ -155,9 +155,27 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
           gleam+=lamp*pow(max(dot(reflect(-eye,normal),to),0.),260.)*1.6;
         }
         vec3 base=material.diffuseColor*(sunny+around*open*skyFill+.02);
-        vec4 lacquer=coatOnly(normal,eye);
-        lacquer.rgb=mix(lacquer.rgb,vec3(dot(lacquer.rgb,vec3(.2126,.7152,.0722))),.8*indoors);
-        vec3 coated=coat(lacquer,base,pigment,totalSpecular)+gleam;
+        // What the panel is turned to decides how deep the paint looks: bright under the sky, deep where it faces the
+        // trees, and a little lighter again over the road. This line runs along the flanks and over the shoulders.
+        float mirror=mirrorShare(normal,eye);
+        // The panels of the model are flatter than pressed steel, so a wall of paint gets a slight crown here.
+        vec3 crown=(viewMatrix*vec4(0.,1.,0.,0.)).xyz*(1.-abs(normalize(carNormal).y))*(carPoint.y-.50-.05*carPoint.z)*.85;
+        vec3 pressed=normalize(normal+crown);
+        vec4 seen=mirrored(pressed,eye,mirrorBlur(normal),1.);
+        float outlook=mix(1.,.46+.70*seen.w,step(.0001,roadside));
+        #ifdef USE_ENVMAP
+          // At night and in the garage the picture itself tells bright from dark.
+          float towards=brightness(radiance)*PI/max(brightness(iblIrradiance),.0001);
+          outlook*=mix(mix(.62,1.12,smoothstep(.30,1.25,towards)),1.,.5*max(indoors,step(.0001,roadside)));
+        #endif
+        // Deep gaps, the inside of the arches and the foot of the doors see neither the sky nor the road.
+        float sunk=mix(.55,1.,smoothstep(.45,.95,shade))*mix(mix(.50,1.,smoothstep(.10,.46,carPoint.y)),1.,.5*indoors);
+        // White and grey paint has no flakes. Deep shade there would read as bare metal.
+        base*=mix(mix(1.,outlook*sunk,.45),outlook*sunk,smoothstep(.15,.55,vivid));
+        seen.rgb*=mirror*sunk*sunk*mix(2.4,2.,indoors)*mix(.35,1.,smoothstep(0.,.6,seen.w));
+        // A blue sky over a strong colour would turn orange to salmon, so only its brightness is mirrored there.
+        vec4 lacquer=vec4(mix(seen.rgb,vec3(brightness(seen.rgb)),max(.8*indoors,vivid))+sunGlint(normal,eye,mirror),mirror);
+        vec3 coated=coat(lacquer,base,pigment,totalSpecular,.68+.16*vivid)+gleam;
         vec3 decalLight=base+totalSpecular*.20;
         outgoingLight=mix(coated,decalLight,decalCoverage);
         #include <opaque_fragment>`)
@@ -176,6 +194,6 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         gl_FragColor.rgb=mix(gl_FragColor.rgb,own,.80*vivid*smoothstep(.03,.12,strong)*(1.-smoothstep(.20,.60,lacquer.a))*(1.-decalCoverage));`);
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb *= paintCar();');
   };
-  material.customProgramCacheKey=()=>'race-coupe-team-4';
+  material.customProgramCacheKey=()=>'race-coupe-team-5';
   return material;
 }

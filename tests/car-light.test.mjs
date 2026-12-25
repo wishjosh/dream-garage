@@ -13,24 +13,26 @@ test('every course is seen from its own spot on the lap, and only the rainy nigh
   const table=await source('race-coupes/car-light.mjs');
   for(const {key} of [...RACE_COURSES,...BOOST_COURSES]){
     assert.match(table,new RegExp(`[{,]${key}:\\[`),key+' would borrow the light of another course');
-    const [share,strength]=lightView(key,false);
-    assert.ok(share>=0&&share<1&&strength>0&&strength<2);
+    const [share,strength,roadside]=lightView(key,false);
+    assert.ok(share>=0&&share<1&&strength>0&&strength<2&&roadside>0&&roadside<.4);
     if(key!=='marina')assert.deepEqual(lightView(key,true),lightView(key,false));
   }
   assert.notDeepEqual(lightView('marina',true),lightView('marina',false));
+  assert.equal(lightView('marina',true)[2],0);
 });
 
 test('lacquer and glass find their places in the shaders of this three.js version',()=>{
   const shader=standard(),plain=shader.fragmentShader;
   addClearcoat(shader);
   assert.notEqual(shader.fragmentShader,plain);
-  assert.match(shader.fragmentShader,/vec4 coatOnly\(/);
+  assert.match(shader.fragmentShader,/vec4 mirrored\(/);
+  assert.equal(shader.uniforms.roadside.value,0,'nothing stands beside the road until a course says so');
   const glass=new T.MeshStandardMaterial({name:'Glass'}),key=glass.customProgramCacheKey();
   mirrorGlass(glass);
   assert.notEqual(glass.customProgramCacheKey(),key);
   const drawn=standard();
   glass.onBeforeCompile(drawn,null);
-  assert.match(drawn.fragmentShader,/vec4 pane=coatOnly/);
+  assert.match(drawn.fragmentShader,/vec4 pane=/);
 });
 
 test('paint takes its light from the place, with no lamp of its own',async()=>{

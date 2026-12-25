@@ -7,8 +7,9 @@ import {addClearcoat} from './clearcoat.mjs?v=form-1';
 
 const CUBE=128;
 // Where the course is seen from, as a share of the lap, and how strongly the surroundings light the shaded
-// sides. The night sky is cold, so that the orange street lamps stand out against it.
-const VIEWS={tour:[.5,1.15],rhythm:[.8,1.15],circuit:[.5,1.25],braking:[.5,.5],park:[.5,1.1],marina:[.5,1],night:[.02,[.62,.74,.98]]};
+// sides. The night sky is cold, so that the orange street lamps stand out against it. The last number is how
+// high the trees, hills or walls beside the road stand in the mirror of the paint; the city at night needs none.
+const VIEWS={tour:[.5,1.15,.22],rhythm:[.8,1.15,.14],circuit:[.5,1.25,.20],braking:[.5,.5,.08],park:[.5,1.1,.20],marina:[.5,1,.16],night:[.02,[.62,.74,.98],0]};
 export const lightView=(course,night)=>VIEWS[course==='marina'&&night?'night':course]??VIEWS.tour;
 
 // A car darkens the road it stands on and throws a shadow away from the sun. One quad draws both.
@@ -54,13 +55,22 @@ export function shadowMaterial(sunDirection,sunShade){
 }
 
 // Window glass is dark straight on and mirrors the surroundings at a shallow angle.
-export function mirrorGlass(material){
+export function mirrorGlass(material,roadside){
   const {onBeforeCompile}=material,key=material.customProgramCacheKey();
   material.onBeforeCompile=function(shader,renderer){
     onBeforeCompile.call(this,shader,renderer);
-    addClearcoat(shader);
+    addClearcoat(shader,roadside);
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-      vec4 pane=coatOnly(normal,normalize(vViewPosition));
+      vec3 eye=normalize(vViewPosition);
+      vec4 seen=mirrored(normal,eye,mirrorBlur(normal),1.9);
+      float mirror=.06+.70*pow(1.-clamp(dot(normal,eye),0.,1.),3.),day=step(.0001,roadside);
+      // The sky is brightest just above the trees and deepens towards the top.
+      float high=inverseTransformDirection(reflect(-eye,normal),viewMatrix).y;
+      seen.rgb=mix(seen.rgb,vec3(brightness(seen.rgb))*vec3(.90,1.,1.10),.72*day)*mix(1.,mix(8.,2.6,smoothstep(.1,.95,high))*mix(.16,1.,smoothstep(.2,.9,seen.w)),day);
+      // Under a white sky the pane would turn to milk, so bright reflections are held back.
+      seen.rgb/=1.+.45*brightness(seen.rgb)*day;
+      outgoingLight=mix(outgoingLight,vec3(brightness(outgoingLight))*.55,.8*day);
+      vec4 pane=vec4(seen.rgb*mirror+sunGlint(normal,eye,mirror),mirror);
       float whole=pane.a+diffuseColor.a*(1.-pane.a);
       outgoingLight=(outgoingLight*diffuseColor.a*(1.-pane.a)+pane.rgb)/max(whole,.001);
       diffuseColor.a=whole;
@@ -130,7 +140,7 @@ export function createCourseLight({renderer,scene,track,course,groundHeight=()=>
   const sun=[];scene.traverse(o=>{if(o.isDirectionalLight)sun.push(o);});
   const sunDirection={value:new T.Vector3(0,1,0)},sunShade={value:0},ground=new T.PlaneGeometry(9,11).rotateX(-Math.PI/2);
   const shade=shadowMaterial(sunDirection,sunShade);
-  let target,dark=false,views=0,turn=0,early=false;const fill={value:new T.Vector3()};
+  let target,dark=false,views=0,turn=0,early=false;const fill={value:new T.Vector3(),roadside:{value:0}};
   function look(){
     const [share]=lightView(course,!!night()),f=trackFrame(track,track.length*share);
     around.draw(new T.Vector3(f.x,groundHeight(f.x,f.z)+.85,f.z),views++);
@@ -139,7 +149,7 @@ export function createCourseLight({renderer,scene,track,course,groundHeight=()=>
   // Cars must not appear in their own reflections, so those already on the road are hidden meanwhile.
   function refresh(hide=[]){
     turn++;dark=!!night();
-    const [,strength]=lightView(course,dark),shown=hide.map(o=>o.visible);
+    const [,strength,roadside]=lightView(course,dark),shown=hide.map(o=>o.visible);
     hide.forEach(o=>{o.visible=false;});
     const old=target,pmrem=new T.PMREMGenerator(renderer);
     try{
@@ -149,6 +159,7 @@ export function createCourseLight({renderer,scene,track,course,groundHeight=()=>
     }finally{hide.forEach((o,i)=>{o.visible=shown[i];});}
     target=pmrem.fromScene(around.room,0,.1,30,{size:CUBE});
     pmrem.dispose();
+    fill.roadside.value=roadside;
     fill.value.set(...[strength].flat().length>1?strength:[strength,strength,strength]);
     for(const material of fitted)material.envMap=target.texture;
     old?.dispose();
@@ -161,7 +172,7 @@ export function createCourseLight({renderer,scene,track,course,groundHeight=()=>
   function light(material){
     if(fitted.has(material))return material;
     fitted.add(material);material.envMap=target.texture;
-    if(material.name==='Glass')mirrorGlass(material);
+    if(material.name==='Glass')mirrorGlass(material,fill.roadside);
     material.addEventListener('dispose',()=>fitted.delete(material));
     return material;
   }
