@@ -131,7 +131,13 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
       }
     `+shader.fragmentShader;
     addClearcoat(shader,fill.roadside);
-    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_maps>',`
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+        #include <normal_fragment_begin>
+        #ifdef SHAPED_FLANKS
+          // A number on a panel that leans in takes the light of an upright door, or its lower half sinks into the dark.
+          vec3 upward=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
+          normal=normalize(normal+upward*1.15*decalCoverage*max(0.,-normalize(carNormal).y));
+        #endif`).replace('#include <lights_fragment_maps>',`
         // The panels of the model are flatter than pressed steel, so a wall of paint gets a slight crown here.
         // A car whose doors are modelled with their real curve shows that curve instead.
         float swell=.85;
