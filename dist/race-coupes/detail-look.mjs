@@ -5,7 +5,8 @@ import * as T from '../vendor/three.module.js';
 
 // What differs from car to car, in metres of the finished model. A row only names what departs from these.
 const COMMON={
-  flanks:false,       // the sides are modelled with their real curve, so the paint adds none of its own
+  flanks:.5,          // how dark the band under the shoulder line gets. The sides are modelled with their real curve, so
+                      // the paint adds none of its own. 0 is for a car with flat sides
   // Headlamps
   headFlute:[1,0],    // the direction across the prisms of the reflector: [1,-lean] for upright ones, [0,1] for level ones,
                       // [0,0] for none
@@ -31,8 +32,8 @@ const COMMON={
   glow:.30,           // what is left of the accent colour's own light on the calipers
 };
 export const DETAILS=Object.freeze(Object.fromEntries(Object.entries({
-  'coupe-c':{flanks:true,headFlute:[1,-.86],tip:[.30,.42],bowl:true,caliper:[.80,.165,.006]},
-  'coupe-d':{headFlute:[1,-.45],ribs:60,fade:.93,gloss:.35,prisms:.6,bar:.0095,spill:.022,disc:.112},
+  'coupe-c':{headFlute:[1,-.86],tip:[.30,.42],bowl:true,caliper:[.80,.165,.006]},
+  'coupe-d':{flanks:.35,headFlute:[1,-.45],ribs:60,fade:.93,gloss:.35,prisms:.6,bar:.0095,spill:.022,disc:.112},
   'hatch-r':{headFlute:[1,-.72],ribs:16,fade:.80,gloss:.5,tailFlute:[2.2,0],prisms:.5,bar:.030,spill:.010,lit:.9,disc:.105},
   'hatch-b':{headFlute:[0,0],ribs:100,fade:.95,gloss:.35,prisms:.4,bar:.0095,spill:.022,disc:.105,glow:.6},
   'hatch-w':{headFlute:[1,-.30],ribs:88,fade:.95,gloss:.25,prisms:.4,bar:.021,spill:.018,disc:.101},

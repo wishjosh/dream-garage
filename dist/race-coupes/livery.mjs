@@ -186,8 +186,8 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         // Deep gaps, the inside of the arches and the foot of the doors see neither the sky nor the road.
         float sunk=mix(.55,1.,smoothstep(.45,.95,shade))*mix(mix(mix(.50,.78,day),1.,smoothstep(.10,.46,carPoint.y)),1.,.5*indoors);
         #ifdef SHAPED_FLANKS
-          // The band under the shoulder line leans in and sees only the dark road.
-          base*=1.-.5*smoothstep(.04,.42,-normalize(carNormal).y);
+          // The band under the shoulder line leans in and sees only the dark road. A number on the door stays readable.
+          base*=1.-SHAPED_FLANKS*(1.-.7*decalCoverage)*smoothstep(.04,.42,-normalize(carNormal).y);
         #endif
         // White and grey paint has no flakes. Deep shade there would read as bare metal.
         base*=(1.+.10*day*wall)*mix(mix(1.,outlook*sunk,.45),outlook*sunk,smoothstep(.15,.55,vivid));

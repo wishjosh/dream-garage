@@ -372,7 +372,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const wheelColor=!index && itemById(loadout.wheels)?.color;
     const detail=DETAILS[car],spin=spinUniform(),shapes=detail&&{spinStep:spin,...detailUniforms(detail,guide)};
     const lamp=tailLamp(brakeLight,guide,row.tailStep,shapes);
-    if(detail?.flanks)ink.defines.SHAPED_FLANKS=1;
+    if(detail?.flanks)ink.defines.SHAPED_FLANKS=detail.flanks.toFixed(2);
     const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,shapes);
     const headGuide=detail&&new HeadGuide(detail),lampCover=detail&&new LampCover(detail);
     // The shape of the tail lamp and the close-up detail go together in one program.
