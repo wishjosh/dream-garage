@@ -14,7 +14,7 @@ const PLAIN={
  'hatch-w':[29842,922248],
  'coupe-r':[37602,1108644],
  'coupe-g':[29480,940592],
- 'coupe-s':[41150,1171892],
+ 'coupe-s':[36066,1082180],
  'coupe-p':[37948,1143820],
 };
 const parse=b=>JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
