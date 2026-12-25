@@ -36,6 +36,10 @@ export const DETAILS=Object.freeze(Object.fromEntries(Object.entries({
   'hatch-r':{headFlute:[1,-.72],ribs:16,fade:.80,gloss:.5,tailFlute:[2.2,0],prisms:.5,bar:.030,spill:.010,lit:.9,disc:.105},
   'hatch-b':{headFlute:[0,0],ribs:100,fade:.95,gloss:.35,prisms:.4,bar:.0095,spill:.022,disc:.105,glow:.6},
   'hatch-w':{headFlute:[1,-.30],ribs:88,fade:.95,gloss:.25,prisms:.4,bar:.021,spill:.018,disc:.101},
+  'coupe-r':{headFlute:[1,-0.45],disc:0.104,lit:1.0,ribs:16,fade:0.95,tailFlute:[2.2,0],gloss:0.5,prisms:0.5},
+  'coupe-g':{headFlute:[0,1],tailFlute:[0,1],lit:1.0,ribs:30,fade:0.95,vent:[-1.55,0.83],prisms:0.6},
+  'coupe-s':{headFlute:[1,0],disc:0.088,lit:1.0,ribs:24,fade:0.95,tailFlute:[2.2,0],gloss:0.5,prisms:0.5},
+  'coupe-p':{headFlute:[1,-0.35],lit:1.0,ribs:30,fade:0.95,tailFlute:[2.2,0],gloss:0.5,prisms:0.5},
 }).map(([car,row])=>[car,Object.freeze({...COMMON,...row})])));
 // The same row as numbers for the shaders. guide is the centre line of the tail lamp.
 export function detailUniforms(row,guide){
