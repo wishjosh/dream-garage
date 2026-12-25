@@ -58,11 +58,11 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    assert.equal(g.asset.extras.source,'Original procedural model, 2026-12-24');
    const source=await readFile(new URL('../scripts/coupe-sources/coupe-c/'+detail+'.glb',import.meta.url));
    assert.equal(createHash('sha256').update(source).digest('hex'),detail==='near'?
-    'd890c702950d9e84c478f7304ad251862e748e2e3498bcc9ac110b2e2133b7f2':
-    'baa0ac431f784787a4a8e323458b20223b28d7264d723932d31def4e5e429527');
+    '5149a33ceac5ef92ea44bd8ff2e9fb79660a63801b3dd92555db9959185fd438':
+    '60d854f43a8d65f306459c3704c1e3edf8f5cf2eecba811477676c89ea8b21a4');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-    '7d29052df57af3864c3813d6a025798c5787ba9b98c63abacb886bccdba4fcf7':
-    '6c5ecef39f21bf4f42a51f3cb5b0ebbf976d369f4dbeb535169d809a5d08a4cd');
+    '2cc2a38e9de03089d1ad1082e69adfd94b08457208d63e44b1cb1446e9866289':
+    'b38af8714986db5c53c93142053d66321180d7c050e2f2544bff5c1ae21a43b3');
   }else{
    assert.equal(g.asset.copyright,'Dream Garage');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
@@ -130,7 +130,7 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    assert.ok(pos.min[0]<-.7 && pos.max[0]>.7,'lights span both sides');
    assert.ok(name==='Head'?pos.min[2]>1.3:pos.max[2]<-1.7);
    if(family==='c'){
-    const faces=detail==='near'?{Head:448,Tail:232}:{Head:18,Tail:30};
+    const faces=detail==='near'?{Head:448,Tail:232}:{Head:20,Tail:14};
     assert.equal(g.accessors[guide.indices].count,3*faces[name]);
    }else{
     const minimum=detail==='far'?(name==='Head'?20:12):32;
@@ -151,8 +151,8 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
    const length=Math.max(...positions.map(p=>p.max[2]))-Math.min(...positions.map(p=>p.min[2]));
    assert.ok(Math.abs(length-4.48)<1e-5);
   }else{
-   // The near model carries the lamp interiors, clear covers and turned wheels, within 38,000 triangles and 1.2 MB.
-   assert.equal(triangles,detail==='far'?3390:35221);
+   // The near model carries the body line's own edges, the lamp interiors, clear covers and turned wheels, within 40,000 triangles and 1.2 MB.
+   assert.equal(triangles,detail==='far'?3542:34930);
    assert.ok(b.length<=1.2*1024*1024);
    assert.equal(g.materials.some(m=>m.name==='Lens'),detail==='near');
    const mask=shell.children.find(mesh=>mesh.material?.name==='Finish').geometry.attributes.color_1;
