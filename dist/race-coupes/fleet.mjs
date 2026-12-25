@@ -8,6 +8,7 @@ import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=form-1';
 import {itemById} from '../garage-core.mjs?v=form-1';
 import {raceEntry} from './teams.mjs?v=form-1';
 import {createWearLook} from './wear-look.mjs?v=form-1';
+import {DETAILS,DETAIL_TONE,DETAIL_TAIL,HeadGuide,LampCover,detailFinish,spinUniform} from './detail-look.mjs?v=form-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();
@@ -63,12 +64,13 @@ export function tailLamp(brake,guide,step){
         float width=mix(.006,max(.012,.77*pixel),brake);
         float centre=1.-smoothstep(.45*width,1.65*width,tailDistance());
         diffuseColor.rgb+=vec3(0.,.008,.014);
+        ${DETAIL_TAIL}
         diffuseColor.rgb=mix(diffuseColor.rgb,core,centre*mix(.32,1.,brake));`);
   };
   return mat;
 }
 // One finish pass per rigid part, including the complete wheel.
-function bodyFinish(wheelColor,brake,guide,step,recess=.10){
+function bodyFinish(wheelColor,brake,guide,step,recess=.10,detail=null){
   const mat=new T.MeshStandardMaterial({name:'Finish',vertexColors:true});
   mat.onBeforeCompile=shader=>{
     panelPosition(shader,guide,step);
@@ -88,6 +90,9 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10){
       .replace('#include <lights_fragment_end>','radiance=mix(vec3(dot(radiance,vec3(.2126,.7152,.0722))),radiance,.35);\n#include <lights_fragment_end>')
       .replace('#include <tonemapping_fragment>',`
         #include <tonemapping_fragment>
+        #ifdef CAR_DETAIL
+          ${DETAIL_TONE}
+        #endif
         #ifdef SPRINT_HOUSING
           // Only the Sprint's alloy reflector behind the two LEDs. Bound
           // specular highlights even at grazing angles. Far LOD uses dark trim.
@@ -101,13 +106,23 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10){
         // Orange accents (112/255) remain visible in the wheel well and
         // behind the tinted glass even with custom wheels or body paint.
         if(surface.a>.4 && surface.a<.5){
-          gl_FragColor.rgb+=vec3(.12,.025,.001)*surface.r;
+          float glow=1.;
+          #ifdef CAR_DETAIL
+            // Light and shade model the brake caliper. Only the thin lines keep the full glow.
+            if(abs(panel.x)>.70)glow=.30;
+          #endif
+          gl_FragColor.rgb+=vec3(.12,.025,.001)*surface.r*glow;
         }
         // Lower carbon trim has its own mask (64/255). Compress bright
         // reflections while retaining the edge of the splitter and fins.
         if(surface.a>.2 && surface.a<.3 && panel.y<(abs(panel.z)>1.55 ? .46 : .24)){
           vec3 lit=gl_FragColor.rgb;
-          gl_FragColor.rgb=lit/(1.+54.*lit)+vec3(.0015*surface.r);
+          #ifdef CAR_DETAIL
+            // The weave shows only from close by and never lifts the blade out of the dark.
+            gl_FragColor.rgb=(lit/(1.+54.*lit)+vec3(.0015*surface.r))*(1.+.18*detailWire);
+          #else
+            gl_FragColor.rgb=lit/(1.+54.*lit)+vec3(.0015*surface.r);
+          #endif
         }else if(abs(panel.z)>1.55 && panel.y<.46 && surface.b>.12 && surface.b<.18){
           // Preserve the untagged green model's hand-tuned apron.
           float edgeLight=1.-abs(dot(normal,normalize(vViewPosition)));
@@ -131,8 +146,16 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10){
           float radius=mix(recess,.10,brake*smoothstep(6.,16.,vViewPosition.z));
           float inner=1.-smoothstep(.006,.43*radius,d);
           float halo=1.-smoothstep(.008,radius,d);
+          #ifdef CAR_DETAIL
+            // Inside the lamp the light falls on the slanted reflectors and fades towards the back wall.
+            if(isLamp>.5){
+              float held=exp(-max(d-.009,0.)/.017)*(1.+.30*detailWire*step(.35,vColor.g));
+              inner=mix(held,max(inner,min(1.,held*1.35)),brake);halo=held*(.6+.4*halo);
+            }
+          #endif
           gl_FragColor.rgb+=vec3(1.,.002,.006)*(inner*mix(.18,.96,brake)+halo*mix(.035,.40,brake));
         }`);
+    if(detail)detailFinish(shader,detail);
   };
   return mat;
 }
@@ -332,7 +355,10 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const guide=row.tailFork??spec.tail??row.tail;
     const lamp=tailLamp(brakeLight,guide,row.tailStep);
     const wheelColor=!index && itemById(loadout.wheels)?.color;
-    const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess);
+    const detail=DETAILS[car],spin=spinUniform();
+    const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,detail&&{spinStep:spin,lampSlant:{value:detail.slant}});
+    const headGuide=detail&&new HeadGuide(),lampCover=detail&&new LampCover();
+    if(detail){finish.defines.CAR_DETAIL=1;lamp.defines={CAR_DETAIL:1};}
     if(row.orangePaint)finish.defines.SPRINT_HOUSING=1;
     if(row.tailFork){
       lamp.defines={FORKED_TAIL:1};
@@ -343,6 +369,8 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
       finish.defines.VERTICAL_TAIL=1;
     }
     const worn=!index&&loadout.condition?createWearLook({master:models.get(car).near,condition:loadout.condition,soil:loadout.soil,pipes:spec.pipes,wiper:row.series==='해치백'?spec.ink.stickerY+.27:0,paint:ink,finish,lamp}):null;
+    // The worn shader already declares the normal matrix that the detail patterns read.
+    if(detail&&worn)finish.defines.WORN=1;
     const [sx,sy,sz]=row.size,scale=new T.Vector3(sx,sy,sz);
     const resized=sx!==1||sy!==1||sz!==1;
     const mount=row.hood??spec.hood;
@@ -354,6 +382,8 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         if(m.material?.name==='Paint') m.material=ink;
         if(helmet && m.material?.name==='Helmet')m.material=helmet;
         if(m.material?.name==='Tail') m.material=lamp;
+        if(headGuide&&m.material?.name==='Head')m.material=headGuide;
+        if(lampCover&&m.material?.name==='Lens')m.material=lampCover;
       });
       const wing=normalizeWing(team.wing,car);
       const original=body.getObjectByName('StockWing');
@@ -381,12 +411,15 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         return hub;
       });
       const root=new T.Group().add(body,...wheels);
-      light?.dress(root,[ink,finish,helmet,...worn?.materials??[]]);
+      light?.dress(root,[ink,finish,helmet,headGuide,lampCover,...worn?.materials??[]]);
       const ringsByWheel=master.wheels.map(treadRing);
       const normal=new T.Vector3(),groundRotation=new T.Euler();
       const fitShell=archClearance(body,wheels,rest,master.spec.arch);
       const poseDriver=driverPose(body,row.driver && course!=='garage');
+      let turned=0;
       function syncWheels(r) {
+        const angle=r.wheels[0].rotation||0;
+        spin.value=Math.abs(angle-turned)/(2*Math.PI);turned=angle;
         const cs=Math.cos(r.heading),sn=Math.sin(r.heading);
         wheels.forEach((wheel,i)=>{
           const d=offsets[i],pose=r.wheels[i];
@@ -429,6 +462,6 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const simple=allowSimple?variant(models.get(car).far):null;
     return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,fitShell:near.fitShell,poseDriver:near.poseDriver,
       tyreOffsets:resized?near.offsets:null,hood,pipes:spec.pipes,number:team.number,name:team.name,color:team.base,family,lampSpots:ink.userData.lampSpots,wear:worn,
-      dispose(){worn?.dispose();ink.dispose();helmet?.dispose();lamp.dispose();finish.dispose();if(!index)texture.dispose();}};
+      dispose(){worn?.dispose();ink.dispose();helmet?.dispose();headGuide?.dispose();lampCover?.dispose();lamp.dispose();finish.dispose();if(!index)texture.dispose();}};
   };
 }
