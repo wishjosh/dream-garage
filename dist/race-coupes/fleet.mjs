@@ -8,7 +8,7 @@ import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=form-1';
 import {itemById} from '../garage-core.mjs?v=form-1';
 import {raceEntry} from './teams.mjs?v=form-1';
 import {createWearLook} from './wear-look.mjs?v=form-1';
-import {DETAILS,DETAIL_TONE,DETAIL_TAIL,HeadGuide,LampCover,detailFinish,spinUniform} from './detail-look.mjs?v=form-1';
+import {DETAILS,DETAIL_TONE,DETAIL_TAIL,HeadGuide,LampCover,detailFinish,detailUniforms,spinUniform} from './detail-look.mjs?v=form-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();
@@ -16,6 +16,9 @@ const loader=new GLTFLoader();
 // warm-white core and the red light on the existing recess, without a bloom pass.
 const tailLine=`
   uniform vec4 tailGuide,tailStep;
+  #ifdef CAR_DETAIL
+    uniform vec4 tailShape;
+  #endif
   varying vec3 panel;
   #ifdef FORKED_TAIL
   float prong(vec4 ends,float x){
@@ -46,10 +49,11 @@ function panelPosition(shader,guide=[.55,.216,.562,.078],step=[0,0,0,0]){
   shader.vertexShader='varying vec3 panel;\n'+shader.vertexShader
     .replace('#include <begin_vertex>','#include <begin_vertex>\npanel=position;');
 }
-export function tailLamp(brake,guide,step){
+export function tailLamp(brake,guide,step,detail=null){
   const mat=new T.MeshBasicMaterial({color:0xff0712,toneMapped:false});
   mat.onBeforeCompile=shader=>{
     panelPosition(shader,guide,step);
+    if(detail)shader.uniforms.tailShape=detail.tailShape;
     shader.uniforms.brake=brake;
     shader.uniforms.core={value:new T.Color(1,.9,.9)};
     shader.fragmentShader=tailLine+'uniform float brake; uniform vec3 core;\n'+shader.fragmentShader
@@ -74,6 +78,7 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10,detail=null){
   const mat=new T.MeshStandardMaterial({name:'Finish',vertexColors:true});
   mat.onBeforeCompile=shader=>{
     panelPosition(shader,guide,step);
+    Object.assign(shader.uniforms,detail);
     shader.uniforms.brake=brake;
     shader.uniforms.recess={value:recess};
     shader.uniforms.rimColor={value:new T.Color(wheelColor||0)};
@@ -102,14 +107,20 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10,detail=null){
           }
         #endif
         // Deep-coloured calipers and centre rings retain their own hue.
-        if(surface.a>.10 && surface.a<.15)gl_FragColor.rgb+=vColor.rgb*.10*surface.r;
+        if(surface.a>.10 && surface.a<.15){
+          float glow=1.;
+          #ifdef CAR_DETAIL
+            if(abs(panel.x)>.70&&panel.y>.2)glow=partShape.z;
+          #endif
+          gl_FragColor.rgb+=vColor.rgb*.10*surface.r*glow;
+        }
         // Orange accents (112/255) remain visible in the wheel well and
         // behind the tinted glass even with custom wheels or body paint.
         if(surface.a>.4 && surface.a<.5){
           float glow=1.;
           #ifdef CAR_DETAIL
             // Light and shade model the brake caliper. Only the thin lines keep the full glow.
-            if(abs(panel.x)>.70)glow=.30;
+            if(abs(panel.x)>.70)glow=partShape.z;
           #endif
           gl_FragColor.rgb+=vec3(.12,.025,.001)*surface.r*glow;
         }
@@ -129,6 +140,9 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10,detail=null){
           float edge=panel.z<0. ? smoothstep(2.115,2.151,-panel.z) : smoothstep(.068,.079,panel.y);
           float level=(.012+.032*edge+.054*edgeLight*edgeLight+.056*max(0.,normal.y))*surface.r;
           gl_FragColor.rgb=gl_FragColor.rgb*.30+vec3(level);
+          #ifdef CAR_DETAIL
+            gl_FragColor.rgb*=1.+.18*detailWire;
+          #endif
         }
         if(panel.z< -1.72 && panel.y<.418 && surface.b<.01){
           float inset=1.-smoothstep(.42,.65,abs(panel.x));
@@ -149,13 +163,15 @@ function bodyFinish(wheelColor,brake,guide,step,recess=.10,detail=null){
           #ifdef CAR_DETAIL
             // Inside the lamp the light falls on the slanted reflectors and fades towards the back wall.
             if(isLamp>.5){
-              float held=exp(-max(d-.009,0.)/.017)*(1.+.30*detailWire*step(.35,vColor.g));
+              float held=exp(-max(d-tailShape.z-.0005,0.)/tailShape.w);
+              // A wide lens lights the walls beside it. The model knows how near each point is.
+              held=max(held,vColor.r*partShape.w)*(1.+.30*detailWire*step(.35,vColor.g));
               inner=mix(held,max(inner,min(1.,held*1.35)),brake);halo=held*(.6+.4*halo);
             }
           #endif
           gl_FragColor.rgb+=vec3(1.,.002,.006)*(inner*mix(.18,.96,brake)+halo*mix(.035,.40,brake));
         }`);
-    if(detail)detailFinish(shader,detail);
+    if(detail)detailFinish(shader);
   };
   return mat;
 }
@@ -353,22 +369,18 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const helmet=row.driver?driverHelmet(team,index!==0):null;
     const brakeLight={value:0};
     const guide=row.tailFork??spec.tail??row.tail;
-    const lamp=tailLamp(brakeLight,guide,row.tailStep);
     const wheelColor=!index && itemById(loadout.wheels)?.color;
-    const detail=DETAILS[car],spin=spinUniform();
+    const detail=DETAILS[car],spin=spinUniform(),shapes=detail&&{spinStep:spin,...detailUniforms(detail,guide)};
+    const lamp=tailLamp(brakeLight,guide,row.tailStep,shapes);
     if(detail?.flanks)ink.defines.SHAPED_FLANKS=1;
-    const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,detail&&{spinStep:spin,lampSlant:{value:detail.slant}});
-    const headGuide=detail&&new HeadGuide(),lampCover=detail&&new LampCover();
-    if(detail){finish.defines.CAR_DETAIL=1;lamp.defines={CAR_DETAIL:1};}
+    const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,shapes);
+    const headGuide=detail&&new HeadGuide(detail),lampCover=detail&&new LampCover(detail);
+    // The shape of the tail lamp and the close-up detail go together in one program.
+    const tailKind={...detail&&{CAR_DETAIL:1},...row.tailFork&&{FORKED_TAIL:1},...row.verticalTail&&{VERTICAL_TAIL:1}};
+    lamp.defines={...tailKind};Object.assign(finish.defines,tailKind);
+    // The green car's carbon carries no mark of its own.
+    if(detail&&row.green)finish.defines.BARE_CARBON=1;
     if(row.orangePaint)finish.defines.SPRINT_HOUSING=1;
-    if(row.tailFork){
-      lamp.defines={FORKED_TAIL:1};
-      finish.defines.FORKED_TAIL=1;
-    }
-    if(row.verticalTail){
-      lamp.defines={VERTICAL_TAIL:1};
-      finish.defines.VERTICAL_TAIL=1;
-    }
     const worn=!index&&loadout.condition?createWearLook({master:models.get(car).near,condition:loadout.condition,soil:loadout.soil,pipes:spec.pipes,wiper:row.series==='해치백'?spec.ink.stickerY+.27:0,paint:ink,finish,lamp}):null;
     // The worn shader already declares the normal matrix that the detail patterns read.
     if(detail&&worn)finish.defines.WORN=1;
