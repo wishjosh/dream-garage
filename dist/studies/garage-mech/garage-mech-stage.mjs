@@ -1,12 +1,12 @@
-import {carSize} from '../../race-coupes/catalog.mjs?v=rollover-1';
+import {carSize} from '../../race-coupes/catalog.mjs?v=form-1';
 import * as T from '../../vendor/three.module.js';
 import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
-import {parkCar} from '../coastal-motion/car-contact.mjs?v=garage-coupes-1';
+import {parkCar} from '../coastal-motion/car-contact.mjs?v=form-1';
 
-import {STOCK} from '../../race-coupes/customization.mjs?v=rollover-1';
+import {STOCK} from '../../race-coupes/customization.mjs?v=form-1';
 import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs';
-import {CATALOG, itemById} from '../../garage-core.mjs?v=rollover-1';
+import {CATALOG, itemById} from '../../garage-core.mjs?v=form-1';
 
 export function createTurntable() {
   const turntable = new T.Group();

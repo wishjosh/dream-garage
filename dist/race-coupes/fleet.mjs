@@ -1,13 +1,13 @@
-import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=rollover-1';
+import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=form-1';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {rearWing} from './parts.mjs?v=nine-cars-1';
-import {teamMaterial,doorPlate} from './livery.mjs?v=rollover-1';
-import {CAR_NAMES} from '../vehicle-presentation.mjs?v=rollover-1';
-import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=rollover-1';
-import {itemById} from '../garage-core.mjs?v=rollover-1';
-import {raceEntry} from './teams.mjs?v=rollover-1';
-import {createWearLook} from './wear-look.mjs?v=rollover-1';
+import {teamMaterial,doorPlate} from './livery.mjs?v=form-1';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=form-1';
+import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=form-1';
+import {itemById} from '../garage-core.mjs?v=form-1';
+import {raceEntry} from './teams.mjs?v=form-1';
+import {createWearLook} from './wear-look.mjs?v=form-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();

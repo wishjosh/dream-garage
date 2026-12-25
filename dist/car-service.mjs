@@ -1,4 +1,4 @@
-import {createCondition,SIDES} from './car-condition.mjs?v=rollover-1';
+import {createCondition,SIDES} from './car-condition.mjs?v=form-1';
 
 export function readCondition(raw){
  const car=createCondition(raw);

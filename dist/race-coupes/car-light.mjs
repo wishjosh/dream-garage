@@ -3,7 +3,7 @@
 // the lacquer and the glass. The background, the exposure and the lights of the course stay as they were.
 import * as T from '../vendor/three.module.js';
 import {trackFrame} from '../race-core.mjs';
-import {addClearcoat} from './clearcoat.mjs?v=rollover-1';
+import {addClearcoat} from './clearcoat.mjs?v=form-1';
 
 const CUBE=128;
 // Where the course is seen from, as a share of the lap, and how strongly the surroundings light the shaded

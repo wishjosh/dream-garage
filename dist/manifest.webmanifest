@@ -3,7 +3,7 @@
   "name": "드림 개러지: 스피드 그랑프리",
   "short_name": "드림 개러지",
   "lang": "ko",
-  "start_url": "./?launch=garage&v=rollover-1",
+  "start_url": "./?launch=garage&v=form-1",
   "scope": "./",
   "display": "browser",
   "background_color": "#0a0b0f",

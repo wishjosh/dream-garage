@@ -1,7 +1,7 @@
 // Tyre marks on the road for every car. All cars follow the same rule (markStrength in tyre-feel.mjs).
 // A straight mark grows as one long strip, so a fixed pool of strips covers about a lap of racing.
 import * as T from './vendor/three.module.js';
-import {markStrength,tyrePosition} from './tyre-feel.mjs?v=shift-marks-1';
+import {markStrength,tyrePosition} from './tyre-feel.mjs?v=form-1';
 export const MARKS=Object.freeze({strips:1600,every:.06,width:.22,longest:8,lift:.075,bend:.03,jump:6});
 export function createSkidMarks({groundHeight=()=>0,strips=MARKS.strips}={}){
  const geometry=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),shade=new T.InstancedBufferAttribute(new Float32Array(strips),1);
