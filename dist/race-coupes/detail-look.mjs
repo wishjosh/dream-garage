@@ -112,9 +112,10 @@ const finishColor=`
     detailRough=mix(mix(.50,.38,swept),.55,max(hat,edge));detailMetal=mix(.88,.35,max(hat,detailHole));
   }else if(isLamp>.5){
     float mirror=step(.35,vColor.g)*step(vColor.g,.75),ring=step(.75,vColor.g);
-    // Fine flutes lie along the lamp like the prisms of a reflector.
-    float along=panel.z>0. ? abs(panel.x)-lampSlant*panel.y : panel.x,cycles=fwidth(along)*(panel.z>0. ? 170. : 90.);
-    float flute=sin(along*6.2831853*(panel.z>0. ? 170. : 90.))*coarse(cycles);
+    // Broad flutes lie along the lamp like the prisms of a reflector. Only the reflector has them, and in a
+    // headlamp they stay faint, or the dark inside would look like cloth.
+    float along=panel.z>0. ? abs(panel.x)-lampSlant*panel.y : panel.x,cycles=fwidth(along)*90.;
+    float flute=sin(along*6.2831853*90.)*coarse(cycles)*(panel.z>0. ? .38*mirror : 1.);
     // A tail lamp ends in a plain round bowl.
     if(panel.z<0.)flute*=1.-smoothstep(-.050,-.012,abs(panel.x)-tailGuide.x-tailGuide.y);
     detailWire=flute;
@@ -177,9 +178,11 @@ const finishTone=`
     float ring=step(.75,vColor.g);
     // The sharp inner corner of the opening is too narrow for a highlight.
     if(panel.z>0.)lit*=smoothstep(.30,.42,abs(panel.x));
+    // The round bowl at the end of a tail lamp is only lit by its own light, or its few faces would fan out.
+    else lit*=1.-smoothstep(-.034,-.014,abs(panel.x)-tailGuide.x-tailGuide.y);
     // Reflections inside a lamp stay calmer than its light, so the two bars always read as two.
     gl_FragColor.rgb=lit/(1.+mix(46.,16.,ring)*lit);
-    if(panel.z>0.)gl_FragColor.rgb+=vec3(.74,.87,1.)*pow(vColor.r,1.5)*(.40+.24*detailWire*(1.-ring));
+    if(panel.z>0.)gl_FragColor.rgb+=vec3(.74,.87,1.)*pow(vColor.r,1.5)*(.40+.24*detailWire);
   }`;
 
 export function detailFinish(shader,uniforms){
@@ -212,7 +215,7 @@ export class HeadGuide extends LampMaterial{
       float ribs=guide.y*22.,rib=.5+.5*cos(ribs*6.2831853),near=coarse(fwidth(ribs));
       float core=1.-smoothstep(.16,.86,side),body=1.-smoothstep(.60,1.04,side);
       float reach=1.-smoothstep(.70,1.,end);
-      float power=(9.*core*core+1.1*body+.20)*mix(.25,1.,reach)*mix(1.,.80+.40*rib,near*(1.-.7*core));
+      float power=(9.*core*core+1.1*body+.20)*mix(.25,1.,reach)*mix(1.,.92+.16*rib,near*(1.-.7*core));
       // The distant model has no such coordinates. It shows the average of a bar.
       if(guide.x+guide.y<=0.)power=2.2;
       outgoingLight=outgoingLight*.55+mix(vec3(.66,.82,1.),vec3(.96,.985,1.),core)*power;
@@ -225,6 +228,8 @@ export class LampCover extends LampMaterial{
   constructor(){super({color:0x000000,roughness:.05,metalness:0,transparent:true,depthWrite:false});}
   onBeforeCompile(shader){
     shader.vertexShader='varying vec2 cover;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncover=uv;');
+    // The cover works out its own light below, so the usual lighting would only be thrown away.
+    for(const part of ['begin','maps','end'])shader.fragmentShader=shader.fragmentShader.replace(`#include <lights_fragment_${part}>`,'');
     shader.fragmentShader='varying vec2 cover;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
       vec3 eye=normalize(vViewPosition);
       float mirror=.018+.50*pow(1.-clamp(dot(normal,eye),0.,1.),4.);
@@ -233,9 +238,10 @@ export class LampCover extends LampMaterial{
         seen=min(getIBLRadiance(eye,normal,.06),vec3(1.1));
         seen=mix(seen,vec3(dot(seen,vec3(.2126,.7152,.0722))),.35);
       #endif
-      float rear=step(.495,cover.y),upper=clamp((cover.y-.5*rear)/.48,0.,1.),print_=1.-smoothstep(.10,.26,cover.x);
+      // The rim of a tail lamp follows its height alone, so its round end stays plain.
+      float rear=step(.495,cover.y),upper=clamp((cover.y-.5*rear)/.48,0.,1.),rim=mix(cover.x,min(upper,1.-upper)*2.,rear),print_=1.-smoothstep(.10,.26,rim);
       // The brow of the opening shades the rest, so only the upper edge shows a faint reflection.
-      mirror*=mix(.07,1.,smoothstep(.70,.96,upper))*mix(1.,.45,rear)*smoothstep(.0,.16,cover.x);
+      mirror*=mix(.07,1.,smoothstep(.70,.96,upper))*mix(1.,.45,rear)*smoothstep(.0,.16,rim);
       seen*=mirror;
       #if NUM_DIR_LIGHTS>0
         seen+=directionalLights[0].color*pow(max(0.,dot(reflect(-eye,normal),directionalLights[0].direction)),900.)*.5*smoothstep(.10,.60,cover.x);

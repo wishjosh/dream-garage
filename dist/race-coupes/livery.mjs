@@ -124,7 +124,21 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
       }
     `+shader.fragmentShader;
     addClearcoat(shader,fill.roadside);
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_maps>',`
+        // The panels of the model are flatter than pressed steel, so a wall of paint gets a slight crown here.
+        vec3 crown=(viewMatrix*vec4(0.,1.,0.,0.)).xyz*(1.-abs(normalize(carNormal).y))*(carPoint.y-.50-.05*carPoint.z)*.85;
+        vec3 pressed=normalize(normal+crown);
+        // Beside the road the walls of the car mirror it softly. A sharp picture there would draw every rail and
+        // kerb as a thin bright line that breaks at each fold.
+        float day=step(.0001,roadside),wall=1.-smoothstep(.25,.75,abs(normalize(carNormal).y));
+        vec4 seen=mirrored(pressed,geometryViewDir,max(mirrorBlur(normal),.18*day*wall),1.);
+        #ifdef USE_ENVMAP
+          iblIrradiance+=getIBLIrradiance(geometryNormal);
+          // By day that one picture also serves the gloss of the paint. At night and in the garage the gloss is wider.
+          if(roadside>0.)radiance+=seen.rgb;
+          else radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);
+        #endif`)
+      .replace('#include <opaque_fragment>',`
         // Sunlight falls from above. The light of the sky and the road fades towards the car's own shadow.
         vec3 pigment=diffuseColor.rgb;
         float open=mix(.22,1.,smoothstep(.02,.80,carPoint.y));
@@ -158,20 +172,16 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         // What the panel is turned to decides how deep the paint looks: bright under the sky, deep where it faces the
         // trees, and a little lighter again over the road. This line runs along the flanks and over the shoulders.
         float mirror=mirrorShare(normal,eye);
-        // The panels of the model are flatter than pressed steel, so a wall of paint gets a slight crown here.
-        vec3 crown=(viewMatrix*vec4(0.,1.,0.,0.)).xyz*(1.-abs(normalize(carNormal).y))*(carPoint.y-.50-.05*carPoint.z)*.85;
-        vec3 pressed=normalize(normal+crown);
-        vec4 seen=mirrored(pressed,eye,mirrorBlur(normal),1.);
-        float outlook=mix(1.,.46+.70*seen.w,step(.0001,roadside));
+        float outlook=mix(1.,.56+.66*seen.w,day);
         #ifdef USE_ENVMAP
           // At night and in the garage the picture itself tells bright from dark.
           float towards=brightness(radiance)*PI/max(brightness(iblIrradiance),.0001);
-          outlook*=mix(mix(.62,1.12,smoothstep(.30,1.25,towards)),1.,.5*max(indoors,step(.0001,roadside)));
+          outlook*=mix(mix(.62,1.12,smoothstep(.30,1.25,towards)),1.,.5*max(indoors,day));
         #endif
         // Deep gaps, the inside of the arches and the foot of the doors see neither the sky nor the road.
-        float sunk=mix(.55,1.,smoothstep(.45,.95,shade))*mix(mix(.50,1.,smoothstep(.10,.46,carPoint.y)),1.,.5*indoors);
+        float sunk=mix(.55,1.,smoothstep(.45,.95,shade))*mix(mix(mix(.50,.78,day),1.,smoothstep(.10,.46,carPoint.y)),1.,.5*indoors);
         // White and grey paint has no flakes. Deep shade there would read as bare metal.
-        base*=mix(mix(1.,outlook*sunk,.45),outlook*sunk,smoothstep(.15,.55,vivid));
+        base*=(1.+.10*day*wall)*mix(mix(1.,outlook*sunk,.45),outlook*sunk,smoothstep(.15,.55,vivid));
         seen.rgb*=mirror*sunk*sunk*mix(2.4,2.,indoors)*mix(.35,1.,smoothstep(0.,.6,seen.w));
         // A blue sky over a strong colour would turn orange to salmon, so only its brightness is mirrored there.
         vec4 lacquer=vec4(mix(seen.rgb,vec3(brightness(seen.rgb)),max(.8*indoors,vivid))+sunGlint(normal,eye,mirror),mirror);
