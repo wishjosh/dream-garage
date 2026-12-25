@@ -356,6 +356,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const lamp=tailLamp(brakeLight,guide,row.tailStep);
     const wheelColor=!index && itemById(loadout.wheels)?.color;
     const detail=DETAILS[car],spin=spinUniform();
+    if(detail?.flanks)ink.defines.SHAPED_FLANKS=1;
     const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,detail&&{spinStep:spin,lampSlant:{value:detail.slant}});
     const headGuide=detail&&new HeadGuide(),lampCover=detail&&new LampCover();
     if(detail){finish.defines.CAR_DETAIL=1;lamp.defines={CAR_DETAIL:1};}

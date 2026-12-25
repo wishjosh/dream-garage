@@ -126,7 +126,12 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
     addClearcoat(shader,fill.roadside);
     shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_maps>',`
         // The panels of the model are flatter than pressed steel, so a wall of paint gets a slight crown here.
-        vec3 crown=(viewMatrix*vec4(0.,1.,0.,0.)).xyz*(1.-abs(normalize(carNormal).y))*(carPoint.y-.50-.05*carPoint.z)*.85;
+        // A car whose doors are modelled with their real curve shows that curve instead.
+        float swell=.85;
+        #ifdef SHAPED_FLANKS
+          swell*=1.-smoothstep(.50,.80,abs(normalize(carNormal).x));
+        #endif
+        vec3 crown=(viewMatrix*vec4(0.,1.,0.,0.)).xyz*(1.-abs(normalize(carNormal).y))*(carPoint.y-.50-.05*carPoint.z)*swell;
         vec3 pressed=normalize(normal+crown);
         // Beside the road the walls of the car mirror it softly. A sharp picture there would draw every rail and
         // kerb as a thin bright line that breaks at each fold.
@@ -180,6 +185,10 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         #endif
         // Deep gaps, the inside of the arches and the foot of the doors see neither the sky nor the road.
         float sunk=mix(.55,1.,smoothstep(.45,.95,shade))*mix(mix(mix(.50,.78,day),1.,smoothstep(.10,.46,carPoint.y)),1.,.5*indoors);
+        #ifdef SHAPED_FLANKS
+          // The band under the shoulder line leans in and sees only the dark road.
+          base*=1.-.5*smoothstep(.04,.42,-normalize(carNormal).y);
+        #endif
         // White and grey paint has no flakes. Deep shade there would read as bare metal.
         base*=(1.+.10*day*wall)*mix(mix(1.,outlook*sunk,.45),outlook*sunk,smoothstep(.15,.55,vivid));
         seen.rgb*=mirror*sunk*sunk*mix(2.4,2.,indoors)*mix(.35,1.,smoothstep(0.,.6,seen.w));

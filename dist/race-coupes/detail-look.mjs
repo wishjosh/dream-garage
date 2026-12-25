@@ -4,7 +4,8 @@
 import * as T from '../vendor/three.module.js';
 
 // slant: how far the bars of the headlamp lean outwards per metre of height.
-export const DETAILS=Object.freeze({'coupe-c':Object.freeze({slant:.86})});
+// flanks: the sides are modelled with their real curve, so the paint adds none of its own.
+export const DETAILS=Object.freeze({'coupe-c':Object.freeze({slant:.86,flanks:true})});
 
 const CARBON=.011;      // width of one tow of the carbon weave (m)
 const MESH=.017;        // width of one cell of the mesh in the vents (m)
