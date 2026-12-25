@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {MODEL_SCALE,measureArch,measureFit} from './measure-car.mjs';
+import {reshaper} from './reshape-coupes.mjs';
 import path from 'node:path';
 
 // Preserve the published green export exactly, including its hand-tuned fit and per-LOD rounding.
@@ -7,6 +8,7 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
   const metrics=row.green?null:JSON.parse(await readFile(path.join(source,'metrics.json'),'utf8'));
   if(metrics && (!/^#[a-f0-9]{6}$/i.test(metrics.paint)||metrics.paint.toLowerCase()!==(row.sourcePaint??row.paint).toLowerCase()))
     throw Error(row.id+': set catalog paint to metrics.paint '+metrics.paint);
+  const shape=metrics&&reshaper(row.id,metrics);
   const results=[];
   let fit;
   for(const detail of ['near','far']){
@@ -15,7 +17,9 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
     const {min,max}=getBounds(src.getRoot().listScenes()[0]);
     const scale=row.green?4.48/(max[2]-min[2]):MODEL_SCALE;
     const center=[0,0,(min[2]+max[2])/2];
-    fit??=row.green?row.fit:measureFit(metrics,center,row.decals);
+    // The centre comes from the original shape, so a longer nose leaves the wheels where they were.
+    shape?.model(src,detail);
+    fit??=row.green?row.fit:measureFit(shape?.metrics()??metrics,center,row.decals);
     const built=new Map();
     const doc=new Document(),scene=doc.createScene(),buffer=doc.createBuffer();
     const materials=new Map();

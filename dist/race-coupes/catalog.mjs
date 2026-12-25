@@ -26,19 +26,19 @@ export const CATALOGUE=Object.freeze([
   }),
   car('coupe-r','스포츠 쿠페','각진 쿠페','출발이 가벼워요',1800,'#D9035A',[1.061,1.01,1.011,1.016],{
     ready:true,sourcePaint:'#D90350',magentaPaint:true,glassOpacity:.60,
-    hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.05,sideZ:-.435,stickerY:.615},
+    hood:{height:1.13,forward:.90,lateral:.04},decals:{doorZ:.05,sideZ:-.435,stickerY:.615},
     // Upper and lower prongs of each rear lens (x0,x1,y0,y1).
-    tailFork:[.581,.755,.772,.762],tailStep:[.55,.804,.665,.694],tailRecess:.052,
+    tailFork:[.581,.755,.727,.717],tailStep:[.55,.804,.620,.649],tailRecess:.052,
   }),
   car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3000,'#037E83',[1.13,1.04,.981,1.025],{
     ready:true,driver:true,glassOpacity:.30,tealPaint:true,
-    hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.17,sideZ:.55,stickerY:.552},
+    hood:{height:1.12,forward:.90,lateral:.04},decals:{doorZ:.17,sideZ:.55,stickerY:.552},
     tailStep:[.30,.75,.501,.575],tailRecess:.068,
   }),
   car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4800,'#6003B4',[1.185,1.09,1,1.01],{
     ready:true,deepPaint:true,glassOpacity:.55,
     wings:Object.freeze({none:wings.none,low:wings.low,lip:wings.lip}),
-    hood:{height:1.05,forward:.90,lateral:.04},decals:{doorZ:.135,sideZ:.515,stickerY:.605},
+    hood:{height:1.03,forward:.90,lateral:.04},decals:{doorZ:.135,sideZ:.515,stickerY:.605},
     tailStep:[.147,.81,.628,.716],
   }),
   car('hatch-r','투어링 해치','해치백','잘 멈춰요',0,'#D4020D',[1,.99,1,1.05],{
@@ -50,7 +50,7 @@ export const CATALOGUE=Object.freeze([
   }),
   car('hatch-b','머슬 해치','해치백','가속이 빨라요',1000,'#0121D0',[1.106,1,1.013,1.02],{
     ready:true,deepPaint:true,glassOpacity:.60,
-    hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.065,sideZ:.47,stickerY:.59},
+    hood:{height:1.13,forward:.90,lateral:.04},decals:{doorZ:.065,sideZ:.47,stickerY:.59},
     tailStep:[.34,.853,.685,.813],
   }),
   car('hatch-w','핫 해치','해치백','코너에 강해요',2000,'#E3E2E6',[1.1,1.012,1.036,1.025],{
