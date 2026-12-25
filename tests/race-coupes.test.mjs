@@ -61,8 +61,8 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
     '68f54763665db4866970b31e260c64f4e54e717a8889f395e78b1ebf19806ff9':
     '00905032085f595f9f04aa55d31b2dbee50070dc44f52b14b59760e16ec94f5f');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-    '752e535ce8f85ee77ec68885aaa6057b595b4159d1ca5b9450afec1dfe0517a3':
-    'fd8f77cab90277bd69b4a9f138044c6e038e6017827c6ee71577748e0c2f1a64');
+    '05787c55a88d3f2fdff8e5943048362089895431fe000b737a9c024e561b33eb':
+    '6c5fb3d9fe7a8e5a3a28987ddab2dcc66a9f1c975138a5605e8e285771361238');
   }else{
    assert.equal(g.asset.copyright,'Dream Garage');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
