@@ -29,3 +29,9 @@ test('every screen turns off word selection and the long-press menu',()=>{const 
  const body=css.match(/(?:^|\n)body\{([^}]*)\}/)[1];for(const rule of ['-webkit-user-select:none','user-select:none','-webkit-touch-callout:none'])assert.ok(body.includes(rule));
  assert.match(css,/input:not\(\[type=checkbox\]\),textarea\{-webkit-user-select:text/);
  assert.match(fs.readFileSync(new URL('../dist/index.html',import.meta.url),'utf8'),/race-safety\.css/);});
+test('a touch on a driving control is cancelled so no magnifier opens, while click buttons and menus keep theirs',()=>{
+ const root=new EventTarget();let active=true;const guard=installRaceTouchGuard({root,isPlaying:()=>active});
+ const touch=(clicked,cancelable=true)=>{const e=new Event('touchstart',{cancelable});Object.defineProperty(e,'target',{value:{closest:()=>clicked?{}:null}});root.dispatchEvent(e);return e.defaultPrevented;};
+ assert.equal(touch(false),true);assert.equal(touch(true),false);assert.equal(touch(false,false),false);
+ active=false;assert.equal(touch(false),false);active=true;guard.dispose();assert.equal(touch(false),false);
+});
