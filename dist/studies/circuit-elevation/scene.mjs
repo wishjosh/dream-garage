@@ -1,4 +1,4 @@
-import {surfaceHeight,surfaceTriangles} from './surface-mesh.mjs?v=surface-1';
+import {surfaceHeight,surfaceTriangles} from './surface-mesh.mjs?v=no-select-1';
 import {applyDaylight,groundTint,installBackdrop} from './daylight.mjs?v=garage-art-1';
 import {PANORAMAS,addPanorama,blendGround} from '../../course-panorama.mjs?v=overhaul-2';
 import {paintDistanceBoard} from './distance-board.mjs?v=distance-extension-1';
@@ -7,9 +7,9 @@ import {STAND,PARKING,spectatorVariant,spectatorStats} from './spectators.mjs';
 import {drawSpectators} from './spectator-scene.mjs';
 import {FACILITY_BUILDINGS,FACILITY_YARDS,FACILITY_ACCESS,facilityStats,facilityVariant} from './facilities.mjs';
 import {pitLayout,campusFacilities,layoutMeasurements} from './layout.mjs';
-import {prepareCircuitArt,installCircuitProps} from './art.mjs?v=surface-1';
+import {prepareCircuitArt,installCircuitProps} from './art.mjs?v=no-select-1';
 import * as T from '../../vendor/three.module.js';
-import {roadSheen} from '../../road-sheen.mjs?v=surface-1';
+import {roadSheen} from '../../road-sheen.mjs?v=no-select-1';
 import {trackFrame} from '../../race-core.mjs';
 import {canyonRocks} from './canyon-plan.mjs';
 import {buildCanyon} from '../../roadside/canyon.mjs';

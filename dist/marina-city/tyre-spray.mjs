@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {tyrePosition} from '../tyre-feel.mjs?v=surface-1';
+import {tyrePosition} from '../tyre-feel.mjs?v=no-select-1';
 
 // Water thrown up by the tyres on the rainy night: a low, thin mist and short bright drops.
 // The whole field is one mesh. A drop's start is written once, and the graphics chip moves it from there.

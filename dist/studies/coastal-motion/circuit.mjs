@@ -4,7 +4,7 @@ import {kerbStrip} from '../../fine-motion.mjs?v=car-weight-1';
 import {flatCircuitTurns} from '../../track-turns.mjs';
 import {buildCoast,coastLand} from '../../roadside/coast.mjs';
 import {addCoastalSky,sunDirection} from './sky.mjs';
-import {roadSheen} from '../../road-sheen.mjs?v=surface-1';
+import {roadSheen} from '../../road-sheen.mjs?v=no-select-1';
 
 const materialRoot=new URL('../../studies/circuit-elevation/assets/',import.meta.url);
 const assets=new URL('../../assets/',import.meta.url);

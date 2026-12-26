@@ -1,4 +1,4 @@
-import {tournamentOf} from './race-coupes/catalog.mjs?v=surface-1';
+import {tournamentOf} from './race-coupes/catalog.mjs?v=no-select-1';
 // Each cup follows the world tour from morning to night (see WORLD_TOUR in race-courses.mjs).
 const shortCourses = ['tour', 'rhythm', 'braking'];
 const tourCourses = ['tour', 'rhythm', 'circuit', 'braking'];

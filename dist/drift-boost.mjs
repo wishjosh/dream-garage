@@ -3,7 +3,7 @@
 // race, the rivals and the tyre model are untouched.
 import {clamp,angleDelta,trackFrame,nearestTrack} from './race-core.mjs?v=economy-2';
 import {DT} from './handling-physics.mjs?v=shift-spark-1';
-import {steerGrip} from './race-handling.mjs?v=surface-1';
+import {steerGrip} from './race-handling.mjs?v=no-select-1';
 import {assistedSteer} from './driver-feel.mjs?v=shift-steer-1';
 import {stepBodyMotion} from './body-motion.mjs?v=deeper-squat-1';
 
