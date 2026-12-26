@@ -8,7 +8,7 @@ Official download: https://ambientcg.com/get?file=Asphalt012_1K-JPG.zip
 Resolved download: https://acg-download.struffelproductions.com/file/ambientCG-Web/download/Asphalt012_KBZIdFew/Asphalt012_1K-JPG.zip
 Downloaded and verified: 2026-10-20
 
-The three JPEG files are unchanged 1024 x 1024 originals from the official 1K-JPG package,
+The three 1024 x 1024 JPEG files are unchanged 1024 x 1024 originals from the official 1K-JPG package,
 renamed for this project. No resampling, compression or artistic modification was applied.
 asphalt-normal.jpg uses the OpenGL normal-map convention (NormalGL).
 Source ZIP SHA256: C077E5D1B21A4333829BB655043EE6A45DDCF82FEF850528F91F4305AC11193D
@@ -22,3 +22,5 @@ Bytes: 2149012; SHA256: 4E1D22A2216769D575D3481C548555AB955F7E6D7CB06F0C5EDA9983
 asphalt-roughness.jpg <- Asphalt012_1K-JPG_Roughness.jpg
 Bytes: 744991; SHA256: 0F3BDC4408C43FB8CFBEF8089EA6AA9DBFBD104FCFC0EA7A63200FED79CB395C
 
+asphalt-normal-512.jpg <- asphalt-normal.jpg, resized to 512 x 512 and saved as JPEG quality 82 for this project (2026-12-26)
+Bytes: 40552; SHA256: F3AFDD3A4CFC4E7EA3AFE34DECEA19F62B2D590285A609C9A7467FE00BCFA8BE

@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.js';
 import {trackFrame} from './race-core.mjs';
 import {flatCircuitTurns} from './track-turns.mjs';
 import {sponsorBoards} from './course-scenery.mjs?v=overhaul-2';
+import {roadSheen} from './road-sheen.mjs?v=road-1';
 import {kerbStrip} from './fine-motion.mjs?v=car-weight-1';
 import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panorama.mjs?v=overhaul-2';
 
@@ -12,6 +13,8 @@ const ROADSIDES={
  'drift-park-1':()=>import('./roadside/festival.mjs').then(m=>m.buildFestival)
 };
 const asphaltURL=new URL('./assets/materials/asphalt-color.jpg',import.meta.url).href;
+// The same surface as the other courses, at half the size: 40 KB instead of 2.1 MB.
+const asphaltNormalURL=new URL('./assets/materials/asphalt-normal-512.jpg',import.meta.url).href;
 
 export {flatCircuitTurns};
 
@@ -62,12 +65,14 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  sun.position.copy(view.sunDirection).multiplyScalar(160);
 
  const mat=(color,options={})=>new T.MeshStandardMaterial({color,roughness:.88,...options});
- const asphalt=await new T.TextureLoader().loadAsync(asphaltURL);
+ const [asphalt,asphaltNormal]=await Promise.all([asphaltURL,asphaltNormalURL].map(url=>new T.TextureLoader().loadAsync(url)));
  asphalt.colorSpace=T.SRGBColorSpace;
- asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;
- asphalt.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
+ for(const map of [asphalt,asphaltNormal]){
+  map.wrapS=map.wrapT=T.RepeatWrapping;
+  map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
+ }
  const {field:fieldMap}=await groundPictures(renderer);
- const ground=blendGround(mat('#ffffff',{roughness:1}),view,{texture:fieldMap}),shoulder=mat('#969183'),road=mat('#b7b9bb',{map:asphalt});
+ const ground=blendGround(mat('#ffffff',{roughness:1}),view,{texture:fieldMap}),shoulder=mat('#969183'),road=roadSheen(mat('#b7b9bb',{map:asphalt,normalMap:asphaltNormal,normalScale:new T.Vector2(.35,.35)}),{sunDirection:view.sunDirection,sunColor:view.spec.sunlight,skyColor:view.spec.skylight,whiten:view.spec.sun.height<20?.12:.55});
  const white=mat('#f2eee1'),steel=mat('#46545b'),rail=mat('#c9cfd1',{roughness:.5,metalness:.25});
  const unit=new T.BoxGeometry();
  const batches=new Map();
