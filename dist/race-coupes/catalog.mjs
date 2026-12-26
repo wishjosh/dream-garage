@@ -68,7 +68,7 @@ const unit=Object.freeze([1,1,1]);
 export const carSize=id=>VEHICLES[id]?.size??unit;
 export const ACTIVE_CARS=Object.freeze(CATALOGUE.filter(row=>row.ready).map(row=>row.id));
 export const DEFAULT_CAR=ACTIVE_CARS.find(id=>!VEHICLES[id].price);
-export const ASSET_VERSION='view-1';
+export const ASSET_VERSION='surface-1';
 
 // One race clock for the whole field. The first car in each list is always free.
 export const TOURNAMENTS = Object.freeze([

@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 import {trackFrame} from './race-core.mjs';
 import {flatCircuitTurns} from './track-turns.mjs';
 import {sponsorBoards} from './course-scenery.mjs?v=overhaul-2';
-import {roadSheen} from './road-sheen.mjs?v=road-1';
+import {roadSheen} from './road-sheen.mjs?v=surface-1';
 import {kerbStrip} from './fine-motion.mjs?v=car-weight-1';
 import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panorama.mjs?v=overhaul-2';
 

@@ -1,6 +1,6 @@
-import {carSize} from '../race-coupes/catalog.mjs?v=view-1';
+import {carSize} from '../race-coupes/catalog.mjs?v=surface-1';
 import * as T from '../vendor/three.module.js';
-import {createTyreSpray} from './tyre-spray.mjs?v=spray-1';
+import {createTyreSpray} from './tyre-spray.mjs?v=surface-1';
 
 // A rainy night for Marina City, built from cheap parts so a phone can draw it:
 // no extra render passes, one real light (the player's headlamp) besides the sky and the moon, and every
@@ -157,7 +157,7 @@ const NIGHT=Object.freeze({
 
 // `parts` are the pieces of the scene that look different at night.
 export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=[],night=false}){
- const {sun,hemisphere,view,skyMaterial,road,pavement,ground,towers,warm,shops,water}=parts;
+ const {sun,hemisphere,view,skyMaterial,roads,pavement,ground,towers,warm,shops,water}=parts;
  const uniforms={density:{value:NIGHT.fogDensity},focus:{value:0},trackLength:{value:track.length},reach:{value:190}};
  const lampColors=NIGHT.lamps.map(lamp=>new T.Color(lamp)),headColor=new T.Color(NIGHT.headlamp),tailColor=new T.Color(NIGHT.tail);
  const group=new T.Group();group.name='Rainy night';scene.add(group);
@@ -198,7 +198,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
  const windows=towers.map((_,i)=>litWindows(i));
  const day={exposure:renderer.toneMappingExposure,environment:scene.environmentIntensity,fog:scene.fog.color.clone(),fogDensity:scene.fog.density,
   sky:hemisphere.color.clone(),skyGround:hemisphere.groundColor.clone(),skyPower:hemisphere.intensity,sun:sun.color.clone(),sunPower:sun.intensity,
-  road:{color:road.color.clone(),roughness:road.roughness,normal:road.normalScale.x},pavement:{color:pavement.color.clone(),roughness:pavement.roughness},
+  roads:roads.map(road=>({color:road.color.clone(),roughness:road.roughness,normal:road.normalScale.x,glow:road.userData.sheenLook?.z})),pavement:{color:pavement.color.clone(),roughness:pavement.roughness},
   ground:{color:ground.color.clone(),roughness:ground.roughness},towers:towers.map(tower=>({map:tower.emissiveMap,emissive:tower.emissive.clone(),power:tower.emissiveIntensity})),
   warm:warm.emissiveIntensity,shops:shops[0].emissiveIntensity};
  let on=false;
@@ -216,7 +216,11 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   if(night&&view.atNight)scene.fog.color.set(view.spec.night.haze);
   for(const part of neon)part.set(night);
   // Wet asphalt is darker and smoother, with the grain still breaking up what it reflects.
-  road.color.copy(night?new T.Color('#5f6266'):day.road.color);road.roughness=night?.3:day.road.roughness;road.normalScale.setScalar(night?.32:day.road.normal);
+  roads.forEach((road,i)=>{
+   const was=day.roads[i],look=road.userData.sheenLook;
+   road.color.copy(night?new T.Color('#5f6266'):was.color);road.roughness=night?.3:was.roughness;road.normalScale.setScalar(night?.32:was.normal);
+   if(look)look.z=night?0:was.glow;
+  });
   pavement.color.copy(night?new T.Color('#33322f'):day.pavement.color);pavement.roughness=night?.42:day.pavement.roughness;
   ground.color.copy(night?new T.Color('#2b2c2f'):day.ground.color);ground.roughness=night?.5:day.ground.roughness;
   towers.forEach((tower,i)=>{const was=day.towers[i];tower.emissiveMap=night?windows[i]:was.map;tower.emissive.copy(night?new T.Color('#ffffff'):was.emissive);tower.emissiveIntensity=night?.5:was.power;tower.needsUpdate=true;});

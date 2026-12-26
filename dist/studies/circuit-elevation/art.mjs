@@ -11,7 +11,7 @@ async function loadArt(){
  async function maps(folder,scale){const urls=['Diffuse','nor_gl','Rough'];const values=await Promise.all(urls.map(n=>loader.loadAsync(base+folder+'/'+n+'.jpg')));values.forEach((t,i)=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(scale,scale);t.anisotropy=4;if(i===0)t.colorSpace=T.SRGBColorSpace;});return{map:values[0],normalMap:values[1],roughnessMap:values[2]};}
  const [ground,wall,roadMaps,barrier,fence,tyre,opacity]=await Promise.all([
   maps('grass_ground',7/2.51),maps('concrete_wall_001',1),
-  Promise.all(['color','normal','roughness'].map(n=>loader.loadAsync('./assets/materials/asphalt-'+n+'.jpg'))),
+  Promise.all(['color','normal-512','roughness-512'].map(n=>loader.loadAsync('./assets/materials/asphalt-'+n+'.jpg'))),
   new GLTFLoader().loadAsync(base+'concrete_road_barrier/barrier-study-low.gltf'),
   new GLTFLoader().loadAsync(base+'modular_chainlink_fence/modular_chainlink_fence-low.gltf'),
   new GLTFLoader().loadAsync(base+'old_tyre/old_tyre-low.gltf'),

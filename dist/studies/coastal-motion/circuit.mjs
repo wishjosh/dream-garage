@@ -4,6 +4,7 @@ import {kerbStrip} from '../../fine-motion.mjs?v=car-weight-1';
 import {flatCircuitTurns} from '../../track-turns.mjs';
 import {buildCoast,coastLand} from '../../roadside/coast.mjs';
 import {addCoastalSky,sunDirection} from './sky.mjs';
+import {roadSheen} from '../../road-sheen.mjs?v=surface-1';
 
 const materialRoot=new URL('../../studies/circuit-elevation/assets/',import.meta.url);
 const assets=new URL('../../assets/',import.meta.url);
@@ -74,7 +75,7 @@ export async function buildCircuit(scene,track,renderer){
   const horizonFile=renderer.capabilities.maxTextureSize>=8192?'coast-horizon-8k.webp':'coast-horizon-4k.webp';
   const [coast,asphalt,normal,rough,grassMap,concreteMap,horizon]=await Promise.all([
     texture(here,'coast.webp'),texture(assets,'materials/asphalt-color.jpg',{repeat:true}),
-    texture(assets,'materials/asphalt-normal.jpg',{color:false,repeat:true}),texture(assets,'materials/asphalt-roughness.jpg',{color:false,repeat:true}),
+    texture(assets,'materials/asphalt-normal-512.jpg',{color:false,repeat:true}),texture(assets,'materials/asphalt-roughness-512.jpg',{color:false,repeat:true}),
     texture(materialRoot,'grass_ground/Diffuse.jpg',{repeat:true}),texture(materialRoot,'concrete_wall_001/Diffuse.jpg',{repeat:true}),
     texture(here,horizonFile),
   ]);
@@ -83,7 +84,7 @@ export async function buildCircuit(scene,track,renderer){
   addCoastalSky(scene,coast,horizon);
   scene.add(new T.HemisphereLight('#c3bfe6','#7a5a42',1.25));
   const sun=new T.DirectionalLight('#ffb871',3.2);sun.position.copy(sunDirection).multiplyScalar(70);scene.add(sun);
-  const pavement=mat('#afa99f',{map:asphalt,normalMap:normal,normalScale:new T.Vector2(.21,.21),roughness:.97,roughnessMap:rough,vertexColors:true});
+  const pavement=roadSheen(mat('#afa99f',{map:asphalt,normalMap:normal,normalScale:new T.Vector2(.21,.21),roughnessMap:rough,vertexColors:true}),{sunDirection,sunColor:'#ffbe6a',skyColor:'#c3bfe6',whiten:0,metres:5.5,edge:.74,lane:.58,glow:.3,grit:7.5});
   const gravel=mat('#c6b89a',{map:concreteMap,vertexColors:true}),concrete=mat('#c6beb1',{map:concreteMap});
   const enamel=mat('#fcf6dd'),steel=mat('#a0a5a2',{metalness:.61,roughness:.42}),dark=mat('#343e3e',{metalness:.48,roughness:.5});
   const oxide=mat('#ac5032',{metalness:.33,roughness:.45});

@@ -1,4 +1,4 @@
-import {surfaceHeight,surfaceTriangles} from './surface-mesh.mjs';
+import {surfaceHeight,surfaceTriangles} from './surface-mesh.mjs?v=surface-1';
 import {applyDaylight,groundTint,installBackdrop} from './daylight.mjs?v=garage-art-1';
 import {PANORAMAS,addPanorama,blendGround} from '../../course-panorama.mjs?v=overhaul-2';
 import {paintDistanceBoard} from './distance-board.mjs?v=distance-extension-1';
@@ -7,8 +7,9 @@ import {STAND,PARKING,spectatorVariant,spectatorStats} from './spectators.mjs';
 import {drawSpectators} from './spectator-scene.mjs';
 import {FACILITY_BUILDINGS,FACILITY_YARDS,FACILITY_ACCESS,facilityStats,facilityVariant} from './facilities.mjs';
 import {pitLayout,campusFacilities,layoutMeasurements} from './layout.mjs';
-import {prepareCircuitArt,installCircuitProps} from './art.mjs?v=course-tour-1';
+import {prepareCircuitArt,installCircuitProps} from './art.mjs?v=surface-1';
 import * as T from '../../vendor/three.module.js';
+import {roadSheen} from '../../road-sheen.mjs?v=surface-1';
 import {trackFrame} from '../../race-core.mjs';
 import {canyonRocks} from './canyon-plan.mjs';
 import {buildCanyon} from '../../roadside/canyon.mjs';
@@ -39,20 +40,23 @@ export async function buildCampus(scene,track,{realism=true,renderer,layoutId='c
   boundary=mat('#8d7a60');
  }
  if(daylight)lookStats.backdrop=installBackdrop(scene,grass);
+ // Only the lap itself shines in the sun; service roads and aprons stay plain.
+ const roadPath=[...track.frames,track.frames[0]];
+ const raceRoad=photographed?roadSheen(road.clone(),{sunDirection:photographed.sunDirection,sunColor:photographed.spec.sunlight,skyColor:photographed.spec.skylight,whiten:.35,attribute:true}):road;
  const batches=new Map(),surfaceChecks=[];function box(x,y,z,w,h,d,m=navy,heading=0){const object=new T.Object3D();object.position.set(x,terrainHeight(x,z)+y,z);object.scale.set(w,h,d);object.rotation.y=heading;object.updateMatrix();if(!batches.has(m))batches.set(m,[]);batches.get(m).push(object.matrix.clone());}
  function mesh(points,index,material,offset=0){
  points=surfaceTriangles(points,index);index=points.map((_,i)=>i);
  if(realism)for(let i=0;i<index.length;i+=3){const a=points[index[i]],b=points[index[i+1]],c=points[index[i+2]];if((b.z-a.z)*(c.x-a.x)-(b.x-a.x)*(c.z-a.z)<0)[index[i+1],index[i+2]]=[index[i+2],index[i+1]];}
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(points.flatMap(p=>[p.x,surfaceHeight(p.x)+offset,p.z]),3));geo.setAttribute('uv',new T.Float32BufferAttribute(points.flatMap(p=>[p.x/7,p.z/7]),2));geo.setIndex(index);geo.computeVertexNormals();if(daylight&&(material===grass||material===runoff)){geo.setAttribute('color',new T.Float32BufferAttribute(points.flatMap(p=>groundTint(p.x,p.z,material===grass)),3));material.vertexColors=true;}const m=new T.Mesh(geo,material);m.receiveShadow=realism;scene.add(m);return m;}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(points.flatMap(p=>[p.x,surfaceHeight(p.x)+offset,p.z]),3));geo.setAttribute('uv',new T.Float32BufferAttribute(points.flatMap(p=>[p.x/7,p.z/7]),2));geo.setIndex(index);geo.computeVertexNormals();if(points[0]?.lane!==undefined)geo.setAttribute('lane',new T.Float32BufferAttribute(points.map(p=>p.lane),1));if(daylight&&(material===grass||material===runoff)){geo.setAttribute('color',new T.Float32BufferAttribute(points.flatMap(p=>groundTint(p.x,p.z,material===grass)),3));material.vertexColors=true;}const m=new T.Mesh(geo,material);m.receiveShadow=realism;scene.add(m);return m;}
  function polygon(poly,material,offset){return mesh(poly,T.ShapeUtils.triangulateShape(poly.map(p=>new T.Vector2(p.x,p.z)),[]).flat(),material,offset);}
  const b={xmin:Math.min(...SITE.map(p=>p.x))-100,xmax:Math.max(...SITE.map(p=>p.x))+100,zmin:Math.min(...SITE.map(p=>p.z))-100,zmax:Math.max(...SITE.map(p=>p.z))+100},points=[],index=[],nx=110,nz=100;
  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){points.push({x:b.xmin+(b.xmax-b.xmin)*i/nx,z:b.zmin+(b.zmax-b.zmin)*j/nz});if(i<nx&&j<nz){const a=j*(nx+1)+i;index.push(a,a+1,a+nx+1,a+1,a+nx+2,a+nx+1);}}mesh(points,index,grass,SURFACE.grass);
  const outer=DATA.campus.outer.map(worldPoint),inner=DATA.campus.inner.map(worldPoint),strip=[],si=[];
  outer.forEach((p,i)=>{strip.push(p,inner[i]);const n=(i+1)%outer.length;si.push(i*2,n*2,i*2+1,i*2+1,n*2,n*2+1);});mesh(strip,si,runoff,.043);
  for(const c of DATA.corners)polygon(c.fan.map(worldPoint),runoff,.0435);
- function ribbon(path,width,material,offset){const pts=[],idx=[];for(let i=0;i<path.length;i++){const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);for(const side of [-1,1])pts.push({x:path[i].x+dz/len*width*side,z:path[i].z-dx/len*width*side});if(i<path.length-1)idx.push(i*2,i*2+2,i*2+1,i*2+1,i*2+2,i*2+3);}return mesh(pts,idx,material,offset);}
+ function ribbon(path,width,material,offset){const pts=[],idx=[];for(let i=0;i<path.length;i++){const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);for(const side of [-1,1])pts.push({x:path[i].x+dz/len*width*side,z:path[i].z-dx/len*width*side,...(material===raceRoad?{lane:width*side}:{})});if(i<path.length-1)idx.push(i*2,i*2+2,i*2+1,i*2+1,i*2+2,i*2+3);}return mesh(pts,idx,material,offset);}
  if(!art)new T.TextureLoader().load('./assets/materials/asphalt-color.jpg',texture=>{texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.anisotropy=2;road.map=texture;road.needsUpdate=true;});
- const roadPath=[...track.frames,track.frames[0]];ribbon(roadPath,8.2,road,SURFACE.road);ribbon(PIT,6,blue,SURFACE.pit);
+ ribbon(roadPath,8.2,raceRoad,SURFACE.road);ribbon(PIT,6,blue,SURFACE.pit);
  if(daylight){
   const aggregate=new T.MeshStandardMaterial({...art.road,color:'#c9bda4',roughness:1,normalScale:new T.Vector2(.8,.8)});
   for(const side of [-1,1]){const samples=[];for(let s=side===1?180:-140;s<=530;s+=3){const f=trackFrame(track,s);samples.push({x:f.x+f.rx*9.55*side,z:f.z+f.rz*9.55*side});}ribbon(samples,1.05,aggregate,.0447);}

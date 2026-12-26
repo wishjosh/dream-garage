@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {addClearcoat} from './clearcoat.mjs?v=view-1';
+import {addClearcoat} from './clearcoat.mjs?v=surface-1';
 
 import {stickerPaths} from './graphics.mjs?v=garage-coupes-1';
 const stickerTextures=new Map();

@@ -9,7 +9,7 @@ function clip(poly,edge,above){
  for(let i=0;i<poly.length;i++){
   const a=poly[i],b=poly[(i+1)%poly.length],ai=above?a.x>=edge:a.x<=edge,bi=above?b.x>=edge:b.x<=edge;
   if(ai)out.push(a);
-  if(ai!==bi){const t=(edge-a.x)/(b.x-a.x);out.push({x:edge,z:a.z+(b.z-a.z)*t});}
+  if(ai!==bi){const t=(edge-a.x)/(b.x-a.x);out.push({x:edge,z:a.z+(b.z-a.z)*t,...(a.lane===undefined?{}:{lane:a.lane+(b.lane-a.lane)*t})});}
  }
  return out;
 }

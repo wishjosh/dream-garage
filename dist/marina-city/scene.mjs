@@ -3,9 +3,10 @@ import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
 import {addPanorama,blendGround} from '../course-panorama.mjs?v=overhaul-2';
-import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=view-1';
+import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=surface-1';
 import {buildCity} from '../roadside/city.mjs';
 import {flatCircuitTurns} from '../track-turns.mjs';
+import {roadSheen} from '../road-sheen.mjs?v=surface-1';
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;
 const assets=new URL('../assets/',import.meta.url).href;
 export async function buildMarinaCity(scene,track,{renderer,night=true}){
@@ -18,7 +19,7 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  const texLoader=new T.TextureLoader(),gltf=new GLTFLoader();
  async function texture(url,color=false,repeat=1){const t=await texLoader.loadAsync(url);if(color)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
  const [asphalt,roadNormal,rough,wall,wallNormal,grass,facade,palm,leafTexture,leafAlpha]=await Promise.all([
-  texture(assets+'materials/asphalt-color.jpg',true),texture(assets+'materials/asphalt-normal.jpg'),texture(assets+'materials/asphalt-roughness.jpg'),
+  texture(assets+'materials/asphalt-color.jpg',true),texture(assets+'materials/asphalt-normal-512.jpg'),texture(assets+'materials/asphalt-roughness-512.jpg'),
   texture(source+'concrete_wall_001/Diffuse.jpg',true),texture(source+'concrete_wall_001/nor_gl.jpg'),texture(source+'grass_ground/Diffuse.jpg',true),
   gltf.loadAsync(assets+'marina-city/facade/facade.gltf'),gltf.loadAsync(assets+'tree_palmDetailedTall.glb'),texture(assets+'marina-city/foliage/leaves.jpg',true),texture(assets+'marina-city/foliage/alpha.png')
  ]);
@@ -91,8 +92,10 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  streetGeo.setAttribute('position',new T.Float32BufferAttribute(streetVertices,3));
  streetGeo.setAttribute('uv',new T.Float32BufferAttribute(streetUV,2));streetGeo.setIndex(streetIndices);streetGeo.computeVertexNormals();
  const cityRoads=new T.Mesh(streetGeo,mats.road);cityRoads.renderOrder=GROUND_ORDER;scene.add(cityRoads);
- function ribbon(width,y,mat){const v=[],uv=[],idx=[],n=track.frames.length;for(let i=0;i<=n;i++){const f=track.frames[i%n];for(const side of [-1,1]){v.push(f.x+f.rx*width*side,y,f.z+f.rz*width*side);uv.push((side+1)*width/3,i/n*track.length/3);}if(i<n){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.renderOrder=GROUND_ORDER+(mat===mats.road?-2:-1);scene.add(m);}
- ribbon(11.5,.046,mats.pavement);ribbon(8.2,.055,mats.road);
+ function ribbon(width,y,mat){const v=[],uv=[],idx=[],n=track.frames.length;for(let i=0;i<=n;i++){const f=track.frames[i%n];for(const side of [-1,1]){v.push(f.x+f.rx*width*side,y,f.z+f.rz*width*side);uv.push((side+1)*width/3,i/n*track.length/3);}if(i<n){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.renderOrder=GROUND_ORDER+(mat===raceRoad?-2:-1);scene.add(m);}
+ // The lap has its own road: it shines toward the sun by day and is smoothest along the middle when wet.
+ const raceRoad=roadSheen(mats.road.clone(),{sunDirection:view.sunDirection,sunColor:view.spec.sunlight,skyColor:view.spec.skylight,metres:3,centre:8.2});
+ ribbon(11.5,.046,mats.pavement);ribbon(8.2,.055,raceRoad);
  // Knee-high barriers leave the streets and the skyline in view; the collision boxes are unchanged.
  const count=Math.floor(track.length/5),ds=track.length/count;
  for(let i=0;i<count;i++){const f=trackFrame(track,i*ds),a=Math.atan2(f.tx,f.tz);for(const side of [-1,1]){const x=f.x+f.rx*side*8.8,z=f.z+f.rz*side*8.8,prev=trackFrame(track,i*ds-ds/2),next=trackFrame(track,i*ds+ds/2),span=Math.hypot(next.x+next.rx*side*8.8-prev.x-prev.rx*side*8.8,next.z+next.rz*side*8.8-prev.z-prev.rz*side*8.8)+.05;box(.44,.6,span,x,.3,z,mats.concrete,a);if(i%3===0)box(.46,.14,span,x,.5,z,mats.red,a);if(i%2===0)box(.13,.012,4.5,f.x+f.rx*side*7.55,.067,f.z+f.rz*side*7.55,mats.paint,a);}if(i%3===0)box(.12,.012,3,f.x,.068,f.z,mats.paint,a);}
@@ -225,6 +228,6 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  const roadside=await buildCity({scene,track,renderer,turns:flatCircuitTurns(track)});
  for(const mat of [mats.road,mats.pavement,mats.ground,mats.grass,mats.paint])flat.add(mat);
  flush();
- const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:roadside.glows,neon:[roadside,wheelLighting],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,road:mats.road,pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water}});
+ const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:roadside.glows,neon:[roadside,wheelLighting],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,roads:[mats.road,raceRoad],pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water}});
  return{mood,roadside,groundHeight:()=>0,update:(_,player)=>{updateFacades(player);updateDetails(player);},tick:dt=>{water.uniforms.time.value+=dt;roadside.tick(dt);},stats:()=>({...roadside.stats,kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadeCount,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
 }
