@@ -1,5 +1,6 @@
 import {carSize} from '../race-coupes/catalog.mjs?v=view-1';
 import * as T from '../vendor/three.module.js';
+import {createTyreSpray} from './tyre-spray.mjs?v=spray-1';
 
 // A rainy night for Marina City, built from cheap parts so a phone can draw it:
 // no extra render passes, one real light (the player's headlamp) besides the sky and the moon, and every
@@ -192,6 +193,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
  const rain=new T.Mesh(rainGeometry,new T.ShaderMaterial({uniforms:rainUniforms,vertexShader:rainVertex,fragmentShader:rainFragment,
   blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false}));
  rain.frustumCulled=false;rain.name='Rain';group.add(rain);
+ const spray=createTyreSpray({lamps,lampColor:NIGHT.lamps[0]});group.add(spray.mesh);
 
  const windows=towers.map((_,i)=>litWindows(i));
  const day={exposure:renderer.toneMappingExposure,environment:scene.environmentIntensity,fog:scene.fog.color.clone(),fogDensity:scene.fog.density,
@@ -220,7 +222,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   towers.forEach((tower,i)=>{const was=day.towers[i];tower.emissiveMap=night?windows[i]:was.map;tower.emissive.copy(night?new T.Color('#ffffff'):was.emissive);tower.emissiveIntensity=night?.5:was.power;tower.needsUpdate=true;});
   warm.emissiveIntensity=night?7:day.warm;for(const shop of shops)shop.emissiveIntensity=night?.7:day.shops;
   water.uniforms.shade.value=night?.16:1;water.uniforms.night.value=night?1:0;
-  headlight.visible=night;
+  headlight.visible=night;spray.clear();
  }
 
  const previous=new T.Vector3(),velocity=new T.Vector3(),fall=new T.Vector3(1.2,-11,.6),relative=new T.Vector3();
@@ -229,7 +231,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
  // Where a car's lamps sit, in metres from its middle: sideways, up, forwards. A car that knows its own tail
  // lamps says so in `tailAt`, with a last number for the right lamp: 0 when it is broken.
  const TAIL=[.56,.7,-2.16],HEAD=[.68,.63,2.1];
- function frame({dt,camera,racers,player}){
+ function frame({dt,camera,racers,player,driving=true}){
   if(!on||!player)return;
   uniforms.focus.value=player.s;
   layers.halo.focus(player.s);layers.image.focus(player.s);layers.pool.focus(player.s);
@@ -240,6 +242,8 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   relative.copy(fall).sub(velocity).multiplyScalar(.02);
   const length=relative.length();if(length>.8)relative.multiplyScalar(.8/length);
   rainUniforms.streak.value.copy(relative);
+
+  spray.step({dt,driving,racers,player,camera,eyeMotion:velocity});
 
   layers.carHalo.clear();layers.carImage.clear();layers.carPool.clear();
   for(const racer of racers){
@@ -279,7 +283,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   if(on!==night)apply(night);
   return true;
  }
- return {set,frame,lamps,get on(){return on;}};
+ return {set,frame,lamps,spray:spray.stats,get on(){return on;}};
 }
 
 // A few lit rooms on each tower floor, drawn once; each tower style lights a different pattern of rooms.
