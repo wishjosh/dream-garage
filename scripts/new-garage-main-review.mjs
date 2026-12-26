@@ -16,7 +16,7 @@ const equals = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const checks = [];
 const {settled} = garageControls(frame);
 const earlierErrors = [];
-let beforeRace, lastPrize, lastStage;
+let beforeRace, lastPrize;
 
 function check(label, passed, detail) {
   checks.push({label, passed, detail});
@@ -85,6 +85,7 @@ function action(name, value) {
 }
 const screen = () => garage('#garage-study').dataset.screen;
 const stage = () => garage('.stage');
+const garageCanvas = () => garage('.garage-canvas');
 const marked = () => new URL(w().location.href).searchParams.get('garage') === 'new';
 const mode = () => snapshot().mode;
 
@@ -105,8 +106,8 @@ async function open() {
   check('구형 코스 기록 초기화는 본게임의 기존 기준 적용',
     w().__citySaveFixture.best.tavaculo === 29.5 && Object.keys(save.best).length === 0);
   check('시안 전용 도구와 저장 키 없음', !garage('.review') && [...store().keys()].every(key => !key.includes('garage-mech')));
-  await waitFor(() => stage().dataset.angle || stage().querySelector('canvas').dataset.angle);
-  const canvas = stage().querySelector('canvas');
+  const canvas = garageCanvas();
+  await waitFor(() => canvas.dataset.angle);
   const beforeAngle = canvas.dataset.angle;
   stage().dispatchEvent(new (w().KeyboardEvent)('keydown', {key: 'ArrowLeft', bubbles: true}));
   const color = canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data;
@@ -141,24 +142,27 @@ async function shortTuningStage() {
     await action('screen', 'performance');
     await action('category','engine');
     await action('part','engine-gt');
-    const canvas = stage().querySelector('canvas');
+    const canvas = garageCanvas();
     const details = garage('.work-order');
-    await waitFor(() => canvas.width > 0 && canvas.getBoundingClientRect().right <= details.getBoundingClientRect().left);
+    await waitFor(() => canvas.width > 0 && stage().getBoundingClientRect().right <= details.getBoundingClientRect().left);
     const chooser = garage('.category-strip').getBoundingClientRect();
-    const stageRect = canvas.getBoundingClientRect();
+    const stageRect = stage().getBoundingClientRect();
     check('성능은 차 아래 분류 세 칸과 오른쪽 부품 판', chooser.top >= stageRect.bottom &&
       garage('.category-strip').children.length === 3 && garage('.category-strip .badge') === null);
     check('GT 엔진 선 그림과 바뀐 성능 두 항목', !!garage('.part-picture svg') &&
       garage('.stat-row').children.length === 2 && garage('.stat-track').children.length === 2);
     check('미보유 상품은 가격, 보유 상품은 표시 없음', !!garage('[data-value=engine-gt] .tag') &&
       !garage('[data-value=engine-stock] .tag'));
-    const pixels = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    const area = canvas.getBoundingClientRect();
+    const sx = canvas.width / area.width, sy = canvas.height / area.height;
+    const pixels = canvas.getContext('2d').getImageData((stageRect.left-area.left)*sx,(stageRect.top-area.top)*sy,
+      stageRect.width*sx,stageRect.height*sy).data;
     // The mint fixture has a bright body against the dark stage. A clipped car left only its mirror.
     let bright = 0;
     for (let i=0;i<pixels.length;i+=4) {
       if (pixels[i+1] > 120 && pixels[i+2] > 110) bright++;
     }
-    const coverage = bright / (canvas.width*canvas.height);
+    const coverage = bright / (pixels.length/4);
     check('740×360 성능 비교 중 차량 본체 렌더',coverage > .025,{coverage});
   } finally {
     frame.style.cssText = originalStyle;
@@ -195,7 +199,6 @@ async function settings() {
   await click('[data-close=credits]');
   game('#new-garage-settings').close();
   await action('screen', 'home');
-  lastStage = stage().querySelector('canvas');
   await action('screen', 'setup');
   await action('difficulty', 'rookie');
   check('선택 후 경주 설정에서 바로 출전 가능', screen()==='setup' && !garage('[data-action=start]').disabled);
@@ -204,7 +207,7 @@ async function settings() {
 
 async function start(testTouch = true) {
   beforeRace = read();
-  const canvas = stage()?.querySelector('canvas') ?? lastStage;
+  const canvas = garageCanvas();
   await action('start');
   const state = snapshot();
   check('새 차고 출전, 같은 차량·장착·난이도·시점으로 실제 경주 시작',

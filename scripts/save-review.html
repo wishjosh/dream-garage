@@ -83,7 +83,7 @@ async function loadGame(id,w=844,h=390){
  const canvas=q('#world');assert(canvas.width>0&&canvas.height>0,'실제 게임 캔버스 크기 없음');
 }
 async function garageEvidence(){
- const root=garageUI.root(),canvas=root.querySelector('.stage canvas');
+ const root=garageUI.root(),canvas=root.querySelector('.garage-canvas');
  const selected=root.querySelector('.name-link')?.dataset.car;
  const name=root.querySelector('.stage').getAttribute('aria-label').split(' · ')[0];
  const wallet=root.querySelector('.head-balance strong').textContent;

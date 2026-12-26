@@ -429,7 +429,31 @@ const glassOverlay=`
   }
   #include <colorspace_fragment>`;
 
-function wrap(material,kind,uniforms){
+// A separate garage program. Race materials keep the original shader and perform no wash sampling.
+const washVertex=`uniform mat4 washFrame; varying vec3 washPoint;\n`;
+const washFragment=`
+  varying vec3 washPoint;
+  uniform highp sampler3D washMap;
+  uniform vec3 washMin,washSpan;
+  uniform float washSweep;
+  float washedHere(){
+    vec3 point=vec3(washPoint.x,abs(washPoint.y),washPoint.z);
+    return texture(washMap,(point-washMin)/washSpan).r;
+  }
+  float washLight(){
+    float where=(washPoint.z+.32*washPoint.x-washMin.z)/washSpan.z;
+    vec3 p=(washPoint-washMin)/washSpan;
+    vec2 glintA=abs(p.xz-vec2(.29,.69)),glintB=abs(p.xz-vec2(.68,.32));
+    float sparkA=exp(-105.*min(glintA.x+glintA.y*.24,glintA.y+glintA.x*.28));
+    float sparkB=exp(-110.*min(glintB.x+glintB.y*.25,glintB.y+glintB.x*.28));
+    float bright=.24+.6*max(sparkA,sparkB)*smoothstep(.38,.65,p.y);
+    return bright*exp(-pow((where-washSweep)*19.,2.));
+  }
+`;
+const localWear = code => code.replace(/\bcarWear\b/g,'panelWear');
+const panelWear = 'float panelWear=carWear*(1.-washedHere());\n';
+
+function wrap(material,kind,uniforms,wash){
   const {onBeforeCompile}=material,key=material.customProgramCacheKey();
   material.onBeforeCompile=function(shader,renderer){
     onBeforeCompile.call(this,shader,renderer);
@@ -449,8 +473,21 @@ function wrap(material,kind,uniforms){
     if(kind==='skin')shader.fragmentShader=shader.fragmentShader.replace('*(inner*mix(','*(1.-lampOut(panel))*(inner*mix(');
     // Worn lacquer mirrors less of the surroundings.
     if(kind==='paint')shader.fragmentShader=shader.fragmentShader.replace('vec3 decalLight=','if(carWear>0.)coated=mix(coated,base,.45*carWear);\n        vec3 decalLight=');
+    if(wash){
+      Object.assign(shader.uniforms,wash);
+      shader.vertexShader=washVertex+shader.vertexShader.replace('wearPoint=position;',
+        'washPoint=(washFrame*modelMatrix*vec4(position,1.)).xyz; wearPoint=position;');
+      shader.fragmentShader=washFragment+shader.fragmentShader
+        .replace(/vec4 wornSkin\(vec3 pigment\)\{[\s\S]*?return veil;\n  \}/,code=>
+          localWear(code).replace('vec3 p=',panelWear+'vec3 p='))
+        .replace(/  if\(carWear\+carHarm[\s\S]*?#include <colorspace_fragment>/,code=>
+          panelWear+localWear(code).replace('#include <colorspace_fragment>',
+            'gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.),washLight());\n#include <colorspace_fragment>'))
+        .replace('if(carWear>0.)coated=mix(coated,base,.45*carWear);',
+          'coated=mix(coated,base,.45*carWear*(1.-washedHere()));');
+    }
   };
-  material.customProgramCacheKey=()=>key+'|wear-'+kind;
+  material.customProgramCacheKey=()=>key+'|wear-'+kind+(wash?'|wash':'');
   return material;
 }
 
@@ -466,20 +503,20 @@ const about=(target,at,x,y,z,shift)=>{
 };
 
 // Materials of one car share these uniforms, so its near and far models always look the same.
-export function createWearLook({master,condition,soil,pipes,wiper=0,paint,finish,lamp}){
+export function createWearLook({master,condition,soil,pipes,wiper=0,paint,finish,lamp,wash}){
   const fit=findPieces(master),nothing=new T.Matrix4().makeScale(0,0,0);
   const matrices=[0,1,2].map(()=>new T.Matrix4());
   const uniforms={carWear:{value:0},carHarm:{value:new T.Vector4()},carEnds:{value:fit.ends},carBroken:{value:new T.Vector4()},carSeam:{value:fit.seam},carDoors:{value:fit.doors},
     carAxles:{value:fit.axles},carPipes:{value:new T.Vector3(...pipes)},carWiper:{value:wiper},carSoil:{value:new T.Color(soil)},
     loosePieces:{value:matrices},wearMap:{value:wearSheet()}};
-  wrap(paint,'paint',uniforms);wrap(finish,'skin',uniforms);wrap(lamp,'lamp',uniforms);
+  wrap(paint,'paint',uniforms,wash);wrap(finish,'skin',uniforms,wash);wrap(lamp,'lamp',uniforms);
   const own=new Map(),bodies=[],flying=new Map(),matrix=new T.Matrix4();
   function fitBody(body,model){
     findPieces(model);
     body.traverse(mesh=>{
       const source=mesh.material;
       if(!source||(source.name!=='Glass'&&source.name!=='Head'))return;
-      if(!own.has(source))own.set(source,wrap(source.clone(),source.name==='Glass'?'glass':'lamp',uniforms));
+      if(!own.has(source))own.set(source,wrap(source.clone(),source.name==='Glass'?'glass':'lamp',uniforms,wash));
       mesh.material=own.get(source);
     });
     const wing=body.children.find(child=>child.visible&&(child.name==='StockWing'||child.name.startsWith('Wing_')));

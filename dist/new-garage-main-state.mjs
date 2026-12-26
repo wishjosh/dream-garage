@@ -1,4 +1,4 @@
-import {serviceCar, fitWing} from './car-service.mjs?v=no-select-1';
+import {serviceCar, fitWing, saveWashedWear} from './car-service.mjs?v=no-select-1';
 import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=no-select-1';
 import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=no-select-1';
 import {CARS, itemById, transact} from './garage-core.mjs?v=no-select-1';
@@ -73,6 +73,7 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, get
       if (known && next && Object.hasOwn(LEVELS, difficulty)) applySetup(next, difficulty, style);
     },
     service: (action,side)=>serviceCar(getSave(),action,draft=>commit(draft,true),side),
+    saveWash: (car,remaining)=>saveWashedWear(getSave(),car,remaining,draft=>commit(draft,true)),
     buy: id => partAction(id, true),
     equip: id => partAction(id, false),
   };

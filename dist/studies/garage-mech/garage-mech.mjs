@@ -12,13 +12,14 @@ import {icon} from './garage-icons.mjs?v=looks-performance-1';
 import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=no-select-1';
 import {createPreviewSession} from '../../garage-preview-core.mjs?v=no-select-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
+import {washRemaining, WASH_FINISH} from './garage-wash.mjs?v=no-select-1';
 
 import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=no-select-1';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
 import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=no-select-1';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
-const screens = {home: '차고', cars: '차 고르기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록', repair: '수리'};
+const screens = {home: '차고', cars: '차 고르기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록', repair: '수리', wash: '손 세차'};
 const cash = value => value.toLocaleString('ko-KR') + ' C';
 const pressed = active => `aria-pressed="${active}"`;
 const badge = name => `<span class="badge">${icon(name)}</span>`;
@@ -62,7 +63,20 @@ export function repairRoom(save, chosen = null, notice = '') {
     <div class="order-footer">${notice?`<small class="notice">${notice}</small>`:places.length?'<small>고치면 원래 빠르기로 돌아와요</small>':''}
     ${places.length?`<button class="primary" data-action="repair" ${missing>0?'disabled':''}>모두 고치기 ${cash(c.due)}${missing>0?` · ${cash(missing)} 부족`:''}</button>`:go('home','차고로','primary')}</div></section></div>`;
 }
-function topbar(screen, save, settings, inspection) {
+function washRoom() {
+  return `<div class="wash-grid"><div data-stage-slot></div><section class="panel wash-panel" aria-label="세차">
+    <div class="wash-reading"><strong>닦은 만큼</strong><span class="wash-percent">0%</span></div>
+    <progress class="wash-progress" max="100" value="0" aria-label="닦은 만큼"></progress>
+    <p class="wash-instruction" role="status">쓱쓱 닦아요</p>
+    <div class="wash-turn" aria-label="차 돌리기">
+      <button data-action="wash-turn" data-value="-1">${icon('prev')} 왼쪽</button>
+      <button data-action="wash-turn" data-value="1">오른쪽 ${icon('next')}</button>
+    </div>
+    <button class="wash-skip" data-action="wash-all">한 번에 씻기</button>
+  </section></div>`;
+}
+
+function topbar(screen, save, settings, inspection, washReturn) {
   const detail=screen==='setup' ? CAR_NAMES[save.car] : screen==='cars' ? tournamentOf(inspection).name :
     ['cups','records'].includes(screen) ? tournamentOf(save.car).name : '';
   const home = screen === 'home';
@@ -71,7 +85,7 @@ function topbar(screen, save, settings, inspection) {
   const title = home
     ? go('cars', `<small>차 고르기 · ${tournamentOf(save.car).name}${hint?`<span class="car-hint">${hint}</span>`:''}</small><strong class="car-name">${CAR_NAMES[save.car]}</strong>`, 'name-link', `aria-label="차량 목록, ${CAR_NAMES[save.car]}${hint?', '+hint:''}" data-car="${save.car}"`)
     : screens[screen] + (detail ? `<small class="screen-detail">${detail}</small>` : '');
-  return `${home ? '' : go(screen === 'cups' ? 'setup' : 'home', icon('prev'), 'round', 'aria-label="뒤로 가기"')}
+  return `${home ? '' : go(screen === 'wash' ? washReturn : screen === 'cups' ? 'setup' : 'home', icon('prev'), 'round', 'aria-label="뒤로 가기"')}
     <h1 tabindex="-1">${title}</h1>${home?serviceControls(save):''}<span class="head-balance" aria-label="잔액 ${cash(save.coins)}">${icon('coin')}<strong>${cash(save.coins)}</strong></span>
     ${settings ? `<button class="round" data-action="settings" aria-haspopup="dialog" aria-label="설정">${icon('menu',true)}</button>` : ''}`;
 }
@@ -237,8 +251,11 @@ function createStage() {
   const section = document.createElement('section');
   section.className = 'stage';
   section.innerHTML = `<img class="stage-fallback" alt="">
-    <canvas aria-hidden="true"></canvas>
-    <div class="pins" aria-hidden="true"></div>
+    <div class="pins" aria-hidden="true"></div><i class="wash-suds" aria-hidden="true"></i>
+    <div class="wash-guide" aria-hidden="true"><svg viewBox="0 0 48 48">
+      <path d="M11 16c-4-5 1-11 6-10m-9 14C1 11 7 2 15 2" fill="none" stroke="#e5ffc1" stroke-width="2" stroke-linecap="round"/>
+      <path d="M21 41c-5-4-7-9-12-14a3 3 0 0 1 4-4l6 4V12a3.5 3.5 0 0 1 7 0v10a3.5 3.5 0 0 1 6 0 3.2 3.2 0 0 1 5 2 3 3 0 0 1 5 2v6c0 4-2 7-5 10v3H22z" fill="#f5f9ef" stroke="#1b2529" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg></div>
     <div class="stage-loading tap-pill" role="status">차량 불러오는 중</div>
     <p class="stage-error" hidden>이 브라우저에서 3D 차량을 불러오지 못했어요.</p>`;
   section.setAttribute('aria-busy','true');
@@ -253,43 +270,155 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = canvas => import('./garage-mech-stage.mjs?v=no-select-1').then(module => module.createGarageStage(canvas)),
+  loadStage = (canvas, frame) => import('./garage-mech-stage.mjs?v=no-select-1').then(module => module.createGarageStage(canvas, {frame})),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();
   const preview = createPreviewSession({categories: Object.keys(PERFORMANCE)});
   const stage = createStage();
-  const canvas = stage.querySelector('canvas');
   let screen = 'home', group = 'engine', itemId, view, notice = '';
   let lookGroup = 'paint', trying = null, chosen = null;
-  let suspended = false, inspection, sample, confirming=false;
-  root.innerHTML = `<header class="topbar"></header><main id="study-body"></main>
+  let suspended = false, inspection, sample, confirming=false, washing, showedWashGuide=false;
+  root.innerHTML = `<canvas class="garage-canvas" aria-hidden="true" hidden></canvas><header class="topbar"></header><main id="study-body"></main>
     <p class="announcement visually-hidden" role="status"></p>`;
+  const canvas = root.querySelector('.garage-canvas');
   const header = root.querySelector('header');
   const main = root.querySelector('main');
   const announce = message => { root.querySelector('.announcement').textContent = message; };
-  const drag = bindDragRotation(stage, delta => view.rotate(delta), {enabled: () => Boolean(view)});
+  const drag = bindDragRotation(stage, delta => view.rotate(delta), {enabled: () => Boolean(view) && screen !== 'wash'});
   stage.addEventListener('keydown', event => {
     if (!view || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
-    view.rotate(event.key === 'ArrowLeft' ? .22 : -.22);
+    const delta = event.key === 'ArrowLeft' ? .22 : -.22;
+    if (screen === 'wash' && !gesture) view.turnWash(delta * 3);
+    else if (screen !== 'wash') view.rotate(delta);
   });
+
+  const suds = stage.querySelector('.wash-suds'), scope = stage.ownerDocument.defaultView;
+  let gesture, brushFrame = 0;
+  function hitAt(event) {
+    const box = stage.getBoundingClientRect();
+    const x = event.clientX - box.left, y = event.clientY - box.top;
+    return {point: view.washHit(x,y), x, y};
+  }
+  function washStatus(message) {
+    const status = main.querySelector('.wash-instruction');
+    if (status && status.textContent !== message) status.textContent = message;
+  }
+  function washReading() {
+    const clean = washing.done ? 100 : Math.min(99, Math.round(100 * washing.clean));
+    main.querySelector('.wash-percent').textContent = `${clean}%`;
+    main.querySelector('.wash-progress').value = clean;
+    main.querySelector('[data-action=wash-all]').disabled = washing.done;
+  }
+  function persistWash() {
+    if (!washing?.clean || washing.done) return true;
+    const result = state.saveWash(washing.car, washRemaining(washing.initial.wear, washing.clean));
+    if (!result.ok) washStatus('저장이 안 됐어요');
+    return result.ok;
+  }
+  function finishWash() {
+    if (washing.done) return;
+    if (!persistWash()) return;
+    washing.done = true;
+    stage.removeAttribute('data-scrubbing');
+    stage.removeAttribute('data-wash-guide');
+    washReading();
+    washStatus('깨끗해졌어요');
+    view?.finishWash();
+  }
+  function scrub(strokes) {
+    const last = strokes.at(-1);
+    stage.toggleAttribute('data-scrubbing', Boolean(last) && !washing.done);
+    if (!last || washing.done) return;
+    suds.style.translate = `${last.x}px ${last.y}px`;
+    const clean = view.washStrokes(strokes);
+    if (clean === washing.clean) return;
+    washing.clean = clean;
+    if (clean >= WASH_FINISH) finishWash();
+    else washReading();
+  }
+  function sampleGesture() {
+    brushFrame = 0;
+    if (!gesture) return;
+    const strokes = [];
+    for (const [id, finger] of gesture.fingers) {
+      const event = finger.pending;
+      finger.pending = null;
+      if (!event) continue;
+      if (finger.wipe) {
+        const hit = hitAt(event);
+        if (hit.point) strokes.push({...hit, previous:finger.previous});
+        finger.previous = hit.point;
+      } else if (!gesture.wipe && gesture.owner === id) {
+        view.rotate(-(event.clientX - finger.x) * Math.PI / Math.max(240, stage.clientWidth));
+        finger.x = event.clientX;
+      }
+    }
+    if (gesture.wipe) scrub(strokes);
+  }
+  function stopWashGesture(id = null) {
+    if (!gesture) return;
+    cancelAnimationFrame(brushFrame);
+    sampleGesture();
+    const selected = id === null ? [...gesture.fingers.keys()] : [id];
+    for (const pointer of selected) {
+      gesture.fingers.delete(pointer);
+      if (stage.hasPointerCapture(pointer)) stage.releasePointerCapture(pointer);
+    }
+    if (!gesture.fingers.size) {
+      if (gesture.wipe) persistWash();
+      gesture = null;
+      stage.removeAttribute('data-scrubbing');
+    }
+  }
+  stage.addEventListener('pointerdown', event => {
+    if (screen !== 'wash' || !view || event.button !== 0 || event.target.closest('button')) return;
+    const hit = hitAt(event), wipe = Boolean(hit.point) && !washing.done;
+    try { stage.setPointerCapture(event.pointerId); } catch { return; }
+    if (!gesture) gesture = {owner:event.pointerId, wipe:false, fingers:new Map()};
+    const finger = {x:event.clientX, wipe, previous:hit.point, pending:null};
+    gesture.fingers.set(event.pointerId,finger);
+    if (hit.point) stage.removeAttribute('data-wash-guide');
+    if (wipe) {
+      gesture.wipe = true;
+      view.stopTurn();
+      scrub([hit]);
+    }
+    event.preventDefault();
+  });
+  stage.addEventListener('pointermove', event => {
+    const finger = gesture?.fingers.get(event.pointerId);
+    if (!finger) return;
+    if (event.pointerType === 'mouse' && !(event.buttons & 1)) { stopWashGesture(event.pointerId); return; }
+    finger.pending = event;
+    if (!brushFrame) brushFrame = requestAnimationFrame(sampleGesture);
+    event.preventDefault();
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    stage.addEventListener(type, event => { if (gesture?.fingers.has(event.pointerId)) stopWashGesture(event.pointerId); });
+  }
+  scope.addEventListener('blur', () => stopWashGesture());
+  scope.addEventListener('resize', () => stopWashGesture());
+  scope.addEventListener('pagehide', () => { stopWashGesture(); persistWash(); });
 
   function refreshStage() {
     const {save} = state.state;
     const slot = main.querySelector('[data-stage-slot]');
+    canvas.hidden = !slot || !view || suspended;
     if (!slot) return;
     const car=screen==='cars'?inspection:save.car;
     const loadout = {...preview.loadout(save,car),...save.livery?.[car]};
-    if(save.conditions)loadout.condition=save.conditions[car];
+    if(save.conditions)loadout.condition=screen === 'wash' ? washing.initial : save.conditions[car];
     if(screen==='cars' && sample)loadout.paint=sample;
     if (screen === 'exterior' && trying) loadout[lookGroup] = trying;
-    const raised = screen === 'exterior' || screen === 'performance' || screen === 'repair';
+    const focus = screen === 'exterior' ? lookGroup : screen === 'performance' ? group : screen === 'wash' ? 'wash' : null;
+    const raised = Boolean(focus) || screen === 'repair';
     stage.dataset.raised = String(raised);
-    stage.setAttribute('aria-label', CAR_NAMES[car] + ' · 좌우로 끌거나 화살표 키로 회전');
+    stage.setAttribute('aria-label', CAR_NAMES[car] + (screen === 'wash' ? ' · 차 위를 문질러 닦기 · 바깥을 끌어 돌리기' : ' · 좌우로 끌거나 화살표 키로 회전'));
     stage.querySelector('.stage-fallback').src = assetDirectory + vehicleImage(car);
     slot.append(stage);
-    if (!suspended) view?.show(car, loadout, raised);
+    if (!suspended) view?.show(car, loadout, raised, focus);
     placePins(screen==='repair' ? damagedPlaces(save.conditions[car]) : []);
   }
 
@@ -311,7 +440,7 @@ export function mountMechanicalGarage(root, state, {
     const focus = active?.dataset.action && root.contains(active) ? {...active.dataset} : null;
     const {save} = state.state;
     root.dataset.screen = screen;
-    header.innerHTML = topbar(screen, save, onSettings, inspection);
+    header.innerHTML = topbar(screen, save, onSettings, inspection, washing?.from);
     if (screen === 'home') main.innerHTML = home(state.state);
     if (screen === 'exterior') {
       const wheels = lookGroup === 'wheels' && view?.wheelImages(save.car, {...save.garage[save.car],...save.livery?.[save.car]});
@@ -337,6 +466,7 @@ export function mountMechanicalGarage(root, state, {
     if (screen === 'records') main.innerHTML = recordsPage(save);
     if (screen === 'cups') main.innerHTML = cupPage(save, state.state.storageOK);
     if (screen === 'repair') main.innerHTML = repairRoom(save, chosen, notice);
+    if (screen === 'wash') { main.innerHTML = washRoom(); washReading(); }
     if (screen === 'performance') main.innerHTML = performanceRoom(save, group, itemById(itemId), preview, notice);
     const messages = [state.state.storageOK === false && '기록 저장 실패', screen === 'home' && state.state.notice].filter(Boolean);
     if (messages.length) {
@@ -355,6 +485,12 @@ export function mountMechanicalGarage(root, state, {
   }
 
   function open(next) {
+    if (screen === 'wash') {
+      stopWashGesture();
+      persistWash();
+      washing = undefined;
+      stage.removeAttribute('data-wash-guide');
+    }
     suspended = false;
     screen = next;
     inspection=state.state.save.car;sample=null;confirming=false;
@@ -367,6 +503,10 @@ export function mountMechanicalGarage(root, state, {
     if (next === 'performance') {
       group = 'engine';
       itemId = state.state.save.garage[state.state.save.car].engine;
+    }
+    if (next === 'wash' && !showedWashGuide) {
+      stage.setAttribute('data-wash-guide','');
+      showedWashGuide = true;
     }
     render();
     (root.getRootNode().host || window).scrollTo(0, 0);
@@ -438,11 +578,26 @@ export function mountMechanicalGarage(root, state, {
         if(screen==='cars' && !(await prepare(state.state.save.car)))return;
         open(value); break;
       case 'wash':
+        if (screen !== 'home' && screen !== 'repair') break;
+        {
+          const {save} = state.state;
+          const initial = save.conditions[save.car];
+          if (!initial.wear) break;
+          washing = {from:screen, car:save.car, initial, clean:0, done:false};
+          open('wash');
+        }
+        break;
+      case 'wash-all':
+        if (screen === 'wash' && !gesture) { washing.clean = 1; finishWash(); }
+        break;
+      case 'wash-turn':
+        if (screen === 'wash' && !gesture) view?.turnWash(Number(value) * Math.PI / 3);
+        break;
       case 'repair': {
         if(screen!=='home' && screen!=='repair')break;
         const result=state.service(action,value??null);
         if(result.ok){
-          notice=action==='wash'?'깨끗해졌어요':value?PLACES[value]+(value==='rear'?'를':'을')+' 고쳤어요':'다 고쳤어요';
+          notice=value?PLACES[value]+(value==='rear'?'를':'을')+' 고쳤어요':'다 고쳤어요';
           if(!value || value===chosen)chosen=null;
         }
         render();
@@ -544,7 +699,7 @@ export function mountMechanicalGarage(root, state, {
   });
   root.addEventListener('click', event => {
     const button = event.target.closest('button[data-action]');
-    if (!button || button.disabled) return;
+    if (!button || button.disabled || (screen === 'wash' && gesture)) return;
     const {action, value} = button.dataset;
     const {save, course} = state.state;
     const options = {button};
@@ -565,7 +720,7 @@ export function mountMechanicalGarage(root, state, {
     else activate(button);
   });
   render();
-  loadStage(canvas)
+  loadStage(canvas, stage)
     .then(scene => {
       view = scene;
       stage.dataset.ready = 'true';
@@ -583,6 +738,8 @@ export function mountMechanicalGarage(root, state, {
   return {open, suspend() {
     suspended = true;
     drag.cancel();
+    stopWashGesture();
+    persistWash();
     view?.suspend();
   }};
 }

@@ -7,6 +7,9 @@ import {parkCar} from '../coastal-motion/car-contact.mjs?v=no-select-1';
 import {STOCK} from '../../race-coupes/customization.mjs?v=no-select-1';
 import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs';
 import {CATALOG, itemById} from '../../garage-core.mjs?v=no-select-1';
+import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=no-select-1';
+import {createWashBrush} from './garage-wash.mjs?v=no-select-1';
+import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=no-select-1';
 
 // What the car mirrors in the garage: a wide soft lamp in the ceiling, walls that fade upwards and a dark floor.
 // It is drawn as numbers once, small enough to cost nothing, and takes the place of an outdoor photograph.
@@ -67,14 +70,14 @@ export function createTurntable() {
   return {turntable, vehicleMount, ring};
 }
 
-export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
+export async function createGarageStage(canvas, {frame = canvas, fleet, renderFrame} = {}) {
   if (!renderFrame) {
     const renderer = new T.WebGLRenderer({canvas, alpha: true, antialias: true});
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = .94;
-    renderFrame = (scene, camera, width, height) => {
-      renderer.setSize(width, height, false);
+    renderFrame = (scene, camera, area) => {
+      const {width,height} = garagePixels(area,Math.min(devicePixelRatio,1.5),Infinity,Infinity);
+      if (canvas.width !== width || canvas.height !== height) renderer.setSize(width,height,false);
       renderer.render(scene, camera);
     };
   }
@@ -90,20 +93,20 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
 
   scene.environment = garageRoom();
   scene.environmentIntensity = .8;
-  let current, model;
+  let current, model, measurements, wash, pose, area, washAnimation = 0;
   // Marks on the damaged sides: where each side is on the car, and who wants to know where that is on screen.
   const spots = {}, watched = {sides: [], tell: null};
   let turning = 0;
   const place = new T.Vector3(), outward = new T.Vector3();
-  function measure(car) {
-    const {min, max} = new T.Box3().setFromObject(car), height = max.y - min.y;
+  function measure({min, max}) {
+    const height = max.y - min.y;
     const spot = (x, y, z, nx, nz) => ({at: new T.Vector3(x, min.y + height * y, z), out: new T.Vector3(nx, 0, nz)});
     Object.assign(spots, {front: spot(0, .42, max.z * .94, 0, 1), rear: spot(0, .55, min.z * .94, 0, -1),
       left: spot(max.x * .88, .48, 0, 1, 0), right: spot(min.x * .88, .48, 0, -1, 0),
       leftMirror: spot(max.x * .84, .70, max.z * .24, 1, 0), rightMirror: spot(min.x * .84, .70, max.z * .24, -1, 0)});
   }
-  function tellSpots(width, height) {
-    if (!watched.tell) return;
+  function tellSpots() {
+    if (!watched.tell || !area) return;
     turntable.updateMatrixWorld();
     watched.tell(watched.sides.map(side => {
       const {at, out} = spots[side];
@@ -111,45 +114,94 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
       outward.copy(out).applyQuaternion(turntable.quaternion);
       const near = outward.dot(camera.position.clone().sub(place).setY(0).normalize()) > .12;
       place.project(camera);
-      return {x: (place.x + 1) / 2 * width, y: (1 - place.y) / 2 * height, near};
+      return {x: (place.x + 1) / 2 * area.width - area.x, y: (1 - place.y) / 2 * area.height - area.y, near};
     }));
   }
   const wheels = new Map();
+  const Y = new T.Vector3(0, 1, 0), aim = new T.Vector3(), eye = new T.Vector3(), localEye = new T.Vector3();
+  const clearance = new T.Box3();
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const normalPose = raised => ({at: new T.Vector3(0, raised ? .23 : .35, 0), pitch: Math.atan2(.31, Math.hypot(.76,.65)),
+    height: raised ? 2.8 : 3.2, width: raised ? 6.05 : 6.8, detail: 0});
 
   function draw() {
-    const {clientWidth: width, clientHeight: height} = canvas;
-    if (!width || !height || !current) return;
-    const {raised} = current;
-    camera.aspect = width / height;
-    const distance = Math.max(7.4, 8.5 * camera.aspect / 1.55);
-    const eye = new T.Vector3(-.76, .31, .65).normalize().multiplyScalar(distance);
-    const target = raised ? .53 : .35;
-    camera.position.set(eye.x, eye.y + target, eye.z);
-    camera.lookAt(0, target, 0);
-    const vertical = Math.max(raised ? 2.8 : 3.2, (raised ? 6.05 : 6.8) / camera.aspect);
-    // Wide, shallow tuning views move the eye farther away to preserve framing.
+    if (!current || canvas.hidden) return;
+    area = garageViewport(canvas,frame);
+    const {frameWidth,frameHeight} = area;
+    if (!area.width || !area.height || !frameWidth || !frameHeight) return;
+    const aspect = frameWidth / frameHeight;
+    // A bumper gets closer to the eye than a door as the longer axis turns toward the camera.
+    // Make room for it so children can still reach the low part of the panel.
+    const endOn = Math.abs(Math.cos(showroomYaw - turntable.rotation.y));
+    const headroom = wash ? 1 + .20 * T.MathUtils.smoothstep(endOn,.66,1) : 1;
+    const vertical = Math.max(pose.height * headroom, pose.width / aspect);
+    const close = T.MathUtils.lerp(Math.max(1,vertical * 1.82),pose.distance ?? 0,pose.distanceMix ?? 0);
+    const fitted = T.MathUtils.lerp(Math.max(7.4, 8.5 * aspect / 1.55), close, pose.detail);
+    const horizontal = Math.cos(pose.pitch);
+    eye.set(Math.sin(showroomYaw) * horizontal, Math.sin(pose.pitch), Math.cos(showroomYaw) * horizontal);
+    const distance = pose.detail ? safeCameraDistance(clearance,pose.at,localEye.copy(eye).applyAxisAngle(Y,-turntable.rotation.y),fitted) : fitted;
+    aim.copy(pose.at).applyAxisAngle(Y, turntable.rotation.y).add(turntable.position);
+    camera.position.copy(aim).addScaledVector(eye,distance);
+    camera.lookAt(aim);
     camera.far = distance + 10;
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(vertical / (2 * distance)));
-    camera.updateProjectionMatrix();
+    fitGarageViewport(camera,area);
+    camera.updateMatrixWorld();
+    if (wash) {
+      turntable.updateMatrixWorld(true);
+      wash.uniforms.washFrame.value.copy(model.matrixWorld).invert();
+    }
     canvas.dataset.angle = String(turntable.rotation.y);
-    renderFrame(scene, camera, width, height);
-    tellSpots(width, height);
+    renderFrame(scene, camera, area);
+    tellSpots();
   }
 
-  new ResizeObserver(draw).observe(canvas);
+  const resize = new ResizeObserver(() => {
+    const next = garageViewport(canvas,frame);
+    if (!area || Object.keys(next).some(key=>next[key]!==area[key])) draw();
+  });
+  resize.observe(canvas);
+  if (frame !== canvas) resize.observe(frame);
 
-  function makeModel(car,loadout){
-    return fleet.makeModel(car,loadout);
+  function makeModel(car,loadout,washUniforms){
+    return fleet.makeModel(car,loadout,washUniforms);
   }
   function release(model){
     model.dispatchEvent({type:'release'});
     disposeDress(model);
   }
   function releaseCar() {
+    cancelAnimationFrame(washAnimation);
+    wash?.dispose();
+    wash = null;
     if (!model) return;
     model.removeFromParent();
     release(model);
     model = undefined;
+  }
+
+  function moveView(goal, duration = 480) {
+    cancelAnimationFrame(turning);
+    const from = turntable.rotation.y, turn = shortTurn(from, goal.angle ?? 0);
+    const start = pose, startAt = start.at.clone().applyAxisAngle(Y, from);
+    const endAt = goal.at.clone().applyAxisAngle(Y, from + turn);
+    const began = performance.now(), time = reducedMotion() ? 0 : duration;
+    const lerp = T.MathUtils.lerp;
+    const step = now => {
+      const part = time ? Math.min(1, Math.max(0,(now - began) / time)) : 1, t = easeView(part);
+      const angle = from + turn * t;
+      pose = part === 1 ? goal : {
+        at: new T.Vector3().lerpVectors(startAt, endAt, t).applyAxisAngle(Y, -angle),
+        pitch: lerp(start.pitch, goal.pitch, t), height: lerp(start.height, goal.height, t),
+        width: lerp(start.width, goal.width, t), detail: lerp(start.detail, goal.detail, t),
+        distance: lerp(start.distance ?? goal.distance ?? 0,goal.distance ?? start.distance ?? 0,t),
+        distanceMix: lerp(start.distanceMix ?? 0,goal.distanceMix ?? 0,t),
+      };
+      turntable.rotation.y = angle;
+      draw();
+      if (part < 1) turning = requestAnimationFrame(step);
+    };
+    step(began);
   }
 
   return {
@@ -164,13 +216,19 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
       }
       return wheels.get(car);
     },
-    show(car, loadout, raised) {
+    show(car, loadout, raised, focus = null) {
       const finish = JSON.stringify(loadout);
-      if (current?.car !== car || current.finish !== finish) {
-        const next = makeModel(car,loadout);
+      const sameCar = current?.car === car, washing = focus === 'wash';
+      if (!sameCar || current.finish !== finish || Boolean(wash) !== washing) {
+        const brush = washing ? createWashBrush() : null;
+        const next = makeModel(car,loadout,brush?.uniforms);
         releaseCar();
         model = next;
-        measure(model);
+        measurements = measureFocus(model, fleet.rig.wheels.map(wheel => wheel.name));
+        clearance.copy(measurements.box).expandByScalar(.15);
+        measure(new T.Box3().setFromObject(model));
+        brush?.fit(model, measurements.box);
+        wash = brush;
         const mirror = floorMirror(model);
         parkCar(model, fleet.assets.shadow,carSize(car));
         model.add(mirror);
@@ -183,15 +241,27 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
         document.documentElement.style.setProperty('--car-light', glow.light);
         document.documentElement.style.setProperty('--car-mid', glow.mid);
       }
-      if (current?.car !== car || current.raised !== raised) turntable.rotation.y = 0;
+      const previous = current;
+      if (!sameCar || (!focus && previous.focus)) {
+        cancelAnimationFrame(turning);
+        turntable.rotation.y = 0;
+        pose = normalPose(raised);
+      } else if (!previous.focus && !focus && previous.raised !== raised) {
+        turntable.rotation.y = 0;
+        pose = normalPose(raised);
+      }
       turntable.position.y = raised ? .3 : 0;
-      current = {car, finish, raised};
-      draw();
+      current = {car, finish, raised, focus};
+      canvas.dataset.focus = focus ?? '';
+      if (focus && (!sameCar || previous.focus !== focus)) {
+        // The wash surface starts ready to touch. Tuning moves smoothly between details.
+        moveView(closeupPose(measurements, focus, turntable.rotation.y), washing ? 0 : 480);
+      } else draw();
     },
     // Report where these sides are on screen, now and whenever the car turns.
     follow(sides, tell) {
       watched.sides = sides; watched.tell = sides.length ? tell : null;
-      if (model && canvas.clientWidth) tellSpots(canvas.clientWidth, canvas.clientHeight);
+      if (model && !canvas.hidden) tellSpots();
     },
     // Turn the car until this side looks at the viewer, a little askew so its shape shows.
     face(side) {
@@ -214,6 +284,31 @@ export async function createGarageStage(canvas, {fleet, renderFrame} = {}) {
       cancelAnimationFrame(turning);
       turntable.rotation.y += delta;
       draw();
+    },
+    turnWash(delta) {
+      if (wash) moveView({...pose, angle: turntable.rotation.y + delta}, 280);
+    },
+    stopTurn() { cancelAnimationFrame(turning); },
+    washHit(x, y) {
+      return wash && area ? wash.hit(2*(x+area.x)/area.width-1,1-2*(y+area.y)/area.height,camera) : null;
+    },
+    washStrokes(strokes) {
+      if (!wash) return 0;
+      for (const {previous,point} of strokes) wash.stroke(previous, point);
+      draw();
+      return wash.progress;
+    },
+    finishWash() {
+      if (!wash) return;
+      wash.finish();
+      const began = performance.now();
+      const sweep = now => {
+        const t = reducedMotion() ? 1 : Math.min(1, (now - began) / 690);
+        wash.uniforms.washSweep.value = -0.18 + 1.36 * t;
+        draw();
+        if (t < 1) washAnimation = requestAnimationFrame(sweep);
+      };
+      sweep(began);
     },
     suspend() {
       cancelAnimationFrame(turning);

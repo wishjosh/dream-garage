@@ -66,3 +66,13 @@ export function serviceCar(save,action,commit,side=null){
  if(commit(draft)===false)return {ok:false,reason:'storage'};
  return {ok:true,price};
 }
+
+// Washing saves an absolute amount of remaining dirt. Repeated saves cannot add dirt
+// or charge the player. Use the car on which the session started even if selection changed.
+export function saveWashedWear(save, car, remaining, commit){
+ const condition=save.conditions?.[car];
+ if(!condition || !Number.isFinite(remaining) || remaining<0 || remaining>1)return {ok:false,reason:'invalid'};
+ if(remaining>=condition.wear)return {ok:true};
+ const draft={...save,conditions:{...save.conditions,[car]:{...condition,wear:remaining}}};
+ return commit(draft)===false ? {ok:false,reason:'storage'} : {ok:true};
+}

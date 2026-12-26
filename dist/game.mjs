@@ -758,8 +758,9 @@ async function boot(){
   },
   });
   await prepareCar(save.car);
-  const stageFleet={prepareCar,assets:{environment},rig:roadRig,makeModel(car,look){
+  const stageFleet={prepareCar,assets:{environment},rig:roadRig,makeModel(car,look,wash){
     const dressed=carWear.dress(car,look);
+    if(wash)dressed.wash=wash;
     // Show another wing on the car while it is being chosen, also where the last one was torn off.
     if(look.wing!==save.livery[car]?.wing)dressed.condition=fitWing(dressed.condition);
     const coupe=buildParked(car,0,dressed,rigs[car],false);

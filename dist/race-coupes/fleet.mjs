@@ -373,6 +373,10 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     if(index && !plates.has(team.number)) plates.set(team.number,doorPlate(team));
     const texture=index?plates.get(team.number):doorPlate(team);
     const ink=teamMaterial(team,spec.ink,texture,light?.fill);
+    if(course==='garage'){
+      const {doorY,doorZ,sideZ=.41}=spec.ink;
+      ink.userData.garageDecals={door:new T.Vector3(0,doorY,doorZ),sticker:new T.Vector3(0,doorY,sideZ)};
+    }
     ink.side=T.FrontSide;
     const helmet=row.driver?driverHelmet(team,index!==0):null;
     const brakeLight={value:0};
@@ -390,7 +394,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     // The green car's carbon carries no mark of its own.
     if(detail&&row.green)finish.defines.BARE_CARBON=1;
     if(row.orangePaint)finish.defines.SPRINT_HOUSING=1;
-    const worn=!index&&loadout.condition?createWearLook({master:models.get(car).near,condition:loadout.condition,soil:loadout.soil,pipes:spec.pipes,wiper:row.series==='해치백'?row.wiperY??spec.ink.stickerY+.27:0,paint:ink,finish,lamp}):null;
+    const worn=!index&&loadout.condition?createWearLook({master:models.get(car).near,condition:loadout.condition,soil:loadout.soil,pipes:spec.pipes,wiper:row.series==='해치백'?row.wiperY??spec.ink.stickerY+.27:0,paint:ink,finish,lamp,wash:loadout.wash}):null;
     // The worn shader already declares the normal matrix that the detail patterns read.
     if(detail&&worn)finish.defines.WORN=1;
     const [sx,sy,sz]=row.size,scale=new T.Vector3(sx,sy,sz);
@@ -433,6 +437,10 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         return hub;
       });
       const root=new T.Group().add(body,...wheels);
+      if(course==='garage'&&pieces.low){
+        root.userData.garageWing=new T.Box3().setFromObject(pieces.low,true)
+          .applyMatrix4(new T.Matrix4().makeScale(sx,sy,sz));
+      }
       light?.dress(root,[ink,finish,helmet,headGuide,lampCover,...worn?.materials??[]]);
       const ringsByWheel=master.wheels.map(treadRing);
       const normal=new T.Vector3(),groundRotation=new T.Euler();
