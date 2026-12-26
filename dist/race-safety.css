@@ -1,3 +1,7 @@
+/* Every screen, not only the race: a held finger must not select words or open the phone's text menu. The garage's shadow root inherits this. */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+img,a{-webkit-user-drag:none;}
+input:not([type=checkbox]),textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;}
 /* Safari needs its prefixed selection/callout rules on non-button HUD labels too. */
 #world,#hud,#hud *,#countdown,#recovery-effect,#recovery-effect *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;}
 #world,#hud{touch-action:none;}

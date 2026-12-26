@@ -116,7 +116,7 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
   });
   await Promise.all([
     stylesheet('./new-garage-main.css?v=deep-color-1', document.head),
-    stylesheet('./studies/garage-mech/garage-mech.css?v=surface-1', shadow),
+    stylesheet('./studies/garage-mech/garage-mech.css?v=no-select-1', shadow),
   ]);
 
   return {

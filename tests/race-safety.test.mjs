@@ -12,4 +12,20 @@ test('large dry departure recovers while a small road-edge excursion does not',(
 test('occupied recovery lanes wait and retry without placing cars on each other',()=>{const s=track.length*.04,others=[-3.2,0,3.2].map((lane,i)=>{const r=makeRacer(track,{id:'npc'+i,car:'f2002',s,lane});r.finished=true;return r;}),{r,p}=setup('tavaculo',s,others);offset(p,s,22);advance(p,.8);assert.equal(p.recoveryStats().count,0);assert.ok(nearestTrack(track,r.x,r.z).distance>12);for(const e of p.entries.slice(1)){e.s.x+=50;p.placeBody(e);}advance(p,.8);assert.equal(p.recoveryStats().count,1);for(const e of p.entries.slice(1))assert.ok(Math.hypot(r.x-e.s.x,r.z-e.s.z)>5.8);p.dispose();});
 test('automatic recovery timing is stable across 30/60/120Hz presentation',()=>{const states=[];for(const dt of [1/30,1/60,1/120]){const{r,p}=setup();offset(p,r.s,22);advance(p,.6,dt);states.push([r.x,r.z,r.distance,p.recoveryStats().count,p.recoveryStats().remaining]);p.dispose();}for(const row of states.slice(1))row.forEach((x,i)=>assert.ok(Math.abs(x-states[0][i])<1e-7));});
 test('blink is temporary and reduced-motion mode keeps the car visible',()=>{assert.equal(recoveryVisual(0).active,false);assert.equal(recoveryVisual(1.6).carVisible,true);assert.equal(recoveryVisual(1.3).carVisible,false);assert.equal(recoveryVisual(1.3,true).carVisible,true);});
-test('active gameplay blocks selection, drag and callout, while menus remain usable',()=>{const root=new EventTarget();let active=true,cleared=0;const selection={isCollapsed:false,removeAllRanges(){cleared++;this.isCollapsed=true;}};root.defaultView={getSelection:()=>selection};const guard=installRaceTouchGuard({root,isPlaying:()=>active});for(const type of ['selectstart','contextmenu','dragstart']){const e=new Event(type,{cancelable:true});root.dispatchEvent(e);assert.equal(e.defaultPrevented,true);}assert.equal(cleared,1);active=false;for(const type of ['selectstart','contextmenu','dragstart']){const e=new Event(type,{cancelable:true});root.dispatchEvent(e);assert.equal(e.defaultPrevented,false);}guard.dispose();active=true;const e=new Event('selectstart',{cancelable:true});root.dispatchEvent(e);assert.equal(e.defaultPrevented,false);});
+test('selection, drag and callout stay blocked in the race and in menus, and only typing fields keep them',()=>{
+ const root=new EventTarget();let active=true,cleared=0;const selection={isCollapsed:false,removeAllRanges(){cleared++;this.isCollapsed=true;}};root.defaultView={getSelection:()=>selection};
+ const field={closest:selector=>selector.startsWith('input')?field:null},words={closest:()=>null};
+ const guard=installRaceTouchGuard({root,isPlaying:()=>active}),types=['selectstart','contextmenu','dragstart'];
+ const fire=(type,target)=>{const e=new Event(type,{cancelable:true});if(target)e.composedPath=()=>[target,root];root.dispatchEvent(e);return e.defaultPrevented;};
+ for(const type of types)assert.equal(fire(type),true);assert.equal(cleared,1);
+ for(const type of types)assert.equal(fire(type,field),true);
+ active=false;for(const type of types){assert.equal(fire(type,words),true);assert.equal(fire(type,field),false);}
+ // A selection that slips through in a menu is dropped, but not while the player is typing the car's number.
+ selection.isCollapsed=false;fire('selectionchange');assert.equal(cleared,2);
+ selection.isCollapsed=false;root.activeElement={shadowRoot:{activeElement:field}};fire('selectionchange');assert.equal(cleared,2);
+ guard.dispose();active=true;assert.equal(fire('selectstart'),false);
+});
+test('every screen turns off word selection and the long-press menu',()=>{const css=fs.readFileSync(new URL('../dist/race-safety.css',import.meta.url),'utf8');
+ const body=css.match(/(?:^|\n)body\{([^}]*)\}/)[1];for(const rule of ['-webkit-user-select:none','user-select:none','-webkit-touch-callout:none'])assert.ok(body.includes(rule));
+ assert.match(css,/input:not\(\[type=checkbox\]\),textarea\{-webkit-user-select:text/);
+ assert.match(fs.readFileSync(new URL('../dist/index.html',import.meta.url),'utf8'),/race-safety\.css/);});

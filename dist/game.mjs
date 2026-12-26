@@ -21,7 +21,7 @@ import {createSpeedFeel} from './speed-feel.mjs?v=car-weight-1';
 import {presetLevels} from './speed-feel-effects.mjs?v=car-weight-1';
 import {readSpeedFeel,rememberSpeedFeel,SPEED_FEEL_CHOICES} from './speed-feel-preference.mjs?v=perf-speed-1';
 import {createFrameMeasure} from './studies/circuit-elevation/performance.mjs?v=surface-1';
-import {installRaceTouchGuard} from './race-touch-guard.mjs?v=race-safety-1';
+import {installRaceTouchGuard} from './race-touch-guard.mjs?v=no-select-1';
 import {recoveryVisual} from './course-recovery.mjs?v=race-safety-1';
 import {installDriveConsole} from './drive-console.mjs?v=race-hud-1';
 import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=tournaments-1';
@@ -740,7 +740,7 @@ async function boot(){
  addEventListener('resize',()=>{quality.setTop(topRatio(devicePixelRatio,innerWidth,innerHeight));renderer.setPixelRatio(quality.ratio);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=surface-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=no-select-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:(next,service=false)=>{

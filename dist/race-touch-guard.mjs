@@ -1,8 +1,13 @@
-// Protect the active play surface without interfering with file inputs or menus.
+// A held or double-tapped finger must never open the phone's text or picture menu. Only fields the player types into keep it.
+const FIELD='input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select';
+const isField=node=>Boolean(node?.closest?.(FIELD));
 export function installRaceTouchGuard({isPlaying,root=document}){
  const listeners=[],on=(name,fn)=>{root.addEventListener(name,fn,{capture:true});listeners.push([name,fn]);};
- const clear=()=>{if(!isPlaying())return;const selection=root.defaultView?.getSelection?.();if(selection&&!selection.isCollapsed)selection.removeAllRanges();};
- for(const name of ['selectstart','contextmenu','dragstart'])on(name,event=>{if(isPlaying()){event.preventDefault();clear();}});
+ // The garage lives in a shadow root, so the real target is the first step of the event's path.
+ const typing=event=>!isPlaying()&&isField(event.composedPath?.()[0]??event.target);
+ const focused=()=>{let node=root.activeElement;while(node?.shadowRoot?.activeElement)node=node.shadowRoot.activeElement;return node;};
+ const clear=()=>{if(!isPlaying()&&isField(focused()))return;const selection=root.defaultView?.getSelection?.();if(selection&&!selection.isCollapsed)selection.removeAllRanges();};
+ for(const name of ['selectstart','contextmenu','dragstart'])on(name,event=>{if(!typing(event)){event.preventDefault();clear();}});
  on('pointerdown',clear);on('selectionchange',clear);
  return{dispose(){for(const[name,fn]of listeners)root.removeEventListener(name,fn,{capture:true});}};
 }

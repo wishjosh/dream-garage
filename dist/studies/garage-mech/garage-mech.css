@@ -198,7 +198,7 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .look .badge,.part .badge { top:-3px; right:-3px; bottom:auto; width:18px; height:18px; }
 .look .badge svg,.part .badge svg { width:11px; height:11px; }
 .look-number { display:flex; align-items:center; gap:8px; }
-.look-number input { color:var(--garage-ink); background:var(--garage-deep); border:1px solid var(--garage-line); border-radius:8px; width:72px; min-height:48px; font:700 24px var(--garage-font); text-align:center; }
+.look-number input { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; color:var(--garage-ink); background:var(--garage-deep); border:1px solid var(--garage-line); border-radius:8px; width:72px; min-height:48px; font:700 24px var(--garage-font); text-align:center; }
 .look-panel .order-footer { gap:6px; }
 @media (max-width:340px) { .category-strip { gap:2px; } .category-strip button { font-size:11px; } }
 .car-stats { display:grid; gap:3px; margin:6px 4px 2px; }
