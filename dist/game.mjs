@@ -1,5 +1,5 @@
 import {prepareCrash} from './crash-review.mjs?v=garage-parts-1';
-import {carSize} from './race-coupes/catalog.mjs?v=garage-parts-1';
+import {carSize,VEHICLES} from './race-coupes/catalog.mjs?v=garage-parts-1';
 import {crashView,airbornePose} from './crash-view.mjs?v=garage-parts-1';
 import {raceGrid} from './race-coupes/teams.mjs?v=garage-parts-1';
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
@@ -13,6 +13,9 @@ import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mj
 import {canEnterCup,cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=garage-parts-1';
 import {MEDAL_LEVELS,medalsFor} from './course-medals.mjs?v=garage-parts-1';
 import {createRaceSettlement} from './race-settlement.mjs?v=garage-parts-1';
+import {firstEnding} from './cup-ending-rules.mjs?v=garage-parts-1';
+import {installCupEnding} from './cup-ending.mjs?v=garage-parts-1';
+import {endingFanfare} from './cup-ending-sound.mjs?v=garage-parts-1';
 import {SOUND_GESTURES,soundReport} from './phone-audio.mjs?v=phone-sound-1';
 import {createDrivingSound} from './driving-sound.mjs?v=garage-parts-1';
 import {tyreSlip} from './tyre-feel.mjs?v=garage-parts-1';
@@ -257,7 +260,7 @@ async function boot(){
   $('garage-story').textContent=storageOK?(save.races?'지금까지 '+save.races+'번 완주! 우리 차를 꾸미고 다음 경주에 도전해요.':'첫 번째 완주가 꿈의 시작! 경주에서 상금을 모아 봐요.'):'저장이 제한된 브라우저예요. 이 창을 닫으면 상금과 꾸미기가 사라질 수 있어요.';
  }
  function updateCamera(snap=false){
-  if(mode==='menu')return;
+  if(mode==='menu'||mode==='ending')return;
   camera.near=.12;
   if(player.crash){
    crashCamera.follow(camera,player,view==='hood',reducedRecoveryMotion.matches||!bodyMotion);
@@ -441,7 +444,8 @@ async function boot(){
    url.searchParams.delete('launch-cup');
    if(screen==='cups')url.searchParams.set('screen','cups');
    returnCourse=null;
-   if(url.searchParams.get('course')!==COURSE_META.key){progress.navigate(url,courseLoading(url.searchParams.get('course')));return true;}
+   if(url.searchParams.get('course')!==COURSE_META.key&&!renderer.getContext().isContextLost()){progress.navigate(url,courseLoading(url.searchParams.get('course')));return true;}
+   url.searchParams.set('course',COURSE_META.key);
    url.searchParams.delete('screen');url.searchParams.delete('launch-cup');history.replaceState(null,'',url);
   }
   racingCup=null;boostRace=false;arcade=null;driftEffects?.reset();applyBoostRace();
@@ -505,8 +509,9 @@ async function boot(){
   if(!result){if(racingCup)toMenu('cups');return;}
   mode='result';drivingSound.stop();clearInput();
   const previousSave=save;save=draft;
-  if(!persist()&&racingCup)save=previousSave;
-  lastRace={...result,car:selected};
+  const saved=persist();
+  if(!saved&&racingCup)save=previousSave;
+  lastRace={...result,car:selected,ending:firstEnding(result.cup,saved)};
   const {rank,prize,medal,cup,record,previousBest}=result;
   $('medal-note').hidden=!medal;
   if(medal){
@@ -578,7 +583,9 @@ async function boot(){
  }
  function showCupResult(result){
   $('again').disabled=Boolean(result&&!storageOK);
-  $('again').textContent=result?(result.complete?'컵 다시 달리기':'다음 경기'):'한 번 더 달리기';
+  $('again').parentElement.toggleAttribute('data-ending',Boolean(lastRace.ending));
+  $('result-course').hidden=$('result-menu').hidden=Boolean(lastRace.ending);
+  $('again').textContent=lastRace.ending?'우승 장면 보기':result?(result.complete?'컵 다시 달리기':'다음 경기'):'한 번 더 달리기';
   $('result-course').textContent=result?'컵 대회':'다른 코스';
   $('cup-reward').hidden=true;$('order-title').textContent='경주 순위';
   if(!result)return;
@@ -702,7 +709,10 @@ async function boot(){
  function showTitle(){progress.run('차량 불러오는 중',async()=>{await prepareCar(selected);newGarage.hide();$('welcome').hidden=false;});}
  $('assist').onchange=e=>{save.assist=e.target.checked;persist();};$('auto-throttle').onchange=e=>{save.auto=e.target.checked;persist();};$('view-select').onchange=e=>{save.view=view=normalizeRaceView(e.target.value);persist();};$('camera').onclick=switchView;$('pause').onclick=()=>setPause(true);onTap($('resume'),resume);
  onPress('restart',()=>'출발 준비 중',resetRace);
- onPress('again',()=>racingCup?cupLabel(racingCup.id):'출발 준비 중',()=>racingCup?launchCup(racingCup.id):resetRace());
+ onTap($('again'),()=>{
+  if(lastRace?.ending){openCupEnding(lastRace.ending,true);return;}
+  progress.run(racingCup?cupLabel(racingCup.id):'출발 준비 중',()=>racingCup?launchCup(racingCup.id):resetRace(),{button:$('again')});
+ });
  for(const id of ['back-menu','result-menu'])onPress(id,menuLabel,()=>toMenu());
  $('rescue').onclick=()=>{if(mode==='race'){const recovered=physics.recover(player);clearInput();speedFeel?.reset(player);cameraFeel.reset();syncVisuals();updateCamera(true);if(!recovered)showToast('다른 차가 지나가면 다시 눌러요');}};
  installRaceTouchGuard({isPlaying:()=>['race','countdown'].includes(mode)});
@@ -730,7 +740,11 @@ async function boot(){
  addEventListener('keyup',e=>keys.delete(e.code));
  // With every finger off the glass no touch control can still be held, whatever events were lost.
  for(const type of ['touchend','touchcancel'])addEventListener(type,e=>{if(e.touches.length)return;const stuck=held.size||pedalConsole?.activeCount||(steeringControl?.active&&steeringControl.touch);if(!stuck)return;steeringControl?.clear();pedalConsole?.clear();held.clear();pointerZones.clear();paintControls();},{capture:true,passive:true});installPageActivity({onRelease:clearInput,onSuspend:setPause});
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();setPause();fail('화면 연결이 잠시 끊겼어요. 다시 열면 저장한 상금은 유지돼요.');});
+ canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();
+  if(mode==='ending')return;
+  setPause();fail('화면 연결이 잠시 끊겼어요. 다시 열면 저장한 상금은 유지돼요.');
+ });
  for(const name of ['help','credits']){onPress(name+'-open',()=>'불러오는 중',async()=>{
   const link=name==='credits'&&$('credits-content');
   if(link)try{
@@ -767,17 +781,35 @@ async function boot(){
   },
   });
   await prepareCar(save.car);
-  const stageFleet={prepareCar,assets:{environment},rig:roadRig,makeModel(car,look,wash){
-    const dressed=carWear.dress(car,look);
-    if(wash)dressed.wash=wash;
-    // Show another wing on the car while it is being chosen, also where the last one was torn off.
-    if(look.wing!==save.livery[car]?.wing)dressed.condition=fitWing(dressed.condition);
+  const stageFleet={prepareCar,assets:{environment},rig:roadRig,makeModel(car,look,wash,{clean=false}={}){
+    const dressed=clean?look:carWear.dress(car,look);
+    if(!clean){
+      if(wash)dressed.wash=wash;
+      // Show another wing on the car while it is being chosen, also where the last one was torn off.
+      if(look.wing!==save.livery[car]?.wing)dressed.condition=fitWing(dressed.condition);
+    }
     const coupe=buildParked(car,0,dressed,rigs[car],false);
     coupe.full.userData.dreamOwned={geometry:[],materials:[]};
     coupe.full.addEventListener('release',()=>coupe.dispose());
     return coupe.full;
   }};
-  newGarage=await installNewGarage({renderer,fleet:stageFleet,state,start:startRace,launchCup,cupLabel,progress,onTitle:showTitle,onDriftGuide:()=>showDriftGuide(),refreshSettings});
+  const cupEnding=installCupEnding($('cup-ending'),{
+    renderer,rigAssets:stageFleet.assets,
+    makeModel:async(car,look)=>{await prepareCar(car);return ()=>stageFleet.makeModel(car,look,null,{clean:true});},
+    fanfare:()=>endingFanfare(drivingSound),
+    returnToGarage:()=>toMenu(),
+  });
+  function openCupEnding(featured,firstWin=false){
+    if(firstWin ? mode!=='result' : mode!=='menu')return;
+    const car=firstWin?lastRace.car:save.car;
+    const image='./studies/garage-mech/assets/'+VEHICLES[car].thumbnail+'?v=garage-parts-1';
+    if(!cupEnding.open({car,carName:CAR_NAMES[car],look:{...save.garage[car],...save.livery[car]},featured,won:save.cups.won,image,firstWin}))return;
+    carLight.pauseWarm();
+    clearInput();mode='ending';settleResult();
+    $('hud').hidden=$('result').hidden=true;
+    newGarage.hide();
+  }
+  newGarage=await installNewGarage({renderer,fleet:stageFleet,state,start:startRace,launchCup,replayCup:openCupEnding,cupLabel,progress,onTitle:showTitle,onDriftGuide:()=>showDriftGuide(),refreshSettings});
  refreshTransferredSave=()=>{
   selected=save.car;view=save.view;lastRace=null;
   $('new-garage-settings').close();
@@ -791,7 +823,7 @@ async function boot(){
  let lastDt=1/60,cameraDt=1/60,frameCount=0,avgFrame=16;
  const frameClock=createFrameClock();
  function frame(now){cameraDt=clamp(frameClock(now),0,.25);lastDt=clamp(cameraDt,0,.05);
-  if(mode==='menu'){requestAnimationFrame(frame);return;}
+  if(mode==='menu'||mode==='ending'){requestAnimationFrame(frame);return;}
   step(lastDt);physics?.present?.();syncVisuals();carWear.show(mode==='paused'?0:lastDt);if(frameCount%3===0)updateHUD();updateCamera();courseScene.tick(lastDt);courseScene.mood?.frame({dt:lastDt,camera,racers,player,driving:mode==='race'});courseScene.update(physics?.merge,player);if(toastTime>0){toastTime-=lastDt;if(toastTime<=0)$('toast').classList.remove('visible');}renderScene();frameCount++;drivingSound.update({player,active:(mode==='race'||mode==='countdown')&&!document.hidden,throttle:mode==='race'&&(input.throttle||(save.auto&&!input.brake&&!input.reverse)),view,tyres:tyresOn,...boostSound(speedFeel?.sound(player))});driveMeasure.tick(now,{active:mode==='race',visible:!document.hidden,focused:document.hasFocus(),car:selected,view,width:innerWidth,height:innerHeight,ratio:renderer.getPixelRatio(),speed:player?.speed||0});
   speedFeel?.measure?.(now,mode,player,renderer.getPixelRatio());
   avgFrame=avgFrame*.98+lastDt*1000*.02;

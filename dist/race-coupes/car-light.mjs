@@ -177,6 +177,9 @@ export function createCourseLight({renderer,scene,track,course,groundHeight=()=>
     return material;
   }
   return {fill,
+    pauseWarm(){
+      if(!target){turn++;views=0;}
+    },
     // While the player looks around the garage, the course gets ready in small steps between the frames: its
     // programs, its pictures, then one view at a time. A race that starts sooner does only what is still missing.
     async warm(){

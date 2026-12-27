@@ -144,7 +144,8 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .record-row + .record-row { border-top:1px solid var(--garage-line); }
 .record-row>span { font-size:var(--garage-small); }
 .honours { display:flex; flex-wrap:wrap; gap:6px; }
-.honours>span { padding:6px 10px; display:flex; align-items:center; gap:4px; }
+.honours>:is(span,button) { padding:6px 10px; display:flex; align-items:center; gap:4px; }
+.honours>button { min-height:44px; border-color:var(--garage-gold); }
 .review { display:flex; gap:8px; }
 .start-dialog { color:var(--garage-ink); background:var(--garage-panel); padding:20px; }
 @media (orientation:portrait), (max-width:600px) {
