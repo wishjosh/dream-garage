@@ -279,6 +279,8 @@ export function fittedStyle(car,loadout,player) {
               const p=next.attributes.position;
               for(let i=0;i<p.count;i++){
                 const x=Math.abs(p.getX(i)),y=p.getY(i),z=p.getZ(i);
+                // Some cars bake the inner liner and fixed brake calipers into Finish.
+                if(trim&&range.fitInner?.(p,i,x,y,z,depth))continue;
                 if(x<range.start||y<range.bottom||y>range.top)continue;
                 const axle=master.wheels[z>0?0:2].position, r=axle.y;
                 const arch=1-T.MathUtils.smoothstep(Math.abs(Math.hypot(y-r,z-axle.z)-r),.034,.153);
