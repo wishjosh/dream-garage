@@ -7,7 +7,7 @@ import {parkCar} from '../coastal-motion/car-contact.mjs?v=garage-parts-1';
 import {STOCK, WINGS} from '../../race-coupes/customization.mjs?v=garage-parts-1';
 import {wheelThumbnails, wingThumbnails, styleThumbnails} from '../../garage-wheel-thumbnails.mjs?v=garage-parts-1';
 import {CATALOG, itemById} from '../../garage-core.mjs?v=garage-parts-1';
-import {STYLE_CAR,styleNames} from '../../race-coupes/style-options.mjs?v=garage-parts-1';
+import {hasStyle,styleNames} from '../../race-coupes/style-options.mjs?v=garage-parts-1';
 import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=garage-parts-1';
 import {createWashBrush} from './garage-wash.mjs?v=garage-parts-1';
 import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=garage-parts-1';
@@ -249,7 +249,7 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
     },
     styleImages(car,loadout,group) {
       const names=styleNames(group);
-      if(car!==STYLE_CAR||!names)return null;
+      if(!hasStyle(car)||!names)return null;
       const outfit={...loadout};
       delete outfit[group];
       const key=JSON.stringify([car,group,outfit]);

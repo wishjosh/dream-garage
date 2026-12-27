@@ -6,11 +6,11 @@ import {normalizeSave,tuning} from '../dist/garage-core.mjs';
 import {readCoupeGarage,packCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {createTransfer,parseTransfer} from '../dist/save-transfer.mjs';
 import {createMainGarage} from '../dist/new-garage-main-state.mjs';
-import {STYLE_CAR,STYLE_OPTIONS} from '../dist/race-coupes/style-options.mjs';
+import {hasStyle,STYLE_OPTIONS} from '../dist/race-coupes/style-options.mjs';
 import {fittedStyle} from '../dist/race-coupes/style-meshes.mjs';
 import {createDriftEffects} from '../dist/drift-boost-visuals.mjs';
 
-const car=STYLE_CAR;
+const car='coupe-c';
 const style={wheelShape:'disc',splitter:'track',exhaust:'quad',height:'dropped',glass:'gold'};
 
 test('styling buys, fits and transfers without changing driving tuning',()=>{
@@ -34,9 +34,14 @@ test('styling buys, fits and transfers without changing driving tuning',()=>{
   for(const id of ACTIVE_CARS)Object.assign(packed.cups.garageCoupes.livery[id],style);
   const imported=readCoupeGarage(parseTransfer(createTransfer(packed)).save);
   for(const id of ACTIVE_CARS)for(const [group,option] of Object.entries(style))assert.equal(imported.livery[id][group],option);
+  for(const id of ACTIVE_CARS){
+    assert.equal(Boolean(fittedStyle(id,style,true)),hasStyle(id));
+    assert.equal(fittedStyle(id,style,false),null);
+  }
   garage.selectCar('coupe-d');
-  assert.equal(garage.buyCosmetic('glass','blue').reason,'invalid');
-  assert.equal(fittedStyle('coupe-d',style,true),null);
+  const purchase=garage.buyCosmetic('glass','blue');
+  if(hasStyle('coupe-d'))assert.equal(purchase.ok,true);
+  else assert.equal(purchase.reason,'invalid');
   assert.equal(fittedStyle(car,style,false),null);
 });
 

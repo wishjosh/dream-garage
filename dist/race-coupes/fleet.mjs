@@ -84,7 +84,9 @@ function bodyFinish(bodyColor,wheelColor,brake,guide,step,recess=.10,detail=null
     Object.assign(shader.uniforms,detail);
     shader.uniforms.brake=brake;
     shader.uniforms.recess={value:recess};
-    shader.uniforms.bodyColor={value:new T.Color(bodyColor)};
+    const edge=new T.Color(bodyColor);
+    if(.2126*edge.r+.7152*edge.g+.0722*edge.b<.025)edge.set('#bec5cd');
+    shader.uniforms.bodyColor={value:edge};
     shader.uniforms.rimColor={value:new T.Color(wheelColor||0)};
     shader.vertexShader='attribute vec4 color_1; varying vec4 surface;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\nsurface=color_1;');

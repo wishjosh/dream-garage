@@ -5,7 +5,7 @@ import {markFit,setMark} from './race-coupes/mark-spots.mjs?v=garage-parts-1';
 import {CARS, itemById, transact} from './garage-core.mjs?v=garage-parts-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=garage-parts-1';
-import {STYLE_CAR, styleNames} from './race-coupes/style-options.mjs?v=garage-parts-1';
+import {hasStyle, styleNames} from './race-coupes/style-options.mjs?v=garage-parts-1';
 
 export function newGarageCourseURL(href, course, screen = 'garage') {
   const url = new URL(courseURL(href, course, {garage: false}));
@@ -54,13 +54,13 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, get
     },
     customize(change) {
       const save=getSave();
-      if (Object.entries(change).some(([group,id])=>!hasCosmetic(save,group,id)||styleNames(group)&&save.car!==STYLE_CAR)) return;
+      if (Object.entries(change).some(([group,id])=>!hasCosmetic(save,group,id)||styleNames(group)&&!hasStyle(save.car))) return;
       commit(withLook(save,change));
     },
     // Buying a look also puts it on the current car: the player has just previewed it there.
     buyCosmetic(group, id, spot) {
       const save=getSave(), car=save.car, price=cosmeticPrice(group,id);
-      const options={pattern:PATTERNS,sticker:STICKERS,wing:WINGS[car]}[group]??(car===STYLE_CAR?styleNames(group):undefined);
+      const options={pattern:PATTERNS,sticker:STICKERS,wing:WINGS[car]}[group]??(hasStyle(car)?styleNames(group):undefined);
       if (!price || !options || !Object.hasOwn(options,id) ||
         (spot !== undefined && (group !== 'sticker' || !markFit(car,spot)))) return {ok:false,reason:'invalid'};
       if (hasCosmetic(save,group,id)) return {ok:false,reason:'owned'};

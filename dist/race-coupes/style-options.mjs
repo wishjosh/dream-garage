@@ -1,4 +1,26 @@
-export const STYLE_CAR = 'coupe-c';
+import coupec from './style-fit/coupe-c.mjs?v=garage-parts-1';
+import couped from './style-fit/coupe-d.mjs?v=garage-parts-1';
+import coupeg from './style-fit/coupe-g.mjs?v=garage-parts-1';
+import couper from './style-fit/coupe-r.mjs?v=garage-parts-1';
+import coupes from './style-fit/coupe-s.mjs?v=garage-parts-1';
+import coupep from './style-fit/coupe-p.mjs?v=garage-parts-1';
+import hatchr from './style-fit/hatch-r.mjs?v=garage-parts-1';
+import hatchb from './style-fit/hatch-b.mjs?v=garage-parts-1';
+import hatchw from './style-fit/hatch-w.mjs?v=garage-parts-1';
+
+const fits=new Map([
+  ['coupe-c',coupec],
+  ['coupe-d',couped],
+  ['coupe-g',coupeg],
+  ['coupe-r',couper],
+  ['coupe-s',coupes],
+  ['coupe-p',coupep],
+  ['hatch-r',hatchr],
+  ['hatch-b',hatchb],
+  ['hatch-w',hatchw],
+]);
+export const styleFit=car=>fits.get(car)??null;
+export const hasStyle=car=>Boolean(styleFit(car));
 
 export const STYLE_OPTIONS = {
   wheelShape: {stock:['기본',0], deep:['깊은 림',500], race:['촘촘한 살',600], disc:['원반',700]},
@@ -13,7 +35,6 @@ const names=Object.fromEntries(Object.entries(STYLE_OPTIONS).map(([group,options
 export const styleNames = group => Object.hasOwn(names,group) ? names[group] : undefined;
 export const STYLE_PRICES = Object.fromEntries(Object.entries(STYLE_OPTIONS).map(([group,options])=>
   [group,Object.fromEntries(Object.entries(options).filter(([,option])=>option[1]).map(([id,[,price]])=>[id,price]))]));
-export const styleDepth = {stock:0,low:.022,dropped:.043};
 
 export function styleChoice(group,value) {
   return typeof value === 'string' && Object.hasOwn(STYLE_OPTIONS[group],value) ? value : 'stock';
