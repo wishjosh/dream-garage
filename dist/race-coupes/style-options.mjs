@@ -2,7 +2,7 @@ export const STYLE_CAR = 'coupe-c';
 
 export const STYLE_OPTIONS = {
   wheelShape: {stock:['기본',0], deep:['깊은 림',500], race:['촘촘한 살',600], disc:['원반',700]},
-  splitter: {stock:['기본',0], blade:['넓은 앞판',450], track:['경주 앞판',650]},
+  splitter: {stock:['기본',0], track:['경주 앞판',650]},
   exhaust: {stock:['기본',0], center:['가운데 하나',450], dual:['둥근 둘',550], quad:['사각 넷',750]},
   height: {stock:['보통',0], low:['낮게',350], dropped:['아주 낮게',550]},
   glass: {stock:['기본',0], smoke:['검정',300], blue:['푸른빛',350], gold:['금빛',400]},

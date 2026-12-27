@@ -40,6 +40,31 @@ test('styling buys, fits and transfers without changing driving tuning',()=>{
   assert.equal(fittedStyle(car,style,false),null);
 });
 
+test('the only paid front blade is the race blade and a retired selection resets even when owned',()=>{
+  assert.deepEqual(STYLE_OPTIONS.splitter,{stock:['기본',0],track:['경주 앞판',650]});
+  const packed=packCoupeGarage(readCoupeGarage(normalizeSave({version:1})));
+  const data=packed.cups.garageCoupes;
+  data.unlocked.push('splitter:blade');
+  data.livery[car].splitter='blade';
+  assert.equal(readCoupeGarage(packed).livery[car].splitter,'stock');
+  assert.equal(fittedStyle(car,{splitter:'blade'},true),null);
+});
+
+test('the painted edge follows both upturned ends and detaches with the carbon deck',()=>{
+  const master={body:new T.Group(),wheels:Array.from({length:4},()=>new T.Group())};
+  const body=new T.Group();
+  fittedStyle(car,{splitter:'track'},true).fitBody(master,body,new T.MeshStandardMaterial(),new Set());
+  const {position:p,carPart,color_1:surface}=body.getObjectByName('StyleSplitter').geometry.attributes;
+  const painted=new Set();
+  for(let i=0;i<p.count;i++){
+    assert.equal(carPart.getX(i),3);
+    if(surface.getW(i)!==-1)continue;
+    if(p.getY(i)>.20)painted.add(Math.sign(p.getX(i)));
+    if(Math.abs(p.getX(i))<.01&&p.getZ(i)>2.2)painted.add(0);
+  }
+  assert.deepEqual(painted,new Set([-1,0,1]));
+});
+
 test('invalid and unbought styling use the factory appearance',()=>{
   const packed=packCoupeGarage(readCoupeGarage(normalizeSave({version:1})));
   Object.assign(packed.cups.garageCoupes.livery[car],{...style,wheelShape:'missing',splitter:null,glass:['gold']});

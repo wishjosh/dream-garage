@@ -10,16 +10,17 @@ const tinted = ['#9aa5b4',.82,.32,.61,1];
 const steel = ['#465363',.72,.37,.53,0];
 const dark = ['#23272e',.74,.44,.27,0];
 const carbon = ['#24272b',.70,.56,.24,.25];
-const carbonEdge = ['#3c4147',.58,.50,.20,0];
-const hollow = ['#11151b',.58,.74,.03,0];
+const paintEdge = ['#ffffff',1,.32,.21,-1];
+const hollow = ['#06070a',.23,.75,.04,0];
 const pipeMetal = ['#49474b',.60,.45,.51,0];
-const pipeLip = ['#a3a5aa',.73,.33,.57,0];
+const pipeLip = ['#eae7df',1,.27,.68,-2];
+const pipeBevel = ['#b0b4bc',.88,.22,.78,-2];
 const surround = ['#20232a',.68,.53,.30,0];
 
 const glassFinishes = {
   smoke:['#18212b','#dee6ed',.69],
   blue:['#466173','#d4ecfb',.52],
-  gold:['#7d7254','#fff0b8',.49],
+  gold:['#27201c','#ffca61',.59],
 };
 
 // Use a reflective dielectric layer with a clearer view through the pane head-on.
@@ -27,19 +28,24 @@ const glassFinishes = {
 class TintedGlass extends T.MeshPhysicalMaterial {
   onBeforeCompile(shader) {
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      ${this.userData.gold ? `
+        // Tint the reflected scene, leaving the view through the cabin neutral.
+        float reflected=dot(totalSpecular,vec3(.2126,.7152,.0722));
+        outgoingLight=totalDiffuse+vec3(1.,.575,.085)*reflected*5.5;
+      ` : ''}
       float glassAngle=1.-abs(dot(normal,normalize(vViewPosition)));
       diffuseColor.a=mix(diffuseColor.a*.70,min(.96,diffuseColor.a+.41),pow(glassAngle,1.75));
       #include <opaque_fragment>
     `);
   }
-  customProgramCacheKey() { return 'sprint-tinted-glass'; }
+  customProgramCacheKey() { return this.userData.gold?'sprint-gold-glass':'sprint-tinted-glass'; }
 }
 
 // Each pipe mouth is in the car's own coordinates, at the outside face of its bevel.
 const exits = {
-  center:[[0,.395,-2.035]],
-  dual:[[-.681,.382,-1.987],[.681,.382,-1.987]],
-  quad:[[-.726,.382,-1.986],[-.618,.391,-2.022],[.618,.391,-2.022],[.726,.382,-1.986]],
+  center:[[0,.387,-2.060]],
+  dual:[[-.721,.409,-2.055],[.721,.409,-2.055]],
+  quad:[[-.785,.40976,-2.02368],[-.649,.43424,-2.05632],[.649,.43424,-2.05632],[.785,.40976,-2.02368]],
 };
 
 function pack(geometry,finish,part) {
@@ -137,37 +143,40 @@ function skinnedRows(rows,wrap,reverse=false) {
   return geometry;
 }
 
-function frontBlade(id) {
-  const track=id==='track';
-  // The mould follows the section measured at the original lower bumper edge.
-  const half=[[0,2.162],[.26,2.147],[.43,2.117],[.63,2.057],[.78,1.987],[.88,1.923],[.94,1.855],[.984,1.770]];
-  const outline=[...half.slice(1).reverse().map(([x,z])=>[-x,z]),...half];
-  const curve=new T.SplineCurve(outline.map(([x,z])=>new T.Vector2(x,z)));
-  const [front,back]=[[],[]];
-  for(const {x,y:z} of curve.getPoints(46)){
-    const outer=T.MathUtils.smoothstep(Math.abs(x),.64,.984);
-    const roll=track?.086*T.MathUtils.smoothstep(Math.abs(x),.755,.965):0;
-    const shoulder=track?.019*(T.MathUtils.smoothstep(Math.abs(x),.69,.852)-T.MathUtils.smoothstep(Math.abs(x),.905,.984)):0;
-    const projection=(track?.059:.034)*(1-.92*outer)+shoulder;
-    const reach=z+projection, depth=(.29-.153*outer)*(1-.98*T.MathUtils.smoothstep(Math.abs(x),.966,.987));
-    const lipY=.075-.003*outer+roll, lipX=x-Math.sign(x)*roll*.22;
-    const thickness=(.019-.013*outer)*(1-.90*T.MathUtils.smoothstep(Math.abs(x),.965,.988));
-    front.push([
-      [lipX,lipY-.002,reach-.005],[lipX,lipY-.004,reach],
-      [lipX,lipY-thickness+.003,reach],[lipX,lipY-thickness,reach-.005],
-    ]);
-    back.push([
-      [x,lipY-thickness+.014,reach-depth],[x,lipY+.014,reach-depth],
-    ]);
-  }
-  const shell=front.map((slice,i)=>[back[i][1],...slice,back[i][0]]);
-  const parts=[
-    pack(skinnedRows(shell,true,true),carbon,3),
-    pack(skinnedRows(front.map(row=>[row[1],row[2]].map(([x,y,z])=>[x,y,z+.0004])),false,true),carbonEdge,3),
-  ];
+function frontBlade() {
+  // The grille backs end at 66 mm. Keep the mounting deck level there,
+  // then roll the outer section up beyond the painted bumper cheek.
+  const deck=.065996535, saddleTop=.08946;
+  const half=[[0,2.249],[.20,2.239],[.40,2.208],[.56,2.166],[.72,2.104],
+    [.84,2.044],[.92,1.984],[.968,1.920],[.995,1.852],[1.006,1.772],[1.009,1.674]];
+  const curve=new T.SplineCurve(half.map(([x,z])=>new T.Vector2(x,z)));
+  const stations=curve.getPoints(50);
+  const rows=stations.map(({x,y:z},i)=>{
+    const t=i/50, roll=Math.max(0,(t-.60)/.40);
+    const rise=.149*roll*roll;
+    const lean=Math.atan2(.298*roll,.40*curve.getTangent(t).x);
+    const depth=z-1.616, thickness=.012+.013*(1-roll);
+    const width=Math.min(depth*.67,.036/Math.max(.45,Math.cos(lean)));
+    const at=(inset,down)=>[x+Math.sin(lean)*down,deck+rise-Math.cos(lean)*down,z-inset];
+    const nose=(inset,down)=>at(inset,down-.014*(1-roll));
+    return [at(depth,0),at(Math.min(depth*.85,.123),0),
+      nose(width,0),nose(.006,0),nose(0,.005),nose(0,thickness-.004),
+      nose(.005,thickness),nose(.008+.032*roll,thickness),at(depth,.011)];
+  });
+  const full=[...rows.slice(1).reverse().map(row=>row.map(([x,y,z])=>[-x,y,z])),...rows];
+  const strip=(a,b,finish)=>pack(skinnedRows(full.map(row=>row.slice(a,b+1)),false,true),finish,3);
+  const parts=[strip(0,2,carbon),strip(2,5,paintEdge),strip(5,7,paintEdge),strip(7,8,carbon),
+    pack(skinnedRows(full.map(row=>[row[8],row[0]]),false,true),carbon,3)];
   for(const side of [-1,1]){
-    parts.push(pack(bolt(.007,.003).translate(.61*side,.080,2.042),steel,3));
-    parts.push(pack(bolt(.006,.003).translate(.83*side,.078,1.953),steel,3));
+    const tip=side<0?full[0]:full.at(-1);
+    const cap=new T.BufferGeometry();
+    cap.setAttribute('position',new T.Float32BufferAttribute(tip.flat(),3));
+    const index=[0,1,8,1,2,8,2,3,6,3,4,5,3,5,6,2,6,7,2,7,8];
+    cap.setIndex(side<0?index.reverse():index);
+    cap.computeVertexNormals();
+    parts.push(pack(cap,paintEdge,3));
+    // The two black saddles sit beneath the painted intake dividers.
+    parts.push(pack(new T.BoxGeometry(.103,saddleTop-deck,.069).translate(side*.45,(saddleTop+deck)/2,1.992),carbon,3));
   }
   return join(parts);
 }
@@ -186,40 +195,44 @@ function outletOutline(width,height,radius) {
   return points;
 }
 
-function rearSlope(side,x) {
-  return side*.31*x;
-}
-
-function pipeMouth(center,outline) {
+function pipeMouth(center,outline,slope) {
   const [x0,y0,z0]=center, side=Math.sign(x0);
-  const cross=(size,z)=>outline.map(([x,y])=>[x0+x*size,y0+(y-side*x*.09)*size,z0+z+rearSlope(side,x*size)]);
+  const cross=(size,z)=>outline.map(([x,y])=>[x0+x*size,y0+(y-side*x*slope)*size,z0+z+side*.24*x*size]);
   return [
-    pack(skinnedRows([cross(.96,.102),cross(1,.033),cross(1,.007),cross(.98,.002)],true),pipeMetal,0),
-    pack(skinnedRows([cross(.98,.002),cross(.94,0),cross(.84,0),cross(.79,.003),cross(.76,.011)],true),pipeLip,0),
-    pack(skinnedRows([cross(.76,.011),cross(.73,.027),cross(.68,.036),cross(.005,.044)],true),hollow,0),
+    pack(skinnedRows([cross(1,.034),cross(1,.007),cross(.98,.003)],true),pipeMetal,0),
+    pack(skinnedRows([cross(.98,.003),cross(.92,0),cross(.77,0)],true),pipeLip,0),
+    pack(skinnedRows([cross(.77,0),cross(.68,.005),cross(.66,.011)],true),pipeBevel,0),
+    pack(skinnedRows([cross(.66,.011),cross(.64,.026),cross(.57,.038),cross(0,.041)],true),hollow,0),
   ];
 }
 
-function pipeMount(centers,outline,width,height,radius) {
+function pipeMount(centers,outline,width,height,radius,slope) {
   const [x,y,z]=centers[0].map((_,axis)=>centers.reduce((sum,center)=>sum+center[axis],0)/centers.length);
-  const side=Math.sign(x), face=z+.034;
+  const side=Math.sign(x);
   const panel=path(outletOutline(width,height,radius));
-  for(const [tipX,tipY] of centers){
-    const hole=path(outline.map(([u,v])=>[tipX-x+u*1.013,tipY-y+(v-side*u*.09)*1.013]));
-    panel.holes.push(hole);
-  }
-  const socket=new T.ExtrudeGeometry(panel,{depth:.045,bevelEnabled:true,bevelSegments:1,bevelThickness:.005,bevelSize:.005});
-  socket.applyMatrix4(new T.Matrix4().set(1,0,0,x, -side*.085,1,0,y, side*.31,0,1,face, 0,0,0,1));
-  return pack(socket,surround,0);
+  for(const [tipX] of centers)panel.holes.push(path(outline.map(([u,v])=>[tipX-x+u,v])));
+  const socket=new T.ExtrudeGeometry(panel,{depth:side?.012:.049,bevelEnabled:false});
+  socket.applyMatrix4(new T.Matrix4().set(1,0,0,x, -side*slope,1,0,y, side*.24,0,1,z+.034, 0,0,0,1));
+  // Taper the back of the holder to a seat on the recessed grille.
+  const outer=outletOutline(width,height,radius);
+  const flange=outer.map(([u,v])=>[x+u,y+v-side*slope*u,z+(side?.046:.083)+side*.24*u]);
+  // The two sloping seat planes match the side intake mesh and the central diffuser.
+  const shoulder=outer.map(([u,v])=>[x+u*.58,side?y+v*.46:.437+v*.024,z+(side?.05:.086)+side*.24*u*.58]);
+  const seat=outer.map(([u,v])=>side
+    ?[side*.70+u*.07,.415+v*.10,-1.91438+side*.305875*u*.07+.01117*v*.10]
+    :[u*.55,.437+v*.024,-1.95933-4.05509*v*.024]);
+  return join([pack(socket,surround,0),pack(skinnedRows([seat,shoulder,flange],true),surround,0)]);
 }
 
 function pipeSet(id) {
-  const square=id==='quad', big=id==='center';
-  const outline=outletOutline(big?.140:square?.049:.071,big?.054:square?.025:.061,square?.006:0);
+  const square=id==='quad', big=id==='center', slope=square?.18:0;
+  // The middle recess has only 324 mm between fins. Use its height
+  // for the larger opening and leave the plate above it clear.
+  const outline=outletOutline(big?.151:square?.063:.090,big?.074:square?.037:.090,square?.010:0);
   const ports=exits[id];
   const mounts=square?[ports.slice(0,2),ports.slice(2)]:ports.map(point=>[point]);
-  const parts=mounts.map(centers=>pipeMount(centers,outline,big?.158:square?.116:.084,big?.074:square?.040:.072,square?.012:0));
-  for(const center of ports)parts.push(...pipeMouth(center,outline));
+  const parts=mounts.map(centers=>pipeMount(centers,outline,big?.160:square?.144:.097,big?.083:square?.045:.097,square?.016:0,slope));
+  for(const center of ports)parts.push(...pipeMouth(center,outline,slope));
   return join(parts);
 }
 
@@ -294,6 +307,7 @@ export function fittedStyle(car,loadout,player) {
         mesh.material=new TintedGlass({name:'Glass',color,specularColor,opacity,transparent:true,side:original.side,
           depthWrite:original.depthWrite,roughness:.19,metalness:0,ior:1.46,specularIntensity:1,
           clearcoat:.78,clearcoatRoughness:.135});
+        if(glass==='gold')mesh.material.userData.gold=true;
         glassMaterials.add(mesh.material);
       });
     },

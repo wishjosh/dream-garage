@@ -77,25 +77,37 @@ export function tailLamp(brake,guide,step,detail=null){
   return mat;
 }
 // One finish pass per rigid part, including the complete wheel.
-function bodyFinish(wheelColor,brake,guide,step,recess=.10,detail=null){
+function bodyFinish(bodyColor,wheelColor,brake,guide,step,recess=.10,detail=null){
   const mat=new T.MeshStandardMaterial({name:'Finish',vertexColors:true});
   mat.onBeforeCompile=shader=>{
     panelPosition(shader,guide,step);
     Object.assign(shader.uniforms,detail);
     shader.uniforms.brake=brake;
     shader.uniforms.recess={value:recess};
+    shader.uniforms.bodyColor={value:new T.Color(bodyColor)};
     shader.uniforms.rimColor={value:new T.Color(wheelColor||0)};
     shader.vertexShader='attribute vec4 color_1; varying vec4 surface;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\nsurface=color_1;');
-    shader.fragmentShader=tailLine+'uniform float brake,recess; uniform vec2 rearHub; varying vec4 surface; uniform vec3 rimColor;\n'+shader.fragmentShader
+    shader.fragmentShader=tailLine+'uniform float brake,recess; uniform vec2 rearHub; varying vec4 surface; uniform vec3 rimColor,bodyColor;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
+        if(surface.a<-.5 && surface.a> -1.5)diffuseColor.rgb=bodyColor;
         if(surface.a>.5 && dot(rimColor,rimColor)>0.) diffuseColor.rgb=rimColor;
         diffuseColor.rgb*=surface.r;`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=surface.g;')
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=surface.b;')
       // Bare metal mirrors the surroundings, but a small pipe must not turn as blue as the sky.
       .replace('#include <lights_fragment_end>','radiance=mix(vec3(dot(radiance,vec3(.2126,.7152,.0722))),radiance,.35);\n#include <lights_fragment_end>')
+      .replace('#include <opaque_fragment>',`
+        if(surface.a< -1.5){
+          // Polished lips pick up the light guides on their upward bevel.
+          float facing=max(0.,dot(normal,normalize(mat3(viewMatrix)*vec3(0.,1.,0.))));
+          float spill=exp(-4.*tailDistance())*facing*mix(.36,1.,brake);
+          float lightLevel=dot(outgoingLight,vec3(.2126,.7152,.0722));
+          outgoingLight*=1.+.90*(1.-smoothstep(.025,.32,lightLevel))/max(.055,sqrt(lightLevel));
+          outgoingLight*=1.+vec3(3.6,.06,.02)*spill;
+        }
+        #include <opaque_fragment>`)
       .replace('#include <tonemapping_fragment>',`
         #include <tonemapping_fragment>
         #ifdef CAR_DETAIL
@@ -421,7 +433,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const lamp=tailLamp(brakeLight,guide,row.tailStep,shapes);
     if(detail?.flanks)ink.defines.SHAPED_FLANKS=detail.flanks.toFixed(2);
     if(detail?.sash)ink.defines.SASH_RISE=detail.sash.toFixed(3);
-    const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,shapes);
+    const finish=bodyFinish(team.base,wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,shapes);
     const headGuide=detail&&new HeadGuide(detail),lampCover=detail&&new LampCover(detail);
     // The shape of the tail lamp and the close-up detail go together in one program.
     const tailKind={...detail&&{CAR_DETAIL:1},...row.tailFork&&{FORKED_TAIL:1},...row.verticalTail&&{VERTICAL_TAIL:1}};
