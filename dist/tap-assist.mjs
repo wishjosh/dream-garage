@@ -1,7 +1,7 @@
 // A phone sends no click while another finger rests on the screen, and none when the finger slips a little on the way up.
 // Small hands holding the phone do both all the time, so a press is judged here from the finger itself.
 const HELD='[data-control],[data-drive-target],#boost'; // these act on the press and keep their own pointer
-export const SLIP=40,EDGE=26,WAIT=350,LATE=500;
+export const SLIP=40,EDGE=26,WAIT=350,LATE=500,BRIEF=600;
 
 export function installTapAssist({view=window,near=()=>0}={}){
  const down=new Set(),presses=new Map(),listeners=[];
@@ -24,14 +24,16 @@ export function installTapAssist({view=window,near=()=>0}={}){
  };
  function answer(el){
   if(!el||el.disabled||!el.getClientRects().length)return;
-  answered=view.performance.now();el.click();
+  answered=view.performance.now();
+  presses.clear(); // a finger that was only holding the phone while another one pressed means nothing when it lifts
+  el.click();
  }
  on('pointerdown',event=>{
   if(event.pointerType!=='touch')return;
   answered=-Infinity; // from here on, a click belongs to this new press
   down.add(event.pointerId);
   const direct=buttonOf(event),el=direct??nearest(event);
-  if(el&&!el.disabled&&!el.matches(HELD))presses.set(event.pointerId,{el,root:el.getRootNode(),direct:Boolean(direct),x:event.clientX,y:event.clientY,crowded:false});
+  if(el&&!el.disabled&&!el.matches(HELD))presses.set(event.pointerId,{el,root:el.getRootNode(),direct:Boolean(direct),x:event.clientX,y:event.clientY,at:view.performance.now(),crowded:false});
   if(down.size>1)for(const press of presses.values())press.crowded=true;
  });
  on('pointercancel',event=>{down.delete(event.pointerId);presses.delete(event.pointerId);});
@@ -41,6 +43,7 @@ export function installTapAssist({view=window,near=()=>0}={}){
   if(!press)return;
   const slid=Math.hypot(event.clientX-press.x,event.clientY-press.y);
   const el=living(press);
+  if(!press.direct&&view.performance.now()-press.at>BRIEF)return; // resting beside a button is not a press
   if(!el||slid>(press.direct?SLIP:12)||gap(el,event.clientX,event.clientY)>EDGE)return;
   if(press.crowded||!press.direct||el!==press.el||slid>8)return answer(el);
   // An ordinary tap: the phone's own click is on its way. Only answer if it never comes.

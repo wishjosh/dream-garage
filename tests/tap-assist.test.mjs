@@ -49,3 +49,9 @@ test('mouse presses are left alone',()=>{
  const {buttons:[a],send,later}=page();
  send('pointerdown',1,a,30,25,{pointerType:'mouse'});send('pointerup',1,a,30,25,{pointerType:'mouse'});later(WAIT*2);assert.equal(a.clicks,0);
 });
+test('a finger that only holds the phone beside or on a button presses nothing when it lifts',()=>{
+ const {buttons:[a,b],send,later}=page({near:10});
+ send('pointerdown',1,null,66);send('pointerdown',2,b,110);send('pointerup',2,b,110);send('pointerup',1,null,66);assert.deepEqual([a.clicks,b.clicks],[0,1]);
+ send('pointerdown',1,a,30);send('pointerdown',2,b,110);send('pointerup',2,b,110);send('pointerup',1,a,30);assert.deepEqual([a.clicks,b.clicks],[0,2]);
+ send('pointerdown',1,null,66);later(900);send('pointerup',1,null,66);later(WAIT*2);assert.equal(a.clicks,0);
+});
