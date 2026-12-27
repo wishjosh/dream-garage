@@ -1,14 +1,14 @@
-import {TOURNAMENTS} from './race-coupes/catalog.mjs?v=garage-parts-1';
-import {RACE_STYLES,recordIdOf} from './race-courses.mjs?v=garage-parts-1';
-import {CATEGORIES,itemById} from './garage-core.mjs?v=garage-parts-1';
-import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=garage-parts-1';
-import {CUPS, cupById} from './race-cups.mjs?v=garage-parts-1';
-import {MEDAL_LEVELS,MEDAL_TARGETS,medalCount} from './course-medals.mjs?v=garage-parts-1';
+import {TOURNAMENTS} from './race-coupes/catalog.mjs?v=first-edition-1';
+import {RACE_STYLES,recordIdOf} from './race-courses.mjs?v=first-edition-1';
+import {CATEGORIES,itemById} from './garage-core.mjs?v=first-edition-1';
+import {SAVE_KEY,BACKUP_KEY,MAX_TRANSFER_BYTES,createTransfer,readSnapshot,prepareImport,applyImport,prepareRestore,applyRestore} from './save-transfer.mjs?v=first-edition-1';
+import {CUPS, cupById} from './race-cups.mjs?v=first-edition-1';
+import {MEDAL_LEVELS,MEDAL_TARGETS,medalCount} from './course-medals.mjs?v=first-edition-1';
 import {viewNames} from './race-views.mjs?v=exterior-views-1';
 
-import {readCoupeGarage} from './race-coupes/save.mjs?v=garage-parts-1';
-import {COUPES,hasCar} from './race-coupes/customization.mjs?v=garage-parts-1';
-import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=garage-parts-1';
+import {readCoupeGarage} from './race-coupes/save.mjs?v=first-edition-1';
+import {COUPES,hasCar} from './race-coupes/customization.mjs?v=first-edition-1';
+import {CAR_NAMES as carNames} from './vehicle-presentation.mjs?v=first-edition-1';
 const amount=value=>value.toLocaleString('ko-KR')+' C';
 const time=value=>Number.isFinite(value)?Math.floor(value/60)+':'+(value%60).toFixed(2).padStart(5,'0'):'아직 없어요';
 function el(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;}

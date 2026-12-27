@@ -1,17 +1,17 @@
-import {carSize} from '../../race-coupes/catalog.mjs?v=garage-parts-1';
+import {carSize} from '../../race-coupes/catalog.mjs?v=first-edition-1';
 import * as T from '../../vendor/three.module.js';
 import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
-import {parkCar} from '../coastal-motion/car-contact.mjs?v=garage-parts-1';
+import {parkCar} from '../coastal-motion/car-contact.mjs?v=first-edition-1';
 
-import {STOCK, WINGS} from '../../race-coupes/customization.mjs?v=garage-parts-1';
-import {wheelThumbnails, wingThumbnails, styleThumbnails} from '../../garage-wheel-thumbnails.mjs?v=garage-parts-1';
-import {CATALOG, itemById} from '../../garage-core.mjs?v=garage-parts-1';
-import {hasStyle,styleNames} from '../../race-coupes/style-options.mjs?v=garage-parts-1';
-import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=garage-parts-1';
-import {createWashBrush} from './garage-wash.mjs?v=garage-parts-1';
-import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=garage-parts-1';
-import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?v=garage-parts-1';
+import {STOCK, WINGS} from '../../race-coupes/customization.mjs?v=first-edition-1';
+import {wheelThumbnails, wingThumbnails, styleThumbnails} from '../../garage-wheel-thumbnails.mjs?v=first-edition-1';
+import {CATALOG, itemById} from '../../garage-core.mjs?v=first-edition-1';
+import {hasStyle,styleNames} from '../../race-coupes/style-options.mjs?v=first-edition-1';
+import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=first-edition-1';
+import {createWashBrush} from './garage-wash.mjs?v=first-edition-1';
+import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=first-edition-1';
+import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?v=first-edition-1';
 
 // What the car mirrors in the garage: a wide soft lamp in the ceiling, walls that fade upwards and a dark floor.
 // It is drawn as numbers once, small enough to cost nothing, and takes the place of an outdoor photograph.
