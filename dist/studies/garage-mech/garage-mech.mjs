@@ -1,22 +1,22 @@
-import {damagedPlaces,PLACES} from '../../car-service.mjs?v=garage-closeup-1';
-import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=garage-closeup-1';
+import {damagedPlaces,PLACES} from '../../car-service.mjs?v=button-taps-1';
+import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=button-taps-1';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=garage-closeup-1';
-import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=garage-closeup-1';
-import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=garage-closeup-1';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=button-taps-1';
+import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=button-taps-1';
+import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=button-taps-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
-import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=garage-closeup-1';
+import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=button-taps-1';
 import {courseDiagram} from '../../race-hud.mjs?v=tournaments-1';
 import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=garage-closeup-1';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=garage-closeup-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=button-taps-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=button-taps-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
-import {washRemaining, WASH_FINISH} from './garage-wash.mjs?v=garage-closeup-1';
+import {washRemaining, WASH_FINISH} from './garage-wash.mjs?v=button-taps-1';
 
-import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=garage-closeup-1';
+import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=button-taps-1';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=garage-closeup-1';
+import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=button-taps-1';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
 const screens = {home: '차고', cars: '차 고르기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록', repair: '수리', wash: '손 세차'};
@@ -270,7 +270,7 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = (canvas, frame) => import('./garage-mech-stage.mjs?v=garage-closeup-1').then(module => module.createGarageStage(canvas, {frame})),
+  loadStage = (canvas, frame) => import('./garage-mech-stage.mjs?v=button-taps-1').then(module => module.createGarageStage(canvas, {frame})),
 } = {}) {
   bindPress(root, 'button');
   const wheelReady = new Set();
@@ -699,7 +699,12 @@ export function mountMechanicalGarage(root, state, {
   });
   root.addEventListener('click', event => {
     const button = event.target.closest('button[data-action]');
-    if (!button || button.disabled || (screen === 'wash' && gesture)) return;
+    if (!button || button.disabled) return;
+    if (screen === 'wash' && gesture) {
+      // A palm resting on the car must not lock the way out, but it may not skip the washing either.
+      if (button.dataset.action === 'wash-all') return;
+      stopWashGesture();
+    }
     const {action, value} = button.dataset;
     const {save, course} = state.state;
     const options = {button};

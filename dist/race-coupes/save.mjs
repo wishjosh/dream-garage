@@ -1,9 +1,9 @@
-import {readCondition} from '../car-service.mjs?v=garage-closeup-1';
-import {normalizeMedals} from '../course-medals.mjs?v=garage-closeup-1';
-import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=garage-closeup-1';
+import {readCondition} from '../car-service.mjs?v=button-taps-1';
+import {normalizeMedals} from '../course-medals.mjs?v=button-taps-1';
+import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=button-taps-1';
 import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS} from '../race-course-ids.mjs?v=course-tour-1';
-import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=garage-closeup-1';
-import {hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=garage-closeup-1';
+import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=button-taps-1';
+import {hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=button-taps-1';
 
 // Keep registered slots across builds even if their assets are temporarily disabled.
 const slots=Object.keys(VEHICLES);
