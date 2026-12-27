@@ -53,7 +53,7 @@ test('comparison uses the installed package, changes only the preview category, 
     assert.strictEqual(unchanged.before,unchanged.after);
     assert.deepEqual(unchanged.scores,[]);
     const downgrade=partComparison(installed,itemById('tires-stock'));
-    assert.strictEqual(downgrade.after,measurements.cars[car]['sprint/stock/sport']);
+    assert.deepEqual(downgrade.after,measurements.cars[car]['sprint/stock/sport']);
     assert.match(downgrade.caption,/더 밀려요/);
     const gt=partComparison(installed,itemById('engine-gt'));
     assert.ok(gt.before.launch<gt.after.launch);
