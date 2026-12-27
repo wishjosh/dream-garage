@@ -9,7 +9,7 @@ import {normalizeMedals} from './course-medals.mjs?v=button-taps-1';
 // v2 starts with the December 2026 prize and price tables. The v1 record stays in the browser untouched.
 export const SAVE_KEY='hojin-city-gp:save:v2';
 export const BACKUP_KEY='hojin-city-gp:save:before-import:v2';
-const PREVIOUS_KEY='hojin-city-gp:save:v1',FORMAT=2;
+const PREVIOUS_KEY='hojin-city-gp:save:v1',FORMAT=3;
 export const MAX_TRANSFER_BYTES=128*1024;
 const APP='dream-garage-save',BACKUP_APP='dream-garage-before-import';
 
@@ -83,7 +83,7 @@ export function parseTransfer(text){
  const envelope=parsedJSON(text);
  if(!envelope||typeof envelope!=='object'||Array.isArray(envelope)||envelope.app!==APP)throw error('wrong_game','드림 개러지에서 내려받은 저장 파일이 아니에요.');
  if(envelope.formatVersion===1)throw error('old_economy','상금과 가격을 새로 정하기 전에 내려받은 파일이라 불러올 수 없어요.');
- if(envelope.formatVersion!==FORMAT)throw error('unsupported_version','이 저장 파일 버전은 아직 지원하지 않아요. 게임을 새로고침해 주세요.');
+ if(envelope.formatVersion!==2 && envelope.formatVersion!==FORMAT)throw error('unsupported_version','이 저장 파일 버전은 아직 지원하지 않아요. 게임을 새로고침해 주세요.');
  shape(envelope,['app','formatVersion','exportedAt','save']);
  const save=validateSave(envelope.save);
  return {save,exportedAt:timestamp(envelope.exportedAt),summary:summarizeSave(save)};

@@ -3,6 +3,8 @@ import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {rearWing} from './parts.mjs?v=nine-cars-1';
 import {teamMaterial,doorPlate} from './livery.mjs?v=button-taps-1';
+import {markSheet} from './mark-art.mjs?v=button-taps-1';
+import {markFit,markSpots} from './mark-spots.mjs?v=button-taps-1';
 import {CAR_NAMES} from '../vehicle-presentation.mjs?v=button-taps-1';
 import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=button-taps-1';
 import {itemById} from '../garage-core.mjs?v=button-taps-1';
@@ -371,11 +373,25 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
       darkInk:row.numberInk??'#222c32',name:CAR_NAMES[car]};
     const {family,team}=raceEntry(row.file,index,player), spec=models.get(car).near.spec,pieces=parts.get(family);
     if(index && !plates.has(team.number)) plates.set(team.number,doorPlate(team));
-    const texture=index?plates.get(team.number):doorPlate(team);
-    const ink=teamMaterial(team,spec.ink,texture,light?.fill);
+    const sheet=!index&&loadout.marks ? markSheet(car,team,loadout.marks) : null;
+    const texture=index?plates.get(team.number):sheet?sheet.texture:doorPlate(team);
+    const ink=teamMaterial(team,spec.ink,texture,light?.fill,sheet);
     if(course==='garage'){
       const {doorY,doorZ,sideZ=.41}=spec.ink;
       ink.userData.garageDecals={door:new T.Vector3(0,doorY,doorZ),sticker:new T.Vector3(0,doorY,sideZ)};
+      const {hoodZ,roofZ,roofY,stickerY,rearZ=-1.8}=spec.ink;
+      Object.assign(ink.userData.garageDecals,{
+        'mark-old-door':new T.Vector3(.83,doorY,doorZ),
+        'mark-old-frontFender':new T.Vector3(.86,doorY,sideZ),
+        'mark-old-rearFender':new T.Vector3(.86,doorY,sideZ),
+        'mark-old-hood':new T.Vector3(0,roofY-.18,hoodZ),
+        'mark-old-roof':new T.Vector3(0,roofY+.14,roofZ),
+        'mark-old-rear':new T.Vector3(0,stickerY,rearZ),
+      });
+      for(const spot of markSpots(car)) {
+        const [x,y,z]=markFit(car,spot);
+        ink.userData.garageDecals['mark-'+spot]=new T.Vector3(x,y,z);
+      }
     }
     ink.side=T.FrontSide;
     const helmet=row.driver?driverHelmet(team,index!==0):null;

@@ -20,7 +20,7 @@ function loadout(raw, fallback, owned) {
 // car with an original wing had it fitted. Compare each car independently.
 export function readOutfit(ext,car,parts,unlocked){
   const raw=ext?.livery?.[car]??{};
-  if(!ext || ext.lookVersion===1)return normalizeLivery(raw,car,unlocked);
+  if(!ext || ext.lookVersion===1 || Object.hasOwn(raw,'marks'))return normalizeLivery(raw,car,unlocked);
   const striped=car==='coupe-c' || car==='coupe-d';
   const previous={wing:VEHICLES[car].wings.stock?'stock':'none',pattern:striped?'twins':'solid',
     accent:VEHICLES[car].accent,number:striped?7:null,sticker:'none'};

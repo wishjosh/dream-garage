@@ -1,0 +1,28 @@
+.parts.mark-panel { gap:6px; padding:8px 9px; background:var(--garage-panel); }
+.mark-heading { display:flex; justify-content:space-between; align-items:center; min-height:21px; gap:6px; }
+.mark-heading h2 { font-size:16px; }
+.mark-spots,.mark-choices { display:grid; grid-template-columns:repeat(4,minmax(44px,1fr)); gap:4px; }
+.mark-spots button,.mark-choice { position:relative; display:grid; place-content:center; justify-items:center; gap:0; min-height:44px; padding:2px; border-radius:8px; }
+.mark-spots button { font-size:11px; white-space:nowrap; }
+.mark-diagram { width:43px; height:22px; }
+.diagram-shell { fill:#606e7b; stroke:#9aa8b1; stroke-width:1; }
+.diagram-trim { fill:#29333d; stroke:#a0adb5; stroke-width:.8; }
+.diagram-spot { fill:var(--garage-go); }
+.mark-attached { position:absolute; right:2px; top:2px; display:grid; place-items:center; min-width:15px; height:15px; padding:0 1px; border-radius:3px; background:#1b252e; color:#fff; font:800 10px/1 var(--garage-font); }
+.mark-attached svg { width:13px; height:13px; }
+.mark-spots [aria-pressed=true],.mark-choice[aria-pressed=true],.mark-sizes [aria-pressed=true] { background:var(--garage-pick); color:var(--garage-on-pick); }
+.mark-choices { grid-template-columns:repeat(5,minmax(44px,1fr)); }
+.mark-choice > svg { width:23px; height:23px; }
+.mark-choice small { color:inherit; font-size:10px; }
+.mark-controls,.mark-actions,.mark-sizes { display:flex; align-items:center; gap:4px; }
+.mark-controls { justify-content:space-between; }
+.mark-controls button,.mark-sizes button,.mark-actions button { padding:3px 7px; white-space:nowrap; }
+.mark-panel .mark-controls .look-number { gap:4px; }
+.mark-panel .mark-controls .look-number input { min-height:44px; width:44px; }
+.mark-actions:empty { display:none; }
+@media (orientation: portrait) and (min-width:375px) {
+  .mark-spots { grid-template-columns:repeat(7,minmax(44px,1fr)); }
+  .parts.mark-panel { min-height:246px; }
+  .mark-spots button { font-size:10px; }
+}
+

@@ -106,7 +106,7 @@ test('paid looks are previewed, bought once and then free to wear on either car'
   assert.equal(app.buyCosmetic('wing', 'high').reason, 'invalid');
   assert.deepEqual(app.buyCosmetic('wing', 'low'), {ok: true, price: 400});
   assert.deepEqual(app.buyCosmetic('sticker', 'bolt'), {ok: false, reason: 'funds', missing: 200});
-  room = exteriorRoom(app.state.save, 'sticker', 'bolt');
+  room = exteriorRoom(app.state.save, 'sticker', 'bolt', '', null, 'hood');
   assert.match(room, /data-action="buy-look" disabled>[\s\S]*200 C 부족/);
   room = exteriorRoom(app.state.save, 'pattern');
   assert.equal((room.match(/class="tag"/g) || []).length, 5);

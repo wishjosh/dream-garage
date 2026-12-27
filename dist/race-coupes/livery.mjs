@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
 import {addClearcoat} from './clearcoat.mjs?v=button-taps-1';
 
-import {stickerPaths} from './graphics.mjs?v=garage-coupes-1';
+import {drawNumber,drawSticker,MARK_SHADER} from './mark-art.mjs?v=button-taps-1';
 const stickerTextures=new Map();
 function stickerTexture(id,ink) {
   const key=id+ink;
@@ -10,10 +10,7 @@ function stickerTexture(id,ink) {
   canvas.width=canvas.height=128;
   const ctx=canvas.getContext('2d');
   if(id && id!=='none'){
-    ctx.scale(4.5,4.5);ctx.translate(2,2);
-    const path=new Path2D(stickerPaths[id]);
-    ctx.lineJoin='round';ctx.strokeStyle=ink;ctx.lineWidth=2.2;ctx.stroke(path);
-    ctx.fillStyle='#edf1f4';ctx.fill(path,'evenodd');
+    drawSticker(ctx,id,ink);
   }
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
   stickerTextures.set(key,texture);return texture;
@@ -24,11 +21,7 @@ export function doorPlate(team){
   canvas.width=384;canvas.height=256;
   const ctx=canvas.getContext('2d');
   // Transparent race numerals, without a rectangular plaque or lettering.
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='italic 900 214px Arial';ctx.lineJoin='round';
-  ctx.lineWidth=23;ctx.strokeStyle=team.darkInk??'#172937';
-  ctx.strokeText(team.number,182,135,332);
-  ctx.fillStyle='#edf1f4';ctx.fillText(team.number,182,135,332);
+  drawNumber(ctx,team.number,team.darkInk??'#172937');
   const texture=new T.CanvasTexture(canvas);
   texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
   return texture;
@@ -39,17 +32,27 @@ const SHOWROOM={value:new T.Vector3(.30,.32,.36)};
 
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the numerals follow the door, bonnet and roof curvature.
-export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),fill=SHOWROOM){
+export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),fill=SHOWROOM,marks=null){
   const material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
   // The last number is the power of a street lamp near the car. All are out until the race lights them.
   const lampSpots=material.userData.lampSpots=Array.from({length:4},()=>new T.Vector4(0,0,0,0));
   const uniforms={
     decalSpots:{value:new T.Vector2(sideZ,rearZ)},doorCenter:{value:doorZ},
-    skyFill:fill, indoors:{value:fill===SHOWROOM?1:0}, lampSpots:{value:lampSpots}, stickerMap:{value:stickerTexture(team.sticker??'none',team.darkInk??'#172937')},
+    skyFill:fill, indoors:{value:fill===SHOWROOM?1:0}, lampSpots:{value:lampSpots},
     baseInk:{value:new T.Color(team.base)}, secondInk:{value:new T.Color(team.accent)},
-    keyline:{value:new T.Color(team.trim)}, plate:{value:texture}, doorSize:{value:new T.Vector2(...doorSize)},
+    keyline:{value:new T.Color(team.trim)}, doorSize:{value:new T.Vector2(...doorSize)},
     stickerHeight:{value:stickerY}, design:{value:patterns.indexOf(team.pattern)}, placements:{value:new T.Vector4(doorY,hoodZ,roofZ,roofY)},
   };
+  if(marks){
+    uniforms.markMap={value:marks.texture};
+    uniforms.markCenters={value:marks.centers};
+    uniforms.markFrames={value:marks.frames};
+    uniforms.markTiles={value:marks.tiles};
+    uniforms.oldMarks={value:marks.legacy};
+  }else{
+    uniforms.plate={value:texture};
+    uniforms.stickerMap={value:stickerTexture(team.sticker??'none',team.darkInk??'#172937')};
+  }
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader='attribute vec4 color_1; varying float shade;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshade=color_1.r;');
@@ -61,9 +64,9 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
       float decalCoverage=0.,kept=1.;
       uniform vec2 decalSpots; uniform float doorCenter;
       varying vec3 carPoint; varying vec3 carNormal;
-      uniform sampler2D stickerMap; uniform vec3 skyFill; uniform float indoors; uniform vec4 lampSpots[4];
+      uniform vec3 skyFill; uniform float indoors; uniform vec4 lampSpots[4];
       uniform vec3 baseInk,secondInk,keyline;
-      uniform vec2 doorSize; uniform float stickerHeight; uniform sampler2D plate; uniform int design; uniform vec4 placements;
+      uniform vec2 doorSize; uniform float stickerHeight; uniform int design; uniform vec4 placements;
       float edge(float distance) {
         float aa=max(fwidth(distance),.001);
         return 1.0-smoothstep(-aa,aa,distance);
@@ -71,6 +74,8 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
       vec3 outlineBand(vec3 base,float distance,float halfWidth,float trim){
         return mix(mix(base,keyline,edge(distance-halfWidth-trim)),secondInk,edge(distance-halfWidth));
       }
+      ${marks ? MARK_SHADER : `
+      uniform sampler2D plate,stickerMap;
       vec3 applyPlate(vec3 color,vec2 coords){
         vec2 halfSize=abs(coords)-.5;
         float inside=edge(max(halfSize.x,halfSize.y));
@@ -78,6 +83,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         decalCoverage=inside*digits.a;
         return mix(color,digits.rgb,inside*digits.a);
       }
+      `}
       vec3 paintCar(){
         vec3 p=carPoint;
         vec3 n=normalize(carNormal);
@@ -109,6 +115,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
           c=outlineBand(c,abs(p.x+.35),.18,.04);
           c=outlineBand(c,abs(p.y-.36),.065,.018);
         }
+        ${marks ? 'c=paintMarks(c,p,n);' : `
         // Orthographic side coordinates keep the digits continuous over the door crease.
         if(shoulder>.70){
           c=applyPlate(c,vec2(-sign(p.x)*(p.z-doorCenter),p.y-placements.x)/doorSize);
@@ -124,6 +131,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
           decalCoverage=max(decalCoverage,mark.a);
           c=mix(c,mark.rgb,mark.a);
         }
+        `}
         // Numbers and stickers stay readable where the panel under them is hollow and dark.
         kept=mix(shade,max(shade,.95),decalCoverage);
         c*=kept;
@@ -226,6 +234,6 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
         gl_FragColor.rgb=mix(gl_FragColor.rgb,own,.80*vivid*smoothstep(.03,.12,strong)*(1.-smoothstep(.20,.60,lacquer.a))*(1.-decalCoverage));`);
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb *= paintCar();');
   };
-  material.customProgramCacheKey=()=>'race-coupe-team-5';
+  material.customProgramCacheKey=()=>'race-coupe-team-5'+(marks?'|marks':'');
   return material;
 }

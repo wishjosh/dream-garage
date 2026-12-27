@@ -63,7 +63,7 @@ test('v1 files and backups preserve chase and hood and migrate cockpit to chase'
  for(const view of ['chase','hood','cockpit']){
   const value={...earned(),view},expected={...value,view:view==='cockpit'?'chase':view};
   const text=rewrite(exported(value),data=>{data.save.view=view;});
-  assert.equal(JSON.parse(text).formatVersion,2);
+  assert.equal(JSON.parse(text).formatVersion,3);
   assert.deepEqual(parseTransfer(text).save,expected);
   assert.equal(parseTransfer(text).summary.view,expected.view);
   const storage=new MemoryStorage(JSON.stringify(value));
@@ -92,7 +92,7 @@ test('corrupted current raw is preserved before an import and never silently res
 });
 for(const [label,mutate,code] of [
  ['another game',o=>o.app='captains-aquarium','wrong_game'],
- ['future file version',o=>o.formatVersion=3,'unsupported_version'],
+ ['future file version',o=>o.formatVersion=4,'unsupported_version'],
  ['file from before the prize reset',o=>o.formatVersion=1,'old_economy'],
  ['non-numeric format version',o=>o.formatVersion='1','unsupported_version'],
  ['future save version',o=>o.save.version=2,'unsupported_version'],
