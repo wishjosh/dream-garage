@@ -13,6 +13,31 @@ import {createDriftEffects} from '../dist/drift-boost-visuals.mjs';
 const car='coupe-c';
 const style={wheelShape:'disc',splitter:'track',exhaust:'quad',height:'dropped',glass:'gold'};
 
+test('legacy cars start stock and each fitted car keeps its own style after a transfer',()=>{
+  let save=readCoupeGarage(normalizeSave({version:1,coins:50000}));
+  save.unlocked=ACTIVE_CARS.filter(id=>id!=='hatch-r').map(id=>'car:'+id);
+  const garage=createMainGarage({getSave:()=>save,commit:next=>{save=next;}});
+  for(const id of ACTIVE_CARS){
+    assert.equal(fittedStyle(id,save.livery[id],true),null);
+    if(!hasStyle(id))continue;
+    garage.selectCar(id);
+    assert.equal(save.car,id);
+    for(const [group,value] of Object.entries(style)){
+      if(!save.unlocked.includes(group+':'+value))assert.ok(garage.buyCosmetic(group,value).ok);
+      else garage.customize({[group]:value});
+    }
+    for(const [exhaust,count] of [['center',1],['dual',2],['quad',4]]){
+      const part=fittedStyle(id,{exhaust},true);
+      assert.equal(part.exits.length,count);
+      for(const xyz of part.exits)assert.ok(xyz.length===3&&xyz.every(Number.isFinite));
+    }
+  }
+  const copy=readCoupeGarage(parseTransfer(createTransfer(packCoupeGarage(save))).save);
+  for(const id of ACTIVE_CARS)if(hasStyle(id)){
+    for(const [group,value] of Object.entries(style))assert.equal(copy.livery[id][group],value);
+  }
+});
+
 test('styling buys, fits and transfers without changing driving tuning',()=>{
   let save=readCoupeGarage(normalizeSave({version:1,coins:5000}));
   const garage=createMainGarage({getSave:()=>save,commit:next=>{save=next;}});
