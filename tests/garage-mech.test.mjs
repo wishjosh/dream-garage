@@ -3,9 +3,9 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {itemById, normalizeSave, tuning} from '../dist/garage-core.mjs';
 import {createMainGarage} from '../dist/new-garage-main-state.mjs';
-import {ASSET_VERSION} from '../dist/race-coupes/catalog.mjs';
+import {ASSET_VERSION, TOURNAMENTS} from '../dist/race-coupes/catalog.mjs';
 import {readCoupeGarage} from '../dist/race-coupes/save.mjs';
-import {performanceRoom, vehiclePicker, workOrder} from '../dist/studies/garage-mech/garage-mech.mjs';
+import {performanceRoom, recordsPage, vehicleLineup, vehiclePicker, workOrder} from '../dist/studies/garage-mech/garage-mech.mjs';
 import {LOOKS, exteriorRoom, lookOptions} from '../dist/race-coupes/garage-controls.mjs';
 import {createPreviewSession} from '../dist/garage-preview-core.mjs';
 import {createTurntable} from '../dist/studies/garage-mech/garage-mech-stage.mjs';
@@ -67,23 +67,43 @@ test('the study stage uses a gradient and has no workshop backdrop or lift posts
   for (const source of [css, ui, stage]) assert.doesNotMatch(source, /service-bay|lift-post|해안 정비소/);
 });
 
-test('three starters are selectable in an empty garage at zero cost', () => {
+test('the lineup distinguishes three free cars, current selection, paint and paid prices', () => {
   const app = garage(0);
-  const markup = vehiclePicker(app.state.save);
-  assert.match(markup, /스프린트 쿠페/);
-  assert.match(markup, /하이퍼카/);
+  app.state.save.garage['coupe-c'].paint = 'paint-mint';
+  const markup = vehicleLineup(app.state.save);
+  assert.equal((markup.match(/data-owned="true"/g) || []).length, 3);
+  assert.match(markup, /하이퍼카[\s\S]*?4,800 C/);
+  assert.match(markup, new RegExp('--sample:'+itemById('paint-mint').color));
   assert.doesNotMatch(markup, /buy-car|잠김|부족/);
-  assert.equal((markup.match(/class="car-stat"/g) || []).length, 4);
   for(const car of ['coupe-p','coupe-c','hatch-r']){
     assert.ok(markup.includes('./assets/'+car+'.webp?v='+ASSET_VERSION));
     app.selectCar(car);
     assert.equal(app.state.save.car,car);
     assert.equal(app.state.save.coins,0);
     assert.deepEqual(app.state.save.unlocked,[]);
-    const selected=vehiclePicker(app.state.save);
-    assert.ok(selected.includes('data-value="'+car+'" aria-pressed="true"'));
-    assert.equal((selected.match(/aria-pressed="true"/g) || []).length,1);
+    const selected=vehicleLineup(app.state.save);
+    assert.ok(selected.includes('data-value="'+car+'" data-owned="true" aria-current="true"'));
+    assert.equal((selected.match(/aria-current="true"/g) || []).length,1);
+    assert.match(vehiclePicker(app.state.save), /이 차 타기/);
   }
+  assert.match(vehiclePicker(app.state.save,'','coupe-d'), /disabled>4,800 C 부족/);
+});
+
+test('browsing other tournament records includes its medals without changing the save', () => {
+  const {save}=garage().state;
+  const course='city-geometry-1';
+  save.courseBest[course]={'coupe-c':62.11,'hatch-r':59.22,'coupe-d':56.33};
+  save.medals[course]=2;
+  save.tourMedals.hatch={[course]:1};
+  save.tourMedals.hyper={[course]:3};
+  const before=structuredClone(save);
+  for (const [group,time,level] of [[TOURNAMENTS[0],'0:59.22',1],[TOURNAMENTS[1],'1:02.11',2],[TOURNAMENTS[2],'0:56.33',3]]) {
+    const markup=recordsPage(save,group);
+    assert.ok(markup.includes('data-value="'+group.id+'" aria-pressed="true"'));
+    assert.ok(markup.includes(time));
+    assert.equal((markup.match(/class="earned"/g) || []).length,level);
+  }
+  assert.deepEqual(save,before);
 });
 
 test('paid looks are previewed, bought once and then free to wear on either car', () => {

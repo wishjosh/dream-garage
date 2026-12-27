@@ -41,9 +41,8 @@ button[aria-pressed=true] { border-color: var(--garage-pick); }
 .head-balance,.round,.tabs,.level-strip,.primary,.cup-link { border-radius: 100px; }
 .head-balance { flex:none; margin-left: auto; padding: 8px 12px; white-space: nowrap; }
 .round { width:44px; height:44px; justify-content:center; padding:0; flex:none; }
-.name-link { background:none; border:0; text-align:left; padding:0; }
+.name-link { display:grid; align-content:center; background:none; border:0; text-align:left; padding:2px 0; }
 .name-link small,.name-link strong,.card strong,.card small,.vehicle-card strong,.vehicle-card small { display:block; }
-.car-hint { margin-left:8px; color:var(--garage-go); white-space:nowrap; }
 .name-link strong { font-size:var(--garage-title); line-height:1.12; }
 #study-body { display:flex; flex:1; flex-direction:column; gap:var(--gap); min-width:0; }
 .home-grid { flex:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,31%); grid-template-rows:minmax(184px,1fr) auto; gap:var(--gap) 16px; }
@@ -71,20 +70,18 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .progress-card>small { white-space:nowrap; }
 .tabs,.level-strip { display:flex; align-items:center; padding:3px; width:fit-content; }
 .tabs button,.level-strip button,.category-strip button { border-radius:99px; }
-.tabs button { min-width:clamp(50px,7vw,78px); display:grid; justify-items:center; align-content:center; gap:2px; background:transparent; border:0; color:var(--garage-muted); }
+.tabs button { min-width:44px; padding-inline:clamp(9px,1.6vw,17px); white-space:nowrap; display:grid; justify-items:center; align-content:center; gap:2px; background:transparent; border:0; color:var(--garage-muted); }
 .tabs [aria-current] { color:var(--garage-pick); }
 .primary { justify-content:center; background:var(--garage-go); color:var(--garage-on-go); border-color:transparent; font-weight:800; }
 .start { font-size:var(--garage-heading); }
 .primary:disabled { background:var(--garage-glass); border-color:var(--garage-line); }
 .race-notice,.notice { width:fit-content; padding:4px 10px; font-size:var(--garage-small); }
 .courses,.cup-cards { display:grid; gap:var(--gap); grid-template-columns:repeat(5,minmax(0,1fr)); }
-.vehicle-card,.course,.part,.cup-card { position:relative; }
-.vehicle-card,.course { padding:12px 8px; text-align:left; }
-.vehicle-card img { width:100%; height:clamp(78px,22vh,180px); object-fit:contain; }
-.vehicle-card small,.vehicle-card strong { margin:4px; }
+.course,.part,.cup-card { position:relative; }
+.course { padding:12px 8px; text-align:left; }
 .badge { display:inline-grid; place-items:center; border-radius:50%; background:var(--garage-mid); color:var(--garage-ink); position:absolute; right:2px; bottom:2px; }
 [aria-pressed=true]>.badge { background:var(--garage-pick); color:var(--garage-on-pick); }
-.vehicle-card>.badge,.course>.badge { top:6px; right:6px; bottom:auto; }
+.course>.badge { top:6px; right:6px; bottom:auto; }
 
 .tuning-grid { flex:1; display:grid; grid-template-columns:minmax(0,58fr) minmax(0,42fr); gap:clamp(10px,2vw,28px); }
 .tuning-vehicle { display:grid; grid-template-rows:minmax(140px,1fr) auto; gap:var(--gap); min-width:0; }
@@ -163,7 +160,6 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
   .tabs button { flex:1; }
   .start { min-height:50px; }
   .cup-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .vehicle-card img { height:80px; }
   .tuning-grid { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(180px,1fr) auto; }
   .tuning-vehicle { grid-template-rows:minmax(130px,1fr) auto; }
   /* One height for every item, so the row of tabs above stays under the thumb. */
@@ -212,19 +208,19 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .target { flex-wrap:wrap; }
 .prize-hint { display:inline-flex; align-items:center; gap:4px; margin-left:auto; white-space:nowrap; }
 
-/* One turntable, one purchase action, and a swipeable row grouped by body style. */
-.picker { flex:1; display:grid; min-width:0; grid-template-columns:minmax(0,1fr) minmax(244px,34%); grid-template-rows:minmax(180px,1fr) auto; gap:6px 12px; }
+/* Full lineup and a separate turntable for the car being inspected. */
+.picker { flex:1; display:grid; min-width:0; grid-template-columns:minmax(0,1fr) minmax(244px,34%); grid-template-rows:minmax(180px,1fr); gap:6px 12px; }
 .car-info { align-self:center; display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:4px 8px; }
-.car-info>small { text-align:right; }
+.car-entry { color:var(--garage-go); font-weight:700; grid-column:1/-1; }
+.car-info>small { grid-column:1/-1; }
 .car-info .car-stats { grid-column:1/-1; grid-template-columns:auto 1fr 1fr; margin:4px 0; gap:4px 10px; }
 .car-pace { grid-row:span 2; display:grid; align-content:space-between; text-align:center; padding-right:10px; border-right:1px solid var(--garage-line); }
 .car-pace b { color:var(--garage-go); font-size:var(--garage-small); letter-spacing:1px; white-space:nowrap; }
 .car-info .car-stat { grid-template-columns:2em 1fr; gap:3px; }
 .car-stat .bar { height:7px; background:#ffffff30; }
 .car-stat .bar i { background:var(--garage-go); }
-.samples,.car-order,.car-strip,.car-series>div,.car-confirm div { display:flex; align-items:center; gap:6px; }
-.samples,.car-strip { grid-column:1/-1; overflow-x:auto; overscroll-behavior:contain; scrollbar-width:thin; }
-.samples { gap:0; }
+.samples,.car-order,.car-confirm div { display:flex; align-items:center; gap:6px; }
+.samples { grid-column:1/-1; flex-wrap:wrap; gap:0; }
 .samples button { flex:none; padding:6px; border:0; background:none; }
 .samples button::before { display:block; content:''; background:var(--sample); width:30px; height:30px; border-radius:50%; border:1px solid #ffffff50; box-sizing:border-box; }
 .samples button[aria-current=true]::before { outline:2px solid white; outline-offset:2px; }
@@ -232,14 +228,23 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .car-price { font-weight:750; color:var(--garage-gold); }
 .car-order .primary { flex:1; justify-content:center; min-height:44px; padding:5px 10px; }
 .car-order .primary:disabled { color:var(--garage-muted); background:var(--garage-glass); border-color:var(--garage-line); }
-.car-strip { align-items:start; gap:14px; padding-bottom:3px; }
-.car-series { flex:none; }
-.car-series h2 { font-size:12px; margin:0 0 4px 4px; color:var(--garage-muted); }
-.car-series .vehicle-card { text-align:center; width:clamp(82px,calc((100vw - 105px)/9),146px); padding:3px; border-radius:12px; }
-.car-series .vehicle-card img { height:clamp(36px,10svh,84px); display:block; }
-.car-series .vehicle-card strong,.car-series .vehicle-card small { margin:0; font-size:12px; letter-spacing:-.35px; white-space:nowrap; }
-.car-series .vehicle-card small,.car-confirm p:first-of-type { color:var(--garage-gold); }
-.car-series .vehicle-card[aria-pressed=true] { background:#ffffff17; box-shadow:inset 0 0 0 1px white; }
+#garage-study[data-screen=cars] { block-size:100svh; }
+[data-screen=cars] #study-body { min-height:0; }
+.car-lineup { flex:1; min-height:0; display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); gap:var(--gap); }
+.car-series { display:grid; grid-template-columns:104px repeat(3,minmax(0,1fr)); gap:var(--gap); min-height:0; }
+.series-label { align-self:center; display:grid; gap:2px; }
+.series-label h2 { font-size:15px; white-space:nowrap; }
+.series-label small { font-size:11px; white-space:nowrap; }
+.vehicle-card { display:grid; grid-template-rows:minmax(0,1fr) auto; min-width:0; padding:3px 7px 5px; border-radius:14px; background:#090a0e; text-align:left; }
+.vehicle-card img,.entry-car img { display:block; width:100%; height:100%; min-height:0; object-fit:contain; }
+.vehicle-card[aria-current] { border-color:var(--garage-pick); box-shadow:inset 0 0 0 1px var(--garage-pick); }
+.car-caption { display:flex; justify-content:space-between; align-items:baseline; gap:2px 6px; white-space:nowrap; }
+.car-caption strong { font-size:clamp(11px,1.6vw,14px); }
+.car-caption small { display:inline-flex; align-items:center; gap:4px; color:var(--garage-gold); font-size:11px; }
+.vehicle-card[data-owned=true] small { color:var(--garage-muted); }
+.vehicle-card[aria-current] small { color:var(--garage-pick); }
+.paint-dot { width:9px; height:9px; border-radius:50%; background:var(--sample); border:1px solid #fff8; }
+.car-confirm p:first-of-type { color:var(--garage-gold); }
 .car-confirm { color:inherit; background:var(--garage-panel); border:1px solid var(--garage-line); border-radius:20px; padding:22px; }
 .car-confirm::backdrop { background:#000a; }
 .car-confirm p { margin:10px 0; }
@@ -247,14 +252,36 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .car-confirm button { flex:1; justify-content:center; min-width:112px; }
 .car-message { position:fixed; left:50%; transform:translateX(-50%); bottom:12px; z-index:3; padding:12px; width:max-content; max-width:90%; background:var(--garage-panel); border-radius:16px; }
 @media (orientation:portrait), (max-width:600px) {
-  .picker { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(170px,1fr) auto auto; gap:18px; }
-  .car-info { gap:10px; }
-  .car-series .vehicle-card { width:112px; padding:6px; }
-  .car-series .vehicle-card img { height:58px; }
+  .picker { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(170px,1fr) auto; gap:12px; }
+  .car-info { gap:8px; }
+  .car-lineup { flex:0 1 auto; grid-template-rows:none; gap:clamp(12px,2svh,20px); }
+  .car-series { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto clamp(112px,17svh,148px); }
+  .series-label { grid-column:1/-1; display:flex; align-items:baseline; gap:8px; }
+  .series-label h2 { font-size:17px; }
+  .series-label small { font-size:12px; }
+  .vehicle-card { padding-inline:3px; text-align:center; }
+  .car-caption { flex-direction:column; align-items:center; }
+  .car-caption strong { font-size:clamp(11px,3.2vw,14px); }
+  .tabs button { padding-inline:4px; }
 }
 
-.race-style .tournaments { margin-right:auto; }
-.tournaments button { white-space:nowrap; }
+.entry-car { flex:1; min-width:0; display:grid; grid-template-columns:clamp(52px,11vw,115px) minmax(0,1fr) auto; align-items:center; gap:8px; padding:4px 8px 4px 4px; }
+.entry-car img { height:50px; }
+.entry-car strong,.entry-car small { display:block; }
+.change-car,.record-tournaments button { white-space:nowrap; }
+@media (orientation:landscape) and (min-width:601px) {
+  .vehicle-card { position:relative; grid-template-rows:1fr; align-items:end; }
+  .vehicle-card img {
+    position:absolute; inset:0 0 auto; margin-inline:auto; width:auto; max-width:100%; height:calc(100% - 6px);
+    mask-image:linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent),
+               linear-gradient(transparent, #000 10%, #000 83%, transparent);
+    mask-composite:intersect;
+  }
+  .car-caption { position:relative; text-shadow:0 1px 3px #000,0 0 5px #000; }
+}
+@media (orientation:landscape) and (max-width:760px) {
+  .car-series { grid-template-columns:94px repeat(3,minmax(0,1fr)); }
+}
 @media (orientation:landscape) and (min-width:601px) {
   .cup-cards { grid-template-columns:repeat(5,minmax(0,1fr)); }
   .cup-card { padding:10px; }
@@ -264,14 +291,21 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
   .record-row { min-height:35px; gap:8px; }
 }
 @media (orientation:landscape) and (max-width:760px) {
+  .setup-grid { gap:6px; }
+  .record-row { min-height:32px; }
+  .honours>span { padding-inline:6px; font-size:12px; white-space:nowrap; }
+  .honours>span small { font-size:11px; }
   .race-style { gap:5px; }
   .race-style button { min-width:50px; padding-inline:6px; }
   .course .map { height:44px; }
 }
 @media (orientation:portrait), (max-width:600px) {
   .race-style { flex-wrap:wrap; gap:8px; }
-  .race-style .tournaments { width:100%; }
-  .tournaments button { padding-inline:4px; }
+  .entry-car { flex:1 0 100%; grid-template-columns:72px minmax(0,1fr) auto; }
+  .course { min-height:clamp(55px,8.2svh,72px); }
+  .course .map { height:clamp(36px,6.5svh,54px); }
+  .record-tournaments { flex:0 0 auto; width:100%; }
+  .record-tournaments button { padding-inline:4px; }
 }
 
 .screen-detail { margin-left:10px; white-space:nowrap; }

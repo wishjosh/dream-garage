@@ -20,7 +20,6 @@ function drive(fine,{seconds,lateral=0,speed=30,motion}){
  return poses;
 }
 const spread=(poses,key)=>Math.max(...poses.map(p=>p[key]))-Math.min(...poses.map(p=>p[key]));
-const only=name=>{const fine=createFineMotion({track,kerbAt});for(const key of ['road','kerb','sway'])fine.set(key,key===name?'strong':'off');return fine;};
 
 test('the road shakes a moving car a little and leaves a parked one still',()=>{
  const fine=createFineMotion({track,kerbAt});
@@ -35,18 +34,18 @@ test('the road shakes a moving car a little and leaves a parked one still',()=>{
 test('a kerb lifts the wheels that are on it and tips the car away from it',()=>{
  for(const side of [-1,1]){
   // makeRacer places the car by its middle; the outer wheels then sit on the strip.
-  const last=drive(only('kerb'),{seconds:2,lateral:side*6.8}).at(-1);
+  const last=drive(createFineMotion({track,kerbAt}),{seconds:2,lateral:side*6.8}).at(-1);
   const outer=side>0?[0,2]:[1,3],inner=side>0?[1,3]:[0,2];
   assert.ok(outer.every(i=>last.lift[i]>.035),JSON.stringify(last));
   assert.ok(inner.every(i=>last.lift[i]===0));
   assert.equal(Math.sign(last.roll),side);
  }
- assert.ok(drive(only('road'),{seconds:2,lateral:6.8}).every(p=>p.lift.every(v=>v===0)));
+ assert.ok(drive(createFineMotion({track}),{seconds:2,lateral:6.8}).every(p=>p.lift.every(v=>v===0)));
 });
 
 test('the body keeps swinging briefly after the lean settles',()=>{
  const lean=t=>({roll:t<.5?.05:0});
- const poses=drive(only('sway'),{seconds:5,motion:lean}).map(p=>p.roll);
+ const poses=drive(createFineMotion({track}),{seconds:5,speed:0,motion:lean}).map(p=>p.roll);
  const after=poses.slice(32);
  assert.ok(Math.max(...after)>.002&&Math.min(...after)<-.002);
  assert.ok(Math.abs(poses.at(-1))<.001);
@@ -54,11 +53,13 @@ test('the body keeps swinging briefly after the lean settles',()=>{
 
 test('every movement is bounded, can be turned off and starts again from rest',()=>{
  const fine=createFineMotion({track,kerbAt});
- for(const key of ['road','kerb','sway'])fine.set(key,'strong');
  const rough=drive(fine,{seconds:6,lateral:6.8,speed:40,motion:t=>({roll:Math.sin(t*12)*.08,pitch:Math.cos(t*13)*.05})});
  for(const key of ['heave','pitch','roll'])assert.ok(rough.every(p=>Math.abs(p[key])<=FINE_LIMIT[key]));
- fine.set('road','enormous');
- assert.equal(fine.levels.road,'strong');
+ const calm=fine.amount;
+ fine.drift(true);
+ for(const key of ['road','kerb','sway'])assert.ok(fine.amount[key]>calm[key]);
+ fine.drift(false);
+ assert.equal(fine.amount,calm);
  fine.enabled=false;
  assert.deepEqual(fine.pose('player'),{heave:0,pitch:0,roll:0,lift:[0,0,0,0]});
  fine.enabled=true;

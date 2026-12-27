@@ -98,7 +98,7 @@ test('a long bend keeps its speed in a drift, but entering it fast still costs s
 test('a boost race changes the controls without replacing the saved choices',()=>{
  const game=readFileSync(new URL('../dist/game.mjs',import.meta.url),'utf8');
  assert.match(game,/if\(!boostRace\)rememberPreference\('steering'/);
- assert.match(game,/if\(!boostRace\)rememberPreference\(name/);
+ assert.match(game,/fineMotion\.drift\(boostRace\)/);
  assert.match(game,/recordIdOf\(COURSE_META,boostRace\?'boost':'normal'\)/);
  assert.doesNotMatch(game,/[Tt]rial/);
 });

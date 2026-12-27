@@ -106,7 +106,7 @@
         <div class="set-row"><span class="set-name" id="view-name">시점</span><select id="view-select" data-segments aria-labelledby="view-name"><option value="chase">차 뒤</option><option value="hood">보닛</option></select></div>
         <div class="set-row"><span class="set-name" id="chase-name">차 뒤 거리<small>자동: 차 많으면 멀리</small></span><select id="lab-chase" data-segments aria-labelledby="chase-name"><option value="current">기본</option><option value="near">가까이</option><option value="adaptive">자동</option></select></div>
         <div class="set-row"><span class="set-name" id="speed-name">속도 효과<small>빠른 느낌을 키워요</small></span><select id="speed-feel-select" data-segments aria-labelledby="speed-name"><option value="off">끔</option><option value="weak" selected>약</option><option value="strong">강</option></select></div>
-        <label class="set-row"><span class="set-name">차체 움직임<small>코너와 브레이크에서 차가 기울어요</small></span><input type="checkbox" role="switch" class="switch" id="body-motion" checked></label>
+        <label class="set-row"><span class="set-name">차체 움직임<small>끄면 작은 흔들림과 카메라 반응도 꺼져요</small></span><input type="checkbox" role="switch" class="switch" id="body-motion" checked></label>
       </section>
       <section class="set-group set-sound"><h3>소리</h3>
         <label class="set-row"><span class="set-name">주행·충돌 소리</span><input type="checkbox" role="switch" class="switch" id="impact-audio" checked></label>
@@ -133,30 +133,18 @@
   </dialog>
   <div id="pause-menu" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
     <section class="panel compact pause-panel">
-      <div class="pause-title"><h2 id="pause-title">잠깐 쉬어요</h2><p id="pause-course-name"></p><button id="pause-extra-jump"><span></span> ↓</button></div>
+      <div class="pause-title"><h2 id="pause-title">잠깐 쉬어요</h2><p id="pause-course-name"></p></div>
       <div class="pause-actions"><button id="resume" class="primary">계속 달리기</button><button id="restart" class="secondary">처음부터 다시</button><button id="back-menu" class="secondary">차고로 돌아가기</button></div>
       <div class="set-group"><h3>운전 · 소리</h3>
         <div class="set-row"><span class="set-name" id="pause-steering-name">조향 방식</span><select id="pause-steering-mode" data-segments aria-labelledby="pause-steering-name"><option value="buttons">좌우 버튼</option><option value="slide">엄지 슬라이드</option></select></div>
-        <label class="set-row"><span class="set-name">차체 움직임</span><input type="checkbox" role="switch" class="switch" id="pause-body-motion" checked></label>
+        <label class="set-row"><span class="set-name">차체 움직임<small>끄면 작은 흔들림과 카메라 반응도 꺼져요</small></span><input type="checkbox" role="switch" class="switch" id="pause-body-motion" checked></label>
         <label class="set-row"><span class="set-name">주행·충돌 소리</span><input type="checkbox" role="switch" class="switch" id="pause-impact-audio" checked></label>
       </div>
-      <div class="pause-side">
-      <div class="set-group" id="fine-motion"><h3>잔움직임 · 시험 중</h3>
-        <div class="set-row"><span class="set-name" id="fine-road-name">노면 떨림</span><select id="fine-road" data-segments aria-labelledby="fine-road-name"><option value="off">끔</option><option value="soft" selected>약</option><option value="strong">중</option><option value="bold">강</option></select></div>
-        <div class="set-row"><span class="set-name" id="fine-kerb-name">연석 밟을 때</span><select id="fine-kerb" data-segments aria-labelledby="fine-kerb-name"><option value="off">끔</option><option value="soft">약</option><option value="strong" selected>중</option><option value="bold">강</option></select></div>
-        <div class="set-row"><span class="set-name" id="fine-sway-name">출렁이는 여운</span><select id="fine-sway" data-segments aria-labelledby="fine-sway-name"><option value="off">끔</option><option value="soft" selected>약</option><option value="strong">중</option><option value="bold">강</option></select></div>
-      </div>
-      <div class="set-group" id="drive-feel"><h3>운전 질감 · 시험 중</h3>
-        <label class="set-row"><span class="set-name">기어 변속</span><input type="checkbox" role="switch" class="switch" id="feel-gears" checked></label>
-        <label class="set-row"><span class="set-name">타이어 소리·자국</span><input type="checkbox" role="switch" class="switch" id="feel-tyres" checked></label>
-        <label class="set-row"><span class="set-name">카메라 반응</span><input type="checkbox" role="switch" class="switch" id="feel-camera" checked></label>
-      </div>
-      </div>
-      <div class="pause-extra">
+      <div class="pause-extra" id="pause-extra" hidden>
         <div class="set-group" id="mood-group" hidden><h3>이 서킷 설정</h3>
           <div class="set-row"><span class="set-name" id="mood-weather-name">날씨</span><select id="mood-weather" data-segments aria-labelledby="mood-weather-name"><option value="night">비 오는 밤</option><option value="day">낮</option></select></div>
         </div>
-        <button id="drift-guide-open">드리프트 방법</button>
+        <button id="drift-guide-open" hidden>드리프트 방법</button>
       </div>
     </section>
   </div>

@@ -5,7 +5,7 @@ import {normalizeSave,tuning} from '../dist/garage-core.mjs';
 import {createMainGarage} from '../dist/new-garage-main-state.mjs';
 import {HYPER_ORDER_KEY,SUPERCAR_KEY,packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {SAVE_KEY,createTransfer,parseTransfer,readSnapshot,writeLiveSave} from '../dist/save-transfer.mjs';
-import {vehiclePicker,targetLine,recordsPage} from '../dist/studies/garage-mech/garage-mech.mjs';
+import {vehicleLineup,vehiclePicker,targetLine,recordsPage} from '../dist/studies/garage-mech/garage-mech.mjs';
 import {lookOptions} from '../dist/race-coupes/garage-controls.mjs';
 import {RacePhysics} from '../dist/course-race-physics.mjs';
 import {RacePhysics as Hills} from '../dist/studies/circuit-elevation/physics.mjs';
@@ -92,11 +92,12 @@ test('a local previous-build rewrite preserves deliberate old outfits and blank 
   assert.deepEqual(readSnapshot(store).save,packed);
 });
 
-test('car cards use tournament price order and show four bounded bars for every model',()=>{
-  const save=fresh(),cards=vehiclePicker(save);
+test('car rows use tournament order and each detail shows the group and four bounded bars',()=>{
+  const save=fresh(),cards=vehicleLineup(save);
   assert.deepEqual([...cards.matchAll(/data-action="car" data-value="([^"]+)"/g)].map(m=>m[1]),TOURNAMENTS.flatMap(t=>t.cars));
   for(const id of ACTIVE_CARS){
-    const detail=vehiclePicker(save,'','',id);
+    const detail=vehiclePicker(save,'',id);
+    assert.match(detail,new RegExp(TOURNAMENTS.find(group=>group.cars.includes(id)).name+'에서 달려요'));
     const rank=TOURNAMENTS.find(t=>t.cars.includes(id)).cars.indexOf(id)+1;
     assert.ok(detail.includes('aria-label="3단계 중 '+rank+'">'+'●'.repeat(rank)+'○'.repeat(3-rank)+'</b>'));
     const widths=[...detail.matchAll(/<i style="width:([\d.]+)%"/g)].map(m=>Number(m[1]));

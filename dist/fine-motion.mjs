@@ -2,10 +2,10 @@
 // follows a change of lean. Drawing only. Tyres, collisions and lap times never read it.
 import {clamp,trackFrame} from './race-core.mjs?v=economy-2';
 
+// The drift race moves the body more than an ordinary race.
 export const FINE_AMOUNT=Object.freeze({
- road:Object.freeze({off:0,soft:1,strong:2,bold:3.2}),
- kerb:Object.freeze({off:0,soft:.7,strong:1.5,bold:2.4}),
- sway:Object.freeze({off:0,soft:.7,strong:1.5,bold:2.5}),
+ race:Object.freeze({road:1,kerb:1.5,sway:.7}),
+ drift:Object.freeze({road:3.2,kerb:2.4,sway:2.5}),
 });
 const STEP=1/120,BASE=2.65,TRACK=1.66,deg=Math.PI/180;
 export const FINE_LIMIT=Object.freeze({heave:.1,pitch:2.6*deg,roll:4.6*deg});
@@ -37,8 +37,7 @@ function follow(s,target,rate,damping){
 
 export function createFineMotion({track,kerbAt=()=>0}){
  const cars=new Map(),rest=still();
- const levels={road:'soft',kerb:'strong',sway:'soft'};
- let enabled=true;
+ let enabled=true,amount=FINE_AMOUNT.race;
  function create(r){
   return {travel:0,rest:0,heave:spring(),pitch:spring(),roll:spring(),
    swayPitch:{at:r.motion?.pitch||0,speed:0},swayRoll:{at:r.motion?.roll||0,speed:0},kerb:[0,0,0,0],pose:still()};
@@ -54,8 +53,8 @@ export function createFineMotion({track,kerbAt=()=>0}){
  function advance(r,dt){
   let c=cars.get(r.id);
   if(!c)cars.set(r.id,c=create(r));
-  const speed=Math.abs(r.forwardSpeed||0),road=FINE_AMOUNT.road[levels.road],kerb=FINE_AMOUNT.kerb[levels.kerb],sway=FINE_AMOUNT.sway[levels.sway];
-  const under=r.wheels.map(w=>kerb&&w.contact!==false?kerbUnder(r,w.position):0);
+  const speed=Math.abs(r.forwardSpeed||0);
+  const under=r.wheels.map(w=>w.contact!==false?kerbUnder(r,w.position):0);
   c.rest+=dt;
   let target;
   while(c.rest>=STEP-1e-9){
@@ -63,8 +62,8 @@ export function createFineMotion({track,kerbAt=()=>0}){
    const ground=under.map((height,i)=>{
     c.kerb[i]+=(height-c.kerb[i])*Math.min(1,speed*STEP/.35);
     const at=c.travel-(i>1?BASE:0),side=i%2;
-    return (road?road*roadHeight(at,side,speed):0)
-     +kerb*c.kerb[i]*(1+1.1*visible(speed,2.4)*noise(at/2.4,41+side));
+    return amount.road*roadHeight(at,side,speed)
+     +amount.kerb*c.kerb[i]*(1+1.1*visible(speed,2.4)*noise(at/2.4,41+side));
    });
    target={heave:(ground[0]+ground[1]+ground[2]+ground[3])/4,
     pitch:-(ground[0]+ground[1]-ground[2]-ground[3])/2/BASE,roll:(ground[0]+ground[2]-ground[1]-ground[3])/2/TRACK};
@@ -78,13 +77,13 @@ export function createFineMotion({track,kerbAt=()=>0}){
   const part=key=>c[key].at*.7+target[key]*.3;
   const limit=(key,value)=>clamp(value,-FINE_LIMIT[key],FINE_LIMIT[key]);
   c.pose={heave:limit('heave',part('heave')),
-   pitch:limit('pitch',part('pitch')+sway*(c.swayPitch.at-(r.motion?.pitch||0))),
-   roll:limit('roll',part('roll')+sway*(c.swayRoll.at-(r.motion?.roll||0))),
-   lift:kerb?[...c.kerb]:[0,0,0,0]};
+   pitch:limit('pitch',part('pitch')+amount.sway*(c.swayPitch.at-(r.motion?.pitch||0))),
+   roll:limit('roll',part('roll')+amount.sway*(c.swayRoll.at-(r.motion?.roll||0))),
+   lift:[...c.kerb]};
  }
  return {
-  levels,
-  set(name,level){if(Object.hasOwn(FINE_AMOUNT[name]||{},level))levels[name]=level;},
+  get amount(){return amount;},
+  drift(on){amount=on?FINE_AMOUNT.drift:FINE_AMOUNT.race;},
   set enabled(on){enabled=on;cars.clear();},
   reset(){cars.clear();},
   step(racers,dt){if(enabled&&dt>0)for(const r of racers)if(r.wheels&&r.motion?.enabled)advance(r,dt);},

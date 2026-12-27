@@ -8,14 +8,14 @@ const numeric=(n,d)=>n.toFixed(d);
 const XY=(x,y,angle=0)=>[x,y,angle];
 const duration=2800;
 
-function getResult(data,car,loadout) {
+function getResult(car,loadout) {
   const key=groups.map(group=>loadout[group].split('-')[1]).join('/');
-  return data.cars[car][key];
+  return measurements.cars[car][key];
 }
 
-export function partComparison(save,item,data=measurements) {
+export function partComparison(save,item) {
   const car=save.car, loadout=save.garage[car], candidate={...loadout,[item.category]:item.id};
-  const before=getResult(data,car,loadout), after=getResult(data,car,candidate);
+  const before=getResult(car,loadout), after=getResult(car,candidate);
   const fitted=loadout[item.category], same=fitted===item.id;
   const long=item.id==='engine-gt';
   const scores=RACE_COURSES.map(course=>{
@@ -31,7 +31,7 @@ export function partComparison(save,item,data=measurements) {
     if(item.id==='engine-sprint'){
       tradeoff='긴 직선 끝에서는 GT 엔진이 더 빨라요.';
     } else if(item.id==='engine-gt'){
-      const sprint=getResult(data,car,{...loadout,engine:'engine-sprint'});
+      const sprint=getResult(car,{...loadout,engine:'engine-sprint'});
       tradeoff=sprint.launch<after.launch?'출발해서 100km/h에 닿는 시간은 스프린트가 더 짧아요.':'스프린트보다 사는 데 더 많은 코인이 들어요.';
     } else {
       tradeoff='스프린트와 GT는 처음 출발할 때 더 빨라요.';
@@ -152,8 +152,8 @@ function showMotion(host,comparison,color) {
   };
 }
 
-export function fillPartComparison(host, dialog, save, item, color, diagram, data) {
-  const comparison=partComparison(save,item,data);
+export function fillPartComparison(host, dialog, save, item, color, diagram) {
+  const comparison=partComparison(save,item);
   const {metrics,scores,tradeoff,same}=comparison;
   dialog.querySelector('.part-detail-body').innerHTML=`<section><h3>무엇이 좋아요</h3>
     <dl>${metrics.map(([label,from,to,d,unit])=>`<div><dt>${label}</dt>

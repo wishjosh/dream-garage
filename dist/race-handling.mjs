@@ -215,6 +215,5 @@ export class RacePhysics{
   }return null;
  }
  // Every car shifts gears the same way, or none does, so the race stays even.
- setGearbox(on){for(const e of this.entries)e.config.gearbox=on?GEARBOX:null;}
  dispose(){for(const b of [...this.world.bodies])this.world.removeBody(b);}
 }

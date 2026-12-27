@@ -22,8 +22,8 @@ export function medalTargets(course, car) {
   return MEDAL_TARGETS[course].map(t=>Math.round(t*Math.round(lapFactor*1000)/10)/100);
 }
 
-export function medalsFor(save) {
-  const {id}=tournamentOf(save.car);
+export function medalsFor(save, car=save.car) {
+  const {id}=tournamentOf(car);
   return id==='gt' ? save.medals : save.tourMedals?.[id] ?? {};
 }
 

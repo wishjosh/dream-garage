@@ -14,7 +14,6 @@ import {
   trackBendAhead,
 } from '../dist/camera-feel.mjs';
 import {createCameraRig} from '../dist/studies/coastal-motion/motion.mjs';
-import {readPreference, rememberPreference} from '../dist/drive-preferences.mjs';
 import {raceCourse} from '../dist/race-courses.mjs';
 import {angleDelta} from '../dist/race-core.mjs';
 
@@ -222,29 +221,11 @@ test('everything is zero when switched off or when reduced motion is active, mat
   }
 });
 
-test('pause menu exposes feel-camera in drive-feel and remembers on/off preference', () => {
-  const saved = new Map();
-  const prev = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-  Object.defineProperty(globalThis, 'localStorage', {
-    configurable: true,
-    value: {getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v)},
-  });
-  try {
-    assert.equal(readPreference('camera'), 'on');
-    rememberPreference('camera', 'off');
-    assert.equal(readPreference('camera'), 'off');
-    rememberPreference('camera', 'invalid');
-    assert.equal(readPreference('camera'), 'off');
-    rememberPreference('camera', 'on');
-    assert.equal(readPreference('camera'), 'on');
-  } finally {
-    if (prev) Object.defineProperty(globalThis, 'localStorage', prev);
-    else delete globalThis.localStorage;
-  }
-
+test('the body-motion switch describes and controls the camera and small movements together', () => {
   const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
-  const groupStart = html.indexOf('id="drive-feel"');
-  const groupEnd = html.indexOf('</div>\n      </div>\n    </section>');
-  const group = html.slice(groupStart, groupEnd);
-  assert.match(group, /<label class="set-row"><span class="set-name">카메라 반응<\/span><input type="checkbox" role="switch" class="switch" id="feel-camera" checked><\/label>/);
+  const game = readFileSync(new URL('../dist/game.mjs', import.meta.url), 'utf8');
+  assert.match(html,/차체 움직임<small>끄면 작은 흔들림과 카메라 반응도 꺼져요<\/small>.*id="pause-body-motion"/);
+  const sync=game.slice(game.indexOf('function syncBodyOptions(){'),game.indexOf('// Marina City'));
+  assert.match(sync,/fineMotion\.enabled=bodyMotion&&/);
+  assert.match(sync,/cameraFeel\.enabled=bodyMotion/);
 });

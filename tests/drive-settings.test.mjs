@@ -30,7 +30,7 @@ test('settings and the pause menu show every choice as named buttons or switches
  const settings=part('<dialog id="new-garage-settings"','<div id="pause-menu"'),pause=part('<div id="pause-menu"','<div id="course-map"');
  for(const [html,selects,switches] of [
   [settings,['steering-mode','view-select','lab-chase','speed-feel-select'],['assist','auto-throttle','body-motion','impact-audio']],
-  [pause,['pause-steering-mode','fine-road','fine-kerb','fine-sway','mood-weather'],['pause-body-motion','pause-impact-audio','feel-gears','feel-tyres','feel-camera']]]){
+  [pause,['pause-steering-mode','mood-weather'],['pause-body-motion','pause-impact-audio']]]){
   for(const id of selects){
    const name=html.match(new RegExp('<select id="'+id+'" data-segments aria-labelledby="([^"]+)"'))?.[1];
    assert.ok(name&&html.includes('id="'+name+'"'),id);
@@ -43,6 +43,7 @@ test('settings and the pause menu show every choice as named buttons or switches
   assert.notDeepEqual(labels,['켬','끔'],select.slice(0,40));
   if(labels.includes('끔'))assert.equal(labels[0],'끔',select.slice(0,40));
  }
+ assert.doesNotMatch(pause,/잔움직임 · 시험 중|운전 질감 · 시험 중|feel-gears|feel-tyres|feel-camera|fine-road|fine-kerb|fine-sway/);
  // Going on comes before the choices, so it is on screen without scrolling.
  assert.ok(pause.indexOf('id="resume"')<pause.indexOf('pause-steering-mode'));
  // The close button sits in the fixed header, above the part that scrolls.

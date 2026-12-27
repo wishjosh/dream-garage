@@ -9,7 +9,7 @@ import {packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {createTransfer,parseTransfer} from '../dist/save-transfer.mjs';
 import {raceGrid} from '../dist/race-coupes/teams.mjs';
 import {driverPose,loadRaceCoupes} from '../dist/race-coupes/fleet.mjs';
-import {vehiclePicker} from '../dist/studies/garage-mech/garage-mech.mjs';
+import {vehicleLineup} from '../dist/studies/garage-mech/garage-mech.mjs';
 import {createMainGarage,purchaseCar} from '../dist/new-garage-main-state.mjs';
 import {placePrize} from '../dist/race-core.mjs';
 
@@ -18,7 +18,7 @@ const fresh=()=>readCoupeGarage(normalizeSave({version:1,coins:5000}));
 test('active models have both LODs and small WebP cards, missing models are never offered',async()=>{
   assert.equal(new Set(ids).size,9);
   assert.equal(new Set(CATALOGUE.map(row=>row.file)).size,9);
-  const save=fresh(),html=vehiclePicker(save);
+  const save=fresh(),html=vehicleLineup(save);
   const app=createMainGarage({getSave:()=>save,commit:()=>assert.fail('unexpected mutation')});
   for(const row of CATALOGUE){
     // Only paid engines need extra straight-line force for the fixed-corner driver.

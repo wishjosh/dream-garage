@@ -118,7 +118,7 @@ async function buy() {
   await action('cycle','prev');
   check('화살표로 무료 차를 바로 선택',read().cups.garageCoupes.car === ACTIVE_CARS.filter(id=>!VEHICLES[id].price).at(-1));
   await action('screen','cars');
-  check('차량 목록과 무료 차',garage('.car-strip').querySelectorAll('.vehicle-card').length === ACTIVE_CARS.length && !garage('[data-action=buy-car]'));
+  check('차량 목록과 무료 차',garage('.car-lineup').querySelectorAll('.vehicle-card').length === ACTIVE_CARS.length && !garage('[data-action=buy-car]'));
   await action('car', DEFAULT_CAR);
   await action('choose-car', DEFAULT_CAR);
   check('차량 선택 뒤 이전 차 선택도 보존', read().cups.garageCoupes.car === DEFAULT_CAR && read().car === 'tavaculo');

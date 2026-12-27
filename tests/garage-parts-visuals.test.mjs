@@ -6,7 +6,6 @@ import {RACE_COURSES} from '../dist/race-courses.mjs';
 import {makePartModel} from '../dist/studies/garage-mech/part-models.mjs';
 import {partComparison} from '../dist/studies/garage-mech/part-comparison.mjs';
 import {measurements} from '../dist/studies/garage-mech/part-measurements.mjs';
-import {measurements as noGears} from '../dist/studies/garage-mech/part-measurements-no-gears.mjs';
 
 const bits=CATALOG.filter(({category})=>['engine','tires','brakes'].includes(category));
 const save=(car,loadout={})=>({car,garage:{[car]:{...DEFAULT_LOADOUT,...loadout}}});
@@ -32,9 +31,9 @@ test('each gallery part is a detailed bounded mesh, with body paint on the two m
 test('baked comparisons cover every legal build across all nine cars and five normal courses',()=>{
   const keys=['stock','sprint','gt'].flatMap(engine=>['stock','grip'].flatMap(tires=>['stock','sport'].map(brakes=>[engine,tires,brakes].join('/'))));
   assert.deepEqual(measurements.tracks,RACE_COURSES.map(course=>course.key));
-  for(const data of [measurements,noGears])for(const car of ACTIVE_CARS){
-    assert.deepEqual(Object.keys(data.cars[car]).sort(),keys.slice().sort());
-    for(const row of Object.values(data.cars[car])){
+  for(const car of ACTIVE_CARS){
+    assert.deepEqual(Object.keys(measurements.cars[car]).sort(),keys.slice().sort());
+    for(const row of Object.values(measurements.cars[car])){
       assert.ok(row.launch>0 && row.longSpeed>100 && row.stop>0 && row.cornerSpeed>0);
       assert.ok(row.rolling.some(x=>x>=measurements.straight));
       assert.ok(row.rolling.every((x,i,list)=>i===0||x>=list[i-1]));
@@ -65,8 +64,6 @@ test('comparison uses the installed package, changes only the preview category, 
     assert.match(sprint.caption,/출발이 빨라요/);
     assert.ok(gt.scores.length<=2 && gt.scores.every((row,i,list)=>row.seconds>0 && (!i||row.seconds<=list[i-1].seconds)));
     const sport=partComparison(save(car),itemById('brakes-sport'));
-    const gearless=partComparison(save(car),itemById('engine-sprint'),noGears);
-    assert.notEqual(gearless.before.launch,measurements.cars[car]['stock/stock/stock'].launch);
     assert.ok(sport.after.stop<sport.before.stop);
   }
 });

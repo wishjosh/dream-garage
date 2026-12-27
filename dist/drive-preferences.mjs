@@ -4,12 +4,6 @@ const CHOICES = Object.freeze({
   steering: ['slide', 'buttons'],
   body: ['on', 'off'],
   sound: ['on', 'off'],
-  road: ['soft', 'strong', 'bold', 'off'],
-  kerb: ['strong', 'soft', 'bold', 'off'],
-  sway: ['soft', 'strong', 'bold', 'off'],
-  gears: ['on', 'off'],
-  tyres: ['on', 'off'],
-  camera: ['on', 'off'],
   mood: ['night', 'day'],
   guide: ['new', 'seen'],
 });

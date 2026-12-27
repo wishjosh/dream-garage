@@ -26,9 +26,7 @@
 .set-row + .set-row { border-top: 1px solid rgb(255 255 255 / .08); }
 .set-name { flex: 1 1 0; min-width: 0; font-size: var(--garage-text); font-weight: 650; word-break: keep-all; }
 .set-name small { display: block; margin-top: 1px; font-size: var(--garage-small); font-weight: 500; line-height: 1.3; color: var(--garage-muted); }
-/* Pause rows carry no explanation line, so their names stay on one line and the choice strip gives way. */
-#pause-menu .set-name { flex: none; white-space: nowrap; }
-#pause-menu .segments { flex-basis: 196px; }
+#pause-menu .segments { flex-basis: 178px; }
 label.set-row { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
 /* Every choice strip has the same width and splits it evenly, so the strips line up under each other. */
@@ -38,6 +36,7 @@ label.set-row { cursor: pointer; touch-action: manipulation; -webkit-tap-highlig
   background: none; box-shadow: none; color: var(--garage-muted);
   font: 650 13px/1 var(--garage-font); white-space: nowrap; cursor: pointer; touch-action: manipulation;
 }
+#pause-menu .segments button { min-width:44px; min-height:44px; }
 .segments button[aria-checked=true], #pause-menu .segments button[aria-checked=true] { background: var(--garage-pick); color: var(--garage-on-pick); }
 
 input.switch {
@@ -102,8 +101,7 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-pi
 #pause-menu .pause-title h2 { margin: 0; font-size: var(--garage-heading); font-weight: 700; }
 #pause-menu .pause-title p { margin: 2px 0 0; font-size: var(--garage-small); color: var(--garage-muted); }
 #pause-menu .pause-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-#pause-menu .pause-side { display: flex; flex-direction: column; gap: 8px; }
-#pause-menu .pause-panel .pause-side > .set-group { align-self: stretch; }
+#pause-menu .pause-extra { display:grid; gap:8px; }
 #pause-menu :is(.pause-actions, .pause-extra) > button {
   width: 100%; min-height: 50px; margin: 0; padding: 6px 10px; border-radius: var(--garage-radius); box-shadow: none;
   font: 650 var(--garage-text)/1.2 var(--garage-font); color: var(--garage-ink); background: var(--garage-glass); border: 1px solid var(--garage-line);
@@ -111,22 +109,6 @@ input.switch:checked::before { translate: 20px 0; background: var(--garage-on-pi
 #pause-menu .pause-actions .primary {
   grid-column: 1 / -1; min-height: 54px; border-radius: 99px; border-color: transparent;
   font-size: 16px; font-weight: 700; color: var(--garage-on-go); background: var(--garage-go);
-}
-
-/* What only one circuit or race style has comes last, so everything above keeps its place on every circuit.
-   A small button beside the title names it and scrolls down to it. */
-#pause-menu .pause-panel:not([data-extra]) :is(.pause-extra, #pause-extra-jump) { display: none; }
-#pause-menu .pause-panel[data-extra] {
-  padding-bottom: 18px;
-  -webkit-mask: linear-gradient(#000 calc(100% - 18px), #0000); mask: linear-gradient(#000 calc(100% - 18px), #0000);
-}
-#pause-menu .pause-title { position: relative; }
-/* A long cup name gives way to the button. */
-#pause-menu .pause-panel[data-extra] #pause-course-name { margin-right: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-body[data-boost-race] #pause-menu .pause-panel[data-extra] #pause-course-name { margin-right: 126px; }
-#pause-menu #pause-extra-jump {
-  position: absolute; right: 0; top: -2px; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border-radius: 99px; box-shadow: none;
-  font: 650 13px/1 var(--garage-font); white-space: nowrap; color: var(--garage-ink); background: var(--garage-glass); border: 1px solid var(--garage-line);
 }
 
 @media (orientation: landscape) and (max-height: 600px) {
@@ -137,13 +119,13 @@ body[data-boost-race] #pause-menu .pause-panel[data-extra] #pause-course-name { 
   .set-group { padding-block: 0; }
   #new-garage-settings .set-row { min-height: 48px; padding-block: 2px; }
   .set-links { display: flex; } .set-links button { flex: 1 1 0; }
-  #pause-menu .pause-panel { flex-basis: 700px; max-width: 700px; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto auto 1fr; padding: 14px; gap: 10px 14px; }
-  #pause-menu .pause-actions { align-content: start; }
-  #pause-menu .pause-panel > .set-group { grid-column: 1; grid-row: 3; align-self: start; }
-  /* The second column holds the trial choices: fine motion, then driving feel. */
-  #pause-menu .pause-panel .pause-side { grid-column: 2; grid-row: 1 / 4; align-self: start; gap: 6px; }
-  #pause-menu .pause-panel .pause-extra { grid-column: 1 / -1; grid-row: 4; }
-  #pause-menu .pause-panel .set-group h3 { margin-block: 0 2px; }
-  #pause-menu .pause-panel .set-row { min-height: 40px; }
-  #pause-menu .pause-panel[data-extra] { padding-bottom: 18px; }
+}
+@media (orientation:landscape) and (min-width:600px) {
+  #pause-menu .pause-panel {
+    flex-basis:660px; max-width:660px; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);
+    padding:14px; gap:10px 14px;
+  }
+  #pause-menu .pause-panel > .set-group { grid-column:2; grid-row:1 / span 2; align-self:stretch; }
+  #pause-menu .pause-actions { align-content:end; }
+  #pause-menu .pause-extra { grid-column:1/-1; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); }
 }
