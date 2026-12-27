@@ -157,7 +157,7 @@ export function fillPartComparison(host, dialog, save, item, color, diagram, dat
   const {metrics,scores,tradeoff,same}=comparison;
   dialog.querySelector('.part-detail-body').innerHTML=`<section><h3>무엇이 좋아요</h3>
     <dl>${metrics.map(([label,from,to,d,unit])=>`<div><dt>${label}</dt>
-      <dd><span>${numeric(from,d)}</span><span aria-hidden="true">→</span><b>${numeric(to,d)}</b><small>${unit}</small></dd></div>`).join('')}</dl></section>
+      <dd>${numeric(from,d)===numeric(to,d)?'':`<span>${numeric(from,d)}</span><span aria-hidden="true">→</span>`}<b>${numeric(to,d)}</b><small>${unit}</small></dd></div>`).join('')}</dl></section>
     <section><h3>어디서 좋아요</h3>
       ${scores.length?`<ul>${scores.map(({course,seconds})=>`<li><span class="map">${diagram(course)}</span>
         <span>${course.name}<small>시험 한 바퀴가 ${numeric(seconds,2)}초 빨라요</small></span></li>`).join('')}</ul>`:
