@@ -5,7 +5,7 @@ import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
 import {parkCar} from '../coastal-motion/car-contact.mjs?v=garage-parts-1';
 
 import {STOCK, WINGS} from '../../race-coupes/customization.mjs?v=garage-parts-1';
-import {wheelThumbnails, wingThumbnails} from '../../garage-wheel-thumbnails.mjs';
+import {wheelThumbnails, wingThumbnails} from '../../garage-wheel-thumbnails.mjs?v=garage-parts-1';
 import {CATALOG, itemById} from '../../garage-core.mjs?v=garage-parts-1';
 import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=garage-parts-1';
 import {createWashBrush} from './garage-wash.mjs?v=garage-parts-1';
