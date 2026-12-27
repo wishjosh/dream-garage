@@ -80,7 +80,7 @@ function sharedStageRenderer(renderer, canvas) {
   };
 }
 
-export async function installNewGarage({renderer, fleet, state, start, launchCup, cupLabel, progress, onTitle, onDriftGuide, refreshSettings = () => {}}) {
+export async function installNewGarage({renderer, fleet, state, start, launchCup, replayCup, cupLabel, progress, onTitle, onDriftGuide, refreshSettings = () => {}}) {
   const host = document.createElement('div');
   host.id = 'new-garage';
   host.hidden = true;
@@ -104,7 +104,7 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
   const ui = mountMechanicalGarage(root, state, {
     assetDirectory: new URL('./studies/garage-mech/assets/', import.meta.url).href,
     start,prepareCar:fleet.prepareCar,
-    launchCup, cupLabel, progress, onDriftGuide,
+    launchCup, replayCup, cupLabel, progress, onDriftGuide,
     onSettings: () => {
       refreshSettings();
       settings.showModal();

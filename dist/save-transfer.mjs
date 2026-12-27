@@ -1,4 +1,5 @@
 import {HYPER_ORDER_KEY,HYPERCAR_KEY,SUPERCAR_KEY,normalizedExtension,readOutfit} from './race-coupes/save.mjs?v=garage-parts-1';
+import {STYLE_OPTIONS,STYLE_PRICES} from './race-coupes/style-options.mjs?v=garage-parts-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
 import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=garage-parts-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
@@ -232,9 +233,45 @@ function recoverConditions(storage,current){
   return {...current,save:restored,summary:summarizeSave(restored),recovered:true};
  }catch{return current;}
 }
+// d6e2155 keeps the wallet but drops style parts it does not know. A phone can
+// still open that cached build for minutes after an update, so the paid parts
+// also live in a record that only builds with style parts write.
+const STYLE_KEY='hojin-city-gp:style-parts:v1';
+const STYLE_KEYS=Object.entries(STYLE_PRICES).flatMap(([group,prices])=>Object.keys(prices).map(id=>group+':'+id));
+function rememberStyles(storage,save){
+ try{
+  const ext=save?.cups?.garageCoupes,keys=STYLE_KEYS.filter(key=>ext?.unlocked.includes(key));
+  if(!keys.length){
+   if(storage.getItem(STYLE_KEY)!==null)storage.removeItem(STYLE_KEY);
+   return;
+  }
+  const worn=Object.fromEntries(Object.entries(ext.livery).map(([car,look])=>[car,
+   Object.fromEntries(Object.keys(STYLE_OPTIONS).filter(group=>own(look,group)).map(group=>[group,look[group]]))]));
+  const data=JSON.stringify({keys,worn,races:save.races,backup:backupInfo(storage)?.createdAt??null});
+  if(storage.getItem(STYLE_KEY)!==data)storage.setItem(STYLE_KEY,data);
+ }catch{} // A failed spare write must not block the main save.
+}
+function recoverStyles(storage,current){
+ try{
+  const save=current.save,raw=current.raw&&JSON.parse(current.raw).cups?.garageCoupes;
+  if(!save?.cups.garageCoupes||!Array.isArray(raw?.unlocked))return current;
+  const saved=JSON.parse(storage.getItem(STYLE_KEY));
+  const lost=STYLE_KEYS.filter(key=>saved?.keys?.includes(key)&&!raw.unlocked.includes(key));
+  // Importing, restoring or starting over moves the backup or the race count.
+  if(!lost.length||saved.backup!==(backupInfo(storage)?.createdAt??null)||!integer(saved.races)||saved.races>save.races)return current;
+  const copy=structuredClone(save),ext=copy.cups.garageCoupes;
+  ext.unlocked=[...ext.unlocked,...lost];
+  for(const [car,look] of Object.entries(ext.livery))for(const group of Object.keys(STYLE_OPTIONS)){
+   if(own(saved.worn?.[car]??{},group)&&!own(raw.livery?.[car]??{},group))look[group]=saved.worn[car][group];
+  }
+  const restored=validateSave(copy);
+  return {...current,save:restored,summary:summarizeSave(restored),recovered:true};
+ }catch{return current;}
+}
 function rememberCars(storage,save){
  rememberConditions(storage,save);
  rememberTours(storage,save);
+ rememberStyles(storage,save);
  try{
   const ext=save?.cups?.garageCoupes;
   const cars=ext?.unlocked.filter(key=>key.startsWith('car:')).map(key=>key.slice(4))??[];
@@ -284,7 +321,7 @@ function recoverCars(storage,current){
 }
 export function readSnapshot(storage){
  const raw=read(storage,SAVE_KEY);
- return recoverConditions(storage,recoverTours(storage,recoverCars(storage,snapshot(raw,raw===null?previousSettings(storage):undefined))));
+ return recoverStyles(storage,recoverConditions(storage,recoverTours(storage,recoverCars(storage,snapshot(raw,raw===null?previousSettings(storage):undefined)))));
 }
 export function prepareImport(storage,text){
  const parsed=parseTransfer(text),current=readSnapshot(storage);

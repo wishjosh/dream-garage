@@ -246,14 +246,20 @@ function cupPage(save, storageOK) {
       <button data-action="launch-cup" data-value="${cup.id}" ${next && storageOK ? '' : 'disabled'}>${label}</button></article>`;
   }).join('')}</section><p class="target">1위 10 · 2위 6 · 3위 4 · 4위 2</p>`;
 }
-export function recordsPage(save, group=tournamentOf(save.car)) {
+export function recordsPage(save, group=tournamentOf(save.car), replay=false) {
   const car=group.cars[0];
   return `<div class="level-strip record-tournaments" role="group" aria-label="기록 대회">${TOURNAMENTS.map(row=>
     `<button data-action="record-tournament" data-value="${row.id}" ${pressed(row.id===group.id)}>${row.name}</button>`).join('')}</div>
     <div class="record-groups">${Object.entries(RACE_STYLES).map(([style,{name}]) => `<section class="records panel" aria-label="${name} 경주 최고 기록"><h2>${name}</h2>${courses(style).map(c => {
     const time = best(save,c.record,group),prefix=earlierBest(save,c.record,time,car)?'이전 ':'';
     return `<div class="record-row"><strong>${c.shortName}</strong><span>${time === null ? '기록 없음' : prefix+clock(time)}</span>${medals(save,c.record,car)}</div>`;
-  }).join('')}</section>`).join('')}</div><section class="honours" aria-label="컵 우승">${CUPS.filter(c=>canEnterCup(c,car)).map(c => `<span class="panel">${icon(save.cups.won.includes(c.id)?'check':'trophy')}${c.name}<small>${save.cups.won.includes(c.id)?'우승':'미우승'}</small></span>`).join('')}</section>`;
+  }).join('')}</section>`).join('')}</div><section class="honours" aria-label="컵 우승">${CUPS.filter(cup=>canEnterCup(cup,car)).map(cup => {
+    const won = save.cups.won.includes(cup.id);
+    const label = `${icon(won?'check':'trophy')}${cup.name}<small>${won?'우승':'미우승'}</small>`;
+    return won && replay
+      ? `<button type="button" class="panel" data-action="replay-cup" data-value="${cup.id}" aria-label="${cup.name} 우승 장면 다시 보기">${label}</button>`
+      : `<span class="panel">${label}</span>`;
+  }).join('')}</section>`;
 }
 
 function createStage() {
@@ -280,7 +286,7 @@ function createStage() {
 export function mountMechanicalGarage(root, state, {
   assetDirectory = './assets/',
   start, prepareCar=async()=>{},
-  launchCup,
+  launchCup, replayCup,
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
@@ -520,7 +526,7 @@ export function mountMechanicalGarage(root, state, {
       }
     }
     if (screen === 'setup') main.innerHTML = setupPage(state.state, assetDirectory);
-    if (screen === 'records') main.innerHTML = recordsPage(save, recordGroup);
+    if (screen === 'records') main.innerHTML = recordsPage(save, recordGroup, Boolean(replayCup));
     if (screen === 'cups') main.innerHTML = cupPage(save, state.state.storageOK);
     if (screen === 'repair') main.innerHTML = repairRoom(save, chosen, notice);
     if (screen === 'wash') { main.innerHTML = washRoom(); washReading(); }
@@ -673,6 +679,8 @@ export function mountMechanicalGarage(root, state, {
   async function activate(button) {
     const {action, value} = button.dataset;
     switch (action) {
+      case 'replay-cup':
+        replayCup?.(value); break;
       case 'screen': {
         if (value==='home') {
           const request=++carRequest;
