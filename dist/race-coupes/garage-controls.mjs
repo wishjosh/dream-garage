@@ -8,17 +8,6 @@ import {icon} from '../studies/garage-mech/garage-icons.mjs?v=looks-performance-
 export const LOOKS={paint:'색',pattern:'무늬',accent:'무늬 색',wheels:'휠',wing:'날개',number:'번호',sticker:'스티커'};
 const lookIcons={paint:'paint',pattern:'pattern',accent:'palette',wheels:'wheel',wing:'wing',number:'number',sticker:'sticker'};
 export const isPart=group=>group==='paint'||group==='wheels';
-// Front silhouettes show the blade height above a common rear-deck line.
-const wingIcons={
-  none:'M3 19H21 M9 12L15 6',
-  stock:'M3 6L12 8L21 6 M3 4V8 M21 4V8 M8 8L10 18 M16 8L14 18 M3 19H21',
-  low:'M3 12H21 M3 10V13 M21 10V13 M8 13L9 18 M16 13L15 18 M3 19H21',
-  high:'M2 5H22 M2 3V7 M22 3V7 M7 6L9 18 M17 6L15 18 M3 19H21',
-  lip:'M4 16Q12 19 20 16 M6 17L7 19 M18 17L17 19 M3 19H21',
-};
-function wingOption(id){
-  return `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${wingIcons[id]}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-}
 const cash=value=>value.toLocaleString('ko-KR')+' C';
 const cupName=id=>CUPS.find(cup=>cup.id===id)?.name;
 
@@ -54,18 +43,20 @@ export function lookOptions(save,group){
   return Object.entries(names).map(([id,name])=>({id,name,price:cosmeticPrice(group,id),owned:hasCosmetic(save,group,id),worn:id===worn}));
 }
 const swatch=color=>`<i class="swatch" style="--sample:${color}"></i>`;
-function sample(save,group,{id,color},wheelImages){
+function sample(save,group,{id,color},partImages){
   const car=save.car;
   if(group==='paint')return swatch(color??STOCK[car]);
   if(group==='accent')return swatch(id);
-  if(group==='wheels')return wheelImages?.[id]?`<img class="wheel" alt="" src="${wheelImages[id]}">`:icon('wheel',true);
-  if(group==='wing')return wingOption(id);
+  if(group==='wheels'||group==='wing') {
+    const image=partImages?.[id];
+    return image?`<img class="fitted-part" alt="" src="${image}">`:'';
+  }
   if(group==='sticker')return drawing(stickerPaths[id]);
   const base=CATALOG.find(part=>part.id===save.garage[car].paint)?.color??STOCK[car];
   return drawing(patternPaths[id],base,save.livery[car].accent);
 }
 // trying: the id of a look that is not owned yet, shown on the car before it is bought.
-export function exteriorRoom(save,group,trying=null,notice='',wheelImages=null){
+export function exteriorRoom(save,group,trying=null,notice='',partImages=null){
   let heading,body,footer='';
   if(group==='number'){
     const {number}=save.livery[save.car];
@@ -77,7 +68,7 @@ export function exteriorRoom(save,group,trying=null,notice='',wheelImages=null){
     const shown=options.find(option=>option.id===trying)??options.find(option=>option.worn)??options[0];
     heading=`<h2>${shown.name}</h2>${shown.worn?'':'<small>미리 보는 중</small>'}`;
     body=`<div class="look-options" aria-label="${LOOKS[group]} 고르기">${options.map(option=>
-      `<button class="look" data-action="look" data-value="${option.id}" aria-label="${optionName(option)}" aria-pressed="${option===shown}" title="${option.name}">${sample(save,group,option,wheelImages)}${optionMark(option)}</button>`).join('')}</div>`;
+      `<button class="look" data-action="look" data-value="${option.id}" aria-label="${optionName(option)}" aria-pressed="${option===shown}" title="${option.name}">${sample(save,group,option,partImages)}${group==='wing'||group==='wheels'?`<span class="fitted-name">${option.name.replace(/ 휠$/,'')}</span>`:''}${optionMark(option)}</button>`).join('')}</div>`;
     footer=orderButton(shown,save.coins,{worn:'사용 중',wear:'사용',wearAction:'look',buyAction:'buy-look'});
   }
   return `<div class="tuning-grid"><div class="tuning-vehicle"><div data-stage-slot></div>${categoryTabs('외관 항목','look-group',LOOKS,lookIcons,group)}</div>
