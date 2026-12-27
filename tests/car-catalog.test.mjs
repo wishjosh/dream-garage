@@ -22,9 +22,9 @@ test('active models have both LODs and small WebP cards, missing models are neve
   const app=createMainGarage({getSave:()=>save,commit:()=>assert.fail('unexpected mutation')});
   for(const row of CATALOGUE){
     // Only paid engines need extra straight-line force for the fixed-corner driver.
-    const forceLimit={'hatch-b':1.106,'coupe-g':1.116,'coupe-s':1.13,'coupe-p':1.185};
+    const forceLimit={'hatch-b':1.106,'coupe-g':1.116,'coupe-s':1.135,'coupe-d':1.185};
     for(const [key,n] of Object.entries(row.traits)){
-      const limit=key==='force' ? (forceLimit[row.id]??1.1) : 1.1;
+      const limit=key==='force' ? (forceLimit[row.id]??1.1) : key==='maxSpeed'&&row.id==='coupe-d'?1.115:1.1;
       assert.ok(n>=.95&&n<=limit,row.id+' '+key);
     }
     assert.equal(html.includes(row.thumbnail),row.ready);
@@ -40,7 +40,7 @@ test('active models have both LODs and small WebP cards, missing models are neve
     assert.ok(card.length<=25000);
   }
   const paid=CATALOGUE.filter(row=>row.price).sort((a,b)=>a.price-b.price);
-  assert.deepEqual(paid.map(row=>row.id),['hatch-b','coupe-r','hatch-w','coupe-s','coupe-g','coupe-p']);
+  assert.deepEqual(paid.map(row=>row.id),['hatch-b','coupe-r','hatch-w','coupe-s','coupe-g','coupe-d']);
   assert.deepEqual([paid[0].price,paid.at(-1).price].map(n=>n/placePrize(3,'rookie')),[5,24]);
 });
 test('a retry keeps its grid, a new event mixes opponents, and exactly three model types are used',()=>{
@@ -60,13 +60,14 @@ test('a retry keeps its grid, a new event mixes opponents, and exactly three mod
 });
 test('old transfer and unknown selections retain balance, parts, looks, medals and lap times',()=>{
   const save=fresh(),track='city-geometry-1';
-  save.car='coupe-d';save.unlocked=['sticker:bolt','wing:low'];
+  save.car=save.lastCars.hyper='coupe-d';save.unlocked=['car:coupe-d','sticker:bolt','wing:low'];
   save.owned.push('paint-mint');save.garage[save.car].paint='paint-mint';
   save.livery[save.car].sticker='bolt';save.livery[save.car].wing='low';
   save.courseBest[track]={[save.car]:62};save.races=7;save.medals[track]=2;
   const file=JSON.parse(createTransfer(packCoupeGarage(save)));
   const ext=file.save.cups.garageCoupes;
-  for(const row of CATALOGUE.filter(row=>row.price)){
+  ext.unlocked=ext.unlocked.filter(key=>key!=='car:coupe-c'&&key!=='car:coupe-p');
+  for(const row of CATALOGUE.filter(row=>row.price&&row.id!=='coupe-d')){
     delete ext.livery[row.id];delete ext.garage[row.id];
   }
   {
@@ -145,7 +146,8 @@ for(const id of ids)test(id+' starts blank, keeps explicit zero and can return t
 test('Supercar offers one bare deck and two fitted wings, including after transfer',()=>{
   let save={...fresh(),coins:5600};
   const app=createMainGarage({getSave:()=>save,commit:next=>{save=next;}});
-  assert.equal(app.buyCar('coupe-p').ok,true);
+  app.selectCar('coupe-p');
+  assert.equal(save.car,'coupe-p');
   assert.deepEqual(lookOptions(save,'wing').map(o=>o.id),['none','low','lip']);
   const transfer=()=>readCoupeGarage(parseTransfer(createTransfer(packCoupeGarage(save))).save);
   assert.equal(transfer().livery['coupe-p'].wing,'none');

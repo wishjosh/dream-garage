@@ -8,6 +8,11 @@ import {hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=
 // Keep registered slots across builds even if their assets are temporarily disabled.
 const slots=Object.keys(VEHICLES);
 const compatible = CARS.filter(car=>car!=='f2002');
+// Old releases preserve known car keys but strip new fields. The Sprint Coupe
+// has always been free and never had a purchase, so its key marks the change.
+export const HYPER_ORDER_KEY='car:coupe-c';
+export const SUPERCAR_KEY='car:coupe-p';
+export const HYPERCAR_KEY='car:coupe-d';
 function loadout(raw, fallback, owned) {
   const parts = {...fallback};
   for (const category of Object.keys(CATEGORIES)) {
@@ -36,19 +41,24 @@ export function readCoupeGarage(save) {
   // save cannot issue another refund, even after an older release rewrites it.
   const receipt=unlocked.indexOf('car:hatch-r');
   if(receipt>=0)unlocked.splice(receipt,1);
-  const coins=receipt>=0 ? Math.min(1e9,save.coins+800) : save.coins;
-  const car=hasCar({unlocked},ext?.car)?ext.car:DEFAULT_CAR;
+  const oldHyper=ext && !unlocked.includes(HYPER_ORDER_KEY);
+  const supercarRefund=oldHyper && unlocked.includes(SUPERCAR_KEY) ? 4800 : 0;
+  if(oldHyper && !unlocked.includes(HYPERCAR_KEY))unlocked.push(HYPERCAR_KEY);
+  const ownedKeys=normalizeUnlocked(unlocked.filter(key=>key!==HYPER_ORDER_KEY && key!==SUPERCAR_KEY));
+  const coins=Math.min(1e9,save.coins+(receipt>=0?800:0)+supercarRefund);
+  const hyperRefundPending=supercarRefund>0 || ext?.hyperRefundPending===true;
+  const car=hasCar({unlocked:ownedKeys},ext?.car)?ext.car:DEFAULT_CAR;
   const lastCars={},tourMedals={};
   for(const group of TOURNAMENTS){
     const previous=ext?.lastCars?.[group.id];
-    lastCars[group.id]=group.cars.includes(previous)&&hasCar({unlocked},previous)?previous:group.cars[0];
+    lastCars[group.id]=group.cars.includes(previous)&&hasCar({unlocked:ownedKeys},previous)?previous:group.cars[0];
     if(group.id!=='gt')tourMedals[group.id]=normalizeMedals(ext?.tourMedals?.[group.id]);
   }
   lastCars[tournamentOf(car).id]=car;
   for(const car of slots){
     conditions[car]=readCondition(ext?.conditions?.[car]);
-    garage[car]=loadout(ext?.garage?.[car],(!ext && !VEHICLES[car].price ? save.garage[save.car] : null)??DEFAULT_LOADOUT,save.owned);
-    livery[car]=readOutfit(ext,car,garage[car],unlocked);
+    garage[car]=loadout(ext?.garage?.[car],(!ext && (!VEHICLES[car].price || car==='coupe-d') ? save.garage[save.car] : null)??DEFAULT_LOADOUT,save.owned);
+    livery[car]=readOutfit(ext,car,garage[car],ownedKeys);
   }
   const courses=new Set(Object.keys(save.courseBest??{}));
   for(const course of [...ACTIVE_COURSE_IDS,...BOOST_RECORD_IDS])if(ext?.courseBest?.[course])courses.add(course);
@@ -66,13 +76,18 @@ export function readCoupeGarage(save) {
   // b46703a rejects unknown top-level fields, but accepts and skips optional fields in cups.
   const {garageCoupes,...cups}=save.cups;
   return {...save,legacy:{car:save.car,garage:save.garage,best:save.best,courseBest:save.courseBest??{}},
-    car,lastCars,tourMedals,conditions,coins,garage,livery,unlocked,courseBest,best:{},cups};
+    car,lastCars,tourMedals,conditions,coins,garage,livery,unlocked:ownedKeys,courseBest,best:{},cups,
+    ...(hyperRefundPending?{hyperRefundPending}:{}),
+  };
 }
 export function packCoupeGarage(save) {
-  const {legacy,livery,unlocked,lastCars,tourMedals,conditions,...current}=save;
+  const {legacy,livery,unlocked,lastCars,tourMedals,conditions,hyperRefundPending,...current}=save;
   if(!legacy) return save;
   return {...current,...legacy,cups:{...current.cups,garageCoupes:{
-    lookVersion:1,car:current.car,lastCars,tourMedals,conditions,garage:current.garage,livery,unlocked,courseBest:current.courseBest,
+    lookVersion:1,car:current.car,lastCars,tourMedals,conditions,garage:current.garage,livery,
+    // The older nine-car build can also select the now-free Supercar.
+    unlocked:normalizeUnlocked([...unlocked,HYPER_ORDER_KEY,SUPERCAR_KEY]),courseBest:current.courseBest,
+    ...(hyperRefundPending?{hyperRefundPending}:{}),
   }}};
 }
 export function normalizedExtension(save, raw) {

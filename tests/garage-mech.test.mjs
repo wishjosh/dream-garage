@@ -74,7 +74,7 @@ test('three starters are selectable in an empty garage at zero cost', () => {
   assert.match(markup, /하이퍼카/);
   assert.doesNotMatch(markup, /buy-car|잠김|부족/);
   assert.equal((markup.match(/class="car-stat"/g) || []).length, 4);
-  for(const car of ['coupe-d','coupe-c','hatch-r']){
+  for(const car of ['coupe-p','coupe-c','hatch-r']){
     assert.ok(markup.includes('./assets/'+car+'.webp?v='+ASSET_VERSION));
     app.selectCar(car);
     assert.equal(app.state.save.car,car);

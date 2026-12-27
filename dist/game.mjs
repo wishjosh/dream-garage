@@ -450,7 +450,13 @@ async function boot(){
   $('hud').hidden=$('result').hidden=$('pause-menu').hidden=$('countdown').hidden=$('welcome').hidden=true;
   disposeVisuals();
   retainCars([selected]);
-  syncOptions();newGarage.open(screen);carLight.warm();
+  let refundNotice='';
+  if(save.hyperRefundPending && !wearStart && !crashDemo){
+   delete save.hyperRefundPending;
+   if(persist())refundNotice='슈퍼카가 기본 차가 되어 4,800 C를 돌려받았어요';
+   else save.hyperRefundPending=true;
+  }
+  syncOptions();newGarage.open(screen,refundNotice);carLight.warm();
  }
  function setPause(feedback = false){
   if(!['race','countdown'].includes(mode))return;

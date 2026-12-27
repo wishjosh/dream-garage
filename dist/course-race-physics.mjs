@@ -22,11 +22,11 @@ export class RacePhysics extends CityPhysics{
   if(this.masterGrid){
    this.opponentLevel={...this.opponentLevel,...this.opponentLevel.courses[track.id]};
    const engine=itemById('engine-gt');
-   kit={force:engine.force,maxSpeed:engine.maxSpeed,grip:itemById('tires-grip').grip,brake:itemById('brakes-sport').brake};
+   kit={force:engine.force,maxSpeed:engine.maxSpeed,rollingForce:engine.rollingForce,grip:itemById('tires-grip').grip,brake:itemById('brakes-sport').brake};
   }
   if(options.style==='boost'&&this.opponentLevel){
    this.opponentLevel=boostLevel(this.opponentLevel);
-   kit=Object.fromEntries(Object.entries(BOOST_RIVALS.kit).map(([key,value])=>[key,value*(kit?.[key]??1)]));
+   kit={...kit,...Object.fromEntries(Object.entries(BOOST_RIVALS.kit).map(([key,value])=>[key,value*(kit?.[key]??1)]))};
   }
   if(kit)for(const e of this.entries.slice(1))e.config=vehicleConfig(e.r.car,kit);
  }

@@ -118,9 +118,9 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
   ]);
 
   return {
-    open(screen = 'home') {
+    open(screen = 'home', notice = '') {
       host.hidden = false;
-      ui.open(screen);
+      ui.open(screen, notice);
     },
     hide() {
       host.hidden = true;

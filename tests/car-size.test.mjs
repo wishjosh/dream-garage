@@ -13,10 +13,10 @@ import {airbornePose} from '../dist/crash-view.mjs';
 import {tyrePosition} from '../dist/tyre-feel.mjs';
 import * as T from '../dist/vendor/three.module.js';
 
-function grid(car,count=1){
+function grid(car,count=1,traits=VEHICLES[car].traits){
  const track=raceCourse('tour').create();
  const racers=Array.from({length:count},(_,i)=>makeRacer(track,{id:i?'bot'+i:'player',car,s:7*i,lane:i%2?2.3:-2.3}));
- return new RacePhysics(track,racers,{[car]:roadRig},{autoRecovery:true,raceRecovery:true,finishDriveThrough:true,difficulty:'rookie',playerTuning:VEHICLES[car].traits});
+ return new RacePhysics(track,racers,{[car]:roadRig},{autoRecovery:true,raceRecovery:true,finishDriveThrough:true,difficulty:'rookie',playerTuning:traits});
 }
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,a+' vs '+b);
 test('all car sizes feed the road and flight boxes, parked gaps and re-entry checks',()=>{
@@ -69,15 +69,20 @@ test('real near and far tyres stay round, grounded and centred when steering and
  }
 });
 
-test('the hypercar drives the exact unscaled solo lap from 2fc3181',()=>{
- const p=grid('coupe-d'),[e]=p.entries;
- let time=0;
- while(!e.r.finished&&time<100){
-  const out=p.step(1/60,{...p.route(e),wheelCommand:true},true);
-  time+=out.raceSeconds;
-  assert.equal(out.hits.length,0);
-  finishRacer(e.r,p.track,time);
- }
- assert.equal(e.r.finishTime,77.96208333333682);
- p.dispose();
+test('the hypercar recreates the 2fc3181 solo lap at the old tune and improves it with its new tune',()=>{
+ const oldTime=77.96208333333682;
+ const lap=traits=>{
+  const p=grid('coupe-d',1,traits),[e]=p.entries;
+  let time=0;
+  while(!e.r.finished&&time<100){
+   const out=p.step(1/60,{...p.route(e),wheelCommand:true},true);
+   time+=out.raceSeconds;
+   assert.equal(out.hits.length,0);
+   finishRacer(e.r,p.track,time);
+  }
+  p.dispose();
+  return e.r.finishTime;
+ };
+ assert.equal(lap({force:1.05,maxSpeed:1.05,grip:.97,brake:1}),oldTime);
+ assert.ok(lap()<oldTime);
 });

@@ -106,7 +106,7 @@ test('the race uses the mounted engine and settles into the same garage record o
   const storage = memory({[SAVE_KEY]: JSON.stringify(legacy)});
   const {garage, commit} = connect(storage);
   assert.equal(garage.buy('engine-gt').ok, true);
-  assert.equal(tuning(garage.state.save, 'tavaculo').maxSpeed, 1.08);
+  assert.equal(tuning(garage.state.save, 'tavaculo').maxSpeed, 1.17);
   garage.applySetup('circuit', 'pro');
   garage.applySetup('unknown', 'rookie');
   assert.equal(garage.state.course, 'circuit');

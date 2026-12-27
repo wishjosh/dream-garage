@@ -539,7 +539,7 @@ export function mountMechanicalGarage(root, state, {
     }
   }
 
-  function open(next) {
+  function open(next, announcement='') {
     if (screen === 'wash') {
       stopWashGesture();
       persistWash();
@@ -564,6 +564,14 @@ export function mountMechanicalGarage(root, state, {
       showedWashGuide = true;
     }
     render();
+    if(announcement){
+      const alert=document.createElement('p');
+      alert.className='race-notice';
+      alert.setAttribute('role','status');
+      alert.textContent=announcement;
+      main.prepend(alert);
+      setTimeout(()=>alert.remove(),7000);
+    }
     (root.getRootNode().host || window).scrollTo(0, 0);
     header.querySelector('h1').focus({preventScroll: true});
   }

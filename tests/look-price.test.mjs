@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {ACTIVE_CARS,TOURNAMENTS,VEHICLES} from '../dist/race-coupes/catalog.mjs';
 import {normalizeSave,tuning} from '../dist/garage-core.mjs';
 import {createMainGarage} from '../dist/new-garage-main-state.mjs';
-import {packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs';
+import {HYPER_ORDER_KEY,SUPERCAR_KEY,packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs';
 import {SAVE_KEY,createTransfer,parseTransfer,readSnapshot,writeLiveSave} from '../dist/save-transfer.mjs';
 import {vehiclePicker,targetLine,recordsPage} from '../dist/studies/garage-mech/garage-mech.mjs';
 import {lookOptions} from '../dist/race-coupes/garage-controls.mjs';
@@ -36,7 +36,7 @@ test('convert only the untouched old liveries and leave the six paid cars and ba
   assert.deepEqual(next.livery,fresh().livery);
   assert.equal(next.garage['coupe-c'].engine,'engine-gt');
   assert.equal(next.coins,old.coins);
-  assert.deepEqual(next.unlocked,ext.unlocked);
+  assert.deepEqual(next.unlocked,ext.unlocked.filter(key=>key!==HYPER_ORDER_KEY && key!==SUPERCAR_KEY));
   assert.deepEqual(transfer(packCoupeGarage(next)),next);
 });
 

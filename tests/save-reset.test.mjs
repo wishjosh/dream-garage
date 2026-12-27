@@ -13,7 +13,7 @@ class MemoryStorage{
 function played(){
  const save=readCoupeGarage(normalizeSave({version:1,coins:5000,races:12,view:'hood',assist:false,auto:true,courseBest:{'city-geometry-1':{tavaculo:60}}}));
  assert.ok(transact(save,'coupe-d','engine-sprint').ok);
- save.car='coupe-d';save.unlocked=['sticker:star'];save.livery['coupe-d'].sticker='star';
+ save.car=save.lastCars.hyper='coupe-d';save.unlocked=['car:coupe-d','sticker:star'];save.livery['coupe-d'].sticker='star';
  return JSON.stringify(packCoupeGarage(save));
 }
 

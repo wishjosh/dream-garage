@@ -1,4 +1,4 @@
-import {normalizedExtension,readOutfit} from './race-coupes/save.mjs?v=garage-parts-1';
+import {HYPER_ORDER_KEY,HYPERCAR_KEY,SUPERCAR_KEY,normalizedExtension,readOutfit} from './race-coupes/save.mjs?v=garage-parts-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
 import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=garage-parts-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
@@ -239,12 +239,14 @@ function rememberCars(storage,save){
   const ext=save?.cups?.garageCoupes;
   const cars=ext?.unlocked.filter(key=>key.startsWith('car:')).map(key=>key.slice(4))??[];
   const previous=storage.getItem(RECEIPT_KEY);
+  const hyperOrder=ext?.unlocked.includes(HYPER_ORDER_KEY);
   if(!cars.length){
    if(previous!==null)storage.removeItem(RECEIPT_KEY);
    return;
   }
   const paid=slots=>Object.fromEntries(cars.map(id=>[id,slots[id]]));
-  const receipt=JSON.stringify({progress:progressKey(save),car:ext.car,lookVersion:ext.lookVersion,
+  const receipt=JSON.stringify({progress:progressKey(save),car:ext.car,lookVersion:ext.lookVersion,hyperOrder,
+   hypercarOwned:ext.unlocked.includes(HYPERCAR_KEY),hyperRefundPending:ext.hyperRefundPending,
    garage:paid(ext.garage),livery:paid(ext.livery),
    courseBest:Object.fromEntries(Object.entries(ext.courseBest).map(([course,times])=>[course,paid(times)]))});
   if(previous!==receipt)storage.setItem(RECEIPT_KEY,receipt);
@@ -254,11 +256,18 @@ function recoverCars(storage,current){
  const save=current.save;
  if(!current.raw||!save)return current;
  try{
-  const old=JSON.parse(current.raw).cups?.garageCoupes?.garage;
+  const oldExt=JSON.parse(current.raw).cups?.garageCoupes,old=oldExt?.garage;
   if(!old?.['coupe-c']||!old['coupe-d']||Object.keys(old).length!==2)return current;
   const receipt=JSON.parse(storage.getItem(RECEIPT_KEY));
   if(!receipt||receipt.progress!==progressKey(save))return current;
   const copy=structuredClone(save),ext=copy.cups.garageCoupes;
+  if(receipt.hyperOrder && !oldExt.unlocked?.includes(HYPER_ORDER_KEY)){
+   if(!receipt.hypercarOwned)ext.unlocked=ext.unlocked.filter(key=>key!==HYPERCAR_KEY);
+   if(receipt.hyperRefundPending)ext.hyperRefundPending=true;
+  }else if(!receipt.hyperOrder && own(receipt.garage,'coupe-p') && !oldExt.unlocked?.includes(SUPERCAR_KEY)){
+   // The two-car rewrite dropped the purchase before the order change ran.
+   ext.unlocked=ext.unlocked.filter(key=>key!==HYPER_ORDER_KEY);
+  }
   for(const id of Object.keys(receipt.garage)){
    if(!own(ext.garage,id)||own(old,id))continue;
    ext.unlocked.push('car:'+id);
@@ -289,7 +298,8 @@ export function prepareReset(storage){
 }
 // Without anything earned there is nothing to reset, and an empty save must never replace the one kept backup.
 export function hasProgress(save){
- return save.coins>0||save.races>0||save.owned.some(id=>itemById(id).price>0||itemById(id).cup)||!!save.cups.garageCoupes?.unlocked?.length;
+ return save.coins>0||save.races>0||save.owned.some(id=>itemById(id).price>0||itemById(id).cup)||
+  !!save.cups.garageCoupes?.unlocked?.some(key=>key!==HYPER_ORDER_KEY && key!==SUPERCAR_KEY);
 }
 function writeExact(storage,key,raw){
  if(raw===null)storage.removeItem(key);else storage.setItem(key,raw);
@@ -307,7 +317,10 @@ function rollback(storage,key,raw){
  try{writeExact(storage,key,raw);return true;}catch{return false;}
 }
 function equalityKey(save){
- return JSON.stringify([COURSE_IDS.map(id=>CARS.map(car=>save.courseBest?.[id]?.[car]??null)),save.medals,save.cups,save.coins,save.races,save.car,save.view,save.assist,save.auto,[...save.owned].sort(),CARS.map(car=>save.best[car]??null),CARS.map(car=>Object.keys(CATEGORIES).map(category=>save.garage[car][category]))]);
+ const {garageCoupes,...cups}=save.cups;
+ // Reading the same old file must not re-arm an already-displayed notice.
+ const extension=garageCoupes&&{...garageCoupes,hyperRefundPending:undefined};
+ return JSON.stringify([COURSE_IDS.map(id=>CARS.map(car=>save.courseBest?.[id]?.[car]??null)),save.medals,cups,extension,save.coins,save.races,save.car,save.view,save.assist,save.auto,[...save.owned].sort(),CARS.map(car=>save.best[car]??null),CARS.map(car=>Object.keys(CATEGORIES).map(category=>save.garage[car][category]))]);
 }
 function unchanged(raw,save){
  const current=snapshot(raw);return !current.invalid&&equalityKey(current.save)===equalityKey(save);
@@ -320,8 +333,9 @@ export function applyImport(storage,prepared){
  checkExpected(storage,prepared,'import');
  const save=validateSave(prepared.save);
  if(!prepared.current?.recovered&&unchanged(prepared.expectedRaw,save)){
-  rememberCars(storage,save);
-  return {save,unchanged:true};
+  const current=prepared.current.save;
+  rememberCars(storage,current);
+  return {save:current,unchanged:true};
  }
  const previousBackup=read(storage,BACKUP_KEY);
  const backup=JSON.stringify({app:BACKUP_APP,formatVersion:1,createdAt:new Date().toISOString(),raw:prepared.current?.recovered?JSON.stringify(prepared.current.save):prepared.expectedRaw});
@@ -363,11 +377,16 @@ export function applyRestore(storage,prepared){
  checkExpected(storage,prepared,'restore');
  if(typeof prepared.backupRaw!=='string'||read(storage,BACKUP_KEY)!==prepared.backupRaw)throw error('backup_changed','백업이 바뀌었어요. 복원할 내용을 다시 확인해 주세요.');
  const backup=parseBackup(prepared.backupRaw);
- if(prepared.expectedRaw===backup.raw){
-  rememberCars(storage,backup.save);
-  return {save:backup.save,unchanged:true};
+ if(prepared.expectedRaw===backup.raw||(!prepared.current?.recovered&&unchanged(prepared.expectedRaw,backup.save))){
+  const current=prepared.current.save;
+  rememberCars(storage,current);
+  return {save:current,unchanged:true};
  }
- try{writeExact(storage,SAVE_KEY,backup.raw);}
+ // Write a normalized coupe snapshot atomically with its converted wallet.
+ const oldExtension=backup.raw && JSON.parse(backup.raw).cups?.garageCoupes;
+ const oldKeys=oldExtension?.unlocked;
+ const restoredRaw=oldExtension && !(Array.isArray(oldKeys)&&oldKeys.includes(HYPER_ORDER_KEY))?JSON.stringify(backup.save):backup.raw;
+ try{writeExact(storage,SAVE_KEY,restoredRaw);}
  catch{
   const restored=rollback(storage,SAVE_KEY,prepared.expectedRaw);
   throw error(restored?'restore_failed':'recovery_required',restored?'복원을 저장하지 못했어요. 현재 기록을 유지했어요.':'복원을 마치지 못했어요. 가져오기 전 백업은 지우지 않았어요.');

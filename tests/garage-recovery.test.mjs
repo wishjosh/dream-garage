@@ -45,7 +45,7 @@ function oldWriter(store){
  }
  store.setItem(SAVE_KEY,JSON.stringify(raw));
 }
-const unlocked=store=>readSnapshot(store).save.cups.garageCoupes?.unlocked??[];
+const unlocked=store=>readCoupeGarage(readSnapshot(store).save).unlocked;
 test('recover only missing purchases from a two-car startup rewrite, without a second payment',()=>{
  const {store,current}=purchased();
  oldWriter(store);
@@ -66,12 +66,12 @@ test('imports, reset and explicit restore replace local ownership even with the 
  assert.deepEqual(unlocked(store),['car:hatch-b']);
  applyImport(store,prepareReset(store));assert.deepEqual(unlocked(store),[]);
  store.setItem(SAVE_KEY,JSON.stringify(blank));oldWriter(store);
- assert.deepEqual(unlocked(store),[]);
+ assert.deepEqual(unlocked(store),['car:coupe-d']);
 });
 test('a blocked or mismatching spare slot never breaks a valid primary record',()=>{
  const {store,current}=purchased();oldWriter(store);
  store.setItem(SAVE_KEY,JSON.stringify({...JSON.parse(store.getItem(SAVE_KEY)),coins:800}));
- assert.deepEqual(unlocked(store),[]);
+ assert.deepEqual(unlocked(store),['car:coupe-d']);
  const blocked={getItem:k=>{if(k!==SAVE_KEY)throw Error();return store.getItem(k)},setItem:store.setItem};
  assert.equal(readSnapshot(blocked).save.coins,800);
  writeLiveSave(blocked,store.getItem(SAVE_KEY),current);

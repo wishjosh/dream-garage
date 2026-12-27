@@ -26,6 +26,7 @@ export const VEHICLES=Object.freeze({
 export function vehicleConfig(car,tuning={}){
  const c={...(VEHICLES[car]||RACE_CAR)};
  c.engine*=tuning.force||1;c.maxSpeed*=tuning.maxSpeed||1;
+ if(tuning.rollingForce)c.rollingForce=tuning.rollingForce;
  c.frontMu*=tuning.grip||1;c.rearMu*=tuning.grip||1;c.brake*=tuning.brake||1;
  return c;
 }

@@ -29,6 +29,7 @@ function previous(){
   save.car='hatch-r';
   save.unlocked=['car:hatch-r','car:coupe-p'];
   const packed=packCoupeGarage(save);
+  packed.cups.garageCoupes.unlocked=save.unlocked;
   delete packed.cups.garageCoupes.lastCars;
   delete packed.cups.garageCoupes.tourMedals;
   return packed;
@@ -40,7 +41,7 @@ function reopen(storage){
 }
 test('every model belongs to exactly one tournament with one free starter, cards in price order',()=>{
   assert.deepEqual(TOURNAMENTS.map(g=>g.cars),[
-    ['hatch-r','hatch-b','hatch-w'],['coupe-c','coupe-r','coupe-g'],['coupe-d','coupe-s','coupe-p']]);
+    ['hatch-r','hatch-b','hatch-w'],['coupe-c','coupe-r','coupe-g'],['coupe-p','coupe-s','coupe-d']]);
   assert.deepEqual(TOURNAMENTS.flatMap(g=>g.cars).sort(),[...ACTIVE_CARS].sort());
   assert.deepEqual(TOURNAMENTS.map(g=>g.cars.map(k=>VEHICLES[k].price)),[[0,1000,2000],[0,1800,3200],[0,3000,4800]]);
   for(const group of TOURNAMENTS)for(const car of group.cars){
@@ -59,10 +60,10 @@ test('a purchase and later selections remember one owned car per tournament',()=
   const app=createMainGarage({getSave:()=>save,commit:next=>{save=next;}});
   assert.ok(app.buyCar('hatch-b').ok);
   assert.ok(app.buyCar('coupe-r').ok);
-  app.selectCar('coupe-d');app.selectCar('coupe-s');
-  assert.deepEqual(roundtrip(save).lastCars,{gt:'coupe-r',hyper:'coupe-d',hatch:'hatch-b'});
+  app.selectCar('coupe-p');app.selectCar('coupe-s');
+  assert.deepEqual(roundtrip(save).lastCars,{gt:'coupe-r',hyper:'coupe-p',hatch:'hatch-b'});
   save.lastCars={hatch:'coupe-r',gt:'coupe-g'};
-  assert.deepEqual(roundtrip(save).lastCars,{gt:'coupe-c',hyper:'coupe-d',hatch:'hatch-r'});
+  assert.deepEqual(roundtrip(save).lastCars,{gt:'coupe-c',hyper:'coupe-p',hatch:'hatch-r'});
 });
 
 test('migrating, reloading, importing original or updated transfer and resetting never stack refunds',()=>{
@@ -70,9 +71,9 @@ test('migrating, reloading, importing original or updated transfer and resetting
   const file=JSON.parse(createTransfer(old));file.save=old;
   storage.setItem(SAVE_KEY,JSON.stringify(old));
   const save=reopen(storage);
-  assert.equal(save.coins,5800);
+  assert.equal(save.coins,10600);
   assert.equal(save.car,'hatch-r');
-  assert.deepEqual(save.unlocked,['car:coupe-p']);
+  assert.deepEqual(save.unlocked,['car:coupe-d']);
   assert.deepEqual(save.courseBest,old.cups.garageCoupes.courseBest);
   assert.equal(save.medals[track],2);
   assert.deepEqual(medalsFor(save),{});
@@ -97,7 +98,7 @@ test('a matched old purchase receipt restores a lost paid hatch, then expires af
   ext.car='coupe-c';ext.unlocked=[];ext.courseBest[track]={};
   storage.setItem(SAVE_KEY,JSON.stringify(old));
   const save=reopen(storage);
-  assert.equal(save.car,'hatch-r');assert.equal(save.coins,5800);
+  assert.equal(save.car,'hatch-r');assert.equal(save.coins,10600);
   assert.equal(save.courseBest[track]['hatch-r'],64);
   assert.deepEqual(reopen(storage),save);
   old.coins=5800;storage.setItem(SAVE_KEY,JSON.stringify(old));
@@ -208,13 +209,13 @@ test('a public race or purchase keeps the better medal and restricted wins, neve
       if(race)raw.races++;
       raw.medals[track]=3;
       ext.tourMedals={hyper:{[track]:3},hatch:{[track]:1}};
-      ext.unlocked=['car:hatch-b'];
+      ext.unlocked.push('car:hatch-b');
       raw.cups.won.push('hatch');
     });
     const next=reopen(storage);
     assert.equal(next.coins,save.coins+(race?400:-1000));
     assert.deepEqual(next.unlocked,['car:hatch-b']);
-    assert.equal(next.lastCars.hyper,'coupe-d');
+    assert.equal(next.lastCars.hyper,'coupe-p');
     assert.equal(next.medals[track],3);
     assert.deepEqual(next.tourMedals,{hyper:{[track]:3},hatch:{[track]:3}});
     assert.deepEqual(next.cups.won,['hatch','gt','hyper']);

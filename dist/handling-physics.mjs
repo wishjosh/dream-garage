@@ -58,8 +58,10 @@ function substep(s,input={},dt=DT,{walls=true,vehicle=CAR}={}){
   const rearLoad=weight-frontLoad,frontCap=frontLoad*c.frontMu,rearBase=rearLoad*c.rearMu;
   // With a gearbox the push follows the gear and fades to a steady speed while it shifts; without one it is smooth.
   const reach=s.gas*clamp(1-(speed/c.maxSpeed)**4,0,1);
-  const geared=c.gearbox&&!s.reverse?stepGearbox(s,c.gearbox,s.gas,dt,speed*(c.mass*.018+.46*speed)/Math.max(1,c.engine*reach)):1;
-  const drive=(s.reverse?-c.engine*.32:s.u<-.2?0:c.engine*geared)*reach;
+  // The extra pull begins above 100 km/h in every tournament.
+  const engine=c.rollingForce?mix(c.engine,c.engine*c.rollingForce,clamp((speed-29.25)/12,0,1)):c.engine;
+  const geared=c.gearbox&&!s.reverse?stepGearbox(s,c.gearbox,s.gas,dt,speed*(c.mass*.018+.46*speed)/Math.max(1,engine*reach)):1;
+  const drive=(s.reverse?-c.engine*.32:s.u<-.2?0:engine*geared)*reach;
   const stopping=brake||(s.reverseBlocked?1:0)||(!reverse&&s.u<-.2&&gas ? .65 : 0);
   const brakeForce=stopping*c.brake*Math.tanh(s.u*3);
   // Game-tuned driven-tyre post-peak loss: build progressively only under high

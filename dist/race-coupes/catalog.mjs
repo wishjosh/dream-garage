@@ -17,7 +17,7 @@ export const CATALOGUE=Object.freeze([
     size:[1.015,1.04,1.05],ready:true,file:'c',accent:'#172937',keyline:'#edf1f4',numberInk:'#172937',orangePaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.15,sideZ:.55,stickerY:.557},
   }),
-  car('coupe-d','하이퍼카','곡면','직선이 빨라요',0,'#78A405',[1.05,1.05,.97,1],{
+  car('coupe-d','하이퍼카','곡면','긴 직선에서 특히 빨라요',4800,'#78A405',[1.185,1.115,1.002,1.019],{
     size:[1.02,1.12,1.10],ready:true,file:'d',green:true,fit:greenFit,tail:[.55,.216,.562,.078]}),
   car('coupe-g','그랜드 투어러','각진 쿠페','직선이 빨라요',3200,'#FFAE00',[1.116,1.1,1.025,1.035],{
     size:[1.025,1.03,1.05],ready:true,goldPaint:true,glassOpacity:.60,
@@ -31,12 +31,12 @@ export const CATALOGUE=Object.freeze([
     // Upper and lower prongs of each rear lens (x0,x1,y0,y1).
     tailFork:[.581,.755,.727,.717],tailStep:[.55,.804,.620,.649],tailRecess:.052,
   }),
-  car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3000,'#037E83',[1.13,1.04,.981,1.025],{
+  car('coupe-s','스피드스터','곡면','잘 돌고 잘 멈춰요',3000,'#037E83',[1.135,1.045,.985,1.028],{
     size:[1.015,1.03,1.04],ready:true,driver:true,glassOpacity:.30,tealPaint:true,
     hood:{height:1.12,forward:.90,lateral:.04},decals:{doorZ:.17,sideZ:.55,stickerY:.552},
     tailStep:[.30,.75,.501,.575],tailRecess:.068,
   }),
-  car('coupe-p','슈퍼카','곡면','코너와 직선에 강해요',4800,'#6003B4',[1.185,1.09,1,1.01],{
+  car('coupe-p','슈퍼카','곡면','고르게 달리고 몰기 쉬워요',0,'#6003B4',[1.053,1.048,.972,1.005],{
     size:[1.025,1,1.03],ready:true,deepPaint:true,glassOpacity:.55,
     wings:Object.freeze({none:wings.none,low:wings.low,lip:wings.lip}),
     hood:{height:1.03,forward:.90,lateral:.04},decals:{doorZ:.135,sideZ:.515,stickerY:.655},
@@ -74,7 +74,7 @@ export const ASSET_VERSION='garage-parts-1';
 export const TOURNAMENTS = Object.freeze([
   {id:'hatch', name:'해치백 투어링', cars:['hatch-r','hatch-b','hatch-w'], lapFactor:1.045},
   {id:'gt', name:'GT 레이싱', cars:['coupe-c','coupe-r','coupe-g'], lapFactor:1},
-  {id:'hyper', name:'하이퍼 레이싱', cars:['coupe-d','coupe-s','coupe-p'], lapFactor:.962},
+  {id:'hyper', name:'하이퍼 레이싱', cars:['coupe-p','coupe-s','coupe-d'], lapFactor:.962},
 ].map(row=>Object.freeze({...row,cars:Object.freeze(row.cars)})));
 const byModel=new Map(TOURNAMENTS.flatMap(row=>row.cars.map(id=>[id,row])));
 export const tournamentOf = car => byModel.get(car) ?? byModel.get(DEFAULT_CAR);
