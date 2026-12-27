@@ -352,3 +352,12 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 
 /* These never scroll, so a finger that slips on them is still a press, not the start of a scroll. */
 .topbar button,.tabs button,.category-strip button,.cycle button,.start,.wash-panel button,.order-footer button { touch-action:none; }
+/* Look closer, step back, and return to the whole car. */
+.view-tools { display:none; position:absolute; right:0; bottom:0; gap:6px; z-index:1; }
+.stage[data-ready=true] .view-tools { display:flex; }
+[data-screen=wash] .view-tools { display:none !important; }
+.view-tools button { display:grid; place-items:center; width:44px; height:44px; padding:0; border-radius:50%; font-size:22px; line-height:1; background:rgba(8,10,14,.72); touch-action:none; }
+.view-tools [data-action=view-whole] { display:flex; align-items:center; gap:6px; width:auto; padding:0 14px 0 10px; border-radius:100px; font-size:var(--garage-small); }
+.view-tools [data-action=view-whole] svg { width:26px; height:26px; }
+.view-tools button:disabled { opacity:.38; }
+.view-tools button[hidden] { display:none; }

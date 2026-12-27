@@ -11,6 +11,7 @@ import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
 import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=button-taps-1';
 import {createPreviewSession} from '../../garage-preview-core.mjs?v=button-taps-1';
+import {bindPinch,STEP} from './garage-zoom.mjs?v=button-taps-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 import {washRemaining, WASH_FINISH} from './garage-wash.mjs?v=button-taps-1';
 
@@ -256,6 +257,11 @@ function createStage() {
       <path d="M11 16c-4-5 1-11 6-10m-9 14C1 11 7 2 15 2" fill="none" stroke="#e5ffc1" stroke-width="2" stroke-linecap="round"/>
       <path d="M21 41c-5-4-7-9-12-14a3 3 0 0 1 4-4l6 4V12a3.5 3.5 0 0 1 7 0v10a3.5 3.5 0 0 1 6 0 3.2 3.2 0 0 1 5 2 3 3 0 0 1 5 2v6c0 4-2 7-5 10v3H22z" fill="#f5f9ef" stroke="#1b2529" stroke-width="2.5" stroke-linejoin="round"/>
     </svg></div>
+    <div class="view-tools" role="group" aria-label="차 보기">
+      <button data-action="view-whole" aria-label="차 전체 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><path d="M6 14v-2l2-.6L9.600 9h4.800l1.800 2.400 1.800.600v2z"/></svg><span>전체 보기</span></button>
+      <button data-action="view-zoom" data-value="out" aria-label="작게 보기">−</button>
+      <button data-action="view-zoom" data-value="in" aria-label="크게 보기">＋</button>
+    </div>
     <div class="stage-loading tap-pill" role="status">차량 불러오는 중</div>
     <p class="stage-error" hidden>이 브라우저에서 3D 차량을 불러오지 못했어요.</p>`;
   section.setAttribute('aria-busy','true');
@@ -286,7 +292,15 @@ export function mountMechanicalGarage(root, state, {
   const main = root.querySelector('main');
   const announce = message => { root.querySelector('.announcement').textContent = message; };
   const drag = bindDragRotation(stage, delta => view.rotate(delta), {enabled: () => Boolean(view) && screen !== 'wash'});
+  const looking = () => Boolean(view?.zoomBy) && screen !== 'wash';
+  const pinch = bindPinch(stage, {enabled: looking, begin() { drag.cancel(); view.pinchStart(); },
+    change: (...fingers) => view.pinch(...fingers), end: () => view.pinchEnd(), wheel: (factor,spot) => view.zoomAt(factor,spot)});
   stage.addEventListener('keydown', event => {
+    if (looking() && ['+','=','-','0'].includes(event.key)) {
+      event.preventDefault();
+      if (event.key === '0') view.whole(); else view.zoomBy(event.key === '-' ? 1/STEP : STEP);
+      return;
+    }
     if (!view || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
     const delta = event.key === 'ArrowLeft' ? .22 : -.22;
@@ -613,7 +627,14 @@ export function mountMechanicalGarage(root, state, {
       case 'settings': onSettings(); break;
       case 'launch-cup': return launchCup(value);
       case 'drift-guide': onDriftGuide(); break;
-      case 'look-group': lookGroup = value; trying = null; notice = ''; render(); break;
+      case 'view-whole': view?.whole?.(); break;
+      case 'view-zoom': view?.zoomBy?.(value === 'in' ? STEP : 1/STEP); break;
+      case 'look-group': {
+        const again = lookGroup === value;
+        lookGroup = value; trying = null; notice = ''; render();
+        if (again) view?.closeup?.(); // the same tab once more steps up to that part again
+        break;
+      }
       case 'look': chooseLook(value); break;
       case 'buy-look': buyLook(); break;
       case 'try-color': sample=value;render();break;
@@ -667,8 +688,12 @@ export function mountMechanicalGarage(root, state, {
         announce(CAR_NAMES[value] + ' 선택');
         break;
       case 'category':
-        group = value;
-        choosePart(state.state.save.garage[state.state.save.car][group]);
+        {
+          const again = group === value;
+          group = value;
+          choosePart(state.state.save.garage[state.state.save.car][group]);
+          if (again) view?.closeup?.();
+        }
         break;
       case 'part': choosePart(value); break;
       case 'buy':
@@ -728,6 +753,10 @@ export function mountMechanicalGarage(root, state, {
   loadStage(canvas, stage)
     .then(scene => {
       view = scene;
+      view.watchView?.(({whole,nearest,farthest}) => {
+        const [all,out,near] = stage.querySelectorAll('.view-tools button');
+        all.hidden = whole; out.disabled = farthest; near.disabled = nearest;
+      });
       stage.dataset.ready = 'true';
       stage.removeAttribute('aria-busy');
       stage.querySelector('.stage-loading').remove();
@@ -743,6 +772,7 @@ export function mountMechanicalGarage(root, state, {
   return {open, suspend() {
     suspended = true;
     drag.cancel();
+    pinch.cancel();
     stopWashGesture();
     persistWash();
     view?.suspend();

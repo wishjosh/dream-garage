@@ -9,6 +9,7 @@ import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs';
 import {CATALOG, itemById} from '../../garage-core.mjs?v=button-taps-1';
 import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=button-taps-1';
 import {createWashBrush} from './garage-wash.mjs?v=button-taps-1';
+import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?v=button-taps-1';
 import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=button-taps-1';
 
 // What the car mirrors in the garage: a wide soft lamp in the ceiling, walls that fade upwards and a dark floor.
@@ -97,6 +98,8 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
   // Marks on the damaged sides: where each side is on the car, and who wants to know where that is on screen.
   const spots = {}, watched = {sides: [], tell: null};
   let turning = 0;
+  // The magnification, where the view is heading while it moves, and who wants to know what the child sees.
+  let zoom = REST, target = null, pinchFrom = null, tellView = null, told = '';
   const place = new T.Vector3(), outward = new T.Vector3();
   function measure({min, max}) {
     const height = max.y - min.y;
@@ -145,7 +148,7 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
     camera.lookAt(aim);
     camera.far = distance + 10;
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(vertical / (2 * distance)));
-    fitGarageViewport(camera,area);
+    fitGarageViewport(camera,area,zoom);
     camera.updateMatrixWorld();
     if (wash) {
       turntable.updateMatrixWorld(true);
@@ -154,6 +157,9 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
     canvas.dataset.angle = String(turntable.rotation.y);
     renderFrame(scene, camera, area);
     tellSpots();
+    const whole = !pose.detail && zoom.s < 1.01 && Math.abs(shortTurn(0,turntable.rotation.y)) < .03;
+    const seen = {whole, nearest: zoom.s >= zoomLimit(pose.detail) - .01, farthest: !pose.detail && zoom.s < 1.01};
+    if (tellView && told !== (told = JSON.stringify(seen))) tellView(seen);
   }
 
   const resize = new ResizeObserver(() => {
@@ -180,9 +186,11 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
     model = undefined;
   }
 
-  function moveView(goal, duration = 480) {
+  function moveView(goal, duration = 480, goalZoom = REST) {
     cancelAnimationFrame(turning);
     const from = turntable.rotation.y, turn = shortTurn(from, goal.angle ?? 0);
+    const startZoom = zoom;
+    target = {pose: goal, angle: from + turn, zoom: goalZoom};
     const start = pose, startAt = start.at.clone().applyAxisAngle(Y, from);
     const endAt = goal.at.clone().applyAxisAngle(Y, from + turn);
     const began = performance.now(), time = reducedMotion() ? 0 : duration;
@@ -197,11 +205,20 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
         distance: lerp(start.distance ?? goal.distance ?? 0,goal.distance ?? start.distance ?? 0,t),
         distanceMix: lerp(start.distanceMix ?? 0,goal.distanceMix ?? 0,t),
       };
+      zoom = part === 1 ? goalZoom : {s: lerp(startZoom.s, goalZoom.s, t), x: lerp(startZoom.x, goalZoom.x, t), y: lerp(startZoom.y, goalZoom.y, t)};
       turntable.rotation.y = angle;
       draw();
       if (part < 1) turning = requestAnimationFrame(step);
+      else target = null;
     };
     step(began);
+  }
+  const settled = () => target ?? {pose, angle: turntable.rotation.y, zoom};
+  function wholeView() { moveView(normalPose(current.raised), 420); }
+  function zoomTo(next, duration) {
+    const {pose: held, angle} = settled();
+    if (held.detail && next.s < LET_GO) return wholeView();
+    moveView({...held, angle}, duration, !held.detail && next.s < 1.02 ? REST : heldZoom(next, area, held.detail));
   }
 
   return {
@@ -244,9 +261,12 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
       const previous = current;
       if (!sameCar || (!focus && previous.focus)) {
         cancelAnimationFrame(turning);
+        target = null; zoom = REST;
         turntable.rotation.y = 0;
         pose = normalPose(raised);
       } else if (!previous.focus && !focus && previous.raised !== raised) {
+        cancelAnimationFrame(turning);
+        target = null; zoom = REST;
         turntable.rotation.y = 0;
         pose = normalPose(raised);
       }
@@ -257,6 +277,35 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
         // The wash surface starts ready to touch. Tuning moves smoothly between details.
         moveView(closeupPose(measurements, focus, turntable.rotation.y), washing ? 0 : 480);
       } else draw();
+    },
+    // Tell whether the whole car is in view, so that the way back shows only when it is needed.
+    watchView(tell) { tellView = tell; told = ''; if (model) draw(); },
+    whole() { if (model) wholeView(); },
+    closeup() { if (model && current.focus) moveView(closeupPose(measurements, current.focus, turntable.rotation.y)); },
+    zoomBy(factor) {
+      if (!model || !area || wash) return;
+      const {zoom: held} = settled();
+      zoomTo({s: held.s * factor, x: held.x * factor, y: held.y * factor}, 200);
+    },
+    zoomAt(factor, spot) {
+      if (!model || !area || wash) return;
+      const {pose: held, zoom: from} = settled();
+      zoomTo(pinchedZoom(from, factor, spot, spot, area, held.detail), 90);
+    },
+    pinchStart() {
+      cancelAnimationFrame(turning);
+      target = null;
+      pinchFrom = zoom;
+    },
+    pinch(ratio, from, to) {
+      if (!model || !area || !pinchFrom) return;
+      zoom = pinchedZoom(pinchFrom, ratio, from, to, area, pose.detail);
+      draw();
+    },
+    pinchEnd() {
+      if (!model || !area || !pinchFrom) return;
+      pinchFrom = null;
+      if (zoom.s < 1.02) zoomTo(zoom, 180);
     },
     // Report where these sides are on screen, now and whenever the car turns.
     follow(sides, tell) {
@@ -269,11 +318,14 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
       cancelAnimationFrame(turning);
       const {out} = spots[side], askew = out.z ? .42 * out.z : 0;
       const from = turntable.rotation.y, goal = Math.atan2(camera.position.x, camera.position.z) - Math.atan2(out.x, out.z) + askew;
-      const way = Math.atan2(Math.sin(goal - from), Math.cos(goal - from));
+      const way = Math.atan2(Math.sin(goal - from), Math.cos(goal - from)), startZoom = zoom;
+      target = null;
       const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420, began = performance.now();
       const step = now => {
         const part = time ? Math.min(1, Math.max(0, now - began) / time) : 1;
-        turntable.rotation.y = from + way * (1 - (1 - part) ** 3);
+        const t = 1 - (1 - part) ** 3;
+        turntable.rotation.y = from + way * t;
+        zoom = part === 1 ? REST : {s: startZoom.s + (1 - startZoom.s) * t, x: startZoom.x * (1 - t), y: startZoom.y * (1 - t)};
         draw();
         if (part < 1) turning = requestAnimationFrame(step);
       };
@@ -282,6 +334,7 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
     rotate(delta) {
       if (!model) return;
       cancelAnimationFrame(turning);
+      target = null;
       turntable.rotation.y += delta;
       draw();
     },
