@@ -1,4 +1,4 @@
-import {measurements} from './part-measurements.mjs';
+import {measurements} from './part-measurements.mjs?v=garage-parts-1';
 import {RACE_COURSES} from '../../race-courses.mjs?v=garage-parts-1';
 import {VEHICLES} from '../../race-coupes/catalog.mjs?v=garage-parts-1';
 

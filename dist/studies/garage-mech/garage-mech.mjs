@@ -458,8 +458,8 @@ export function mountMechanicalGarage(root, state, {
     const color = itemById(save.garage[save.car].paint)?.color ?? STOCK[save.car];
     const item = itemById(itemId);
     const current = () => count === partRequest && !suspended && host.isConnected;
-    partImport ??= import('./part-viewer.mjs');
-    comparisonImport ??= import('./part-comparison.mjs');
+    partImport ??= import('./part-viewer.mjs?v=garage-parts-1');
+    comparisonImport ??= import('./part-comparison.mjs?v=garage-parts-1');
     await Promise.all([
       partImport.then(module=>{
         if (!current()) return;
@@ -471,7 +471,7 @@ export function mountMechanicalGarage(root, state, {
       }),
       comparisonImport.then(async module=>{
         if (!current()) return;
-        const data = readPreference('gears')==='off' ? (await import('./part-measurements-no-gears.mjs')).measurements : undefined;
+        const data = readPreference('gears')==='off' ? (await import('./part-measurements-no-gears.mjs?v=garage-parts-1')).measurements : undefined;
         if (!current()) return;
         stopComparison=module.fillPartComparison(main.querySelector('.part-demo'),main.querySelector('.part-detail'),
           save,item,color,course=>drawn(course).diagram,data);
