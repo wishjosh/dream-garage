@@ -63,10 +63,9 @@ test('styling buys, fits and transfers without changing driving tuning',()=>{
     assert.equal(Boolean(fittedStyle(id,style,true)),hasStyle(id));
     assert.equal(fittedStyle(id,style,false),null);
   }
-  garage.selectCar('coupe-d');
+  garage.selectCar('coupe-p');
   const purchase=garage.buyCosmetic('glass','blue');
-  if(hasStyle('coupe-d'))assert.equal(purchase.ok,true);
-  else assert.equal(purchase.reason,'invalid');
+  assert.equal(purchase.ok,true);
   assert.equal(fittedStyle(car,style,false),null);
 });
 
