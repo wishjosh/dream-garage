@@ -52,6 +52,7 @@
   text-align: center;
   pointer-events: none;
 }
+#ending-title:focus { outline: none; }
 #ending-title {
   margin: 0;
   font-size: clamp(25px,7.3vmin,45px);

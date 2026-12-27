@@ -1,6 +1,8 @@
 import {ENDING_DURATION, ENDING_FINALE, endingCups} from './cup-ending-rules.mjs?v=first-edition-1';
 
 const photoName = 'dream-garage';
+// The button that opens the scene lies under Skip, so a double tap would end the first win at once.
+const SKIP_AFTER = 1000;
 
 function photoFile(source, carName, cupName, date) {
   const picture = document.createElement('canvas');
@@ -140,7 +142,8 @@ export function installCupEnding(root, {renderer, makeModel, rigAssets, returnTo
     frame = requestAnimationFrame(tick);
   }
 
-  skip.onclick = () => { if (current) finish(current); };
+  // A slow phone delivers the second tap late, so compare when the finger touched.
+  skip.onclick = event => { if (current && event.timeStamp-current.started>=SKIP_AFTER) finish(current); };
   back.onclick = () => {
     try { close(); }
     finally { returnToGarage(); }

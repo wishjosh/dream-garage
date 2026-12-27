@@ -97,6 +97,7 @@ function persist(){
   return false;
  }
 }
+const LOST_VIEW='화면 연결이 잠시 끊겼어요. 다시 열면 저장한 상금은 유지돼요.';
 function fail(message){
  finishEntry();
  $('welcome').hidden=true;
@@ -728,8 +729,9 @@ async function boot(){
  for(const type of ['touchend','touchcancel'])addEventListener(type,e=>{if(e.touches.length)return;const stuck=held.size||pedalConsole?.activeCount||(steeringControl?.active&&steeringControl.touch);if(!stuck)return;steeringControl?.clear();pedalConsole?.clear();held.clear();pointerZones.clear();paintControls();},{capture:true,passive:true});installPageActivity({onRelease:clearInput,onSuspend:setPause});
  canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault();
+  // The ending shows its own still picture and reports the loss when it closes.
   if(mode==='ending')return;
-  setPause();fail('화면 연결이 잠시 끊겼어요. 다시 열면 저장한 상금은 유지돼요.');
+  setPause();fail(LOST_VIEW);
  });
  for(const name of ['help','credits']){onPress(name+'-open',()=>'불러오는 중',async()=>{
   const link=name==='credits'&&$('credits-content');
@@ -784,13 +786,21 @@ async function boot(){
     renderer,rigAssets:stageFleet.assets,
     makeModel:async(car,look)=>{await prepareCar(car);return ()=>stageFleet.makeModel(car,look,null,{clean:true});},
     fanfare:()=>endingFanfare(drivingSound),
-    returnToGarage:()=>toMenu(),
+    returnToGarage:()=>{
+      if(renderer.getContext().isContextLost())return fail(LOST_VIEW);
+      if(endingCar===save.car)return toMenu();
+      // Another car took the stage, so the garage car may have left memory.
+      progress.run('차량 불러오는 중',async()=>{await prepareCar(save.car);toMenu();});
+    },
   });
+  let endingCar=null;
   function openCupEnding(featured,firstWin=false){
     if(firstWin ? mode!=='result' : mode!=='menu')return;
-    const car=firstWin?lastRace.car:save.car;
+    const cup=cupById(featured);
+    const car=firstWin?lastRace.car:canEnterCup(cup,save.car)?save.car:save.lastCars[cup.tournament];
     const image='./studies/garage-mech/assets/'+VEHICLES[car].thumbnail+'?v=first-edition-1';
     if(!cupEnding.open({car,carName:CAR_NAMES[car],look:{...save.garage[car],...save.livery[car]},featured,won:save.cups.won,image,firstWin}))return;
+    endingCar=car;
     carLight.pauseWarm();
     clearInput();mode='ending';settleResult();
     $('hud').hidden=$('result').hidden=true;
