@@ -4,13 +4,13 @@ import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
 import {parkCar} from '../coastal-motion/car-contact.mjs?v=button-taps-1';
 
-import {STOCK} from '../../race-coupes/customization.mjs?v=button-taps-1';
-import {wheelThumbnails} from '../../garage-wheel-thumbnails.mjs';
+import {STOCK, WINGS} from '../../race-coupes/customization.mjs?v=button-taps-1';
+import {wheelThumbnails, wingThumbnails} from '../../garage-wheel-thumbnails.mjs';
 import {CATALOG, itemById} from '../../garage-core.mjs?v=button-taps-1';
 import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=button-taps-1';
 import {createWashBrush} from './garage-wash.mjs?v=button-taps-1';
-import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?v=button-taps-1';
 import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=button-taps-1';
+import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?v=button-taps-1';
 
 // What the car mirrors in the garage: a wide soft lamp in the ceiling, walls that fade upwards and a dark floor.
 // It is drawn as numbers once, small enough to cost nothing, and takes the place of an outdoor photograph.
@@ -120,7 +120,7 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
       return {x: (place.x + 1) / 2 * area.width - area.x, y: (1 - place.y) / 2 * area.height - area.y, near};
     }));
   }
-  const wheels = new Map();
+  const wheels = new Map(), wings = new Map();
   const Y = new T.Vector3(0, 1, 0), aim = new T.Vector3(), eye = new T.Vector3(), localEye = new T.Vector3();
   const clearance = new T.Box3();
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -226,12 +226,24 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
       if (!wheels.has(car)) {
         const rig = fleet.rig;
         wheels.set(car, wheelThumbnails({
-          items: CATALOG.filter(item => item.category === 'wheels'), rig, environment: fleet.assets.environment,
+          items: CATALOG.filter(item => item.category === 'wheels'), rig, environment: scene.environment,
           makeModel: item => makeModel(car,{...loadout,wheels:item.id}),
           disposeModel: release,
         }));
       }
       return wheels.get(car);
+    },
+    wingImages(car, loadout) {
+      const key = car+':'+loadout.paint;
+      if (!wings.has(key)) {
+        const images = wingThumbnails({
+          items: Object.keys(WINGS[car]).map(id=>({id})), environment: scene.environment,
+          makeModel: item=>makeModel(car,{...loadout,wing:item.id}), disposeModel: release,
+        });
+        wings.set(key,images);
+        if (wings.size>12) wings.delete(wings.keys().next().value);
+      }
+      return wings.get(key);
     },
     show(car, loadout, raised, focus = null) {
       const finish = JSON.stringify(loadout);

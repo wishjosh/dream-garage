@@ -1,12 +1,13 @@
 import {damagedPlaces,PLACES} from '../../car-service.mjs?v=button-taps-1';
 import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=button-taps-1';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById, tuning} from '../../garage-core.mjs?v=button-taps-1';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById} from '../../garage-core.mjs?v=button-taps-1';
 import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=button-taps-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=button-taps-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
 import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=button-taps-1';
 import {courseDiagram} from '../../race-hud.mjs?v=tournaments-1';
+import {readPreference} from '../../drive-preferences.mjs';
 import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
 import {icon} from './garage-icons.mjs?v=looks-performance-1';
 import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=button-taps-1';
@@ -15,7 +16,7 @@ import {bindPinch,STEP} from './garage-zoom.mjs?v=button-taps-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 import {washRemaining, WASH_FINISH} from './garage-wash.mjs?v=button-taps-1';
 
-import {CAR_PRICES, COUPES, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=button-taps-1';
+import {CAR_PRICES, COUPES, STOCK, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=button-taps-1';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
 import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=button-taps-1';
 
@@ -152,19 +153,6 @@ export function vehiclePicker(save,directory='./assets/',notice='',car=save.car,
 // Parts that change how the car drives. Paint and wheels belong to the exterior room.
 const PERFORMANCE = Object.fromEntries(['engine','tires','brakes'].map(key => [key, CATEGORIES[key]]));
 const categoryIcons = {engine:'engine', tires:'tire', brakes:'brake'};
-const statNames = {force:'엔진 힘', maxSpeed:'속도 한계', grip:'접지력', brake:'제동력'};
-function comparison(save, preview, item) {
-  const current = tuning(save, save.car);
-  const selected = tuning({...save, garage:{...save.garage, [save.car]:preview.loadout(save,save.car)}}, save.car);
-  return Object.entries(statNames).filter(([key]) => key in item && current[key] !== selected[key]).map(([key, name]) => {
-    const from = Math.round(current[key]*100), to = Math.round(selected[key]*100);
-    const scale=Math.max(125,from,to);
-    return `<div class="stat"><span>${name}</span><span class="stat-track" aria-hidden="true">
-      <i class="installed" style="width:${100*from/scale}%;z-index:${from < to ? 1 : 0}"></i>
-      <i class="candidate" style="width:${100*to/scale}%;z-index:${to < from ? 1 : 0}"></i></span>
-      <b aria-label="현재 ${from}, 선택 ${to}">${from} ${icon('arrow')} ${to}</b></div>`;
-  }).join('');
-}
 function partState(save, item) {
   return {...item, owned:save.owned.includes(item.id), worn:save.garage[save.car][item.category] === item.id};
 }
@@ -176,14 +164,22 @@ export function performanceRoom(save, group, item, preview, notice = '') {
   return `<div class="tuning-grid"><div class="tuning-vehicle"><div data-stage-slot></div>
     ${categoryTabs('성능 항목','category',PERFORMANCE,categoryIcons,group)}</div>
     <section class="parts panel work-order" data-group="${group}">
-    <div class="part-heading"><div class="part-picture">${partDrawing(item.id)}</div><div><h2>${item.name}</h2><small>${preview.pending ? '미리 보는 중' : '장착 중'}</small></div></div>
-    <div class="stat-row">${comparison(save,preview,item)}</div>
+    <div class="part-heading"><h2>${item.name}</h2><small>${preview.pending ? '미리 보는 중' : '장착 중'}</small></div>
+    <div class="part-well">
+      <div class="part-picture" tabindex="0" role="img" aria-label="${item.name} · 좌우로 끌거나 화살표 키로 회전">${partDrawing(item.id)}</div>
+      <div class="part-demo" role="img" aria-label="장착 부품과 선택 부품의 주행 비교"></div>
+    </div>
     <div class="part-grid" aria-label="${CATEGORIES[group]} 고르기">${parts.map(part => {
       const option = partState(save,part);
       return `<button class="part" data-action="part" data-value="${part.id}" ${pressed(item.id===part.id)} aria-label="${optionName(option)}">
-        ${part.name.replace(/ (엔진|타이어|브레이크)$/, '')}${optionMark(option)}</button>`;
+        <img class="part-thumb" data-part-image="${part.id}" alt=""><span>${part.name.replace(/ (엔진|타이어|브레이크)$/, '')}</span>${optionMark(option)}</button>`;
     }).join('')}</div>
-    <div class="order-footer">${notice ? `<small class="notice">${notice}</small>` : ''}${workOrder(save,item)}</div></section></div>`;
+    <div class="order-footer">${notice ? `<small class="notice" role="status">${notice}</small>` : ''}
+    <button class="part-info" data-action="part-details" aria-haspopup="dialog" disabled>자세히</button>${workOrder(save,item)}</div>
+    <dialog class="part-detail" aria-labelledby="part-detail-name"><header><h2 id="part-detail-name">${item.name}</h2>
+      <form method="dialog"><button aria-label="자세히 닫기" autofocus>닫기</button></form></header>
+      <div class="part-detail-body"></div>
+    </dialog></section></div>`;
 }
 
 function medals(save, id) {
@@ -279,7 +275,9 @@ export function mountMechanicalGarage(root, state, {
   loadStage = (canvas, frame) => import('./garage-mech-stage.mjs?v=button-taps-1').then(module => module.createGarageStage(canvas, {frame})),
 } = {}) {
   bindPress(root, 'button');
-  const wheelReady = new Set();
+  const fittedReady = new Set();
+  let partViewer, partImport, comparisonImport, stopComparison, partRequest = 0;
+  const fittedKey = (save,look) => look+':'+save.car+(look==='wing'?':'+save.garage[save.car].paint:'');
   const preview = createPreviewSession({categories: Object.keys(PERFORMANCE)});
   const stage = createStage();
   let screen = 'home', group = 'engine', itemId, view, notice = '';
@@ -448,7 +446,42 @@ export function mountMechanicalGarage(root, state, {
     }));
   }
 
+  async function fillPartView(save) {
+    const count = ++partRequest;
+    const host = main.querySelector('.part-picture');
+    if (!host) return;
+    const color = itemById(save.garage[save.car].paint)?.color ?? STOCK[save.car];
+    const item = itemById(itemId);
+    const current = () => count === partRequest && !suspended && host.isConnected;
+    partImport ??= import('./part-viewer.mjs');
+    comparisonImport ??= import('./part-comparison.mjs');
+    await Promise.all([
+      partImport.then(module=>{
+        if (!current()) return;
+        partViewer ??= module.createPartViewer();
+        partViewer.show(host,item.id,color,main.querySelectorAll('[data-part-image]'));
+        host.dataset.rendered = 'true';
+      }).catch(()=>{
+        if (current()) host.dataset.unavailable = 'true';
+      }),
+      comparisonImport.then(async module=>{
+        if (!current()) return;
+        const data = readPreference('gears')==='off' ? (await import('./part-measurements-no-gears.mjs')).measurements : undefined;
+        if (!current()) return;
+        stopComparison=module.fillPartComparison(main.querySelector('.part-demo'),main.querySelector('.part-detail'),
+          save,item,color,course=>drawn(course).diagram,data);
+        main.querySelector('.part-info').disabled = false;
+      }).catch(()=>{
+        if (current()) main.querySelector('.part-demo').textContent = '주행 비교를 불러오지 못했어요.';
+      }),
+    ]);
+  }
+
   function render() {
+    partRequest++;
+    partViewer?.clear();
+    stopComparison?.();
+    stopComparison = undefined;
     const sampleScroll=main.querySelector('.samples')?.scrollLeft;
     const active = root.getRootNode().activeElement;
     const focus = active?.dataset.action && root.contains(active) ? {...active.dataset} : null;
@@ -457,9 +490,11 @@ export function mountMechanicalGarage(root, state, {
     header.innerHTML = topbar(screen, save, onSettings, inspection, washing?.from);
     if (screen === 'home') main.innerHTML = home(state.state);
     if (screen === 'exterior') {
-      const wheels = lookGroup === 'wheels' && view?.wheelImages(save.car, {...save.garage[save.car],...save.livery?.[save.car]});
-      if (wheels) wheelReady.add(save.car);
-      main.innerHTML = exteriorRoom(save, lookGroup, trying, notice, wheels);
+      const loadout = {...save.garage[save.car],...save.livery?.[save.car]};
+      const images = lookGroup === 'wheels' ? view?.wheelImages(save.car,loadout)
+        : lookGroup === 'wing' ? view?.wingImages?.(save.car,loadout) : null;
+      if (images) fittedReady.add(fittedKey(save,lookGroup));
+      main.innerHTML = exteriorRoom(save, lookGroup, trying, notice, images);
     }
     if (screen === 'cars') {
       const scroll=main.querySelector('.car-strip')?.scrollLeft;
@@ -492,6 +527,7 @@ export function mountMechanicalGarage(root, state, {
       main.prepend(alert);
     }
     refreshStage();
+    if (screen === 'performance') void fillPartView(save);
     if (focus) {
       Array.from(root.querySelectorAll('button')).find(button => !button.disabled &&
         button.dataset.action === focus.action && button.dataset.value === focus.value)?.focus({preventScroll: true});
@@ -696,6 +732,7 @@ export function mountMechanicalGarage(root, state, {
         }
         break;
       case 'part': choosePart(value); break;
+      case 'part-details': main.querySelector('.part-detail').showModal(); break;
       case 'buy':
       case 'equip': fitPart(action); break;
       case 'course':
@@ -738,8 +775,8 @@ export function mountMechanicalGarage(root, state, {
     if (nextCourse !== course) label = '코스 불러오는 중 · ' + raceCourse(nextCourse).shortName;
     else if (action === 'launch-cup') label = cupLabel?.(value);
     else if (action === 'start') label = '출발 준비 중';
-    else if (action === 'look-group' && value === 'wheels' && !wheelReady.has(save.car)) {
-      label = '휠 불러오는 중';
+    else if (action === 'look-group' && ['wheels','wing'].includes(value) && !fittedReady.has(fittedKey(save,value))) {
+      label = value === 'wheels' ? '휠 불러오는 중' : '날개 불러오는 중';
       options.region = main.querySelector('.parts');
     } else if (action === 'tournament' || action === 'car' || action === 'cycle' ||
       action === 'screen' && ['home','exterior','performance'].includes(value) || action === 'look' && isPart(lookGroup)) {
@@ -760,7 +797,7 @@ export function mountMechanicalGarage(root, state, {
       stage.dataset.ready = 'true';
       stage.removeAttribute('aria-busy');
       stage.querySelector('.stage-loading').remove();
-      if (screen === 'exterior' && lookGroup === 'wheels') render();
+      if (screen === 'exterior' && ['wheels','wing'].includes(lookGroup)) render();
       else refreshStage();
     })
     .catch(() => {
@@ -771,6 +808,11 @@ export function mountMechanicalGarage(root, state, {
     });
   return {open, suspend() {
     suspended = true;
+    partRequest++;
+    partViewer?.dispose();
+    partViewer = undefined;
+    stopComparison?.();
+    stopComparison = undefined;
     drag.cancel();
     pinch.cancel();
     stopWashGesture();
