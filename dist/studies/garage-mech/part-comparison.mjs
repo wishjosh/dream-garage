@@ -1,6 +1,6 @@
 import {measurements} from './part-measurements.mjs';
-import {RACE_COURSES} from '../../race-courses.mjs?v=button-taps-1';
-import {VEHICLES} from '../../race-coupes/catalog.mjs?v=button-taps-1';
+import {RACE_COURSES} from '../../race-courses.mjs?v=garage-parts-1';
+import {VEHICLES} from '../../race-coupes/catalog.mjs?v=garage-parts-1';
 
 const groups=['engine','tires','brakes'];
 const colors=['#c0cad8','#d4f56b'];
