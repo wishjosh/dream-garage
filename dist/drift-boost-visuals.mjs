@@ -27,23 +27,27 @@ export function planPops(quiet,random=Math.random){
 function exhaustFire(){
  const corner=[],part=[],index=[];
  const quad=(kind,side,low)=>{const n=corner.length/2;for(const [x,y] of [[-1,low],[1,low],[1,1],[-1,1]]){corner.push(x,y);part.push(kind,side);}index.push(n,n+1,n+2,n,n+2,n+3);};
- quad(2,0,-1);for(const side of [-1,1]){quad(0,side,0);quad(1,side,-1);}
+ quad(2,0,-1);for(let outlet=0;outlet<4;outlet++){quad(0,outlet,0);quad(1,outlet,-1);}
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(corner.length/2*3),3));
  geometry.setAttribute('corner',new T.Float32BufferAttribute(corner,2));geometry.setAttribute('part',new T.Float32BufferAttribute(part,2));geometry.setIndex(index);
  const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
-  uniforms:{time:{value:0},power:{value:0},burst:{value:0},size:{value:1},light:{value:0},tilt:{value:0},sides:{value:new T.Vector2(1,1)},pipe:{value:new T.Vector3()}},
-  vertexShader:`attribute vec2 corner,part;uniform float time,power,burst,size,light,tilt;uniform vec2 sides;uniform vec3 pipe;varying vec2 at;varying float kind,seed,lit;
-void main(){at=corner;kind=part.x;seed=part.y*3.7;lit=part.y<0.?sides.x:part.y>0.?sides.y:.5*(sides.x+sides.y);
- vec3 from=vec3(pipe.x*part.y,pipe.yz);
+  uniforms:{time:{value:0},power:{value:0},burst:{value:0},size:{value:1},light:{value:0},tilt:{value:0},sides:{value:new T.Vector2(1,1)},pipe:{value:new T.Vector3()},
+   outlets:{value:Array.from({length:4},()=>new T.Vector3())},outletCount:{value:2}},
+  vertexShader:`attribute vec2 corner,part;uniform float time,power,burst,size,light,tilt;uniform vec2 sides;uniform vec3 pipe,outlets[4];uniform int outletCount;varying vec2 at;varying float kind,seed,lit;
+void main(){at=corner;kind=part.x;int slot=int(part.y);vec3 from=outlets[slot];
+ seed=outletCount==2?(part.y*2.-1.)*3.7:(part.y-1.5)*4.9;
+ lit=from.x<-.01?sides.x:from.x>.01?sides.y:max(sides.x,sides.y);
  // The tail sits down under power; the light stays on the road instead of sinking with it.
- if(kind>1.5){float z=pipe.z-.35+corner.y*1.5;vec4 p=modelViewMatrix*vec4(corner.x*(.8+pipe.x+.9*light),.05+z*tilt,z,1.);gl_Position=projectionMatrix*p;return;}
+ if(kind>1.5){lit=.5*(sides.x+sides.y);float z=pipe.z-.35+corner.y*1.5;vec4 p=modelViewMatrix*vec4(corner.x*(.8+pipe.x+.9*light),.05+z*tilt,z,1.);gl_Position=projectionMatrix*p;return;}
+ if(slot>=outletCount){gl_Position=vec4(2.,2.,2.,1.);return;}
+ float width=outletCount==4?.66:outletCount==1?1.23:1.;
  vec3 a=(modelViewMatrix*vec4(from,1.)).xyz;
- if(kind>.5){a.xy+=corner*(.2+.12*burst)*(.6+.4*power)*size;a.z+=.06;gl_Position=projectionMatrix*vec4(a,1.);return;}
+ if(kind>.5){a.xy+=corner*(.2+.12*burst)*(.6+.4*power)*size*width;a.z+=.06;gl_Position=projectionMatrix*vec4(a,1.);return;}
  float reach=(1.6+.16*sin(time*47.+seed)+.08*sin(time*83.+seed*2.)+.75*burst)*power*size*(.45+.55*lit);
  vec3 b=(modelViewMatrix*vec4(from-vec3(0.,0.,reach),1.)).xyz;
  vec3 across=normalize(cross(b-a,a));
- gl_Position=projectionMatrix*vec4(mix(a,b,corner.y)+across*corner.x*(.34+.1*burst)*size,1.);}`,
+ gl_Position=projectionMatrix*vec4(mix(a,b,corner.y)+across*corner.x*(.34+.1*burst)*size*width,1.);}`,
   fragmentShader:`uniform float time,power,burst,light;varying vec2 at;varying float kind,seed,lit;
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.5);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
@@ -101,7 +105,7 @@ export function createDriftEffects(scene,random=Math.random){
   // Draws the unlit fire once before the race, so the first flash does not wait for its shader.
   warm(body){body.add(fire);fire.visible=true;},
   // haze: smoke from an ordinary slide at the grip limit, on the same 0 to 1 scale as a drift.
-  step(dt,{racer,body,pipes,ground,height,haze=0,throttle=false,dark=false}){
+  step(dt,{racer,body,pipes,exits,ground,height,haze=0,throttle=false,dark=false}){
    time+=dt;wait-=dt;
    material.uniforms.height.value=height;
    const slip=racer.crash?0:Math.max(racer.driftLevel||0,haze);
@@ -143,7 +147,20 @@ export function createDriftEffects(scene,random=Math.random){
    if(!flash)power.value+=((racer.boosting?1:0)-power.value)*(1-Math.exp(-dt*(racer.boosting?22:size.value<1?POP.fade:9)));
    burst.value*=Math.exp(-dt*5);
    fire.visible=power.value>.03;
-   if(fire.visible){if(fire.parent!==body)body.add(fire);heat.pipe.value.fromArray(pipes);heat.tilt.value=racer.motion?.enabled?Math.tan(racer.motion.pitch):0;heat.time.value=time%100;}
+   if(fire.visible){
+    if(fire.parent!==body)body.add(fire);
+    heat.pipe.value.fromArray(pipes);
+    const outlets=heat.outlets.value;
+    heat.outletCount.value=exits?.length??2;
+    if(exits){
+     exits.forEach((exit,i)=>outlets[i].fromArray(exit));
+     heat.pipe.value.set(Math.max(Math.abs(exits[0][0]),Math.abs(exits.at(-1)[0])),exits[0][1],exits[0][2]);
+    }else{
+     outlets[0].set(-pipes[0],pipes[1],pipes[2]);
+     outlets[1].fromArray(pipes);
+    }
+    heat.tilt.value=racer.motion?.enabled?Math.tan(racer.motion.pitch):0;heat.time.value=time%100;
+   }
   },
   stats:()=>({smoke:smoke.visible,flames:fire.visible,flashes}),
  };

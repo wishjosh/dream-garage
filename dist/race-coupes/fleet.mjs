@@ -10,6 +10,7 @@ import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=garage-parts-1';
 import {itemById} from '../garage-core.mjs?v=garage-parts-1';
 import {raceEntry} from './teams.mjs?v=garage-parts-1';
 import {createWearLook} from './wear-look.mjs?v=garage-parts-1';
+import {fittedStyle,releaseStyleMeshes} from './style-meshes.mjs?v=garage-parts-1';
 import {DETAILS,DETAIL_TONE,DETAIL_TAIL,HeadGuide,LampCover,detailFinish,detailUniforms,spinUniform} from './detail-look.mjs?v=garage-parts-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
@@ -213,19 +214,34 @@ function seatTyre(hub,ring,radius,normal){
 // The painted arches are 33 mm outside the tread. Reserve most of that for
 // steering and the tyre shoulder. Constrain only the visible sprung shell,
 // after road, kerb and suspension motion. Never feed the correction to physics.
-function archClearance(body,wheels,rest,{tiltLimit=.009,travel=[.004,.004,.018,.018]}={}){
+function archClearance(body,wheels,rest,{tiltLimit=.009,travel=[.004,.004,.018,.018]}={},style,groundHeight){
   const road=new T.Quaternion(),inv=new T.Quaternion(),local=new T.Vector3();
   const angles=new T.Euler(),tilt=new T.Quaternion();
+  const clearance=style?.depth?new T.Box3():null;
+  const groundProbe=new T.Vector3();
+  if(clearance){
+    const blade=body.getObjectByName('StyleSplitter');
+    if(blade)clearance.setFromBufferAttribute(blade.geometry.attributes.position);
+    else clearance.set(new T.Vector3(-.99,.054,1.64),new T.Vector3(.99,.085,2.16));
+    clearance.min.multiply(body.scale);clearance.max.multiply(body.scale);
+  }
   return r=>{
     road.setFromEuler(angles.set(r.terrainPitch||0,r.heading,0,'YXZ'));
     road.multiply(tilt.setFromEuler(angles.set(0,0,r.terrainRoll||0)));
     const angle=road.angleTo(body.quaternion);
     if(angle>tiltLimit)body.quaternion.slerp(road,1-tiltLimit/angle);
+    if(style?.depth)body.translateY(-style.depth);
     inv.copy(body.quaternion).invert();
     let lift=0;
     for(let i=0;i<wheels.length;i++){
       local.copy(wheels[i].position).sub(body.position).applyQuaternion(inv).sub(rest[i].position);
-      lift=Math.max(lift,local.y-travel[i]);
+      lift=Math.max(lift,local.y-travel[i]-(style?.depth??0));
+    }
+    if(clearance&&groundHeight){
+      for(const x of [clearance.min.x,0,clearance.max.x])for(const z of [clearance.min.z,clearance.max.z]){
+        groundProbe.set(x,clearance.min.y,z).applyQuaternion(body.quaternion).add(body.position);
+        lift=Math.max(lift,groundHeight(groundProbe.x,groundProbe.z)+.014-groundProbe.y);
+      }
     }
     if(lift>0)body.translateY(lift);
   };
@@ -280,7 +296,10 @@ export function retainCars(ids,far=[]){
   for(const id of far)keys.add(VEHICLES[id].file+'-far');
   for(const [key,promise] of cache)if(!keys.has(key)){
     cache.delete(key);
-    promise.then(({scene})=>scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose();}),()=>{});
+    promise.then(master=>{
+      releaseStyleMeshes(master);
+      master.scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});
+    },()=>{});
   }
   for(const [file,pieces] of parts)if(!keep.has(file)){
     for(const piece of Object.values(pieces)){
@@ -410,7 +429,8 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     // The green car's carbon carries no mark of its own.
     if(detail&&row.green)finish.defines.BARE_CARBON=1;
     if(row.orangePaint)finish.defines.SPRINT_HOUSING=1;
-    const worn=!index&&loadout.condition?createWearLook({master:models.get(car).near,condition:loadout.condition,soil:loadout.soil,pipes:spec.pipes,wiper:row.series==='해치백'?row.wiperY??spec.ink.stickerY+.27:0,paint:ink,finish,lamp,wash:loadout.wash}):null;
+    const style=fittedStyle(car,loadout,!index), glassMaterials=new Set();
+    const worn=!index&&loadout.condition?createWearLook({master:models.get(car).near,condition:loadout.condition,soil:loadout.soil,pipes:spec.pipes,tips:style?.exits,wiper:row.series==='해치백'?row.wiperY??spec.ink.stickerY+.27:0,paint:ink,finish,lamp,wash:loadout.wash}):null;
     // The worn shader already declares the normal matrix that the detail patterns read.
     if(detail&&worn)finish.defines.WORN=1;
     const [sx,sy,sz]=row.size,scale=new T.Vector3(sx,sy,sz);
@@ -435,9 +455,11 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         fitted.name='Wing_'+wing;
         body.add(fitted);
       }
+      style?.fitBody(master,body,finish,glassMaterials);
       worn?.fitBody(body,master);
       // Body attachments use model coordinates. Tyres turn independently on round hubs.
       body.scale.multiply(scale);
+      if(style?.depth&&course==='garage')body.position.y=-style.depth;
       const rest=master.wheels.map((w,i)=>{
         // Some far meshes round hub coordinates. Keep the near axle line across LODs.
         const hub=resized?models.get(car).near.wheels[i]:w;
@@ -449,7 +471,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         const hub=new T.Group(), wheel=w.clone(true);
         wheel.traverse(mesh=>{if(mesh.isMesh)mesh.material=finish;});
         hub.name=rig.wheels[i].name;hub.position.copy(rest[i].position);hub.scale.setScalar(sy);
-        wheel.position.set(0,0,0);hub.add(wheel);
+        wheel.position.set(0,0,0);hub.add(style?.fitWheel(master,wheel,i,finish)??wheel);
         return hub;
       });
       const root=new T.Group().add(body,...wheels);
@@ -460,7 +482,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
       light?.dress(root,[ink,finish,helmet,headGuide,lampCover,...worn?.materials??[]]);
       const ringsByWheel=master.wheels.map(treadRing);
       const normal=new T.Vector3(),groundRotation=new T.Euler();
-      const fitShell=archClearance(body,wheels,rest,master.spec.arch);
+      const fitShell=archClearance(body,wheels,rest,master.spec.arch,style,groundHeight);
       const poseDriver=driverPose(body,row.driver && course!=='garage');
       let turned=0;
       function syncWheels(r) {
@@ -507,7 +529,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const near=variant(models.get(car).near);
     const simple=allowSimple?variant(models.get(car).far):null;
     return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,fitShell:near.fitShell,poseDriver:near.poseDriver,
-      tyreOffsets:resized?near.offsets:null,hood,pipes:spec.pipes,number:team.number,name:team.name,color:team.base,family,lampSpots:ink.userData.lampSpots,wear:worn,
-      dispose(){worn?.dispose();ink.dispose();helmet?.dispose();headGuide?.dispose();lampCover?.dispose();lamp.dispose();finish.dispose();if(!index)texture.dispose();}};
+      tyreOffsets:resized?near.offsets:null,hood,pipes:spec.pipes,exits:style?.exits,number:team.number,name:team.name,color:team.base,family,lampSpots:ink.userData.lampSpots,wear:worn,
+      dispose(){worn?.dispose();for(const material of glassMaterials)material.dispose();ink.dispose();helmet?.dispose();headGuide?.dispose();lampCover?.dispose();lamp.dispose();finish.dispose();if(!index)texture.dispose();}};
   };
 }

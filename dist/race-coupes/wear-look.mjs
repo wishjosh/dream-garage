@@ -236,6 +236,7 @@ const vertexMain=`#include <begin_vertex>
 const fragmentPars=`
   uniform mat3 normalMatrix;
   uniform float carWear; uniform vec3 carSoil,carPipes,carAxles; uniform sampler2D wearMap;
+  uniform int carTipCount; uniform vec3 carTips[4];
   varying vec3 wearPoint,wearNormal; varying float wearTag;
   ${zones}
   ${lampOut}
@@ -322,7 +323,13 @@ const fragmentPars=`
       layer(veil,mix(dust,pigment*.55,.7),.16*carWear*(.4+wide.r)*(1.-veil.a));
       // Soot around the tail pipes.
       vec2 pipe=vec2(abs(p.x)-carPipes.x,p.y-carPipes.y-.10);
-      layer(veil,dark,.85*old*tail*exp(-dot(pipe,pipe)*mix(30.,13.,carWear))*(.45+.7*wide.r));
+      float gap=carTipCount==0?dot(pipe,pipe):99.;
+      for(int i=0;i<4;i++){
+        if(i>=carTipCount)break;
+        vec2 d=(p-carTips[i]).xy-vec2(0.,.10);
+        gap=min(gap,dot(d,d));
+      }
+      layer(veil,dark,.85*old*tail*exp(-gap*mix(30.,13.,carWear))*(.45+.7*wide.r));
       // Tyre rubber from close racing, and stone chips on everything that faces the road ahead.
       vec2 run=f.z>max(f.x,f.y) ? p.xy : f.x>f.y ? p.zy : p.zx;
       float rubbed=texture2D(wearMap,run*vec2(.20,.62)+.31).b;
@@ -503,11 +510,13 @@ const about=(target,at,x,y,z,shift)=>{
 };
 
 // Materials of one car share these uniforms, so its near and far models always look the same.
-export function createWearLook({master,condition,soil,pipes,wiper=0,paint,finish,lamp,wash}){
+export function createWearLook({master,condition,soil,pipes,tips,wiper=0,paint,finish,lamp,wash}){
   const fit=findPieces(master),nothing=new T.Matrix4().makeScale(0,0,0);
+  const pieces={...fit.pieces};
   const matrices=[0,1,2].map(()=>new T.Matrix4());
   const uniforms={carWear:{value:0},carHarm:{value:new T.Vector4()},carEnds:{value:fit.ends},carBroken:{value:new T.Vector4()},carSeam:{value:fit.seam},carDoors:{value:fit.doors},
-    carAxles:{value:fit.axles},carPipes:{value:new T.Vector3(...pipes)},carWiper:{value:wiper},carSoil:{value:new T.Color(soil)},
+    carAxles:{value:fit.axles},carPipes:{value:new T.Vector3(...pipes)},carTipCount:{value:tips?.length??0},
+    carTips:{value:Array.from({length:4},(_,i)=>new T.Vector3(...tips?.[i]??[]))},carWiper:{value:wiper},carSoil:{value:new T.Color(soil)},
     loosePieces:{value:matrices},wearMap:{value:wearSheet()}};
   wrap(paint,'paint',uniforms,wash);wrap(finish,'skin',uniforms,wash);wrap(lamp,'lamp',uniforms);
   const own=new Map(),bodies=[],flying=new Map(),matrix=new T.Matrix4();
@@ -520,6 +529,8 @@ export function createWearLook({master,condition,soil,pipes,wiper=0,paint,finish
       mesh.material=own.get(source);
     });
     const wing=body.children.find(child=>child.visible&&(child.name==='StockWing'||child.name.startsWith('Wing_')));
+    const blade=body.getObjectByName('StyleSplitter');
+    if(blade)pieces.splitter=new T.Box3().setFromBufferAttribute(blade.geometry.attributes.position);
     bodies.push({body,wing});
     show(condition);
   }
@@ -535,7 +546,7 @@ export function createWearLook({master,condition,soil,pipes,wiper=0,paint,finish
   }
   // The rest pose of a piece in car space: in place, hanging by one fixing, or gone.
   function hang(id,c,target){
-    const harm=c.damage[PIECES[id]],[from,to]=LOOSE[id],k=smooth(from,to,harm),box=id==='wing'?wingAt():fit.pieces[id];
+    const harm=c.damage[PIECES[id]],[from,to]=LOOSE[id],k=smooth(from,to,harm),box=id==='wing'?wingAt():pieces[id];
     if(!box)return target.identity();
     if(!k)return target.identity();
     if(id==='splitter'){
@@ -568,12 +579,12 @@ export function createWearLook({master,condition,soil,pipes,wiper=0,paint,finish
       Math.max(rear,right*.8)>LAMP_BREAKS?1:0,smooth(.52,.92,front));
     for(const id of Object.keys(PIECES))if(!flying.has(id))place(id,c.lost.includes(id)?nothing:hang(id,c,matrix));
   }
-  return {uniforms,fitBody,show,pieces:fit.pieces,
+  return {uniforms,fitBody,show,pieces,
     get lampOut(){return uniforms.carBroken.value.z>0;},
     get materials(){return [...own.values()];},
     // A torn piece keeps most of the car's speed, tumbles over the road and is gone after a moment.
     tear(id,racer){
-      const box=id==='wing'?wingAt():fit.pieces[id],body=bodies[0]?.body;
+      const box=id==='wing'?wingAt():pieces[id],body=bodies[0]?.body;
       if(!box||!body)return;
       const sign=id==='mirrorL'?1:id==='mirrorR'?-1:.5,h=racer.heading,[vx=0,,vz=0]=racer.velocity??[];
       body.updateWorldMatrix(true,false);

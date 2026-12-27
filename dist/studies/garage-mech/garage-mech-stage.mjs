@@ -5,8 +5,9 @@ import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
 import {parkCar} from '../coastal-motion/car-contact.mjs?v=garage-parts-1';
 
 import {STOCK, WINGS} from '../../race-coupes/customization.mjs?v=garage-parts-1';
-import {wheelThumbnails, wingThumbnails} from '../../garage-wheel-thumbnails.mjs?v=garage-parts-1';
+import {wheelThumbnails, wingThumbnails, styleThumbnails} from '../../garage-wheel-thumbnails.mjs?v=garage-parts-1';
 import {CATALOG, itemById} from '../../garage-core.mjs?v=garage-parts-1';
+import {STYLE_CAR,styleNames} from '../../race-coupes/style-options.mjs?v=garage-parts-1';
 import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=garage-parts-1';
 import {createWashBrush} from './garage-wash.mjs?v=garage-parts-1';
 import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=garage-parts-1';
@@ -120,7 +121,7 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
       return {x: (place.x + 1) / 2 * area.width - area.x, y: (1 - place.y) / 2 * area.height - area.y, near};
     }));
   }
-  const wheels = new Map(), wings = new Map();
+  const wheels = new Map(), wings = new Map(), styles = new Map();
   const Y = new T.Vector3(0, 1, 0), aim = new T.Vector3(), eye = new T.Vector3(), localEye = new T.Vector3();
   const clearance = new T.Box3();
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -223,15 +224,16 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
 
   return {
     wheelImages(car, loadout) {
-      if (!wheels.has(car)) {
+      const key=car+':'+(loadout.wheelShape??'stock');
+      if (!wheels.has(key)) {
         const rig = fleet.rig;
-        wheels.set(car, wheelThumbnails({
+        wheels.set(key, wheelThumbnails({
           items: CATALOG.filter(item => item.category === 'wheels'), rig, environment: scene.environment,
           makeModel: item => makeModel(car,{...loadout,wheels:item.id}),
           disposeModel: release,
         }));
       }
-      return wheels.get(car);
+      return wheels.get(key);
     },
     wingImages(car, loadout) {
       const key = car+':'+loadout.paint;
@@ -244,6 +246,21 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
         if (wings.size>12) wings.delete(wings.keys().next().value);
       }
       return wings.get(key);
+    },
+    styleImages(car,loadout,group) {
+      const names=styleNames(group);
+      if(car!==STYLE_CAR||!names)return null;
+      const outfit={...loadout};
+      delete outfit[group];
+      const key=JSON.stringify([car,group,outfit]);
+      if(!styles.has(key)){
+        styles.set(key,styleThumbnails(group,{
+          items:Object.keys(names).map(id=>({id})),rig:fleet.rig,environment:scene.environment,
+          makeModel:item=>makeModel(car,{...outfit,[group]:item.id}),disposeModel:release,
+        }));
+        if(styles.size>18)styles.delete(styles.keys().next().value);
+      }
+      return styles.get(key);
     },
     show(car, loadout, raised, focus = null) {
       const finish = JSON.stringify(loadout);

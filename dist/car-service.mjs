@@ -6,9 +6,9 @@ export function readCondition(raw){
  return {...car,due:damageLevel(car)?due:0};
 }
 // A newly fitted wing stands where the torn one was. The bill for the crash stays as it is.
-export function fitWing(c){
- return c?.lost.includes('wing')?{...c,lost:c.lost.filter(id=>id!=='wing')}:c;
-}
+const fitPiece=(c,piece)=>c?.lost.includes(piece)?{...c,lost:c.lost.filter(id=>id!==piece)}:c;
+export const fitWing=c=>fitPiece(c,'wing');
+export const fitSplitter=c=>fitPiece(c,'splitter');
 export function damageLevel(c){
  return c.lost.length?1:Math.max(...SIDES.map(side=>c.damage[side]));
 }

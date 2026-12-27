@@ -1,10 +1,11 @@
-import {serviceCar, fitWing, saveWashedWear} from './car-service.mjs?v=garage-parts-1';
+import {serviceCar, fitWing, fitSplitter, saveWashedWear} from './car-service.mjs?v=garage-parts-1';
 import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=garage-parts-1';
 import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=garage-parts-1';
 import {markFit,setMark} from './race-coupes/mark-spots.mjs?v=garage-parts-1';
 import {CARS, itemById, transact} from './garage-core.mjs?v=garage-parts-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=garage-parts-1';
+import {STYLE_CAR, styleNames} from './race-coupes/style-options.mjs?v=garage-parts-1';
 
 export function newGarageCourseURL(href, course, screen = 'garage') {
   const url = new URL(courseURL(href, course, {garage: false}));
@@ -21,7 +22,10 @@ function withCar(save,car){
 function withLook(save,change,unlocked=save.unlocked){
   const car=save.car, before=save.livery[car], next=normalizeLivery({...before,...change},car,unlocked);
   const draft={...save,unlocked,livery:{...save.livery,[car]:next}};
-  if(next.wing!==before?.wing && save.conditions?.[car])draft.conditions={...save.conditions,[car]:fitWing(save.conditions[car])};
+  let condition=save.conditions?.[car];
+  if(condition && next.wing!==before?.wing)condition=fitWing(condition);
+  if(condition && (next.splitter??'stock')!==(before?.splitter??'stock'))condition=fitSplitter(condition);
+  if(condition!==save.conditions?.[car])draft.conditions={...save.conditions,[car]:condition};
   return draft;
 }
 
@@ -50,13 +54,13 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, get
     },
     customize(change) {
       const save=getSave();
-      if (Object.entries(change).some(([group,id])=>!hasCosmetic(save,group,id))) return;
+      if (Object.entries(change).some(([group,id])=>!hasCosmetic(save,group,id)||styleNames(group)&&save.car!==STYLE_CAR)) return;
       commit(withLook(save,change));
     },
     // Buying a look also puts it on the current car: the player has just previewed it there.
     buyCosmetic(group, id, spot) {
       const save=getSave(), car=save.car, price=cosmeticPrice(group,id);
-      const options={pattern:PATTERNS,sticker:STICKERS,wing:WINGS[car]}[group];
+      const options={pattern:PATTERNS,sticker:STICKERS,wing:WINGS[car]}[group]??(car===STYLE_CAR?styleNames(group):undefined);
       if (!price || !options || !Object.hasOwn(options,id) ||
         (spot !== undefined && (group !== 'sticker' || !markFit(car,spot)))) return {ok:false,reason:'invalid'};
       if (hasCosmetic(save,group,id)) return {ok:false,reason:'owned'};

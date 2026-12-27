@@ -1,0 +1,55 @@
+#garage-study[data-screen=exterior] .look-navigation {
+  display:grid;
+  grid-template-rows:auto auto;
+  gap:5px;
+}
+#garage-study[data-screen=exterior] .look-navigation button {
+  min-width:44px;
+  min-height:44px;
+  padding:3px 0;
+  gap:1px;
+}
+#garage-study[data-screen=exterior] .look-navigation .icon {
+  width:19px;
+  height:19px;
+}
+#garage-study[data-screen=exterior] .look-navigation nav:first-child {
+  background:#0c1018;
+  border-radius:var(--garage-radius);
+}
+#garage-study[data-screen=exterior] .look-navigation nav:first-child button {
+  flex-direction:row;
+  gap:6px;
+  font-weight:700;
+}
+#garage-study[data-screen=exterior] .look-panel [aria-label="휠 모양과 색"] button {
+  flex-direction:row;
+  min-height:44px;
+}
+#garage-study[data-screen=exterior] .look-panel[data-fitted] .look-options {
+  grid-template-columns:repeat(auto-fit,minmax(44px,1fr));
+}
+#garage-study[data-screen=exterior] .look-panel[data-fitted] .look[aria-pressed=true] {
+  background:#edf2f8;
+  color:#151921;
+}
+#garage-study[data-screen=exterior] .look-panel[data-fitted] .fitted-part {
+  height:clamp(41px,13vh,72px);
+}
+#garage-study[data-screen=exterior] .look-panel[data-fitted] .look-options button {
+  min-height:66px;
+  padding:2px 1px 4px;
+}
+#garage-study[data-screen=exterior] .look-panel[data-fitted] .fitted-name {
+  white-space:normal;
+  overflow:visible;
+}
+@media (orientation:landscape) and (max-height:420px) {
+  #garage-study[data-screen=exterior] .tuning-vehicle {
+    grid-template-rows:minmax(115px,1fr) auto;
+  }
+  #garage-study[data-screen=exterior] .look-panel {
+    gap:5px;
+    padding:8px;
+  }
+}
