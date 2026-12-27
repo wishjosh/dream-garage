@@ -67,7 +67,7 @@ export function closeupPose({box, wheels, wing, decals}, group, from) {
   const side = Math.sin(showroomYaw - from) > 0 ? 1 : -1;
   const flank = side * Math.PI / 2;
   const pose = (at, heading, pitch, height, width) => ({at, angle: showroomYaw - heading, pitch, height, width, detail:1});
-  if (['wheels','tires','brakes'].includes(group)) {
+  if (['wheels','wheelShape','tires','brakes'].includes(group)) {
     const wheel = wheels.slice(0, 2).find(box => Math.sign(box.getCenter(v()).x) === side) ?? wheels[0];
     const at = wheel.getCenter(v()), size = wheel.getSize(v()), brake = group === 'brakes';
     at.x = side > 0 ? wheel.max.x : wheel.min.x;
@@ -82,6 +82,10 @@ export function closeupPose({box, wheels, wing, decals}, group, from) {
     return {...pose(view.at,view.heading,view.pitch,view.height,view.width),distance:view.distance,distanceMix:1};
   }
   if (group === 'engine') return pose(rear, side * 2.98, .17, size.y * 1.44, size.x * 1.32);
+  if (group === 'splitter') return pose(v(center.x,box.min.y+size.y*.18,box.max.z-size.z*.035),side*.20,.11,size.y*.80,size.x*1.18);
+  if (group === 'exhaust') return pose(v(center.x,box.min.y+size.y*.40,box.min.z+size.z*.048),side*2.96,.098,size.y*.87,size.x*1.19);
+  if (group === 'height') return pose(v(center.x,box.min.y+size.y*.45,center.z),flank,.024,size.y*1.20,size.z*1.13);
+  if (group === 'glass') return pose(v(center.x,box.min.y+size.y*.76,center.z+size.z*.07),side*.63,.42,size.y*1.54,size.z*.69);
   if (group?.startsWith('mark-') && decals?.[group]) {
     const at = decals[group].clone();
     const spot=group.replace(/^mark-(?:old-)?/,'');

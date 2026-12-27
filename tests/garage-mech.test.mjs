@@ -139,7 +139,11 @@ test('paid looks are previewed, bought once and then free to wear on either car'
 
 test('every look is in the exterior room and only driving parts are in the performance room', () => {
   const app = garage();
-  assert.deepEqual(Object.values(LOOKS), ['색', '무늬', '무늬 색', '휠', '날개', '번호', '스티커']);
+  assert.deepEqual(Object.keys(LOOKS), ['paint','pattern','accent','wheels','wheelShape','wing','number','sticker','splitter','exhaust','height','glass']);
+  const categories=group=>[...exteriorRoom(app.state.save,group).matchAll(/data-action="look-group" data-value="(\w+)"/g)].map(match=>match[1]);
+  assert.deepEqual(categories('paint'),['paint','pattern','accent','glass']);
+  assert.deepEqual(categories('number'),['number','sticker']);
+  assert.deepEqual(categories('wheelShape'),['wheelShape','wing','splitter','exhaust','height']);
   const preview = createPreviewSession({categories: ['engine','tires','brakes']});
   const room = performanceRoom(app.state.save, 'engine', itemById('engine-stock'), preview);
   assert.deepEqual([...room.matchAll(/data-action="category" data-value="(\w+)"/g)].map(m => m[1]), ['engine','tires','brakes']);

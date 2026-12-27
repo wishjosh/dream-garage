@@ -1,5 +1,6 @@
 import {byCar,VEHICLES,ACTIVE_CARS} from './catalog.mjs?v=garage-parts-1';
 import {normalizeMarks} from './mark-spots.mjs?v=garage-parts-1';
+import {normalizeStyle,STYLE_PRICES} from './style-options.mjs?v=garage-parts-1';
 export const COUPES=ACTIVE_CARS;
 export const PATTERNS = {twins:'쌍줄', slash:'사선 분할', twoTone:'상하 투톤', sash:'측면 띠', checker:'체커보드', solid:'단색', chevron:'갈매기', offset:'한쪽 세로 띠'};
 export const COLORS = {'#ed752e':'주황', '#edf1f4':'흰색', '#172937':'남색', '#e43656':'빨강', '#facd49':'노랑', '#75e7ce':'민트', '#479fe8':'파랑', '#a781d6':'보라', '#366f47':'초록'};
@@ -16,9 +17,10 @@ export const COSMETIC_PRICES = {
   pattern:{slash:300, twoTone:300, sash:300, checker:300, chevron:300, offset:300},
   sticker:{bolt:200, flame:200, crown:200, rocket:200, flag:200, moon:200, mountain:200},
   wing:{low:400, lip:400},
+  ...STYLE_PRICES,
 };
 export const CAR_PRICES = byCar(row=>row.price);
-export const cosmeticPrice = (group,id) => COSMETIC_PRICES[group]?.[id] ?? 0;
+export const cosmeticPrice = (group,id) => Object.hasOwn(COSMETIC_PRICES,group)&&Object.hasOwn(COSMETIC_PRICES[group],id) ? COSMETIC_PRICES[group][id] : 0;
 export const unlockKey = (group,id) => group+':'+id;
 export const hasCosmetic = (save,group,id) => !cosmeticPrice(group,id) || Boolean(save.unlocked?.includes(unlockKey(group,id)));
 export const hasCar = (save,car) => COUPES.includes(car) && (!CAR_PRICES[car] || Boolean(save.unlocked?.includes(unlockKey('car',car))));
@@ -38,6 +40,7 @@ export function normalizeLivery(raw, car, unlocked) {
     accent:typeof raw?.accent==='string' && Object.hasOwn(COLORS,raw.accent) ? raw.accent : VEHICLES[car]?.accent??'#edf1f4',
     number,
     sticker:stickerAllowed(raw?.sticker) ? raw.sticker : 'none',
+    ...normalizeStyle(raw,allowed),
     ...(raw && Object.hasOwn(raw,'marks') ? {marks:normalizeMarks(raw.marks,car,number,stickerAllowed)} : {}),
   };
 }

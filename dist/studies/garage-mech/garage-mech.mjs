@@ -18,7 +18,7 @@ import {washRemaining, WASH_FINISH} from './garage-wash.mjs?v=garage-parts-1';
 import {CAR_PRICES, COUPES, STOCK, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=garage-parts-1';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
 import {markFit, markName, marksForLook, setMark} from '../../race-coupes/mark-spots.mjs?v=garage-parts-1';
-import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=garage-parts-1';
+import {categoryTabs, exteriorRoom, firstLook, fittedLook, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=garage-parts-1';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
 const screens = {home: '차고', cars: '차 고르기', 'car-detail': '차 보기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록', repair: '수리', wash: '손 세차'};
@@ -289,7 +289,7 @@ export function mountMechanicalGarage(root, state, {
   bindPress(root, 'button');
   const fittedReady = new Set();
   let partViewer, partImport, comparisonImport, stopComparison, partRequest = 0;
-  const fittedKey = (save,look) => look+':'+save.car+(look==='wing'?':'+save.garage[save.car].paint:'');
+  const fittedKey = (save,look) => JSON.stringify([look,save.car,save.garage[save.car],save.livery[save.car]]);
   const preview = createPreviewSession({categories: Object.keys(PERFORMANCE)});
   const stage = createStage();
   let screen = 'home', group = 'engine', itemId, view, notice = '';
@@ -506,7 +506,7 @@ export function mountMechanicalGarage(root, state, {
     if (screen === 'exterior') {
       const loadout = {...save.garage[save.car],...save.livery?.[save.car]};
       const images = lookGroup === 'wheels' ? view?.wheelImages(save.car,loadout)
-        : lookGroup === 'wing' ? view?.wingImages?.(save.car,loadout) : null;
+        : lookGroup === 'wing' ? view?.wingImages?.(save.car,loadout) : view?.styleImages?.(save.car,loadout,lookGroup);
       if (images) fittedReady.add(fittedKey(save,lookGroup));
       main.innerHTML = exteriorRoom(save, lookGroup, trying, notice, images, markSpot);
     }
@@ -727,9 +727,12 @@ export function mountMechanicalGarage(root, state, {
       case 'drift-guide': onDriftGuide(); break;
       case 'view-whole': view?.whole?.(); break;
       case 'view-zoom': view?.zoomBy?.(value === 'in' ? STEP : 1/STEP); break;
+      case 'look-section':
+      case 'wheel-view':
       case 'look-group': {
-        const again = lookGroup === value;
-        lookGroup = value; markSpot = null; trying = null; notice = ''; render();
+        const next = action==='look-section'?firstLook(value,state.state.save.car):value;
+        const again = lookGroup === next;
+        lookGroup = next; markSpot = null; trying = null; notice = ''; render();
         if (again) view?.closeup?.(); // the same tab once more steps up to that part again
         break;
       }
@@ -837,8 +840,9 @@ export function mountMechanicalGarage(root, state, {
     if (nextCourse !== course) label = '코스 불러오는 중 · ' + raceCourse(nextCourse).shortName;
     else if (action === 'launch-cup') label = cupLabel?.(value);
     else if (action === 'start') label = '출발 준비 중';
-    else if (action === 'look-group' && ['wheels','wing'].includes(value) && !fittedReady.has(fittedKey(save,value))) {
-      label = value === 'wheels' ? '휠 불러오는 중' : '날개 불러오는 중';
+    const nextLook=action==='look-section'?firstLook(value,save.car):action==='look-group'||action==='wheel-view'?value:null;
+    if (!label && nextLook && fittedLook(nextLook) && !fittedReady.has(fittedKey(save,nextLook))) {
+      label = nextLook === 'wheels' || nextLook === 'wheelShape' ? '휠 불러오는 중' : '꾸밈 부품 불러오는 중';
       options.region = main.querySelector('.parts');
     } else if (action === 'car' || action === 'cycle' ||
       action === 'screen' && ['home','exterior','performance'].includes(value) || action === 'look' && isPart(lookGroup)) {
@@ -859,7 +863,7 @@ export function mountMechanicalGarage(root, state, {
       stage.dataset.ready = 'true';
       stage.removeAttribute('aria-busy');
       stage.querySelector('.stage-loading').remove();
-      if (screen === 'exterior' && ['wheels','wing'].includes(lookGroup)) render();
+      if (screen === 'exterior' && fittedLook(lookGroup)) render();
       else refreshStage();
     })
     .catch(() => {

@@ -50,7 +50,7 @@ import {loadRaceCoupes,retainCars} from './race-coupes/fleet.mjs?v=garage-parts-
 import {COUPES} from './race-coupes/customization.mjs?v=garage-parts-1';
 import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=garage-parts-1';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
-import {damageLevel,damageLabel,readCondition,fitWing} from './car-service.mjs?v=garage-parts-1';
+import {damageLevel,damageLabel,readCondition,fitWing,fitSplitter} from './car-service.mjs?v=garage-parts-1';
 import {createCarWear,readWearQuery,soilOf} from './car-wear.mjs?v=garage-parts-1';
 import {createCourseLight} from './race-coupes/car-light.mjs?v=garage-parts-1';
 import {HDRLoader} from './studies/vehicle-compare/HDRLoader.js';
@@ -600,7 +600,7 @@ async function boot(){
    if(hit.crash){cameraFeel.reset();fineMotion.reset();skidMarks.lift(player.id);}
    else cameraFeel.hit(hit);}
   racers.slice(1).forEach(r=>finishRacer(r,track,elapsed));
-  driftEffects?.step(dt,{racer:player,body:visuals[0].body,pipes:visuals[0].coupe.pipes,ground:groundHeight,height:innerHeight*renderer.getPixelRatio(),haze:tyreLevel*.8,throttle:!!drive.throttle,dark:!!courseScene.mood?.on});
+  driftEffects?.step(dt,{racer:player,body:visuals[0].body,pipes:visuals[0].coupe.pipes,exits:visuals[0].coupe.exits,ground:groundHeight,height:innerHeight*renderer.getPixelRatio(),haze:tyreLevel*.8,throttle:!!drive.throttle,dark:!!courseScene.mood?.on});
   if(finishRacer(player,track,elapsed))finish();
  }
  const compactMap=createCircuitMap($('map'),track),fullMap=createCircuitMap($('full-map'),track,{path:'#b9bec8',mine:'#c8f52a'});
@@ -758,6 +758,7 @@ async function boot(){
     if(wash)dressed.wash=wash;
     // Show another wing on the car while it is being chosen, also where the last one was torn off.
     if(look.wing!==save.livery[car]?.wing)dressed.condition=fitWing(dressed.condition);
+    if((look.splitter??'stock')!==(save.livery[car]?.splitter??'stock'))dressed.condition=fitSplitter(dressed.condition);
     const coupe=buildParked(car,0,dressed,rigs[car],false);
     coupe.full.userData.dreamOwned={geometry:[],materials:[]};
     coupe.full.addEventListener('release',()=>coupe.dispose());

@@ -10,6 +10,7 @@ import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=garage-parts-1';
 import {itemById} from '../garage-core.mjs?v=garage-parts-1';
 import {raceEntry} from './teams.mjs?v=garage-parts-1';
 import {createWearLook} from './wear-look.mjs?v=garage-parts-1';
+import {fittedStyle,releaseStyleMeshes} from './style-meshes.mjs?v=garage-parts-1';
 import {DETAILS,DETAIL_TONE,DETAIL_TAIL,HeadGuide,LampCover,detailFinish,detailUniforms,spinUniform} from './detail-look.mjs?v=garage-parts-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
@@ -76,25 +77,39 @@ export function tailLamp(brake,guide,step,detail=null){
   return mat;
 }
 // One finish pass per rigid part, including the complete wheel.
-function bodyFinish(wheelColor,brake,guide,step,recess=.10,detail=null){
+function bodyFinish(bodyColor,wheelColor,brake,guide,step,recess=.10,detail=null){
   const mat=new T.MeshStandardMaterial({name:'Finish',vertexColors:true});
   mat.onBeforeCompile=shader=>{
     panelPosition(shader,guide,step);
     Object.assign(shader.uniforms,detail);
     shader.uniforms.brake=brake;
     shader.uniforms.recess={value:recess};
+    const edge=new T.Color(bodyColor);
+    if(.2126*edge.r+.7152*edge.g+.0722*edge.b<.025)edge.set('#bec5cd');
+    shader.uniforms.bodyColor={value:edge};
     shader.uniforms.rimColor={value:new T.Color(wheelColor||0)};
     shader.vertexShader='attribute vec4 color_1; varying vec4 surface;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\nsurface=color_1;');
-    shader.fragmentShader=tailLine+'uniform float brake,recess; uniform vec2 rearHub; varying vec4 surface; uniform vec3 rimColor;\n'+shader.fragmentShader
+    shader.fragmentShader=tailLine+'uniform float brake,recess; uniform vec2 rearHub; varying vec4 surface; uniform vec3 rimColor,bodyColor;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
+        if(surface.a<-.5 && surface.a> -1.5)diffuseColor.rgb=bodyColor;
         if(surface.a>.5 && dot(rimColor,rimColor)>0.) diffuseColor.rgb=rimColor;
         diffuseColor.rgb*=surface.r;`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=surface.g;')
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=surface.b;')
       // Bare metal mirrors the surroundings, but a small pipe must not turn as blue as the sky.
       .replace('#include <lights_fragment_end>','radiance=mix(vec3(dot(radiance,vec3(.2126,.7152,.0722))),radiance,.35);\n#include <lights_fragment_end>')
+      .replace('#include <opaque_fragment>',`
+        if(surface.a< -1.5){
+          // Polished lips pick up the light guides on their upward bevel.
+          float facing=max(0.,dot(normal,normalize(mat3(viewMatrix)*vec3(0.,1.,0.))));
+          float spill=exp(-4.*tailDistance())*facing*mix(.36,1.,brake);
+          float lightLevel=dot(outgoingLight,vec3(.2126,.7152,.0722));
+          outgoingLight*=1.+.90*(1.-smoothstep(.025,.32,lightLevel))/max(.055,sqrt(lightLevel));
+          outgoingLight*=1.+vec3(3.6,.06,.02)*spill;
+        }
+        #include <opaque_fragment>`)
       .replace('#include <tonemapping_fragment>',`
         #include <tonemapping_fragment>
         #ifdef CAR_DETAIL
@@ -213,19 +228,34 @@ function seatTyre(hub,ring,radius,normal){
 // The painted arches are 33 mm outside the tread. Reserve most of that for
 // steering and the tyre shoulder. Constrain only the visible sprung shell,
 // after road, kerb and suspension motion. Never feed the correction to physics.
-function archClearance(body,wheels,rest,{tiltLimit=.009,travel=[.004,.004,.018,.018]}={}){
+function archClearance(body,wheels,rest,{tiltLimit=.009,travel=[.004,.004,.018,.018]}={},style,groundHeight){
   const road=new T.Quaternion(),inv=new T.Quaternion(),local=new T.Vector3();
   const angles=new T.Euler(),tilt=new T.Quaternion();
+  const clearance=style?.depth?new T.Box3():null;
+  const groundProbe=new T.Vector3();
+  if(clearance){
+    const blade=body.getObjectByName('StyleSplitter');
+    if(blade)clearance.setFromBufferAttribute(blade.geometry.attributes.position);
+    else clearance.set(new T.Vector3(-.99,.054,1.64),new T.Vector3(.99,.085,2.16));
+    clearance.min.multiply(body.scale);clearance.max.multiply(body.scale);
+  }
   return r=>{
     road.setFromEuler(angles.set(r.terrainPitch||0,r.heading,0,'YXZ'));
     road.multiply(tilt.setFromEuler(angles.set(0,0,r.terrainRoll||0)));
     const angle=road.angleTo(body.quaternion);
     if(angle>tiltLimit)body.quaternion.slerp(road,1-tiltLimit/angle);
+    if(style?.depth)body.translateY(-style.depth);
     inv.copy(body.quaternion).invert();
     let lift=0;
     for(let i=0;i<wheels.length;i++){
       local.copy(wheels[i].position).sub(body.position).applyQuaternion(inv).sub(rest[i].position);
-      lift=Math.max(lift,local.y-travel[i]);
+      lift=Math.max(lift,local.y-travel[i]-(style?.depth??0));
+    }
+    if(clearance&&groundHeight){
+      for(const x of [clearance.min.x,0,clearance.max.x])for(const z of [clearance.min.z,clearance.max.z]){
+        groundProbe.set(x,clearance.min.y,z).applyQuaternion(body.quaternion).add(body.position);
+        lift=Math.max(lift,groundHeight(groundProbe.x,groundProbe.z)+.014-groundProbe.y);
+      }
     }
     if(lift>0)body.translateY(lift);
   };
@@ -280,7 +310,10 @@ export function retainCars(ids,far=[]){
   for(const id of far)keys.add(VEHICLES[id].file+'-far');
   for(const [key,promise] of cache)if(!keys.has(key)){
     cache.delete(key);
-    promise.then(({scene})=>scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose();}),()=>{});
+    promise.then(master=>{
+      releaseStyleMeshes(master);
+      master.scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});
+    },()=>{});
   }
   for(const [file,pieces] of parts)if(!keep.has(file)){
     for(const piece of Object.values(pieces)){
@@ -402,7 +435,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const lamp=tailLamp(brakeLight,guide,row.tailStep,shapes);
     if(detail?.flanks)ink.defines.SHAPED_FLANKS=detail.flanks.toFixed(2);
     if(detail?.sash)ink.defines.SASH_RISE=detail.sash.toFixed(3);
-    const finish=bodyFinish(wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,shapes);
+    const finish=bodyFinish(team.base,wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,shapes);
     const headGuide=detail&&new HeadGuide(detail),lampCover=detail&&new LampCover(detail);
     // The shape of the tail lamp and the close-up detail go together in one program.
     const tailKind={...detail&&{CAR_DETAIL:1},...row.tailFork&&{FORKED_TAIL:1},...row.verticalTail&&{VERTICAL_TAIL:1}};
@@ -410,7 +443,8 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     // The green car's carbon carries no mark of its own.
     if(detail&&row.green)finish.defines.BARE_CARBON=1;
     if(row.orangePaint)finish.defines.SPRINT_HOUSING=1;
-    const worn=!index&&loadout.condition?createWearLook({master:models.get(car).near,condition:loadout.condition,soil:loadout.soil,pipes:spec.pipes,wiper:row.series==='해치백'?row.wiperY??spec.ink.stickerY+.27:0,paint:ink,finish,lamp,wash:loadout.wash}):null;
+    const style=fittedStyle(car,loadout,!index), glassMaterials=new Set();
+    const worn=!index&&loadout.condition?createWearLook({master:models.get(car).near,condition:loadout.condition,soil:loadout.soil,pipes:spec.pipes,tips:style?.exits,wiper:row.series==='해치백'?row.wiperY??spec.ink.stickerY+.27:0,paint:ink,finish,lamp,wash:loadout.wash}):null;
     // The worn shader already declares the normal matrix that the detail patterns read.
     if(detail&&worn)finish.defines.WORN=1;
     const [sx,sy,sz]=row.size,scale=new T.Vector3(sx,sy,sz);
@@ -435,9 +469,11 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         fitted.name='Wing_'+wing;
         body.add(fitted);
       }
+      style?.fitBody(master,body,finish,glassMaterials);
       worn?.fitBody(body,master);
       // Body attachments use model coordinates. Tyres turn independently on round hubs.
       body.scale.multiply(scale);
+      if(style?.depth&&course==='garage')body.position.y=-style.depth;
       const rest=master.wheels.map((w,i)=>{
         // Some far meshes round hub coordinates. Keep the near axle line across LODs.
         const hub=resized?models.get(car).near.wheels[i]:w;
@@ -449,7 +485,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         const hub=new T.Group(), wheel=w.clone(true);
         wheel.traverse(mesh=>{if(mesh.isMesh)mesh.material=finish;});
         hub.name=rig.wheels[i].name;hub.position.copy(rest[i].position);hub.scale.setScalar(sy);
-        wheel.position.set(0,0,0);hub.add(wheel);
+        wheel.position.set(0,0,0);hub.add(style?.fitWheel(master,wheel,i,finish)??wheel);
         return hub;
       });
       const root=new T.Group().add(body,...wheels);
@@ -460,7 +496,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
       light?.dress(root,[ink,finish,helmet,headGuide,lampCover,...worn?.materials??[]]);
       const ringsByWheel=master.wheels.map(treadRing);
       const normal=new T.Vector3(),groundRotation=new T.Euler();
-      const fitShell=archClearance(body,wheels,rest,master.spec.arch);
+      const fitShell=archClearance(body,wheels,rest,master.spec.arch,style,groundHeight);
       const poseDriver=driverPose(body,row.driver && course!=='garage');
       let turned=0;
       function syncWheels(r) {
@@ -507,7 +543,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const near=variant(models.get(car).near);
     const simple=allowSimple?variant(models.get(car).far):null;
     return {body:near.body,wheels:near.wheels,calipers:[],full:near.root,simple,lamps:[lamp],syncWheels:near.syncWheels,fitShell:near.fitShell,poseDriver:near.poseDriver,
-      tyreOffsets:resized?near.offsets:null,hood,pipes:spec.pipes,number:team.number,name:team.name,color:team.base,family,lampSpots:ink.userData.lampSpots,wear:worn,
-      dispose(){worn?.dispose();ink.dispose();helmet?.dispose();headGuide?.dispose();lampCover?.dispose();lamp.dispose();finish.dispose();if(!index)texture.dispose();}};
+      tyreOffsets:resized?near.offsets:null,hood,pipes:spec.pipes,exits:style?.exits,number:team.number,name:team.name,color:team.base,family,lampSpots:ink.userData.lampSpots,wear:worn,
+      dispose(){worn?.dispose();for(const material of glassMaterials)material.dispose();ink.dispose();helmet?.dispose();headGuide?.dispose();lampCover?.dispose();lamp.dispose();finish.dispose();if(!index)texture.dispose();}};
   };
 }

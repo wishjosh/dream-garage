@@ -4,10 +4,18 @@ import {CATALOG} from '../garage-core.mjs?v=garage-parts-1';
 import {CUPS} from '../race-cups.mjs?v=garage-parts-1';
 import {markPanel} from '../studies/garage-mech/garage-marks.mjs?v=garage-parts-1';
 import {icon} from '../studies/garage-mech/garage-icons.mjs?v=looks-performance-1';
+import {hasStyle, styleChoice, styleNames} from './style-options.mjs?v=garage-parts-1';
 
 // Everything that changes how the car looks, in one room. Paint and wheels are catalogue parts.
-export const LOOKS={paint:'색',pattern:'무늬',accent:'무늬 색',wheels:'휠',wing:'날개',number:'번호',sticker:'스티커'};
-const lookIcons={paint:'paint',pattern:'pattern',accent:'palette',wheels:'wheel',wing:'wing',number:'number',sticker:'sticker'};
+export const LOOKS={paint:'색',pattern:'무늬',accent:'무늬 색',wheels:'휠',wheelShape:'휠',wing:'날개',number:'번호',sticker:'스티커',splitter:'앞',exhaust:'배기구',height:'높이',glass:'유리'};
+const lookIcons={paint:'paint',pattern:'pattern',accent:'palette',wheels:'wheel',wheelShape:'wheel',wing:'wing',number:'number',sticker:'sticker',
+  splitter:'splitter',exhaust:'exhaust',height:'height',glass:'glass'};
+const sections={paint:'색칠',marks:'붙이기',parts:'부품'};
+const sectionIcons={paint:'palette',marks:'sticker',parts:'tune'};
+const groups={paint:['paint','pattern','accent','glass'],marks:['number','sticker'],parts:['wheelShape','wing','splitter','exhaust','height']};
+const sectionOf=group=>Object.keys(groups).find(section=>groups[section].includes(group==='wheels'?'wheelShape':group));
+export const firstLook=(section,car)=>section==='parts'&&!hasStyle(car)?'wheels':groups[section]?.[0];
+export const fittedLook=group=>group==='wheels'||group==='wing'||Boolean(styleNames(group));
 export const isPart=group=>group==='paint'||group==='wheels';
 const cash=value=>value.toLocaleString('ko-KR')+' C';
 const cupName=id=>CUPS.find(cup=>cup.id===id)?.name;
@@ -34,13 +42,14 @@ export function categoryTabs(label,action,entries,icons,current){
 }
 
 export function wornLook(save,group){
+  if(styleNames(group))return styleChoice(group,save.livery[save.car][group]);
   return isPart(group)?save.garage[save.car][group]:save.livery[save.car][group];
 }
 export function lookOptions(save,group){
   const worn=wornLook(save,group);
   if(isPart(group))return CATALOG.filter(part=>part.category===group&&(!part.earnedOnly||save.owned.includes(part.id)))
     .map(({id,name,price,cup,color})=>({id,name,price,cup,color,owned:save.owned.includes(id),worn:id===worn}));
-  const names={pattern:PATTERNS,accent:COLORS,sticker:STICKERS,wing:WINGS[save.car]}[group]??{};
+  const names={pattern:PATTERNS,accent:COLORS,sticker:STICKERS,wing:WINGS[save.car]}[group]??(hasStyle(save.car)?styleNames(group):undefined)??{};
   return Object.entries(names).map(([id,name])=>({id,name,price:cosmeticPrice(group,id),owned:hasCosmetic(save,group,id),worn:id===worn}));
 }
 const swatch=color=>`<i class="swatch" style="--sample:${color}"></i>`;
@@ -48,7 +57,7 @@ function sample(save,group,{id,color},partImages){
   const car=save.car;
   if(group==='paint')return swatch(color??STOCK[car]);
   if(group==='accent')return swatch(id);
-  if(group==='wheels'||group==='wing') {
+  if(fittedLook(group)) {
     const image=partImages?.[id];
     return image?`<img class="fitted-part" alt="" src="${image}">`:'';
   }
@@ -57,17 +66,26 @@ function sample(save,group,{id,color},partImages){
 }
 // trying: the id of a look that is not owned yet, shown on the car before it is bought.
 export function exteriorRoom(save,group,trying=null,notice='',partImages=null,spot=null){
-  const vehicle=`<div class="tuning-vehicle"><div data-stage-slot></div>${categoryTabs('외관 항목','look-group',LOOKS,lookIcons,group)}</div>`;
+  const section=sectionOf(group)??'paint';
+  const keys=hasStyle(save.car)?groups[section]:groups[section].filter(key=>!styleNames(key)||key==='wheelShape')
+    .map(key=>key==='wheelShape'?'wheels':key);
+  const entries=Object.fromEntries(keys.map(key=>[key,LOOKS[key]]));
+  const vehicle=`<div class="tuning-vehicle"><div data-stage-slot></div><div class="look-navigation">
+    ${categoryTabs('외관 묶음','look-section',sections,sectionIcons,section)}
+    ${categoryTabs('외관 항목','look-group',entries,lookIcons,group==='wheels'&&hasStyle(save.car)?'wheelShape':group)}
+    </div></div>`;
   if(group==='number' || group==='sticker'){
     return `<div class="tuning-grid">${vehicle}${markPanel(save,group,spot,trying,notice,orderButton)}</div>`;
   }
   const options=lookOptions(save,group);
   const shown=options.find(option=>option.id===trying)??options.find(option=>option.worn)??options[0];
   const heading=`<h2>${shown.name}</h2>${shown.worn?'':'<small>미리 보는 중</small>'}`;
+  const wheelTabs=(group==='wheelShape'||group==='wheels')&&hasStyle(save.car)
+    ? categoryTabs('휠 모양과 색','wheel-view',{wheelShape:'모양',wheels:'색'},lookIcons,group) : '';
   const body=`<div class="look-options" aria-label="${LOOKS[group]} 고르기">${options.map(option=>
-    `<button class="look" data-action="look" data-value="${option.id}" aria-label="${optionName(option)}" aria-pressed="${option===shown}" title="${option.name}">${sample(save,group,option,partImages)}${group==='wing'||group==='wheels'?`<span class="fitted-name">${option.name.replace(/ 휠$/,'')}</span>`:''}${optionMark(option)}</button>`).join('')}</div>`;
+    `<button class="look" data-action="look" data-value="${option.id}" aria-label="${optionName(option)}" aria-pressed="${option===shown}" title="${option.name}">${sample(save,group,option,partImages)}${fittedLook(group)?`<span class="fitted-name">${option.name.replace(/ 휠$/,'')}</span>`:''}${optionMark(option)}</button>`).join('')}</div>`;
   const footer=orderButton(shown,save.coins,{worn:'사용 중',wear:'사용',wearAction:'look',buyAction:'buy-look'});
   return `<div class="tuning-grid">${vehicle}
-    <section class="parts panel look-panel" data-group="${group}"><div class="look-heading">${heading}</div>${body}
+    <section class="parts panel look-panel" data-group="${group}"${fittedLook(group)?' data-fitted':''}>${wheelTabs}<div class="look-heading">${heading}</div>${body}
     <div class="order-footer">${notice?`<small class="notice">${notice}</small>`:''}${footer}</div></section></div>`;
 }

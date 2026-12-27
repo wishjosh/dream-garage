@@ -73,3 +73,28 @@ export function wingThumbnails(options) {
     },
   });
 }
+
+export function styleThumbnails(group,options) {
+  if(group==='wheelShape')return wheelThumbnails(options);
+  return thumbnails({...options,
+    select:model=>model,
+    frame(camera,box){
+      const center=box.getCenter(new T.Vector3()), size=box.getSize(new T.Vector3());
+      const aim=center.clone();
+      if(group==='splitter'){
+        aim.set(center.x,box.min.y+size.y*.18,box.max.z-size.z*.024);
+        camera.position.copy(aim).add(new T.Vector3(-.36,.19,3.75));
+      }else if(group==='exhaust'){
+        aim.set(center.x,box.min.y+size.y*.37,box.min.z+size.z*.045);
+        camera.position.copy(aim).add(new T.Vector3(-.32,.20,-3.75));
+      }else if(group==='glass'){
+        aim.set(center.x,box.min.y+size.y*.77,center.z+size.z*.10);
+        camera.position.copy(aim).add(new T.Vector3(-1.42,1.32,2.39));
+      }else{
+        aim.y=box.min.y+size.y*.47;
+        camera.position.copy(aim).add(new T.Vector3(-size.z*1.68,0,0));
+      }
+      camera.lookAt(aim);
+    },
+  });
+}
