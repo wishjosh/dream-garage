@@ -1,6 +1,7 @@
 import {serviceCar, fitWing, saveWashedWear} from './car-service.mjs?v=button-taps-1';
 import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=button-taps-1';
 import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=button-taps-1';
+import {markFit,setMark} from './race-coupes/mark-spots.mjs?v=button-taps-1';
 import {CARS, itemById, transact} from './garage-core.mjs?v=button-taps-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=button-taps-1';
@@ -53,14 +54,16 @@ export function createMainGarage({getSave, commit, getCourse, getDifficulty, get
       commit(withLook(save,change));
     },
     // Buying a look also puts it on the current car: the player has just previewed it there.
-    buyCosmetic(group, id) {
+    buyCosmetic(group, id, spot) {
       const save=getSave(), car=save.car, price=cosmeticPrice(group,id);
       const options={pattern:PATTERNS,sticker:STICKERS,wing:WINGS[car]}[group];
-      if (!price || !options || !Object.hasOwn(options,id)) return {ok:false,reason:'invalid'};
+      if (!price || !options || !Object.hasOwn(options,id) ||
+        (spot !== undefined && (group !== 'sticker' || !markFit(car,spot)))) return {ok:false,reason:'invalid'};
       if (hasCosmetic(save,group,id)) return {ok:false,reason:'owned'};
       if (save.coins<price) return {ok:false,reason:'funds',missing:price-save.coins};
       const unlocked=[...save.unlocked,unlockKey(group,id)];
-      commit({...withLook(save,{[group]:id},unlocked),coins:save.coins-price});
+      const change = spot === undefined ? {[group]:id} : {marks:setMark(save.livery[car],car,spot,id)};
+      commit({...withLook(save,change,unlocked),coins:save.coins-price});
       return {ok:true,price};
     },
     buyCar(car) {

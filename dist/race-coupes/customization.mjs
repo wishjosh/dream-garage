@@ -1,4 +1,5 @@
 import {byCar,VEHICLES,ACTIVE_CARS} from './catalog.mjs?v=button-taps-1';
+import {normalizeMarks} from './mark-spots.mjs?v=button-taps-1';
 export const COUPES=ACTIVE_CARS;
 export const PATTERNS = {twins:'쌍줄', slash:'사선 분할', twoTone:'상하 투톤', sash:'측면 띠', checker:'체커보드', solid:'단색', chevron:'갈매기', offset:'한쪽 세로 띠'};
 export const COLORS = {'#ed752e':'주황', '#edf1f4':'흰색', '#172937':'남색', '#e43656':'빨강', '#facd49':'노랑', '#75e7ce':'민트', '#479fe8':'파랑', '#a781d6':'보라', '#366f47':'초록'};
@@ -29,11 +30,14 @@ export function normalizeUnlocked(raw) {
 // With an unlocked list, paid options that were never bought fall back to the free default.
 export function normalizeLivery(raw, car, unlocked) {
   const allowed=(group,id)=>!unlocked || hasCosmetic({unlocked},group,id);
+  const number=Number.isInteger(raw?.number) && raw.number>=0 && raw.number<=99 ? raw.number : null;
+  const stickerAllowed=id=>typeof id==='string' && id!=='none' && Object.hasOwn(STICKERS,id) && allowed('sticker',id);
   return {
     wing:normalizeWing(allowed('wing',raw?.wing)?raw?.wing:null,car),
     pattern:typeof raw?.pattern==='string' && Object.hasOwn(PATTERNS,raw.pattern) && allowed('pattern',raw.pattern) ? raw.pattern : 'solid',
     accent:typeof raw?.accent==='string' && Object.hasOwn(COLORS,raw.accent) ? raw.accent : VEHICLES[car]?.accent??'#edf1f4',
-    number:Number.isInteger(raw?.number) && raw.number>=0 && raw.number<=99 ? raw.number : null,
-    sticker:typeof raw?.sticker==='string' && Object.hasOwn(STICKERS,raw.sticker) && allowed('sticker',raw.sticker) ? raw.sticker : 'none',
+    number,
+    sticker:stickerAllowed(raw?.sticker) ? raw.sticker : 'none',
+    ...(raw && Object.hasOwn(raw,'marks') ? {marks:normalizeMarks(raw.marks,car,number,stickerAllowed)} : {}),
   };
 }

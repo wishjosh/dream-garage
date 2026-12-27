@@ -33,8 +33,8 @@ export function measureFocus(model, wheelNames) {
   model.traverseVisible(part => {
     if (part.name === 'StockWing' || part.name.startsWith('Wing_')) wing = visibleBounds(part);
     if (part.material?.userData.garageDecals) {
-      const {door, sticker} = part.material.userData.garageDecals;
-      decals = {door: door.clone().applyMatrix4(part.matrixWorld), sticker: sticker.clone().applyMatrix4(part.matrixWorld)};
+      decals = Object.fromEntries(Object.entries(part.material.userData.garageDecals)
+        .map(([id,point]) => [id,point.clone().applyMatrix4(part.matrixWorld)]));
     }
   });
   return {box, wheels, wing: model.userData.garageWing ?? wing, decals};
@@ -82,6 +82,18 @@ export function closeupPose({box, wheels, wing, decals}, group, from) {
     return {...pose(view.at,view.heading,view.pitch,view.height,view.width),distance:view.distance,distanceMix:1};
   }
   if (group === 'engine') return pose(rear, side * 2.98, .17, size.y * 1.44, size.x * 1.32);
+  if (group?.startsWith('mark-') && decals?.[group]) {
+    const at = decals[group].clone();
+    const spot=group.replace(/^mark-(?:old-)?/,'');
+    if (spot === 'roof' || spot === 'hood') {
+      return pose(at, side * 3.01, 1.23, size.z * .43, size.x * 1.15);
+    }
+    if (spot === 'rear' || spot === 'front') {
+      return pose(at, side * (spot === 'rear' ? 2.98 : .16), .20, size.y * 1.19, size.x * 1.20);
+    }
+    at.x *= side;
+    return pose(at, flank, .12, size.y * 1.04, size.z * .49);
+  }
   if (group === 'number' || group === 'sticker') {
     const mark = group === 'number' ? decals?.door : decals?.sticker;
     const at = v((side > 0 ? box.max.x : box.min.x) * .90,

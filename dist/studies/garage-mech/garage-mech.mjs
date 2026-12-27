@@ -18,6 +18,7 @@ import {washRemaining, WASH_FINISH} from './garage-wash.mjs?v=button-taps-1';
 
 import {CAR_PRICES, COUPES, STOCK, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=button-taps-1';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
+import {markFit, markName, marksForLook, setMark} from '../../race-coupes/mark-spots.mjs?v=button-taps-1';
 import {categoryTabs, exteriorRoom, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=button-taps-1';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
@@ -281,7 +282,7 @@ export function mountMechanicalGarage(root, state, {
   const preview = createPreviewSession({categories: Object.keys(PERFORMANCE)});
   const stage = createStage();
   let screen = 'home', group = 'engine', itemId, view, notice = '';
-  let lookGroup = 'paint', trying = null, chosen = null;
+  let lookGroup = 'paint', trying = null, chosen = null, markSpot = null;
   let suspended = false, inspection, sample, confirming=false, washing, showedWashGuide=false;
   root.innerHTML = `<canvas class="garage-canvas" aria-hidden="true" hidden></canvas><header class="topbar"></header><main id="study-body"></main>
     <p class="announcement visually-hidden" role="status"></p>`;
@@ -423,8 +424,12 @@ export function mountMechanicalGarage(root, state, {
     const loadout = {...preview.loadout(save,car),...save.livery?.[car]};
     if(save.conditions)loadout.condition=screen === 'wash' ? washing.initial : save.conditions[car];
     if(screen==='cars' && sample)loadout.paint=sample;
-    if (screen === 'exterior' && trying) loadout[lookGroup] = trying;
-    const focus = screen === 'exterior' ? lookGroup : screen === 'performance' ? group : screen === 'wash' ? 'wash' : null;
+    if (screen === 'exterior' && trying) {
+      if (lookGroup === 'sticker') loadout.marks = setMark(loadout,car,markSpot,trying);
+      else loadout[lookGroup] = trying;
+    }
+    const oldSpot = markSpot && marksForLook(loadout,car)[markSpot]?.legacy;
+    const focus = screen === 'exterior' ? (markSpot ? (oldSpot ? 'mark-old-' : 'mark-')+markSpot : lookGroup) : screen === 'performance' ? group : screen === 'wash' ? 'wash' : null;
     const raised = Boolean(focus) || screen === 'repair';
     stage.dataset.raised = String(raised);
     stage.setAttribute('aria-label', CAR_NAMES[car] + (screen === 'wash' ? ' · 차 위를 문질러 닦기 · 바깥을 끌어 돌리기' : ' · 좌우로 끌거나 화살표 키로 회전'));
@@ -494,7 +499,7 @@ export function mountMechanicalGarage(root, state, {
       const images = lookGroup === 'wheels' ? view?.wheelImages(save.car,loadout)
         : lookGroup === 'wing' ? view?.wingImages?.(save.car,loadout) : null;
       if (images) fittedReady.add(fittedKey(save,lookGroup));
-      main.innerHTML = exteriorRoom(save, lookGroup, trying, notice, images);
+      main.innerHTML = exteriorRoom(save, lookGroup, trying, notice, images, markSpot);
     }
     if (screen === 'cars') {
       const scroll=main.querySelector('.car-strip')?.scrollLeft;
@@ -548,7 +553,7 @@ export function mountMechanicalGarage(root, state, {
     trying = null;
     preview.cancel();
     drag.cancel();
-    if (next === 'exterior') lookGroup = 'paint';
+    if (next === 'exterior') { lookGroup = 'paint'; markSpot = null; }
     chosen = null;
     if (next === 'performance') {
       group = 'engine';
@@ -594,13 +599,18 @@ export function mountMechanicalGarage(root, state, {
     const owned = isPart(lookGroup) ? save.owned.includes(id) : hasCosmetic(save,lookGroup,id);
     trying = owned ? null : id;
     if (owned && isPart(lookGroup)) state.equip(id);
-    else if (owned) state.customize({[lookGroup]: id});
+    else if (owned && lookGroup === 'sticker' && markSpot) {
+      const car=save.car;
+      if(id!=='none' && !markFit(car,markSpot)) return;
+      state.customize({marks:setMark(save.livery[car],car,markSpot,id)});
+      if (!markFit(car,markSpot)) markSpot = null;
+    } else if (owned) state.customize({[lookGroup]: id});
     render();
   }
 
   function buyLook() {
     if (!trying) return;
-    const result = isPart(lookGroup) ? state.buy(trying) : state.buyCosmetic(lookGroup, trying);
+    const result = isPart(lookGroup) ? state.buy(trying) : state.buyCosmetic(lookGroup, trying, markSpot ?? undefined);
     if (result.ok) {
       trying = null;
       notice = '구매했어요.';
@@ -621,6 +631,31 @@ export function mountMechanicalGarage(root, state, {
       return false;
     }
   }
+  function changeNumber(number) {
+    const {save} = state.state, look = save.livery[save.car];
+    state.customize({number, marks:marksForLook(look,save.car)});
+  }
+
+  function changeMark(action,value) {
+    const {save} = state.state, car=save.car, look=save.livery[car];
+    if (action === 'mark-spot') {
+      if (!markFit(car,value) && !marksForLook(look,car)[value]?.legacy) return;
+      if (markSpot === value) view?.closeup?.();
+      markSpot=value; trying=null; notice='';
+      announce(markName(car,value));
+    } else {
+      if (!markSpot) return;
+      const mark = marksForLook(look,car)[markSpot];
+      if (action === 'mark-number') {
+        state.customize({number:look.number ?? 7,
+          marks:setMark(look,car,markSpot,mark?.kind==='number' ? null : 'number')});
+      } else if (mark && markFit(car,markSpot)?.[5]) {
+        state.customize({marks:setMark(look,car,markSpot,mark.kind,value)});
+      }
+    }
+    render();
+  }
+
   async function activate(button) {
     const {action, value} = button.dataset;
     switch (action) {
@@ -667,10 +702,13 @@ export function mountMechanicalGarage(root, state, {
       case 'view-zoom': view?.zoomBy?.(value === 'in' ? STEP : 1/STEP); break;
       case 'look-group': {
         const again = lookGroup === value;
-        lookGroup = value; trying = null; notice = ''; render();
+        lookGroup = value; markSpot = null; trying = null; notice = ''; render();
         if (again) view?.closeup?.(); // the same tab once more steps up to that part again
         break;
       }
+      case 'mark-spot':
+      case 'mark-number':
+      case 'mark-size': changeMark(action,value); break;
       case 'look': chooseLook(value); break;
       case 'buy-look': buyLook(); break;
       case 'try-color': sample=value;render();break;
@@ -684,10 +722,9 @@ export function mountMechanicalGarage(root, state, {
         else{if(result.reason==='funds')notice=cash(result.missing)+' 부족해요.';render();announce(notice);}
         break;
       }
-      case 'clear-number': state.customize({number:null});render();break;
       case 'adjust': {
         const {save}=state.state;
-        state.customize({number:(save.livery[save.car].number+Number(value)+100)%100});
+        changeNumber(((save.livery[save.car].number ?? 7)+Number(value)+100)%100);
         render();break;
       }
       case 'tournament': {
@@ -754,10 +791,18 @@ export function mountMechanicalGarage(root, state, {
     if(!event.target.matches('.look-number input'))return;
     const value=event.target.value.replace(/[^0-9]/g,'').slice(0,2);
     event.target.value=value;
-    if(value!==''){state.customize({number:Number(value)});refreshStage();}
+    if(value!==''){
+      changeNumber(Number(value));
+      const digits = value.padStart(2,'0');
+      for(const badge of main.querySelectorAll('.mark-attached[data-number]')) badge.textContent=digits;
+      refreshStage();
+    }
   });
   root.addEventListener('focusout',event=>{
-    if(event.target.matches('.look-number input'))event.target.value=state.state.save.livery[state.state.save.car].number;
+    if(event.target.matches('.look-number input')){
+      const number=state.state.save.livery[state.state.save.car].number;
+      event.target.value=number==null?'':String(number).padStart(2,'0');
+    }
   });
   root.addEventListener('click', event => {
     const button = event.target.closest('button[data-action]');
