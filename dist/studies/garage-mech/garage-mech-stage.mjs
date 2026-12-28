@@ -1,17 +1,17 @@
-import {carSize} from '../../race-coupes/catalog.mjs?v=earth-dust-1';
+import {carSize} from '../../race-coupes/catalog.mjs?v=speed-ring-verge-1';
 import * as T from '../../vendor/three.module.js';
 import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
-import {parkCar} from '../coastal-motion/car-contact.mjs?v=earth-dust-1';
+import {parkCar} from '../coastal-motion/car-contact.mjs?v=speed-ring-verge-1';
 
-import {STOCK, WINGS} from '../../race-coupes/customization.mjs?v=earth-dust-1';
-import {wheelThumbnails, wingThumbnails, styleThumbnails} from '../../garage-wheel-thumbnails.mjs?v=earth-dust-1';
-import {CATALOG, itemById} from '../../garage-core.mjs?v=earth-dust-1';
-import {hasStyle,styleNames} from '../../race-coupes/style-options.mjs?v=earth-dust-1';
-import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=earth-dust-1';
-import {createWashBrush} from './garage-wash.mjs?v=earth-dust-1';
-import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=earth-dust-1';
-import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?v=earth-dust-1';
+import {STOCK, WINGS} from '../../race-coupes/customization.mjs?v=speed-ring-verge-1';
+import {wheelThumbnails, wingThumbnails, styleThumbnails} from '../../garage-wheel-thumbnails.mjs?v=speed-ring-verge-1';
+import {CATALOG, itemById} from '../../garage-core.mjs?v=speed-ring-verge-1';
+import {hasStyle,styleNames} from '../../race-coupes/style-options.mjs?v=speed-ring-verge-1';
+import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=speed-ring-verge-1';
+import {createWashBrush} from './garage-wash.mjs?v=speed-ring-verge-1';
+import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=speed-ring-verge-1';
+import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?v=speed-ring-verge-1';
 
 // What the car mirrors in the garage: a wide soft lamp in the ceiling, walls that fade upwards and a dark floor.
 // It is drawn as numbers once, small enough to cost nothing, and takes the place of an outdoor photograph.

@@ -1,6 +1,6 @@
-import {measurements} from './part-measurements.mjs?v=earth-dust-1';
-import {RACE_COURSES} from '../../race-courses.mjs?v=earth-dust-1';
-import {VEHICLES} from '../../race-coupes/catalog.mjs?v=earth-dust-1';
+import {measurements} from './part-measurements.mjs?v=speed-ring-verge-1';
+import {RACE_COURSES} from '../../race-courses.mjs?v=speed-ring-verge-1';
+import {VEHICLES} from '../../race-coupes/catalog.mjs?v=speed-ring-verge-1';
 
 const groups=['engine','tires','brakes'];
 const colors=['#c0cad8','#d4f56b'];

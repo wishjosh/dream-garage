@@ -1,12 +1,12 @@
-import coupec from './style-fit/coupe-c.mjs?v=earth-dust-1';
-import couped from './style-fit/coupe-d.mjs?v=earth-dust-1';
-import coupeg from './style-fit/coupe-g.mjs?v=earth-dust-1';
-import couper from './style-fit/coupe-r.mjs?v=earth-dust-1';
-import coupes from './style-fit/coupe-s.mjs?v=earth-dust-1';
-import coupep from './style-fit/coupe-p.mjs?v=earth-dust-1';
-import hatchr from './style-fit/hatch-r.mjs?v=earth-dust-1';
-import hatchb from './style-fit/hatch-b.mjs?v=earth-dust-1';
-import hatchw from './style-fit/hatch-w.mjs?v=earth-dust-1';
+import coupec from './style-fit/coupe-c.mjs?v=speed-ring-verge-1';
+import couped from './style-fit/coupe-d.mjs?v=speed-ring-verge-1';
+import coupeg from './style-fit/coupe-g.mjs?v=speed-ring-verge-1';
+import couper from './style-fit/coupe-r.mjs?v=speed-ring-verge-1';
+import coupes from './style-fit/coupe-s.mjs?v=speed-ring-verge-1';
+import coupep from './style-fit/coupe-p.mjs?v=speed-ring-verge-1';
+import hatchr from './style-fit/hatch-r.mjs?v=speed-ring-verge-1';
+import hatchb from './style-fit/hatch-b.mjs?v=speed-ring-verge-1';
+import hatchw from './style-fit/hatch-w.mjs?v=speed-ring-verge-1';
 
 const fits=new Map([
   ['coupe-c',coupec],

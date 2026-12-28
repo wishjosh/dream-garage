@@ -3,12 +3,12 @@ import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
 import {addPanorama,blendGround} from '../course-panorama.mjs?v=overhaul-2';
-import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=earth-dust-1';
-import {buildCity} from '../roadside/city.mjs';
+import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=speed-ring-verge-1';
+import {buildCity} from '../roadside/city.mjs?v=speed-ring-verge-1';
 import {flatCircuitTurns} from '../track-turns.mjs';
-import {roadSheen} from '../road-sheen.mjs?v=earth-dust-1';
-import {showLightTrial,lightTrial} from './light-trial.mjs?v=earth-dust-1';
-import {roadFlow} from '../road-flow.mjs?v=earth-dust-1';
+import {roadSheen} from '../road-sheen.mjs?v=speed-ring-verge-1';
+import {showLightTrial,lightTrial} from './light-trial.mjs?v=speed-ring-verge-1';
+import {roadFlow} from '../road-flow.mjs?v=speed-ring-verge-1';
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;
 const assets=new URL('../assets/',import.meta.url).href;
 export async function buildMarinaCity(scene,track,{renderer,night=true}){

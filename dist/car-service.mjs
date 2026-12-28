@@ -1,4 +1,4 @@
-import {createCondition,SIDES,PIECES} from './car-condition.mjs?v=earth-dust-1';
+import {createCondition,SIDES,PIECES} from './car-condition.mjs?v=speed-ring-verge-1';
 
 export function readCondition(raw){
  const car=createCondition(raw);

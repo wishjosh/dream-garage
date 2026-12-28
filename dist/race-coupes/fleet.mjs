@@ -1,17 +1,17 @@
-import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=earth-dust-1';
+import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=speed-ring-verge-1';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {rearWing} from './parts.mjs?v=nine-cars-1';
-import {teamMaterial,doorPlate} from './livery.mjs?v=earth-dust-1';
-import {markSheet} from './mark-art.mjs?v=earth-dust-1';
-import {markFit,markSpots} from './mark-spots.mjs?v=earth-dust-1';
-import {CAR_NAMES} from '../vehicle-presentation.mjs?v=earth-dust-1';
-import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=earth-dust-1';
-import {itemById} from '../garage-core.mjs?v=earth-dust-1';
-import {raceEntry} from './teams.mjs?v=earth-dust-1';
-import {createWearLook} from './wear-look.mjs?v=earth-dust-1';
-import {fittedStyle,releaseStyleMeshes} from './style-meshes.mjs?v=earth-dust-1';
-import {DETAILS,DETAIL_TONE,DETAIL_TAIL,HeadGuide,LampCover,detailFinish,detailUniforms,spinUniform} from './detail-look.mjs?v=earth-dust-1';
+import {teamMaterial,doorPlate} from './livery.mjs?v=speed-ring-verge-1';
+import {markSheet} from './mark-art.mjs?v=speed-ring-verge-1';
+import {markFit,markSpots} from './mark-spots.mjs?v=speed-ring-verge-1';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=speed-ring-verge-1';
+import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=speed-ring-verge-1';
+import {itemById} from '../garage-core.mjs?v=speed-ring-verge-1';
+import {raceEntry} from './teams.mjs?v=speed-ring-verge-1';
+import {createWearLook} from './wear-look.mjs?v=speed-ring-verge-1';
+import {fittedStyle,releaseStyleMeshes} from './style-meshes.mjs?v=speed-ring-verge-1';
+import {DETAILS,DETAIL_TONE,DETAIL_TAIL,HeadGuide,LampCover,detailFinish,detailUniforms,spinUniform} from './detail-look.mjs?v=speed-ring-verge-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();

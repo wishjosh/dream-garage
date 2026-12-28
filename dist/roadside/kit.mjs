@@ -237,7 +237,7 @@ export function createKit({scene,track,renderer,groundHeight=()=>0,sheet=paintSh
   // Rocks: only those in view are drawn, and those further than ROCK_NEAR with the simple model of the same rock.
   const piles=[];
   for(const [name,poses] of stones){
-   if(!looks.has(name))looks.set(name,skylit(new T.MeshLambertMaterial({map:rocks[name].map,color:new T.Color(rockTint[name]??rockTint.all??'#ffffff').multiplyScalar(rockGain),side:T.DoubleSide})));
+   if(!looks.has(name))looks.set(name,skylit(new T.MeshLambertMaterial({map:rocks[name].map,color:new T.Color(rockTint[name]??rockTint.all??'#ffffff').multiplyScalar(rockGain),side:T.DoubleSide,vertexColors:!!rocks[name].geometry.attributes.color})));
    const geometry=rocks[name].geometry;geometry.computeBoundingSphere();
    const [near,far]=[geometry,rocks[name+'-far']?.geometry??geometry].map((g,i)=>{
     const mesh=new T.InstancedMesh(g,looks.get(name),poses.length);
@@ -292,7 +292,7 @@ export function createKit({scene,track,renderer,groundHeight=()=>0,sheet=paintSh
   let plantCount=0;for(const list of bushes.values())plantCount+=list.length;
   return {group,solids,placed,stats:{rocks:placed.length,plants:plantCount,meshes:group.children.length}};
  }
- return {track,random,sheet,spot,moved,at,fits,reach,quad,box,bar,gable,tower,strip,bed,rock,plant,grove,solid,shadeRoad,finish,solids,
+ return {track,random,sheet,matte,spot,moved,at,fits,reach,quad,box,bar,gable,tower,strip,bed,rock,plant,grove,solid,shadeRoad,finish,solids,
   // What changes between day and night.
   light({fill,leaves,haze,windows=0,glow=1}){skyFill.value.set(...fill);leafLight.value.set(...leaves);leafHaze.value.set(haze);matte.emissiveIntensity=windows;glowing.color.setScalar(glow);}};
 }

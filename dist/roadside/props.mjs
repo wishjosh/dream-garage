@@ -19,10 +19,12 @@ export function stand(kit,p,{width=8,rows=5,step=1.05,rise=.52,from=-3,tile='pla
  }
 }
 // A row of flags on tall poles; each cloth is one flat colour, so nothing has to be read.
-export function flags(kit,s0,s1,side,off,colours,{every=8,height=6.4}={}){
+// With `loose` the flags are only listed, for a course where a car can reach them (breakables.mjs).
+export function flags(kit,s0,s1,side,off,colours,{every=8,height=6.4,loose=null}={}){
  let i=0;
  for(let s=s0;s<=s1;s+=every,i++){
   const p=kit.spot(s,side,off);if(!kit.fits(p,1,1,9.6))continue;
+  if(loose){loose.push({x:p.x,y:p.y,z:p.z,yaw:Math.atan2(p.vx,p.vz),height,colour:colours[i%colours.length]});continue;}
   kit.bar(p,[0,0,0],[0,height,0],.1,{colour:'#c6ccd0'});
   const q=(v,h)=>kit.at(p,v*.25,h,v),c=colours[i%colours.length];
   kit.quad(p,q(.05,height-3.6),q(.95,height-3.4),q(1.02,height-.35),q(.05,height-.1),{colour:c});

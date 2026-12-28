@@ -1,7 +1,9 @@
-import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs';
+import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=speed-ring-verge-1';
+import {createBreakables} from './breakables.mjs?v=speed-ring-verge-1';
+import {closeBack} from './rock-back.mjs?v=speed-ring-verge-1';
 import {addGuides,startGate} from './guides.mjs';
 import {metal,weather} from './paint.mjs';
-import {flags,stand} from './props.mjs';
+import {flags,stand} from './props.mjs?v=speed-ring-verge-1';
 
 // Speed Ring: a fast road through a red canyon. The rocks come from canyon-plan.mjs, because the car can reach them.
 export const ACCENT='#ffb52e';
@@ -10,8 +12,20 @@ const tiles={
  steel:[256,16,256,128,(i,w,h)=>{metal(i,w,h,'#7c8489',{ribs:18});weather(i,w,h,{seed:3});}],
  wall:[512,16,256,128,(i,w,h)=>{i.fillStyle='#a79a8c';i.fillRect(0,0,w,h);for(let k=1;k<4;k++){i.fillStyle='rgba(0,0,0,.25)';i.fillRect(k*w/4,0,2,h);}weather(i,w,h,{seed:5,dark:.8,foot:.5});}],
 };
+// Where each rock's own picture shows a clean face, for the walls behind it.
+const BACKS={blocks:{patch:[.02,.64,.17,.96],metres:4.2,bulge:1.2,grain:1.05,seed:2},
+ ledge:{patch:[.03,.63,.145,.86],metres:4.4,stone:4,bulge:1.5,grain:1.3,seed:5}};
+export function closeRocks(rocks){
+ for(const [name,look] of Object.entries(BACKS)){
+  rocks[name]={...rocks[name],geometry:closeBack(rocks[name].geometry,look)};
+  rocks[name+'-far']={...rocks[name+'-far'],geometry:closeBack(rocks[name+'-far'].geometry,{...look,grain:(look.grain??1.15)*1.9})};
+ }
+}
 export async function buildCanyon({scene,track,renderer,turns,view,groundHeight,plan}){
  const [rocks,plants]=await Promise.all([loadRocks('rocks-canyon.glb'),loadPlants('trees-dry.webp')]);
+ // A car can drive round these rocks and see their backs.
+ closeRocks(rocks);
+ const poles=[],blocks=[];
  const kit=createKit({scene,track,renderer,groundHeight,rocks,plants,cells:6,leaves:[1.35,1.2,.85],haze:view.spec.haze,range:[140,800],rockTint:{all:'#d6c0ae'},rockGain:1.45,fill:[.58,.52,.56],clear:12.4,sheet:paintSheet(512,tiles,renderer)});
  const {random,spot,moved,box,bar,strip,plant,grove,fits,quad,at}=kit,UMBRELLA=[0,1],ALOE=[2,3],BUSH=[4,5];
  for(const r of plan)kit.rock(r.name,spot(r.s,r.side,r.off),{wide:r.wide,tall:r.tall,deep:r.deep,turn:r.turn,sink:r.lift?-r.lift/r.tall:r.sink,margin:0});
@@ -27,10 +41,10 @@ export async function buildCanyon({scene,track,renderer,turns,view,groundHeight,
  }
  for(const side of [1,-1])grove(1860,2120,side,[26,110],{every:20,rows:3,cells:[0,1,2,3],height:[6,12],shadow:true});
  // Low painted blocks trace the edge of the sand through the canyon.
- for(let s=6;s<track.length;s+=12)for(const side of [1,-1]){const p=spot(s,side,11.2);if(s<130&&side>0||s>2520&&side>0)continue;box(p,.55,.5,.3,{colour:'#e6d9c4'});box(p,.57,.16,.32,{y:.34,colour:'#c0462a'});}
+ for(let s=6;s<track.length;s+=12)for(const side of [1,-1]){const p=spot(s,side,11.2);if(s<130&&side>0||s>2520&&side>0)continue;blocks.push({x:p.x,y:p.y,z:p.z,yaw:Math.atan2(p.vx,p.vz)});}
  // A stand and flags opposite the pits, where the start is seen.
  for(let i=0;i<9;i++){const p=spot(20+i*8,-1,18.4);stand(kit,p,{width:8,rows:5,tile:'wall',colour:'#ffffff',seat:'#8a3a22'});for(const u of [-3.9])bar(p,[u,0,3],[u,6.4,3],.22,{colour:'#3b4247'});quad(p,at(p,-4,5.9,-4.4),at(p,4,5.9,-4.4),at(p,4,6.6,3.4),at(p,-4,6.6,3.4),{tile:'steel'});box(p,8,.35,.12,{v:-4.45,y:5.72,colour:ACCENT});}
- flags(kit,104,184,-1,13.2,[ACCENT,'#e6d9c4','#c0462a']);flags(kit,2580,2760,-1,13.2,[ACCENT,'#e6d9c4','#c0462a'],{every:12});
+ flags(kit,104,184,-1,13.2,[ACCENT,'#e6d9c4','#c0462a'],{loose:poles});flags(kit,2580,2760,-1,13.2,[ACCENT,'#e6d9c4','#c0462a'],{every:12,loose:poles});
  // A steel footbridge over the fast straight.
  {
   const s=640,H=7.2,p=spot(s,1,0);
@@ -42,5 +56,6 @@ export async function buildCanyon({scene,track,renderer,turns,view,groundHeight,
  startGate(kit,{colour:ACCENT,reach:10.4});
  const guides=addGuides(kit,turns,{colour:ACCENT,off:11.6,every:12,early:true});
  const done=kit.finish({lift:.075});
- return {...done,stats:{...done.stats,...guides,face:'canyon'}};
+ const breakables=createBreakables({poles,blocks,groundHeight,material:kit.matte,plain:kit.sheet.places.plain});done.group.add(breakables.group);
+ return {...done,breakables,stats:{...done.stats,...guides,face:'canyon',poles:poles.length,blocks:blocks.length}};
 }

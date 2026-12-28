@@ -2,7 +2,7 @@
 // One small picture is shared by every car. There are no extra meshes, draw calls or model files:
 // the shader reads the condition, moves the struck vertices and paints the marks in car space.
 import * as T from '../vendor/three.module.js';
-import {LOOSE,PIECES} from '../car-condition.mjs?v=earth-dust-1';
+import {LOOSE,PIECES} from '../car-condition.mjs?v=speed-ring-verge-1';
 
 const SIZE=256;
 let sheet;
