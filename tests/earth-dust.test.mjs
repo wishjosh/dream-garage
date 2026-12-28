@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createDriftEffects} from '../dist/drift-boost-visuals.mjs';
 import {createFineMotion} from '../dist/fine-motion.mjs';
+import {readFileSync} from 'node:fs';
+import {RacePhysics,EARTH,earthDrag} from '../dist/studies/circuit-elevation/physics.mjs';
+import {CIRCUIT_LAYOUT} from '../dist/circuit-course.mjs';
+import {raceCourse} from '../dist/race-courses.mjs';
+import {makeRacer,trackFrame,nearestTrack,angleDelta} from '../dist/race-core.mjs';
 import * as T from '../dist/vendor/three.module.js';
 
 const wheels=[[.8,.3,1.3],[-.8,.3,1.3],[.8,.3,-1.3],[-.8,.3,-1.3]];
@@ -36,4 +41,21 @@ test('the car rattles on earth while the bonnet view stays calmer, and the road 
  const road=drive('road'),none=drive(undefined),earth=drive('runoff');
  assert.deepEqual(road,none);assert.equal(road.lens,1);
  assert.ok(earth.shake>road.shake*1.8,`${earth.shake} vs ${road.shake}`);assert.ok(earth.lens<.5);
+});
+test('soft earth slows a fast car gently, spares a slow one and hardly touches a wheel over the edge',()=>{
+ const slowing=(speed,distance)=>speed*earthDrag(speed,distance);
+ assert.equal(earthDrag(EARTH.free,12),0);assert.equal(earthDrag(5,12),0);assert.equal(earthDrag(40,8.2),0);
+ assert.ok(slowing(36,12)>6&&slowing(80,12)<=EARTH.most+1e-9);
+ assert.ok(slowing(36,8.5)<slowing(36,12)/4);
+});
+test('with the throttle held, a car on earth settles well below its speed on the road',()=>{
+ const rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url))),track=raceCourse('circuit').create();
+ const drive=lateral=>{
+  const p=new RacePhysics(track,[makeRacer(track,{car:'tavaculo',id:'player'})],rigs,{...CIRCUIT_LAYOUT,canyon:true}),e=p.entries[0],f=trackFrame(track,300);
+  Object.assign(e.s,{x:f.x+f.rx*lateral,z:f.z+f.rz*lateral,heading:Math.atan2(f.tx,f.tz),u:36,v:0,yawRate:0});p.placeBody(e);p.sync(e,false);
+  for(let i=0;i<180;i++){const t=trackFrame(track,nearestTrack(track,e.s.x,e.s.z).s+15),want=Math.atan2(t.x+t.rx*lateral-e.s.x,t.z+t.rz*lateral-e.s.z);p.step(1/60,{throttle:1,steer:Math.max(-1,Math.min(1,angleDelta(want,e.s.heading)*1.2)),wheelCommand:true},false);}
+  const speed=e.s.u;p.dispose();return speed;
+ };
+ const road=drive(-3),earth=drive(-11);
+ assert.ok(earth>25&&earth<34,`earth ${earth}`);assert.ok(road>earth+10,`road ${road}`);
 });

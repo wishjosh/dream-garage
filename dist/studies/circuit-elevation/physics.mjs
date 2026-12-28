@@ -13,6 +13,10 @@ import {pitSignal,cornerApproachS} from './trackside.mjs?v=distance-extension-1'
 import {createPit,DEFAULT_PIT,PIT_SPEED,HOLD_Z,EXIT_Z} from './pit.mjs';
 export {FIXED_DT};
 const G=9.81,UP=new C.Vec3(0,1,0);
+// Soft earth holds a fast car back, so the road is always the quicker way. Below about 65 km/h it
+// does nothing, it never bites like a brake, and it grows over the first metre and a half, so a wheel over the edge costs little.
+export const EARTH=Object.freeze({free:18,drag:.45,most:8,edge:8.2,full:9.7});
+export const earthDrag=(speed,distance)=>speed<=EARTH.free?0:Math.min(EARTH.most,EARTH.drag*(speed-EARTH.free))/speed*clamp((distance-EARTH.edge)/(EARTH.full-EARTH.edge),0,1);
 export class RacePhysics extends FlatPhysics{
  constructor(track,racers,rigs,options={}){
   super(track,racers,rigs,{...options,barriers:false,autoRecovery:false});
@@ -73,6 +77,7 @@ export class RacePhysics extends FlatPhysics{
   e.s.u-=G*grade*FIXED_DT;e.s.v-=G*sideGrade*FIXED_DT;
   super.drive(e,input,assist);e.config=original;
   if(surface==='grass'){const k=Math.exp(-FIXED_DT*.8);e.s.u*=k;e.s.v*=k;}
+  if(surface==='runoff'){const k=Math.exp(-FIXED_DT*earthDrag(Math.hypot(e.s.u,e.s.v),nearestTrack(this.track,e.s.x,e.s.z).distance));e.s.u*=k;e.s.v*=k;}
   if(e.pit.active){
    e.s.u=Math.min(e.s.u,priorU+2.5*FIXED_DT);const speed=Math.hypot(e.s.u,e.s.v);if(speed>PIT_SPEED){e.s.u*=PIT_SPEED/speed;e.s.v*=PIT_SPEED/speed;}
    if(!e.pit.released&&e.s.z>=HOLD_Z){e.s.z=HOLD_Z;e.s.u=0;e.s.v=0;}
