@@ -1,6 +1,8 @@
 import {carSize} from '../race-coupes/catalog.mjs?v=first-edition-1';
 import * as T from '../vendor/three.module.js';
 import {createTyreSpray} from './tyre-spray.mjs?v=first-edition-1';
+import {lightTrial} from './light-trial.mjs?v=first-edition-1';
+import {HAZE_FOG,waveVaryings,waveFragment,hazeFalloff,hazeFragment} from './night-light-looks.mjs';
 
 // A rainy night for Marina City, built from cheap parts so a phone can draw it:
 // no extra render passes, one real light (the player's headlamp) besides the sky and the moon, and every
@@ -8,7 +10,7 @@ import {createTyreSpray} from './tyre-spray.mjs?v=first-edition-1';
 // `HALO` is the glare around a lamp, `IMAGE` is its long reflection on the wet road
 // (a picture of the lamp placed as far below the road as the lamp is above it),
 // and `POOL` is the patch of road a lamp lights up.
-const HALO=0,IMAGE=1,POOL=2;
+const HALO=0,IMAGE=1,POOL=2,HAZE=3;
 const glowVertex=`
  attribute vec3 center,tint,extra;
  attribute vec2 size;
@@ -16,24 +18,38 @@ const glowVertex=`
  varying vec2 at;
  varying vec3 light;
  varying float peak;
+ #if KIND==1 && defined(WAVE)
+  attribute vec3 waveSource;
+  ${waveVaryings}
+ #endif
  void main(){
   at=position.xy*2.;
   peak=extra.x;
   vec2 corner=position.xy*size;
-  #if KIND==0
+  #if KIND==0 || KIND==3
    vec4 seen=viewMatrix*vec4(center,1.);
    // Stand a little in front of the lamp, so its own casing does not cut the glare in half.
    seen.xy=seen.xy*(1.+.7/min(seen.z,-1.))+corner;seen.z+=.7;
   #elif KIND==1
    vec3 toEye=cameraPosition-center;
    vec3 right=normalize(vec3(toEye.z,0.,-toEye.x));
-   vec4 seen=viewMatrix*vec4(center+right*corner.x+vec3(0.,corner.y,0.),1.);
+   #ifdef WAVE
+    reflectionStyle=waveSource.z;
+    float width=mix(2.1,1.72,smoothstep(12.,60.,length(toEye)));
+    reflectedPoint=center+right*corner.x*width+vec3(waveSource.x,corner.y,waveSource.y);
+    vec4 seen=viewMatrix*vec4(reflectedPoint,1.);
+   #else
+    vec4 seen=viewMatrix*vec4(center+right*corner.x+vec3(0.,corner.y,0.),1.);
+   #endif
   #else
    float c=cos(extra.y),s=sin(extra.y);
    vec4 seen=viewMatrix*vec4(center+vec3(corner.x*c+corner.y*s,0.,corner.y*c-corner.x*s),1.);
   #endif
   float away=length(seen.xyz);
   float strength=exp(-density*density*away*away);
+  #if KIND==3
+   ${hazeFalloff}
+  #endif
   // Only lamps along the stretch of road being driven are drawn; lamps behind a city block are not.
   if(extra.z>=0.){
    float gap=mod(extra.z-focus+trackLength*.5,trackLength)-trackLength*.5;
@@ -46,6 +62,11 @@ const glowFragment=`
  varying vec2 at;
  varying vec3 light;
  varying float peak;
+ #if KIND==1 && defined(WAVE)
+  uniform float waveTime;
+  ${waveVaryings}
+  ${waveFragment}
+ #endif
  void main(){
   float r=length(at);
   #if KIND==0
@@ -53,7 +74,13 @@ const glowFragment=`
   #elif KIND==1
    float v=at.y-peak;
    float along=v>0.?pow(max(1.-v/(1.-peak),0.),1.4):pow(max(1.+v/(1.+peak),0.),1.9);
-   float a=exp(-at.x*at.x*6.)*along*(1.-smoothstep(.75,1.,abs(at.x)));
+   #ifdef WAVE
+    float a=wetReflection(at,along);
+   #else
+    float a=exp(-at.x*at.x*6.)*along*(1.-smoothstep(.75,1.,abs(at.x)));
+   #endif
+  #elif KIND==3
+   ${hazeFragment}
   #else
    float a=pow(max(1.-r,0.),1.7);
   #endif
@@ -64,6 +91,7 @@ function glowLayer(kind,count,uniforms){
  const plane=new T.PlaneGeometry(1,1),geometry=new T.InstancedBufferGeometry();
  geometry.index=plane.index;geometry.setAttribute('position',plane.attributes.position);
  const fields={center:3,tint:3,extra:3,size:2},data={};
+ if(kind===IMAGE)fields.waveSource=3;
  for(const [name,width] of Object.entries(fields)){
   data[name]=new T.InstancedBufferAttribute(new Float32Array(count*width),width);
   geometry.setAttribute(name,data[name]);
@@ -77,9 +105,16 @@ function glowLayer(kind,count,uniforms){
  mesh.frustumCulled=false;mesh.visible=false;
  // Reflections go on right after the ground and before anything that stands on it.
  if(image)mesh.renderOrder=IMAGE_ORDER;
- let used=0,source,last=-Infinity;
+ let used=0,source,last=-Infinity,wave=false;
  return {mesh,
   clear(){used=0;},
+  setWave(on){
+   if(wave===on)return;
+   wave=on;last=-Infinity;
+   if(on)material.defines.WAVE=1;
+   else delete material.defines.WAVE;
+   material.needsUpdate=true;
+  },
   // Compact the fixed lights only when the car leaves a 24 m margin.
   // The shader still fades them smoothly at the edge of the visible stretch.
   focus(s){
@@ -87,9 +122,11 @@ function glowLayer(kind,count,uniforms){
    last=s;
    source??=Object.values(data).map(a=>({array:a.array.slice(),target:a}));
    const {array:extra}=source.find(a=>a.target===data.extra),length=uniforms.trackLength.value;
+   const waveSources=source.find(a=>a.target===data.waveSource)?.array;
    let count=0;
    for(let i=0;i<used;i++){
     const at=extra[i*3+2],gap=Math.abs(at-s);
+    if(!wave&&waveSources?.[i*3+2]===3)continue;
     if(at>=0&&Math.min(gap,length-gap)>uniforms.reach.value+25)continue;
     for(const {array,target} of source){
      const n=target.itemSize;
@@ -101,10 +138,11 @@ function glowLayer(kind,count,uniforms){
    for(const {target} of source){target.clearUpdateRanges();target.addUpdateRange(0,count*target.itemSize);target.needsUpdate=true;}
   },
   // `peak` is where an image is brightest between the bottom (-1) and the top (1) of its picture.
-  add({x,y,z,w,h,color,power=1,peak=0,turn=0,s=-1}){
+  add({x,y,z,w,h,color,power=1,peak=0,turn=0,s=-1,dx=0,dz=0,style=0}){
    if(used===count)return;
    data.center.setXYZ(used,x,y,z);data.size.setXY(used,w,h);
    data.tint.setXYZ(used,color.r*power,color.g*power,color.b*power);data.extra.setXYZ(used,peak,turn,s);
+   data.waveSource?.setXYZ(used,dx,dz,style);
    used++;
   },
   commit(dynamic=false){
@@ -119,9 +157,9 @@ const IMAGE_ORDER=-10;
 
 // A light at `height` above the road and its reflection: the picture hangs from the road surface
 // down past the mirrored lamp, and is brightest where the mirrored lamp is.
-function addImage(layer,{x,z,height,width,length,color,power,s}){
+function addImage(layer,{x,z,height,width,length,color,power,s,dx,dz,style}){
  const depth=height+length;
- layer.add({x,y:-depth/2,z,w:width,h:depth,color,power,peak:1-2*height/depth,s});
+ layer.add({x,y:-depth/2,z,w:width,h:depth,color,power,peak:1-2*height/depth,s,dx,dz,style});
 }
 
 const rainVertex=`
@@ -156,12 +194,12 @@ const NIGHT=Object.freeze({
 });
 
 // `parts` are the pieces of the scene that look different at night.
-export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=[],night=false}){
+export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadReflections=[],neon=[],night=false}){
  const {sun,hemisphere,view,skyMaterial,roads,pavement,ground,towers,warm,shops,water}=parts;
- const uniforms={density:{value:NIGHT.fogDensity},focus:{value:0},trackLength:{value:track.length},reach:{value:190}};
+ const uniforms={density:{value:NIGHT.fogDensity},focus:{value:0},trackLength:{value:track.length},reach:{value:190},waveTime:{value:0}};
  const lampColors=NIGHT.lamps.map(lamp=>new T.Color(lamp)),headColor=new T.Color(NIGHT.headlamp),tailColor=new T.Color(NIGHT.tail);
  const group=new T.Group();group.name='Rainy night';scene.add(group);
- const layers={halo:glowLayer(HALO,lamps.length+glows.length,uniforms),image:glowLayer(IMAGE,lamps.length+glows.length,uniforms),pool:glowLayer(POOL,lamps.length+glows.length,uniforms),
+ const layers={halo:glowLayer(HALO,lamps.length+glows.length,uniforms),image:glowLayer(IMAGE,lamps.length+glows.length+roadReflections.length,uniforms),pool:glowLayer(POOL,lamps.length+glows.length,uniforms),
   carHalo:glowLayer(HALO,32,uniforms),carImage:glowLayer(IMAGE,32,uniforms),carPool:glowLayer(POOL,8,uniforms)};
  for(const [i,lamp] of lamps.entries()){
   const lampColor=lampColors[i%lampColors.length];
@@ -173,8 +211,11 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
  for(const glow of glows){
   const color=new T.Color(glow.color);
   if(glow.size)layers.halo.add({x:glow.x,y:glow.y,z:glow.z,w:glow.size,h:glow.size,color,power:.32,s:glow.s});
-  addImage(layers.image,{x:glow.x,z:glow.z,height:glow.y,width:glow.width,length:11,color,power:.34,s:glow.s});
+  addImage(layers.image,{x:glow.x,z:glow.z,height:glow.y,width:glow.width,length:11,color,power:.34,s:glow.s,dx:(glow.dx??0)*2.6,dz:(glow.dz??glow.side??0)*2.6});
   if(glow.pool!==false)layers.pool.add({x:glow.x+(glow.dx??0)*4,y:.085,z:glow.z+(glow.dz??glow.side)*4,w:13,h:13,color,power:.2,s:glow.s});
+ }
+ for(const reflection of roadReflections){
+  addImage(layers.image,{...reflection,style:3});
  }
  for(const name of ['halo','image','pool'])layers[name].commit();
  for(const layer of Object.values(layers))group.add(layer.mesh);
@@ -201,19 +242,43 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   roads:roads.map(road=>({color:road.color.clone(),roughness:road.roughness,normal:road.normalScale.x,glow:road.userData.sheenLook?.z})),pavement:{color:pavement.color.clone(),roughness:pavement.roughness},
   ground:{color:ground.color.clone(),roughness:ground.roughness},towers:towers.map(tower=>({map:tower.emissiveMap,emissive:tower.emissive.clone(),power:tower.emissiveIntensity})),
   warm:warm.emissiveIntensity,shops:shops[0].emissiveIntensity};
- let on=false;
+ let on=false,wave=false,haze=false,hazeLayer;
+ function applyLightLooks(){
+  layers.image.setWave(on&&wave);
+  layers.carImage.setWave(on&&wave);
+  layers.image.focus(uniforms.focus.value);
+  const nightFog=view.atNight?view.spec.night.haze:NIGHT.fog;
+  if(on){
+   scene.fog.color.set(haze?HAZE_FOG.color:nightFog);
+   scene.fog.density=haze?HAZE_FOG.density:NIGHT.fogDensity;
+  }
+  if(on&&haze&&!hazeLayer){
+   hazeLayer=glowLayer(HAZE,lamps.length,uniforms);
+   const color=new T.Color('#ffc795');
+   for(const lamp of lamps){
+    hazeLayer.add({x:lamp.x,y:lamp.y*.60,z:lamp.z,w:23,h:16,color,power:.17,s:lamp.s});
+   }
+   hazeLayer.commit();
+   hazeLayer.mesh.name='Street lamp haze';
+   group.add(hazeLayer.mesh);
+  }
+  if(hazeLayer){
+   hazeLayer.mesh.visible=on&&haze;
+   if(hazeLayer.mesh.visible)hazeLayer.focus(uniforms.focus.value);
+  }
+ }
  function apply(night){
   on=night;group.visible=night;
   for(const layer of Object.values(layers))layer.mesh.visible=night;
   renderer.toneMappingExposure=night?NIGHT.exposure:day.exposure;
   scene.environmentIntensity=night?NIGHT.environment:day.environment;
-  scene.fog.color.copy(night?new T.Color(NIGHT.fog):day.fog);scene.fog.density=night?NIGHT.fogDensity:day.fogDensity;
+  if(!night){scene.fog.color.copy(day.fog);scene.fog.density=day.fogDensity;}
   hemisphere.color.copy(night?new T.Color(NIGHT.sky):day.sky);hemisphere.groundColor.copy(night?new T.Color(NIGHT.skyGround):day.skyGround);
   hemisphere.intensity=night?NIGHT.skyPower:day.skyPower;
   sun.color.copy(night?new T.Color(NIGHT.moon):day.sun);sun.intensity=night?NIGHT.moonPower:day.sunPower;
   // With its own night photograph the sky needs no darkening and no drawn windows.
   view.tint.value.setRGB(...(night&&!view.atNight?NIGHT.photograph:[1,1,1]));skyMaterial.uniforms.night.value=night&&!view.atNight?1:0;
-  if(night&&view.atNight)scene.fog.color.set(view.spec.night.haze);
+  applyLightLooks();
   for(const part of neon)part.set(night);
   // Wet asphalt is darker and smoother, with the grain still breaking up what it reflects.
   roads.forEach((road,i)=>{
@@ -239,6 +304,8 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   if(!on||!player)return;
   uniforms.focus.value=player.s;
   layers.halo.focus(player.s);layers.image.focus(player.s);layers.pool.focus(player.s);
+  if(haze)hazeLayer?.focus(player.s);
+  if(wave)uniforms.waveTime.value+=dt;
   if(moved&&dt>0)velocity.lerp(relative.copy(camera.position).sub(previous).divideScalar(dt),.25);
   previous.copy(camera.position);moved=true;
   rainUniforms.origin.value.copy(camera.position);rainUniforms.origin.value.y+=3.5;
@@ -263,7 +330,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
     const tail=racer.tailAt??TAIL,lit=sign>0||tail[3]!==0;
     place(tail,sign);
     if(behind>0&&lit)layers.carHalo.add({x:spot.x,y:spot.y,z:spot.z,w:1.5*braking**.5,h:.62*braking**.5,color:tailColor,power:.36*behind*braking**.6});
-    if(lit)addImage(layers.carImage,{x:spot.x,z:spot.z,height:spot.y,width:.75,length:2.4,color:tailColor,power:.4*braking});
+    if(lit)addImage(layers.carImage,{x:spot.x,z:spot.z,height:spot.y,width:.75,length:2.4,color:tailColor,power:.4*braking,style:racer===player?2:0});
     place([HEAD[0]*sx,HEAD[1]*sy,HEAD[2]*sz],sign);
     if(front>0)layers.carHalo.add({x:spot.x,y:spot.y,z:spot.z,w:2.6,h:2.1,color:headColor,power:.9*front});
     if(front>0)addImage(layers.carImage,{x:spot.x,z:spot.z,height:spot.y,width:.9,length:4,color:headColor,power:.45*front});
@@ -279,6 +346,8 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],neon=
   headlight.intensity=230;
  }
  apply(night);
+ lightTrial.watch('wave',value=>{wave=value;applyLightLooks();});
+ lightTrial.watch('haze',value=>{haze=value;applyLightLooks();});
  let revision=0;
  async function set(night){
   const then=++revision;

@@ -3,7 +3,7 @@ import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
 import {addPanorama,blendGround} from '../course-panorama.mjs?v=overhaul-2';
-import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=first-edition-1';
+import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=marina-light-trial';
 import {buildCity} from '../roadside/city.mjs';
 import {flatCircuitTurns} from '../track-turns.mjs';
 import {roadSheen} from '../road-sheen.mjs?v=first-edition-1';
@@ -118,11 +118,20 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  mats.shopsBlue=std('#46545a',{emissive:'#3aa6ff',emissiveIntensity:.12,metalness:.3,roughness:.3});
  // One window per 8 m shop, about two in three lit, with a strip of wall between neighbours.
  let shopCount=0;
+ const roadReflections=[],shopWhite=new T.Color('#fff0d8'),kerbBlue=new T.Color('#35dcff');
+ function shopWindow(x,y,z,width,mat,nx,nz){
+  box(nx ? .12 : width,2.4,nz ? .12 : width,x,y,z,mat);
+  if(mat===mats.glass)return;
+  const edge=nearestTrack(track,x,z);
+  if(edge.distance>27||(edge.x-x)*nx+(edge.z-z)*nz<=0)return;
+  const color=mat===mats.shops?shopWhite:mat.emissive;
+  roadReflections.push({x,z,height:y,width:width*.72,length:8,color,power:.24,s:edge.s,dx:nx*3.5,dz:nz*3.5});
+ }
  function shopFronts(w,d,x,z,y=2.2){
   const face=(length,place)=>{const n=Math.max(1,Math.floor(length/8)),pitch=length/n;for(let i=0;i<n;i++){const lit=(shopCount++*7)%3!==0;place(-length/2+(i+.5)*pitch,pitch*.8,lit?mats['shops'+['','','Pink','','Blue'][shopCount%5]]:mats.glass);}};
   for(const side of [-1,1]){
-   face(w*.92,(at,width,mat)=>box(width,2.4,.12,x+at,y,z+side*(d/2+.07),mat));
-   face(d*.92,(at,width,mat)=>box(.12,2.4,width,x+side*(w/2+.07),y,z+at,mat));
+   face(w*.92,(at,width,mat)=>shopWindow(x+at,y,z+side*(d/2+.07),width,mat,0,side));
+   face(d*.92,(at,width,mat)=>shopWindow(x+side*(w/2+.07),y,z+at,width,mat,side,0));
   }
  }
  const facadePlacements=new Map(),facadeGroups=[];
@@ -213,6 +222,13 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  // Floodlight structures use one emissive material; no hundreds of real-time lights.
  const lamps=[];
  for(let s=0;s<track.length;s+=32){const f=trackFrame(track,s),a=Math.atan2(f.tx,f.tz);for(const side of [-1,1]){const x=f.x+f.rx*side*11.8,z=f.z+f.rz*side*11.8;box(.14,10,.14,x,5,z,mats.metal);box(3.1,.13,.16,x-f.rx*side*1.4,10,z-f.rz*side*1.4,mats.metal,a);box(1.2,.12,.8,x-f.rx*side*2.7,9.9,z-f.rz*side*2.7,mats.warm,a);lamps.push({x:x-f.rx*side*2.7,y:9.9,z:z-f.rz*side*2.7,s});}}
+ // Sparse highlights from the cyan strip already running along the kerb.
+ for(let s=8;s<track.length;s+=18){
+  const f=trackFrame(track,s);
+  for(const side of [-1,1]){
+   roadReflections.push({x:f.x+f.rx*side*8.62,z:f.z+f.rz*side*8.62,height:.73,width:2.3,length:5,color:kerbBlue,power:.17,s,dx:-f.rx*side*1.6,dz:-f.rz*side*1.6});
+  }
+ }
  for(let row=0;row<2;row++)for(let col=0;col<16;col++){const f=trackFrame(track,row*.75);box(.95,.016,.7,f.x+f.rx*(col-7.5),.076,f.z+f.rz*(col-7.5),(row+col)%2?mats.white:mats.dark,Math.atan2(f.tx,f.tz));}
  // A light observation wheel is readable from the channel, without branded geometry.
  const wheel=new T.Group();wheel.position.set(365,36,105);wheel.rotation.y=.6;scene.add(wheel);
@@ -230,6 +246,6 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  for(const mat of [mats.road,mats.pavement,mats.ground,mats.grass,mats.paint])flat.add(mat);
  flush();
  showLightTrial();
- const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:roadside.glows,neon:[roadside,wheelLighting],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,roads:[mats.road,raceRoad],pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water}});
+ const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:roadside.glows,roadReflections,neon:[roadside,wheelLighting],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,roads:[mats.road,raceRoad],pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water}});
  return{mood,roadside,groundHeight:()=>0,update:(_,player)=>{updateFacades(player);updateDetails(player);},tick:dt=>{water.uniforms.time.value+=dt;roadside.tick(dt);},stats:()=>({...roadside.stats,kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadeCount,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
 }
