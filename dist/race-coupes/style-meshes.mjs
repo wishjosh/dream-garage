@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
 import {mergeGeometries} from '../vendor/BufferGeometryUtils.js';
-import {styleFit, styleChoice} from './style-options.mjs?v=marina-light-2';
-import {findPieces} from './wear-look.mjs?v=marina-light-2';
+import {styleFit, styleChoice} from './style-options.mjs?v=quiet-shift-1';
+import {findPieces} from './wear-look.mjs?v=quiet-shift-1';
 
 const assets = new WeakMap();
 const tau = Math.PI * 2;

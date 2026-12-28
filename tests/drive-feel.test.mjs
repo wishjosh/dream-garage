@@ -37,7 +37,7 @@ test('gears keep straight-line pace close to the smooth engine',()=>{
  for(const kmh of [100,200])assert.ok(Math.abs(time(RACE_CAR,kmh)-time(smooth,kmh))<.2,kmh+' km/h');
 });
 
-test('the sound and the exhaust flash hear of every upshift once, even one between two frames',()=>{
+test('the exhaust flash hears of every upshift once, even one between two frames',()=>{
  const done=watchUpshifts(),at=(shifts,shifting=false)=>done({shifts,shifting});
  assert.equal(at(3),false,'joining a car that already shifted is not a shift');
  assert.equal(at(4,true),false);assert.equal(at(4,true),false);
@@ -78,7 +78,7 @@ test('sound: squeal only when switched on, and a shift unloads the engine',()=>{
  assert.ok(at(1.3,1).engine>at(1).engine&&at(1.3,1).synth>at(1).synth&&at(1).synth===pulling.synth);
 });
 
-test('squeal and shift sounds are added once and torn down with the session',async()=>{
+test('the squeal is added once, a gear change adds nothing, and all of it is torn down with the session',async()=>{
  const param=()=>({value:0,setTargetAtTime(v){this.value=v;},setValueAtTime(v){this.value=v;},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},cancelScheduledValues(){}});
  const sources=[],node=()=>({connect(d){return d;},disconnect(){},gain:param(),frequency:param(),Q:param(),threshold:param(),knee:param(),ratio:param(),detune:param()});
  const source=extra=>{const s={...node(),playbackRate:param(),stopped:0,start(){},stop(){this.stopped++;},...extra};sources.push(s);return s;};
@@ -94,9 +94,9 @@ test('squeal and shift sounds are added once and torn down with the session',asy
  assert.ok(audio.stats().squeal>0);
  const count=sources.length;
  audio.update({active:true,throttle:true,tyres:true,player:{...player,gearbox:{...player.gearbox,gear:3,shifts:2,shifting:true}}});
- assert.equal(sources.length,count,'no bark while the push fades');
+ assert.equal(sources.length,count,'no knock while the push fades');
  for(let i=0;i<2;i++)audio.update({active:true,throttle:true,tyres:true,player:{...player,gearbox:{...player.gearbox,gear:3,shifts:2,shifting:false}}});
- assert.equal(sources.length,count+2,'one short bark as the push returns');
+ assert.equal(sources.length,count,'and none as it returns');
  audio.stop();
  assert.ok(sources.slice(0,count).every(s=>s.stopped===1));
  audio.dispose();

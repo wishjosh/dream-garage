@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CRACKLE_MIN_RPM, ENGINE_WORKLET_NAME, createCrackleState, createEngineSynth, stepCrackle} from '../dist/engine-sound.mjs';
+import {ENGINE_WORKLET_NAME, createEngineSynth} from '../dist/engine-sound.mjs';
 import {createDrivingSound, drivingSoundState} from '../dist/driving-sound.mjs';
 
 function bandMetrics(samples, sampleRate) {
@@ -40,7 +40,7 @@ test('synthesised engine is louder, fuller in the low end under load, and climbs
   const sr = 44100;
   const renderSteady = (rpm, load, shift = 0) => {
     const synth = createEngineSynth(sr);
-    synth.setTargets({rpm, load, throttle: load > 0.5, shift, cutoff: 3600, level: 0.3});
+    synth.setTargets({rpm, load, shift, cutoff: 3600, level: 0.3});
     for (let i = 0; i < 8000; i++) synth.step();
     return bandMetrics(synth.render(new Float32Array(Math.round(sr * 0.5))), sr);
   };
@@ -60,30 +60,19 @@ test('synthesised engine is louder, fuller in the low end under load, and climbs
     `pitch progression ${idle.zeroCrossHz} < ${mid.zeroCrossHz} < ${redline.zeroCrossHz}`);
 });
 
-test('lift-off above 4,500 rpm schedules sparse exhaust crackle while low rpm and upshifts do not', () => {
-  const high = createCrackleState({seed: 42});
-  for (let i = 0; i < 20; i++) stepCrackle(high, {rpm: 6800, throttle: true, dt: 1 / 60});
-  let popFrames = 0, activeFrames = 0;
-  for (let i = 0; i < 60; i++) {
-    const out = stepCrackle(high, {rpm: 6600 - i * 20, throttle: false, dt: 1 / 60});
-    if (out.active) activeFrames++;
-    if (out.pop > 0) popFrames++;
+test('letting go at high revs only fades the engine: nothing knocks or crackles', () => {
+  const sr = 44100, synth = createEngineSynth(sr), block = () => synth.render(new Float32Array(Math.round(sr * 0.02)));
+  synth.setTargets({rpm: 7200, load: 1, throttle: true, cutoff: 3600, level: 0.3});
+  for (let i = 0; i < 25; i++) block();
+  const before = bandMetrics(block(), sr).peak;
+  synth.setTargets({load: 0, throttle: false});
+  let last = before;
+  for (let i = 0; i < 50; i++) {
+    synth.setTargets({rpm: 7200 - i * 40});
+    const {peak} = bandMetrics(block(), sr);
+    assert.ok(peak < last * 1.25, `block ${i} jumps from ${last} to ${peak}`);
+    last = Math.max(peak, before * 0.12);
   }
-  assert.equal(high.events, 1);
-  assert.ok(popFrames >= 3 && popFrames <= 8, `sparse irregular pops: ${popFrames} in 60 frames`);
-  assert.ok(activeFrames >= 18 && activeFrames <= 50, `crackle window ~0.3-0.8 s: ${activeFrames / 60}s`);
-  assert.equal(stepCrackle(high, {rpm: 5000, throttle: false, dt: 1 / 60}).active, false, 'crackle finishes cleanly');
-
-  const low = createCrackleState({seed: 42});
-  for (let i = 0; i < 20; i++) stepCrackle(low, {rpm: CRACKLE_MIN_RPM - 300, throttle: true, dt: 1 / 60});
-  for (let i = 0; i < 60; i++) stepCrackle(low, {rpm: 4000, throttle: false, dt: 1 / 60});
-  assert.equal(low.events, 0);
-  assert.equal(low.pops, 0);
-
-  const shifting = createCrackleState({seed: 42});
-  for (let i = 0; i < 20; i++) stepCrackle(shifting, {rpm: 7500, throttle: true, dt: 1 / 60});
-  for (let i = 0; i < 10; i++) stepCrackle(shifting, {rpm: 6000, throttle: true, shifting: true, dt: 1 / 60});
-  assert.equal(shifting.events, 0, 'upshift cut does not trigger lift-off crackle');
 });
 
 test('createDrivingSound uses AudioWorklet when available and falls back to ScriptProcessor(>=1024) on failure', async () => {
@@ -106,9 +95,10 @@ test('createDrivingSound uses AudioWorklet when available and falls back to Scri
     ratio: param(),
   });
   const makeContext = ({workletOk, withScript}) => {
-    const scripts = [];
+    const scripts = [], sources = [];
     return {
       scripts,
+      sources,
       context: {
         state: 'running',
         sampleRate: 44100,
@@ -123,7 +113,11 @@ test('createDrivingSound uses AudioWorklet when available and falls back to Scri
         createBiquadFilter: baseNode,
         createDynamicsCompressor: baseNode,
         createBuffer: (_, n) => ({getChannelData: () => new Float32Array(n)}),
-        createBufferSource: () => ({...baseNode(), playbackRate: param(1), start() {}, stop() {}}),
+        createBufferSource: () => {
+          const source = {...baseNode(), playbackRate: param(1), start() {}, stop() {}};
+          sources.push(source);
+          return source;
+        },
         ...(withScript ? {
           createScriptProcessor(size, ins, outs) {
             const sp = {...baseNode(), bufferSize: size, ins, outs, onaudioprocess: null};
@@ -147,7 +141,7 @@ test('createDrivingSound uses AudioWorklet when available and falls back to Scri
     fetchAudio: async () => ({ok: true, arrayBuffer: async () => new ArrayBuffer(1)}),
     workletNodeFactory: (_, name) => {
       assert.equal(name, ENGINE_WORKLET_NAME);
-      workletParams = new Map(['rpm', 'load', 'throttle', 'shift', 'surge', 'cutoff', 'level', 'blip'].map(k => [k, param()]));
+      workletParams = new Map(['rpm', 'load', 'shift', 'surge', 'cutoff', 'level'].map(k => [k, param()]));
       return {...baseNode(), parameters: workletParams, port: {postMessage(m) { workletMessages.push(m); }}};
     },
   });
@@ -157,6 +151,11 @@ test('createDrivingSound uses AudioWorklet when available and falls back to Scri
   assert.equal(workletAudio.stats().engineMode, 'worklet');
   assert.equal(workletParams.get('rpm').value, 6100);
   assert.equal(workletParams.get('load').value, 1);
+  const running = w.sources.length, gear = driveState.player.gearbox;
+  for (const change of [{shifts: 3}, {shifts: 3, shifting: true}, {shifts: 3}, {shifts: 3, downs: 1}]) {
+    workletAudio.update({...driveState, player: {...driveState.player, gearbox: {...gear, ...change}}});
+  }
+  assert.equal(w.sources.length, running, 'changing gear up or down plays no extra knock');
   workletAudio.stop();
   assert.deepEqual(workletMessages, ['stop']);
   workletAudio.dispose();

@@ -1,4 +1,4 @@
-import {tournamentOf} from './race-coupes/catalog.mjs?v=marina-light-2';
+import {tournamentOf} from './race-coupes/catalog.mjs?v=quiet-shift-1';
 export const MEDAL_LEVELS = Object.freeze([
   Object.freeze({name: '동', mark: '▲', bonus: 100}),
   Object.freeze({name: '은', mark: '◆', bonus: 200}),

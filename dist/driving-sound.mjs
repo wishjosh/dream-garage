@@ -1,8 +1,7 @@
 import {drivingReadout} from './race-hud.mjs?v=tournaments-1';
-import {watchUpshifts} from './gearbox.mjs?v=shift-spark-1';
 import {playInSilentMode} from './phone-audio.mjs?v=phone-sound-1';
-import {tyreSlip} from './tyre-feel.mjs?v=marina-light-2';
-import {ENGINE_WORKLET_NAME,createCrackleState,createEngineSynth,stepCrackle} from './engine-sound.mjs?v=shift-marks-1';
+import {tyreSlip} from './tyre-feel.mjs?v=quiet-shift-1';
+import {ENGINE_WORKLET_NAME,createEngineSynth} from './engine-sound.mjs?v=quiet-shift-1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // Synthesised six-cylinder engine layered over a light CC0 mechanical bed; pitch and load follow
 // the car's gearbox RPM and throttle state. Feedback for driving, not a measured car recording.
@@ -26,20 +25,19 @@ export function speedSoundState(target,{rateScale=1,wind=0,crossing=0}={}){
   rpm:target.active?clamp(1050+(baseRpm-1050)*(1+(rateScale-1)*.35),800,8800):baseRpm,
   wind:target.active?wind:0,crossing:target.active?crossing:0};
 }
+// Changing gear plays no sound of its own: the player found the knocks unpleasant, so only the
+// engine note follows the gears.
 export function createDrivingSound({
  contextFactory=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),
  fetchAudio=()=>fetch(new URL('./assets/audio/engine-loop.wav',import.meta.url)),
- workletUrl=new URL('./engine-sound.mjs?v=shift-marks-1',import.meta.url),
+ workletUrl=new URL('./engine-sound.mjs?v=quiet-shift-1',import.meta.url),
  workletNodeFactory=(ctx,name,options)=>new globalThis.AudioWorkletNode(ctx,name,options),
  clock=()=>performance.now(),session=globalThis.navigator?.audioSession,workletWait=4000,
 }={}){
  let context=null,enabled=true,loading=null,buffer=null,workletReady=false,nodes=null,status='locked',disposed=false,started=0,engineMode='none';
- let target=drivingSoundState(),lastUpdateAt=null,crackle=createCrackleState(),askedAt=null,seen=null;
- const shifted=watchUpshifts();
- let downs=null;
+ let target=drivingSoundState(),askedAt=null,seen=null;
  const isOffline=()=>typeof context?.startRendering==='function';
  const quiet=()=>{
-  shifted(null);downs=null;lastUpdateAt=null;crackle=createCrackleState();
   if(!nodes)return;
   nodes.master.gain.cancelScheduledValues(context.currentTime);nodes.master.gain.setValueAtTime(0,context.currentTime);
   if(nodes.synthNode){try{nodes.synthNode.port?.postMessage('stop');}catch{}nodes.synthNode.disconnect();}
@@ -110,13 +108,12 @@ export function createDrivingSound({
    const p=nodes.synthNode.parameters;
    p.get('rpm').setTargetAtTime(target.rpm,at,lag);
    p.get('load').setTargetAtTime(target.load,at,target.load>.5?.035:.06);
-   p.get('throttle').setValueAtTime(target.throttle?1:0,at);
    p.get('shift').setTargetAtTime(target.unload||0,at,.03);
    p.get('surge').setTargetAtTime(target.surge||0,at,.04);
    p.get('cutoff').setTargetAtTime(target.cutoff,at,.06);
    p.get('level').setTargetAtTime(target.synth,at,.04);
   }else if(nodes.scriptSynth){
-   nodes.scriptSynth.setTargets({rpm:target.rpm,load:target.load,throttle:target.throttle,shift:target.unload||0,surge:target.surge||0,cutoff:target.cutoff,level:target.synth});
+   nodes.scriptSynth.setTargets({rpm:target.rpm,load:target.load,shift:target.unload||0,surge:target.surge||0,cutoff:target.cutoff,level:target.synth});
   }
   updateSqueal();
   if(nodes.squealTone){nodes.squealGain.gain.setTargetAtTime(target.squeal||0,at,.05);nodes.squealTone.frequency.setTargetAtTime(target.squealHz||900,at,.08);}
@@ -134,40 +131,6 @@ export function createDrivingSound({
     passFilter.frequency.exponentialRampToValueAtTime(560,at+.17);
    }
   }
- }
- // A crisp exhaust crack as the push returns after an upshift, and a softer blip on each downshift.
- // Phone speakers hardly play the thump, so the crack carries it there.
- function pop(up){
-  if(!nodes)return;const at=context.currentTime,burst=context.createBufferSource(),tone=context.createBiquadFilter(),gain=context.createGain(),crack=up&&context.createBiquadFilter(),snap=up&&context.createGain(),thump=context.createOscillator(),body=context.createGain();
-  burst.buffer=nodes.noise;tone.type='lowpass';tone.frequency.value=up?900:1500;
-  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(up?.22:.10,at+.010);gain.gain.setTargetAtTime(0,at+.012,up?.03:.02);
-  thump.type='sine';thump.frequency.setValueAtTime(up?110:150,at);thump.frequency.exponentialRampToValueAtTime(up?55:90,at+.08);
-  body.gain.setValueAtTime(0,at);body.gain.linearRampToValueAtTime(up?.2:.07,at+.008);body.gain.setTargetAtTime(0,at+.01,.035);
-  burst.connect(tone).connect(gain).connect(nodes.master);thump.connect(body).connect(nodes.master);
-  if(up){
-   crack.type='bandpass';crack.frequency.value=2300;crack.Q.value=.8;
-   snap.gain.setValueAtTime(0,at);snap.gain.linearRampToValueAtTime(1.4,at+.002);snap.gain.setTargetAtTime(0,at+.004,.018);
-   burst.connect(crack).connect(snap).connect(nodes.master);
-  }
-  burst.start(at,Math.random()*.8);burst.stop(at+.2);thump.start(at);thump.stop(at+.2);
-  thump.onended=()=>{for(const node of [burst,tone,gain,crack,snap,thump,body])if(node)node.disconnect();};
- }
- function listen(state){
-  if(target.active&&enabled&&!disposed){
-   const now=context?.currentTime,dt=Number.isFinite(state.dt)?state.dt:(Number.isFinite(now)&&lastUpdateAt!==null&&now>lastUpdateAt?Math.min(.1,now-lastUpdateAt):1/60);
-   lastUpdateAt=Number.isFinite(now)?now:lastUpdateAt;
-   stepCrackle(crackle,{rpm:target.rpm,throttle:target.throttle,shifting:target.shifting,dt});
-  }
-  const box=state.player?.gearbox;
-  if(!box||!nodes||!target.active){shifted(null);downs=null;return;}
-  if(shifted(box)&&state.throttle)pop(true);
-  if(downs!==null&&box.downs===downs+1){
-   pop(false);
-   const at=context.currentTime;
-   if(nodes.synthNode){const blip=nodes.synthNode.parameters.get('blip');blip.cancelScheduledValues(at);blip.setValueAtTime(.55,at);blip.setTargetAtTime(0,at+.018,.032);}
-   else if(nodes.scriptSynth)nodes.scriptSynth.triggerBlip(.55);
-  }
-  downs=box.downs;
  }
  // An iPhone can leave the audio stopped for good after a call or a long time in the background:
  // it ignores resume(), or says it is running while its clock stands still. Only a new context helps.
@@ -226,9 +189,9 @@ export function createDrivingSound({
   await new Promise(resolve=>setTimeout(resolve,900));
   return {enabled,state:own.state,moved:own.currentTime>from,session:session?.type??null,engine:status};
  }
- return {unlock,tryOut,get context(){return context;},update(state){target=drivingSoundState(state);if(state.speedEffects)target=speedSoundState(target,state.speedEffects);apply();listen(state);},stop(){target=drivingSoundState();quiet();},
+ return {unlock,tryOut,get context(){return context;},update(state){target=drivingSoundState(state);if(state.speedEffects)target=speedSoundState(target,state.speedEffects);apply();},stop(){target=drivingSoundState();quiet();},
   get enabled(){return enabled;},set enabled(value){enabled=!!value;if(!enabled){quiet();playInSilentMode(false,session);}},
-  stats(){return {enabled,status,playing:!!nodes,started,engineMode,rate:target.rate,rpm:target.rpm,load:target.load,crackle:crackle.windowLeft>0,crackleEvents:crackle.events,squeal:target.squeal||0,...(target.wind===undefined?{}:{wind:target.wind,crossing:target.crossing,speedGraph:!!nodes?.speedNodes})};},
+  stats(){return {enabled,status,playing:!!nodes,started,engineMode,rate:target.rate,rpm:target.rpm,load:target.load,squeal:target.squeal||0,...(target.wind===undefined?{}:{wind:target.wind,crossing:target.crossing,speedGraph:!!nodes?.speedNodes})};},
   dispose(){disposed=true;quiet();context?.close().catch(()=>{});}
  };
 }

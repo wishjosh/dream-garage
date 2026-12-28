@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.js';
-import {carSize} from './race-coupes/catalog.mjs?v=marina-light-2';
+import {carSize} from './race-coupes/catalog.mjs?v=quiet-shift-1';
 import {disposeDress} from './garage-visual.mjs?v=cleanup-six-1';
-import {parkCar} from './studies/coastal-motion/car-contact.mjs?v=marina-light-2';
-import {createTurntable, floorMirror, garageRoom} from './studies/garage-mech/garage-mech-stage.mjs?v=marina-light-2';
-import {ENDING_DURATION} from './cup-ending-rules.mjs?v=marina-light-2';
+import {parkCar} from './studies/coastal-motion/car-contact.mjs?v=quiet-shift-1';
+import {createTurntable, floorMirror, garageRoom} from './studies/garage-mech/garage-mech-stage.mjs?v=quiet-shift-1';
+import {ENDING_DURATION} from './cup-ending-rules.mjs?v=quiet-shift-1';
 
 const fade = T.MathUtils.smoothstep;
 const rad = T.MathUtils.degToRad;

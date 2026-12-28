@@ -1,4 +1,4 @@
-import {tournamentOf} from './race-coupes/catalog.mjs?v=marina-light-2';
+import {tournamentOf} from './race-coupes/catalog.mjs?v=quiet-shift-1';
 // Each cup follows the world tour from morning to night (see WORLD_TOUR in race-courses.mjs).
 const shortCourses = ['tour', 'rhythm', 'braking'];
 const tourCourses = ['tour', 'rhythm', 'circuit', 'braking'];
