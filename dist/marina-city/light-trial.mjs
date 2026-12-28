@@ -19,7 +19,8 @@ export function showLightTrial(){
  const style=document.createElement('style');
  style.textContent=`#light-trial{position:fixed;z-index:60;left:max(10px,env(safe-area-inset-left));top:92px;display:grid;gap:6px}
 #light-trial button{min-width:92px;min-height:40px;padding:0 10px;border:1px solid #fff6;border-radius:10px;background:#10151dcc;color:#fff9;font:600 13px/1.1 system-ui,sans-serif;touch-action:manipulation}
-#light-trial button[aria-pressed=true]{background:#ffb454;color:#1a1206;border-color:#ffb454}`;
+#light-trial button[aria-pressed=true]{background:#ffb454;color:#1a1206;border-color:#ffb454}
+@media (orientation:portrait){#light-trial{top:176px}}`;
  panel=document.createElement('div');panel.id='light-trial';
  for(const [look,name] of Object.entries(LOOKS)){
   const button=document.createElement('button');button.type='button';button.dataset.look=look;button.textContent=name;
