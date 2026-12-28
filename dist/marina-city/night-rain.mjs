@@ -194,7 +194,7 @@ const NIGHT=Object.freeze({
 });
 
 // `parts` are the pieces of the scene that look different at night.
-export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadReflections=[],neon=[],night=false}){
+export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadReflections=[],shopSigns,neon=[],night=false}){
  const {sun,hemisphere,view,skyMaterial,roads,pavement,ground,towers,warm,shops,water}=parts;
  const uniforms={density:{value:NIGHT.fogDensity},focus:{value:0},trackLength:{value:track.length},reach:{value:190},waveTime:{value:0}};
  const lampColors=NIGHT.lamps.map(lamp=>new T.Color(lamp)),headColor=new T.Color(NIGHT.headlamp),tailColor=new T.Color(NIGHT.tail);
@@ -208,7 +208,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadR
   layers.pool.add({x:lamp.x,y:.085,z:lamp.z,w:26,h:26,color:lampColor,power:.2,s:lamp.s});
  }
  // Shop windows and neon around the lap: a wide soft glare and a coloured streak on the wet road.
- for(const glow of glows){
+ function addStreetGlow(layers,glow){
   const color=new T.Color(glow.color);
   if(glow.size)layers.halo.add({x:glow.x,y:glow.y,z:glow.z,w:glow.size,h:glow.size,color,power:.32,s:glow.s});
   addImage(layers.image,{x:glow.x,z:glow.z,height:glow.y,width:glow.width,length:11,color,power:.34,s:glow.s,dx:(glow.dx??0)*2.6,dz:(glow.dz??glow.side??0)*2.6});
@@ -217,6 +217,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadR
  for(const reflection of roadReflections){
   addImage(layers.image,{...reflection,style:3});
  }
+ for(const glow of glows)addStreetGlow(layers,glow);
  for(const name of ['halo','image','pool'])layers[name].commit();
  for(const layer of Object.values(layers))group.add(layer.mesh);
 
@@ -243,8 +244,10 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadR
   ground:{color:ground.color.clone(),roughness:ground.roughness},towers:towers.map(tower=>({map:tower.emissiveMap,emissive:tower.emissive.clone(),power:tower.emissiveIntensity})),
   warm:warm.emissiveIntensity,shops:shops[0].emissiveIntensity};
  let on=false,wave=false,haze=false,hazeLayer;
+ let signWanted=false,signGroup,signLayers;
  function applyLightLooks(){
   layers.image.setWave(on&&wave);
+  signLayers?.[1].setWave(on&&wave);
   layers.carImage.setWave(on&&wave);
   layers.image.focus(uniforms.focus.value);
   const nightFog=view.atNight?view.spec.night.haze:NIGHT.fog;
@@ -267,8 +270,21 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadR
    if(hazeLayer.mesh.visible)hazeLayer.focus(uniforms.focus.value);
   }
  }
+ function applySigns(){
+  if(on&&signWanted&&!signGroup){
+   const signs=shopSigns(),count=signs.glows.length;
+   signGroup=signs.group;group.add(signGroup);
+   const halo=glowLayer(HALO,count,uniforms),image=glowLayer(IMAGE,count,uniforms),pool=glowLayer(POOL,count,uniforms);
+   for(const glow of signs.glows)addStreetGlow({halo,image,pool},glow);
+   signLayers=[halo,image,pool];
+   image.setWave(on&&wave);
+   for(const layer of signLayers){layer.commit();layer.mesh.visible=true;signGroup.add(layer.mesh);}
+  }
+  if(signGroup)signGroup.visible=on&&signWanted;
+ }
  function apply(night){
   on=night;group.visible=night;
+  applySigns();
   for(const layer of Object.values(layers))layer.mesh.visible=night;
   renderer.toneMappingExposure=night?NIGHT.exposure:day.exposure;
   scene.environmentIntensity=night?NIGHT.environment:day.environment;
@@ -306,6 +322,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadR
   layers.halo.focus(player.s);layers.image.focus(player.s);layers.pool.focus(player.s);
   if(haze)hazeLayer?.focus(player.s);
   if(wave)uniforms.waveTime.value+=dt;
+  if(signGroup?.visible)for(const layer of signLayers)layer.focus(player.s);
   if(moved&&dt>0)velocity.lerp(relative.copy(camera.position).sub(previous).divideScalar(dt),.25);
   previous.copy(camera.position);moved=true;
   rainUniforms.origin.value.copy(camera.position);rainUniforms.origin.value.y+=3.5;
@@ -348,6 +365,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadR
  apply(night);
  lightTrial.watch('wave',value=>{wave=value;applyLightLooks();});
  lightTrial.watch('haze',value=>{haze=value;applyLightLooks();});
+ if(shopSigns)lightTrial.watch('sign',wanted=>{signWanted=wanted;applySigns();});
  let revision=0;
  async function set(night){
   const then=++revision;
