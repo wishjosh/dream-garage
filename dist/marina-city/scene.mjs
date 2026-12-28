@@ -7,6 +7,7 @@ import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=first-edition-1';
 import {buildCity} from '../roadside/city.mjs';
 import {flatCircuitTurns} from '../track-turns.mjs';
 import {roadSheen} from '../road-sheen.mjs?v=first-edition-1';
+import {showLightTrial} from './light-trial.mjs?v=first-edition-1';
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;
 const assets=new URL('../assets/',import.meta.url).href;
 export async function buildMarinaCity(scene,track,{renderer,night=true}){
@@ -228,6 +229,7 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  const roadside=await buildCity({scene,track,renderer,turns:flatCircuitTurns(track)});
  for(const mat of [mats.road,mats.pavement,mats.ground,mats.grass,mats.paint])flat.add(mat);
  flush();
+ showLightTrial();
  const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:roadside.glows,neon:[roadside,wheelLighting],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,roads:[mats.road,raceRoad],pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water}});
  return{mood,roadside,groundHeight:()=>0,update:(_,player)=>{updateFacades(player);updateDetails(player);},tick:dt=>{water.uniforms.time.value+=dt;roadside.tick(dt);},stats:()=>({...roadside.stats,kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadeCount,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
 }
