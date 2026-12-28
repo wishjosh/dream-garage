@@ -1,4 +1,4 @@
-export const HAZE_FOG={color:'#413638',density:.0062};
+export const HAZE_FOG={color:'#392f3b',density:.0060};
 
 export const waveVaryings=`
  varying vec3 reflectedPoint;
@@ -6,28 +6,29 @@ export const waveVaryings=`
 `;
 
 // Each fragment sees the intersection of its reflection ray with the horizontal road.
-// Sampling that point keeps the broken bands anchored to the asphalt as the car moves.
+// Sampling that point keeps the broken light anchored to the asphalt as the car moves.
+// Uneven noise instead of waves of one length: puddles tear a reflection apart without a pattern.
 export const waveFragment=`
+ float wetHash(vec2 cell){vec3 q=fract(vec3(cell.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+ float wetNoise(vec2 p){
+  vec2 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(wetHash(cell),wetHash(cell+vec2(1.,0.)),f.x),mix(wetHash(cell+vec2(0.,1.)),wetHash(cell+vec2(1.,1.)),f.x),f.y);
+ }
  float wetReflection(vec2 at,float along){
   vec3 ray=reflectedPoint-cameraPosition;
   vec2 road=cameraPosition.xz+ray.xz*((cameraPosition.y-.05)/max(.05,-ray.y));
+  // Turned away from the streets, so the grid of the noise never lines up with the road.
   vec2 p=vec2(dot(road,vec2(.81,-.59)),dot(road,vec2(.59,.81)));
-  float crossWave=sin(p.x*3.6+p.y*.9);
-  float widePhase=p.y*8.6+crossWave*1.8+sin(p.y*2.5-p.x*.75)*1.1;
-  float finePhase=p.y*15.0+p.x*9.0+crossWave*1.8+waveTime*.42;
+  float span=max(length(dFdx(p)),length(dFdy(p)));
   // Blend unresolved ripples back to a soft reflection in the distance.
-  float wide=1.-smoothstep(.6,2.6,fwidth(widePhase));
-  float fine=1.-smoothstep(.55,2.3,fwidth(finePhase));
-  float wiggle=(sin(widePhase)*.18+crossWave*.13)*wide+sin(finePhase)*.075*fine;
-  float x=at.x+wiggle;
-  float bands=.17+.83*smoothstep(-.4,.84,sin(widePhase+.85));
-  float fragments=.52+.48*smoothstep(-.65,.7,sin(finePhase+.9));
-  float water=mix(.58,bands,wide)*mix(1.,fragments,fine);
+  float wide=1.-smoothstep(.35,1.1,span),fine=1.-smoothstep(.10,.42,span);
+  float slow=wetNoise(p*.95+3.7),mid=wetNoise(p*2.1+vec2(waveTime*.16,-waveTime*.11)),small=wetNoise(p*5.3-vec2(waveTime*.12,0.));
+  float x=at.x+((slow-.5)*.62+(mid-.5)*.66)*wide+(small-.5)*.34*fine;
+  float torn=mix(.58,.10+1.06*smoothstep(.26,.74,mid*.62+slow*.38),wide)*mix(1.,.62+.62*smoothstep(.3,.75,small),fine);
   float edge=1.-smoothstep(.72,1.,abs(at.x));
   float playerTail=1.-step(.5,abs(reflectionStyle-2.));
-  float core=exp(-x*x*8.)*water;
-  float spread=exp(-x*x*3.3)*water*.30;
-  return (core+spread)*along*edge*mix(1.46,2.5,playerTail);
+  float core=exp(-x*x*8.)*torn,spread=exp(-x*x*3.)*torn*.32;
+  return (core+spread)*along*edge*mix(1.46,2.3,playerTail);
  }
 `;
 

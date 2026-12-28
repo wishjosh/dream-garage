@@ -259,7 +259,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadR
    hazeLayer=glowLayer(HAZE,lamps.length,uniforms);
    const color=new T.Color('#ffc795');
    for(const lamp of lamps){
-    hazeLayer.add({x:lamp.x,y:lamp.y*.60,z:lamp.z,w:23,h:16,color,power:.17,s:lamp.s});
+    hazeLayer.add({x:lamp.x,y:lamp.y*.60,z:lamp.z,w:27,h:19,color,power:.42,s:lamp.s});
    }
    hazeLayer.commit();
    hazeLayer.mesh.name='Street lamp haze';
