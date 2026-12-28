@@ -16,12 +16,12 @@ const PAIRS=[
 
 // Each pictogram is drawn inside the same 40-unit square.
 const SHOPS=[
- ['소롱온면',ink=>{
+ ['보글라면',ink=>{
   ink.beginPath();ink.arc(20,21,14,0,Math.PI);ink.closePath();ink.stroke();
   lines(ink,[[14,37],[26,37]]);
   lines(ink,[[8,17],[32,7]]);lines(ink,[[8,13],[32,3]]);
  }],
- ['토리비우산',ink=>{
+ ['빗방울우산',ink=>{
   ink.beginPath();ink.arc(20,20,15,Math.PI,0);ink.lineTo(5,20);ink.stroke();
   ink.beginPath();ink.moveTo(20,20);ink.lineTo(20,33);ink.arc(24,33,4,Math.PI,0,true);ink.stroke();
  }],
@@ -32,19 +32,19 @@ const SHOPS=[
   });
   lines(ink,[...star,star[0]]);
  }],
- ['파닥물방',ink=>{
+ ['뻐끔수족관',ink=>{
   ink.beginPath();ink.ellipse(16,20,11,8,0,0,2*Math.PI);ink.stroke();
   lines(ink,[[26,20],[35,12],[35,28],[26,20]]);
   ink.beginPath();ink.arc(12,19,1.5,0,2*Math.PI);ink.fill();
  }],
- ['둥달타이어',ink=>{
+ ['동글타이어',ink=>{
   ink.beginPath();ink.arc(20,20,15,0,2*Math.PI);ink.arc(20,20,8,0,2*Math.PI,true);ink.stroke();
   for(let i=0;i<6;i++){
    const a=i*Math.PI/3;
    lines(ink,[[20+10*Math.cos(a),20+10*Math.sin(a)],[20+14*Math.cos(a+.23),20+14*Math.sin(a+.23)]]);
   }
  }],
- ['소솜음반',ink=>{
+ ['통통음악',ink=>{
   lines(ink,[[12,29],[12,10],[31,5],[31,24]]);
   lines(ink,[[12,15],[31,10]]);
   for(const [x,y] of [[8,30],[27,25]]){
