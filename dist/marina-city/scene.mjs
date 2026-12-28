@@ -3,12 +3,12 @@ import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
 import {addPanorama,blendGround} from '../course-panorama.mjs?v=overhaul-2';
-import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=marina-light-trial';
+import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=marina-light-1';
 import {buildCity} from '../roadside/city.mjs';
 import {flatCircuitTurns} from '../track-turns.mjs';
-import {roadSheen} from '../road-sheen.mjs?v=first-edition-1';
-import {showLightTrial,lightTrial} from './light-trial.mjs?v=first-edition-1';
-import {roadFlow} from '../road-flow.mjs';
+import {roadSheen} from '../road-sheen.mjs?v=marina-light-1';
+import {showLightTrial,lightTrial} from './light-trial.mjs?v=marina-light-1';
+import {roadFlow} from '../road-flow.mjs?v=marina-light-1';
 const source=new URL('../studies/circuit-elevation/assets/',import.meta.url).href;
 const assets=new URL('../assets/',import.meta.url).href;
 export async function buildMarinaCity(scene,track,{renderer,night=true}){
@@ -248,7 +248,7 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  for(const mat of [mats.road,mats.pavement,mats.ground,mats.grass,mats.paint])flat.add(mat);
  flush();
  showLightTrial();
- const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:roadside.glows,roadReflections,shopSigns:roadside.shopSigns,neon:[roadside,wheelLighting],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,roads:[mats.road,raceRoad],pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water}});
+ const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:roadside.glows,roadReflections,neon:[roadside,wheelLighting],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,roads:[mats.road,raceRoad],pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water}});
  if(flow){
   let flowEnabled=false;
   lightTrial.watch('flow',on=>{flowEnabled=on;if(!on)flow.clear();});

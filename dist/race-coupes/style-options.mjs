@@ -1,12 +1,12 @@
-import coupec from './style-fit/coupe-c.mjs?v=first-edition-1';
-import couped from './style-fit/coupe-d.mjs?v=first-edition-1';
-import coupeg from './style-fit/coupe-g.mjs?v=first-edition-1';
-import couper from './style-fit/coupe-r.mjs?v=first-edition-1';
-import coupes from './style-fit/coupe-s.mjs?v=first-edition-1';
-import coupep from './style-fit/coupe-p.mjs?v=first-edition-1';
-import hatchr from './style-fit/hatch-r.mjs?v=first-edition-1';
-import hatchb from './style-fit/hatch-b.mjs?v=first-edition-1';
-import hatchw from './style-fit/hatch-w.mjs?v=first-edition-1';
+import coupec from './style-fit/coupe-c.mjs?v=marina-light-1';
+import couped from './style-fit/coupe-d.mjs?v=marina-light-1';
+import coupeg from './style-fit/coupe-g.mjs?v=marina-light-1';
+import couper from './style-fit/coupe-r.mjs?v=marina-light-1';
+import coupes from './style-fit/coupe-s.mjs?v=marina-light-1';
+import coupep from './style-fit/coupe-p.mjs?v=marina-light-1';
+import hatchr from './style-fit/hatch-r.mjs?v=marina-light-1';
+import hatchb from './style-fit/hatch-b.mjs?v=marina-light-1';
+import hatchw from './style-fit/hatch-w.mjs?v=marina-light-1';
 
 const fits=new Map([
   ['coupe-c',coupec],

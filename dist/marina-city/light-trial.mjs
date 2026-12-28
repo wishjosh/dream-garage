@@ -1,7 +1,7 @@
-// Four looks for the rainy night in Marina City that can be compared one by one.
+// Three looks for the rainy night in Marina City that can be compared one by one.
 // Without ?light= in the address every look is off and nothing changes on screen.
-// ?light=all, ?light=none or a list such as ?light=wave,haze starts them and shows the four buttons.
-export const LOOKS=Object.freeze({wave:'물결 빛',sign:'간판 불빛',haze:'빛 안개',flow:'흐르는 길'});
+// ?light=all, ?light=none or a list such as ?light=wave,haze starts them and shows the three buttons.
+export const LOOKS=Object.freeze({wave:'물결 빛',haze:'빛 안개',flow:'흐르는 길'});
 const asked=typeof location==='undefined'?null:new URLSearchParams(location.search).get('light');
 const state=Object.fromEntries(Object.keys(LOOKS).map(name=>[name,asked==='all'||!!asked?.split(',').includes(name)]));
 const listeners=new Map();

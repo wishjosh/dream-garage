@@ -1,14 +1,13 @@
 import * as T from '../vendor/three.module.js';
 import {seeded} from '../course-scenery.mjs?v=overhaul-2';
 import {cityLayout,legStart} from '../marina-city/city-plan.mjs';
-import {buildShopSigns} from '../marina-city/shop-signs.mjs';
 import {createKit,loadPlants,paintSheet} from './kit.mjs';
 import {addGuides,startGate} from './guides.mjs';
 import {garage,mix} from './paint.mjs';
 import {crowd} from './props.mjs';
 
 // Marina City: a street cut through dark towers. A few windows are lit, the ground floors glow, orange lamps
-// stand on the wet road and the skyline shows wherever the water opens the view.
+// stand on the wet road and the skyline shows wherever the water opens the view. No shop names anywhere.
 export const ACCENT='#35dcff';
 const NIGHT={fill:[.05,.065,.12],leaves:[.34,.40,.44],haze:'#141229',windows:1.25,glow:1},DAY={fill:[1.0,1.05,1.15],leaves:[1.0,1.08,.86],haze:'#6d7a8c',windows:.10,glow:.86};
 
@@ -138,6 +137,5 @@ export async function buildCity({scene,track,renderer,turns}){
  function tick(dt){clock+=dt;trains.forEach(({p,a,b,h},i)=>{const t=((clock+i*5)%11)/7,v=a+(b-a)*(i?1-t:t);if(t>1)m.makeScale(0,0,0);else{const [x,y,z]=at(p,0,h,v);m.makeRotationY(Math.atan2(p.vx,p.vz)).setPosition(x,y,z);}cars.setMatrixAt(i,m);});cars.instanceMatrix.needsUpdate=true;}
  tick(0);
  function set(night){const mood=night?NIGHT:DAY;kit.light(mood);coach.emissiveIntensity=night?1.2:.1;}
- const shopSigns=()=>buildShopSigns({track,layout,turns,spot,at});
- return {...done,glows,shopSigns,tick,set,stats:{...done.stats,...guides,towers:layout.length,face:'city'}};
+ return {...done,glows,tick,set,stats:{...done.stats,...guides,towers:layout.length,face:'city'}};
 }
