@@ -1,5 +1,5 @@
-import {COUPES} from './race-coupes/customization.mjs?v=marina-light-1';
-import {CARS,itemById,transact} from './garage-core.mjs?v=marina-light-1';
+import {COUPES} from './race-coupes/customization.mjs?v=marina-light-2';
+import {CARS,itemById,transact} from './garage-core.mjs?v=marina-light-2';
 export function createPreviewSession({categories=['paint','wheels']}={}){
  let pending=null;
  return {

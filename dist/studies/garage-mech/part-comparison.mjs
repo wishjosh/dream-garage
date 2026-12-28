@@ -1,6 +1,6 @@
-import {measurements} from './part-measurements.mjs?v=marina-light-1';
-import {RACE_COURSES} from '../../race-courses.mjs?v=marina-light-1';
-import {VEHICLES} from '../../race-coupes/catalog.mjs?v=marina-light-1';
+import {measurements} from './part-measurements.mjs?v=marina-light-2';
+import {RACE_COURSES} from '../../race-courses.mjs?v=marina-light-2';
+import {VEHICLES} from '../../race-coupes/catalog.mjs?v=marina-light-2';
 
 const groups=['engine','tires','brakes'];
 const colors=['#c0cad8','#d4f56b'];

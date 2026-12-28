@@ -1,10 +1,10 @@
-import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=marina-light-1';
+import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=marina-light-2';
 import {drawing,patternPaths} from './graphics.mjs?v=garage-coupes-1';
-import {CATALOG} from '../garage-core.mjs?v=marina-light-1';
-import {CUPS} from '../race-cups.mjs?v=marina-light-1';
-import {markPanel} from '../studies/garage-mech/garage-marks.mjs?v=marina-light-1';
-import {icon} from '../studies/garage-mech/garage-icons.mjs?v=marina-light-1';
-import {hasStyle, styleChoice, styleNames} from './style-options.mjs?v=marina-light-1';
+import {CATALOG} from '../garage-core.mjs?v=marina-light-2';
+import {CUPS} from '../race-cups.mjs?v=marina-light-2';
+import {markPanel} from '../studies/garage-mech/garage-marks.mjs?v=marina-light-2';
+import {icon} from '../studies/garage-mech/garage-icons.mjs?v=marina-light-2';
+import {hasStyle, styleChoice, styleNames} from './style-options.mjs?v=marina-light-2';
 
 // Everything that changes how the car looks, in one room. Paint and wheels are catalogue parts.
 export const LOOKS={paint:'색',pattern:'무늬',accent:'무늬 색',wheels:'휠',wheelShape:'휠',wing:'날개',number:'번호',sticker:'스티커',splitter:'앞',exhaust:'배기구',height:'높이',glass:'유리'};

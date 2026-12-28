@@ -1,17 +1,17 @@
-import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=marina-light-1';
+import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=marina-light-2';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {rearWing} from './parts.mjs?v=nine-cars-1';
-import {teamMaterial,doorPlate} from './livery.mjs?v=marina-light-1';
-import {markSheet} from './mark-art.mjs?v=marina-light-1';
-import {markFit,markSpots} from './mark-spots.mjs?v=marina-light-1';
-import {CAR_NAMES} from '../vehicle-presentation.mjs?v=marina-light-1';
-import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=marina-light-1';
-import {itemById} from '../garage-core.mjs?v=marina-light-1';
-import {raceEntry} from './teams.mjs?v=marina-light-1';
-import {createWearLook} from './wear-look.mjs?v=marina-light-1';
-import {fittedStyle,releaseStyleMeshes} from './style-meshes.mjs?v=marina-light-1';
-import {DETAILS,DETAIL_TONE,DETAIL_TAIL,HeadGuide,LampCover,detailFinish,detailUniforms,spinUniform} from './detail-look.mjs?v=marina-light-1';
+import {teamMaterial,doorPlate} from './livery.mjs?v=marina-light-2';
+import {markSheet} from './mark-art.mjs?v=marina-light-2';
+import {markFit,markSpots} from './mark-spots.mjs?v=marina-light-2';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=marina-light-2';
+import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=marina-light-2';
+import {itemById} from '../garage-core.mjs?v=marina-light-2';
+import {raceEntry} from './teams.mjs?v=marina-light-2';
+import {createWearLook} from './wear-look.mjs?v=marina-light-2';
+import {fittedStyle,releaseStyleMeshes} from './style-meshes.mjs?v=marina-light-2';
+import {DETAILS,DETAIL_TONE,DETAIL_TAIL,HeadGuide,LampCover,detailFinish,detailUniforms,spinUniform} from './detail-look.mjs?v=marina-light-2';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();

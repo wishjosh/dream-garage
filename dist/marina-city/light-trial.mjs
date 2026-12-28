@@ -1,9 +1,9 @@
-// Three looks for the rainy night in Marina City that can be compared one by one.
-// Without ?light= in the address every look is off and nothing changes on screen.
-// ?light=all, ?light=none or a list such as ?light=wave,haze starts them and shows the three buttons.
+// Three looks for the rainy night in Marina City. All of them are on in the game.
+// ?light= in the address shows a button for each, to compare them on a phone:
+// ?light=all starts them on, ?light=none off, and a list such as ?light=wave,haze only those.
 export const LOOKS=Object.freeze({wave:'물결 빛',haze:'빛 안개',flow:'흐르는 길'});
 const asked=typeof location==='undefined'?null:new URLSearchParams(location.search).get('light');
-const state=Object.fromEntries(Object.keys(LOOKS).map(name=>[name,asked==='all'||!!asked?.split(',').includes(name)]));
+const state=Object.fromEntries(Object.keys(LOOKS).map(name=>[name,asked===null||asked==='all'||asked.split(',').includes(name)]));
 const listeners=new Map();
 export const lightTrial={
  shown:asked!==null,
