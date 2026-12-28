@@ -7,6 +7,9 @@ export const FINE_AMOUNT=Object.freeze({
  race:Object.freeze({road:1,kerb:1.5,sway:.7}),
  drift:Object.freeze({road:3.2,kerb:2.4,sway:2.5}),
 });
+// Bare earth beside the road rattles the car: this many times the road's own unevenness, plus short ruts.
+const EARTH=Object.freeze({road:2.2,ruts:.05,length:1.9,lens:.35});
+const isEarth=r=>r.surface==='grass'||r.surface==='runoff';
 const STEP=1/120,BASE=2.65,TRACK=1.66,deg=Math.PI/180;
 export const FINE_LIMIT=Object.freeze({heave:.1,pitch:2.6*deg,roll:4.6*deg});
 // Wavelength in metres and height in metres. Together they read as patches, not as a wave.
@@ -28,7 +31,7 @@ export function kerbStrip(lateral,inner,outer,height){
  return height*clamp((out-inner)/.12+1,0,1)*clamp((outer-out)/.12+1,0,1);
 }
 
-const still=()=>({heave:0,pitch:0,roll:0,lift:[0,0,0,0]});
+const still=()=>({heave:0,pitch:0,roll:0,lift:[0,0,0,0],lens:1});
 const spring=()=>({at:0,speed:0});
 function follow(s,target,rate,damping){
  s.speed+=(rate*rate*(target-s.at)-2*damping*rate*s.speed)*STEP;
@@ -39,7 +42,7 @@ export function createFineMotion({track,kerbAt=()=>0}){
  const cars=new Map(),rest=still();
  let enabled=true,amount=FINE_AMOUNT.race;
  function create(r){
-  return {travel:0,rest:0,heave:spring(),pitch:spring(),roll:spring(),
+  return {travel:0,rest:0,earth:0,heave:spring(),pitch:spring(),roll:spring(),
    swayPitch:{at:r.motion?.pitch||0,speed:0},swayRoll:{at:r.motion?.roll||0,speed:0},kerb:[0,0,0,0],pose:still()};
  }
  function kerbUnder(r,wheel){
@@ -59,10 +62,12 @@ export function createFineMotion({track,kerbAt=()=>0}){
   let target;
   while(c.rest>=STEP-1e-9){
    c.rest-=STEP;c.travel+=speed*STEP;
+   c.earth+=((isEarth(r)?1:0)-c.earth)*Math.min(1,STEP/.12);
    const ground=under.map((height,i)=>{
     c.kerb[i]+=(height-c.kerb[i])*Math.min(1,speed*STEP/.35);
     const at=c.travel-(i>1?BASE:0),side=i%2;
-    return amount.road*roadHeight(at,side,speed)
+    return amount.road*(1+(EARTH.road-1)*c.earth)*roadHeight(at,side,speed)
+     +c.earth*EARTH.ruts*clamp(speed/10,0,1)*noise(at/Math.max(EARTH.length,speed/11),67+side*5)
      +amount.kerb*c.kerb[i]*(1+1.1*visible(speed,2.4)*noise(at/2.4,41+side));
    });
    target={heave:(ground[0]+ground[1]+ground[2]+ground[3])/4,
@@ -79,7 +84,9 @@ export function createFineMotion({track,kerbAt=()=>0}){
   c.pose={heave:limit('heave',part('heave')),
    pitch:limit('pitch',part('pitch')+amount.sway*(c.swayPitch.at-(r.motion?.pitch||0))),
    roll:limit('roll',part('roll')+amount.sway*(c.swayRoll.at-(r.motion?.roll||0))),
-   lift:[...c.kerb]};
+   lift:[...c.kerb],
+   // On the bonnet the view stays calmer than the car.
+   lens:1-(1-EARTH.lens)*c.earth};
  }
  return {
   get amount(){return amount;},

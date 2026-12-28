@@ -1,6 +1,6 @@
-import {measurements} from './part-measurements.mjs?v=quiet-shift-1';
-import {RACE_COURSES} from '../../race-courses.mjs?v=quiet-shift-1';
-import {VEHICLES} from '../../race-coupes/catalog.mjs?v=quiet-shift-1';
+import {measurements} from './part-measurements.mjs?v=earth-dust-1';
+import {RACE_COURSES} from '../../race-courses.mjs?v=earth-dust-1';
+import {VEHICLES} from '../../race-coupes/catalog.mjs?v=earth-dust-1';
 
 const groups=['engine','tires','brakes'];
 const colors=['#c0cad8','#d4f56b'];

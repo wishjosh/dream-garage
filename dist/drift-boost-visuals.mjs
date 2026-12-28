@@ -1,10 +1,13 @@
-import {tyrePosition} from './tyre-feel.mjs?v=quiet-shift-1';
-// Race effects: tyre smoke while drifting or sliding, fire from both exhausts while boosting, and now
+import {tyrePosition} from './tyre-feel.mjs?v=earth-dust-1';
+// Race effects: tyre smoke while drifting or sliding, dust behind wheels that run on bare earth, fire from both exhausts while boosting, and now
 // and then a small pop of unburnt fuel from them as the push returns after an upshift.
 import * as T from './vendor/three.module.js';
 import {watchUpshifts} from './gearbox.mjs?v=shift-spark-1';
 
-const COUNT=70,LIFE=.95;
+const COUNT=100,LIFE=.95;
+// Dust shows without words that the car has left the road. It thickens with speed and hangs behind the car.
+// The car's wake pulls it along, or at speed it would pass the camera before it could be seen.
+const DUST={every:.026,from:3,full:18,life:.95,strong:.66,carry:.76,behind:.55};
 // A pop fades this fast. It lights the road wider than the boost fire does, because the speedometer
 // can cover the pipes, and it is faint in daylight.
 const POP={fade:30,day:.5};
@@ -68,25 +71,35 @@ void main(){
  const mesh=new T.Mesh(geometry,material);mesh.name='BoostFire';mesh.frustumCulled=false;mesh.visible=false;
  return mesh;
 }
+const PALE=new T.Color('#f2d9b0');
 export function createDriftEffects(scene,random=Math.random){
  const place=new Float32Array(COUNT*3),look=new Float32Array(COUNT*3),puffs=Array.from({length:COUNT},()=>({age:LIFE,x:0,y:-50,z:0,vx:0,vz:0}));
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.BufferAttribute(place,3).setUsage(T.DynamicDrawUsage));
  geometry.setAttribute('look',new T.BufferAttribute(look,3).setUsage(T.DynamicDrawUsage));
- const material=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{height:{value:400},soil:{value:new T.Color()}},
+ const material=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{height:{value:400},soil:{value:new T.Color()},dust:{value:new T.Color('#c79a68')},clear:{value:1}},
   vertexShader:'attribute vec3 look;varying float kind;uniform float height;varying float seen;void main(){seen=look.y;kind=look.z;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(look.x*projectionMatrix[1][1]*height*.5/max(.5,-p.z),height*.5);}',
-  fragmentShader:`varying float seen,kind;uniform vec3 soil;
+  fragmentShader:`varying float seen,kind;uniform vec3 soil,dust;uniform float clear;
    void main(){
     float d=length(gl_PointCoord-.5)*2.;
-    vec3 color=kind>1.5?soil:kind>.5?vec3(1.,.72,.23):vec3(.86,.88,.9);
-    gl_FragColor=vec4(color,seen*(1.-smoothstep(.1,1.,d)));
+    vec3 color=kind>2.5?dust:kind>1.5?soil:kind>.5?vec3(1.,.72,.23):vec3(.86,.88,.9);
+    gl_FragColor=vec4(color,seen*(kind>2.5?clear:1.)*(1.-smoothstep(.1,1.,d)));
    }`});
- const smoke=new T.Points(geometry,material);smoke.frustumCulled=false;smoke.visible=false;scene.add(smoke);
+ const smoke=new T.Points(geometry,material);smoke.frustumCulled=false;smoke.visible=false;
+ // Drawn over the car's shadow and the tyre marks, which would otherwise cut into the puffs.
+ smoke.renderOrder=3;
+ // The door mirrors are small pictures of their own: size the puffs to them, and leave the view behind readable.
+ let screenHeight=400;
+ smoke.onBeforeRender=renderer=>{
+  const mirror=renderer.getRenderTarget(),{height,clear}=material.uniforms;
+  height.value=mirror?mirror.height:screenHeight;clear.value=mirror?.35:1;material.uniformsNeedUpdate=true;
+ };
+ scene.add(smoke);
  const fire=exhaustFire(),heat=fire.material.uniforms;
  const shifted=watchUpshifts();
- let next=0,wait=0,time=0,flash=0,flashes=0,quiet=0,pops=[];
+ let next=0,wait=0,dustWait=0,dusty=0,time=0,flash=0,flashes=0,quiet=0,pops=[];
  return {
-  reset(){for(const p of puffs)p.age=LIFE;smoke.visible=fire.visible=false;heat.power.value=heat.burst.value=0;fire.removeFromParent();wait=flash=quiet=0;pops=[];shifted(null);},
+  reset(){for(const p of puffs)p.age=LIFE;smoke.visible=fire.visible=false;heat.power.value=heat.burst.value=0;fire.removeFromParent();wait=dustWait=dusty=flash=quiet=0;pops=[];shifted(null);},
   clearScrapes(){
    puffs.forEach((p,i)=>{if(p.kind){p.age=LIFE;look[3*i+1]=0;}});
    geometry.attributes.look.needsUpdate=true;
@@ -105,13 +118,34 @@ export function createDriftEffects(scene,random=Math.random){
   // Draws the unlit fire once before the race, so the first flash does not wait for its shader.
   warm(body){body.add(fire);fire.visible=true;},
   // haze: smoke from an ordinary slide at the grip limit, on the same 0 to 1 scale as a drift.
-  step(dt,{racer,body,pipes,exits,ground,height,haze=0,throttle=false,dark=false}){
-   time+=dt;wait-=dt;
-   material.uniforms.height.value=height;
+  step(dt,{racer,body,pipes,exits,ground,height,haze=0,throttle=false,dark=false,earth=null,soil=null}){
+   time+=dt;wait-=dt;dustWait-=dt;
+   screenHeight=height;
+   // The rear wheels that are on earth right now. They throw dust instead of tyre smoke.
+   const speed=Number(racer.speed)||0,loose=[2,3].map(i=>{
+    if(!earth||racer.crash||!racer.wheels?.[i]||racer.wheels[i].contact===false)return false;
+    const [x,,z]=tyrePosition(racer,i);return earth(x,z);
+   });
+   dusty=0;
+   if(speed>DUST.from&&loose.some(Boolean)){
+    dusty=Math.min(1,(speed-DUST.from)/(DUST.full-DUST.from));
+    if(dustWait<=0&&dt>0){
+     dustWait=DUST.every;
+     if(soil)material.uniforms.dust.value.set(soil).convertLinearToSRGB().lerp(PALE,.74);
+     // It rises just behind the bumper, so no puff is cut by the body.
+     const sin=Math.sin(racer.heading),cos=Math.cos(racer.heading),tail=Math.max(0,-(exits?.[0]??pipes)[2])+DUST.behind;
+     for(const i of [2,3])if(loose[i-2]){
+      const wheel=tyrePosition(racer,i),back=(wheel[0]-racer.x)*sin+(wheel[2]-racer.z)*cos+tail,x=wheel[0]-sin*back,z=wheel[2]-cos*back;
+      Object.assign(puffs[next++%COUNT],{kind:3,age:0,life:DUST.life*(.75+.5*random()),x:x+(random()-.5)*.35,z:z+(random()-.5)*.35,y:ground(x,z)+.3,
+       vx:racer.velocity[0]*DUST.carry+(random()-.5)*2.2,vz:racer.velocity[2]*DUST.carry+(random()-.5)*2.2,vy:.9+1.3*random(),strong:DUST.strong*dusty,size:.8+.5*random()});
+     }
+    }
+   }
    const slip=racer.crash?0:Math.max(racer.driftLevel||0,haze);
    if(slip>.45&&racer.wheels&&wait<=0&&dt>0){
     wait=.028;
     for(let i=2;i<racer.wheels.length;i++){
+     if(loose[i-2])continue;
      const p=puffs[next++%COUNT],[x,,z]=tyrePosition(racer,i);
      Object.assign(p,{kind:0,age:0,x:x+(Math.random()-.5)*.3,z:z+(Math.random()-.5)*.3,y:ground(x,z)+.22,vx:racer.velocity[0]*.16+(Math.random()-.5)*1.4,vz:racer.velocity[2]*.16+(Math.random()-.5)*1.4,strong:slip});
     }
@@ -125,6 +159,12 @@ export function createDriftEffects(scene,random=Math.random){
      alive++;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;
      if(spark)p.vy-=9.81*dt;
      place.set([p.x,p.y,p.z],i*3);
+     if(p.kind===3){
+      // Quick to rise and spread, then slowed by the air and thinning out.
+      const drag=Math.exp(-dt*1.1);p.vx*=drag;p.vz*=drag;p.vy*=drag;
+      look.set([p.size*(.5+2.1*Math.sqrt(t)),p.strong*Math.min(1,t*12)*(1-t)**1.2,3],i*3);
+      return;
+     }
      look.set([spark?.14:.32+.7*t,p.strong*(1-t),p.kind],i*3);
      return;
     }
@@ -162,6 +202,6 @@ export function createDriftEffects(scene,random=Math.random){
     heat.tilt.value=racer.motion?.enabled?Math.tan(racer.motion.pitch):0;heat.time.value=time%100;
    }
   },
-  stats:()=>({smoke:smoke.visible,flames:fire.visible,flashes}),
+  stats:()=>({smoke:smoke.visible,dust:dusty,flames:fire.visible,flashes}),
  };
 }

@@ -1,4 +1,4 @@
-import {CUPS} from './race-cups.mjs?v=quiet-shift-1';
+import {CUPS} from './race-cups.mjs?v=earth-dust-1';
 
 export const ENDING_DURATION = 7200;
 export const ENDING_FINALE = 'master';

@@ -1,69 +1,69 @@
-import {prepareCrash} from './crash-review.mjs?v=quiet-shift-1';
-import {carSize,VEHICLES} from './race-coupes/catalog.mjs?v=quiet-shift-1';
-import {crashView,airbornePose} from './crash-view.mjs?v=quiet-shift-1';
-import {raceGrid} from './race-coupes/teams.mjs?v=quiet-shift-1';
+import {prepareCrash} from './crash-review.mjs?v=earth-dust-1';
+import {carSize,VEHICLES} from './race-coupes/catalog.mjs?v=earth-dust-1';
+import {crashView,airbornePose} from './crash-view.mjs?v=earth-dust-1';
+import {raceGrid} from './race-coupes/teams.mjs?v=earth-dust-1';
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {createQuality,topRatio} from './render-quality.mjs?v=course-tour-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=quiet-shift-1';
-import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=quiet-shift-1';
-import {createDriftEffects} from './drift-boost-visuals.mjs?v=quiet-shift-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=earth-dust-1';
+import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=earth-dust-1';
+import {createDriftEffects} from './drift-boost-visuals.mjs?v=earth-dust-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pro-spread-1';
-import {canEnterCup,cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=quiet-shift-1';
-import {MEDAL_LEVELS,medalsFor} from './course-medals.mjs?v=quiet-shift-1';
-import {createRaceSettlement} from './race-settlement.mjs?v=quiet-shift-1';
-import {firstEnding} from './cup-ending-rules.mjs?v=quiet-shift-1';
-import {installCupEnding} from './cup-ending.mjs?v=quiet-shift-1';
-import {endingFanfare} from './cup-ending-sound.mjs?v=quiet-shift-1';
+import {canEnterCup,cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=earth-dust-1';
+import {MEDAL_LEVELS,medalsFor} from './course-medals.mjs?v=earth-dust-1';
+import {createRaceSettlement} from './race-settlement.mjs?v=earth-dust-1';
+import {firstEnding} from './cup-ending-rules.mjs?v=earth-dust-1';
+import {installCupEnding} from './cup-ending.mjs?v=earth-dust-1';
+import {endingFanfare} from './cup-ending-sound.mjs?v=earth-dust-1';
 import {SOUND_GESTURES,soundReport} from './phone-audio.mjs?v=phone-sound-1';
-import {createDrivingSound} from './driving-sound.mjs?v=quiet-shift-1';
-import {tyreSlip} from './tyre-feel.mjs?v=quiet-shift-1';
-import {createSkidMarks} from './skid-marks.mjs?v=quiet-shift-1';
+import {createDrivingSound} from './driving-sound.mjs?v=earth-dust-1';
+import {tyreSlip} from './tyre-feel.mjs?v=earth-dust-1';
+import {createSkidMarks} from './skid-marks.mjs?v=earth-dust-1';
 import {createSpeedFeel} from './speed-feel.mjs?v=car-weight-1';
 import {presetLevels} from './speed-feel-effects.mjs?v=car-weight-1';
 import {readSpeedFeel,rememberSpeedFeel,SPEED_FEEL_CHOICES} from './speed-feel-preference.mjs?v=perf-speed-1';
-import {createFrameMeasure} from './studies/circuit-elevation/performance.mjs?v=quiet-shift-1';
-import {installRaceTouchGuard} from './race-touch-guard.mjs?v=quiet-shift-1';
-import {installTapAssist} from './tap-assist.mjs?v=quiet-shift-1';
+import {createFrameMeasure} from './studies/circuit-elevation/performance.mjs?v=earth-dust-1';
+import {installRaceTouchGuard} from './race-touch-guard.mjs?v=earth-dust-1';
+import {installTapAssist} from './tap-assist.mjs?v=earth-dust-1';
 import {recoveryVisual} from './course-recovery.mjs?v=race-safety-1';
 import {installDriveConsole} from './drive-console.mjs?v=race-hud-1';
 import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=tournaments-1';
 import {createHoodMirrors} from './hood-mirrors.mjs?v=hood-mirrors-1';
 import {ADVICE,raceCue,createBrakeLight} from './race-advice.mjs?v=pedal-lamp-1';
 import {createEscape,reverseAnswers} from './race-escape.mjs?v=race-hud-1';
-import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=quiet-shift-1';
+import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=earth-dust-1';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=course-tour-1';
 import {createImpactSound} from './collision-feel.mjs?v=phone-sound-1';
 import {installCitySteering} from './city-steering.mjs?v=race-hud-1';
-import {installSaveTransfer} from './save-transfer-ui.mjs?v=quiet-shift-1';
-import {installSaveReset} from './save-reset-ui.mjs?v=quiet-shift-1';
-import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=quiet-shift-1';
-import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=quiet-shift-1';
-import {createFineMotion} from './fine-motion.mjs?v=quiet-shift-1';
+import {installSaveTransfer} from './save-transfer-ui.mjs?v=earth-dust-1';
+import {installSaveReset} from './save-reset-ui.mjs?v=earth-dust-1';
+import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=earth-dust-1';
+import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=earth-dust-1';
+import {createFineMotion} from './fine-motion.mjs?v=earth-dust-1';
 import {createCameraFeel,applyCameraFeel} from './camera-feel.mjs?v=car-weight-1';
 import {createFrameClock} from './frame-smoothing.mjs?v=car-weight-1';
-import {createCameraRig,chaseView,guardChase} from './studies/coastal-motion/motion.mjs?v=quiet-shift-1';
+import {createCameraRig,chaseView,guardChase} from './studies/coastal-motion/motion.mjs?v=earth-dust-1';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import * as T from './vendor/three.module.js';
-import {CAR_NAMES} from './vehicle-presentation.mjs?v=quiet-shift-1';
+import {CAR_NAMES} from './vehicle-presentation.mjs?v=earth-dust-1';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
-import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=quiet-shift-1';
-import {loadRaceCoupes,retainCars} from './race-coupes/fleet.mjs?v=quiet-shift-1';
-import {COUPES} from './race-coupes/customization.mjs?v=quiet-shift-1';
-import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=quiet-shift-1';
+import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=earth-dust-1';
+import {loadRaceCoupes,retainCars} from './race-coupes/fleet.mjs?v=earth-dust-1';
+import {COUPES} from './race-coupes/customization.mjs?v=earth-dust-1';
+import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=earth-dust-1';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
-import {damageLevel,damageLabel,readCondition,fitWing,fitSplitter} from './car-service.mjs?v=quiet-shift-1';
-import {createCarWear,readWearQuery,soilOf} from './car-wear.mjs?v=quiet-shift-1';
-import {createCourseLight} from './race-coupes/car-light.mjs?v=quiet-shift-1';
+import {damageLevel,damageLabel,readCondition,fitWing,fitSplitter} from './car-service.mjs?v=earth-dust-1';
+import {createCarWear,readWearQuery,soilOf} from './car-wear.mjs?v=earth-dust-1';
+import {createCourseLight} from './race-coupes/car-light.mjs?v=earth-dust-1';
 import {HDRLoader} from './studies/vehicle-compare/HDRLoader.js';
-import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=quiet-shift-1';
+import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=earth-dust-1';
 import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-city-3';
 
 import {bindPress, createProgress, onTap} from './tap-feedback.mjs?v=pedal-lamp-1';
 import {installSegments} from './settings-ui.mjs?v=settings-1';
-import {readPreference, rememberPreference} from './drive-preferences.mjs?v=quiet-shift-1';
-import {raceCourse,offersStyle,recordIdOf,tourLine,pageURL} from './race-courses.mjs?v=quiet-shift-1';
+import {readPreference, rememberPreference} from './drive-preferences.mjs?v=earth-dust-1';
+import {raceCourse,offersStyle,recordIdOf,tourLine,pageURL} from './race-courses.mjs?v=earth-dust-1';
 
 const $=id=>document.getElementById(id),canvas=$('world');
 const entry=pageURL(location.href);
@@ -182,7 +182,7 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=quiet-shift-1'):null;
+ const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=earth-dust-1'):null;
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,night:readPreference('mood')==='night'});
  const groundHeight=courseScene.groundHeight;
@@ -399,6 +399,8 @@ async function boot(){
   for(const v of visuals){scene.remove(v.root);v.simple?.dispose?.();v.coupe?.dispose();v.rendering.dispose();}
   visuals=[];
  }
+ // Only a course that lets the car leave the road says what lies beside it.
+ const onEarth=(x,z)=>{const under=physics?.surface?.({s:{x,z}});return under==='grass'||under==='runoff';};
  function moveFinely(v,r){
   const {heave,pitch,roll,lift}=fineMotion.pose(r.id);
   v.body.position.y+=heave;
@@ -407,9 +409,9 @@ async function boot(){
  }
  // Behind the car only the car shakes. On the bonnet the lens rides on the body, turning less than it.
  function shakeHood(){
-  const {heave,pitch,roll}=fineMotion.pose(player.id);
+  const {heave,pitch,roll,lens}=fineMotion.pose(player.id);
   camera.position.y+=heave-pitch*(visuals[0]?.coupe?.hood?.forward??.9);
-  camera.rotateX(-pitch*.5);camera.rotateZ(-roll*.5);
+  camera.rotateX(-pitch*.5*lens);camera.rotateZ(-roll*.5*lens);
  }
  function syncVisuals(){
   racers.forEach((r,i)=>{
@@ -608,7 +610,7 @@ async function boot(){
    if(hit.crash){cameraFeel.reset();fineMotion.reset();skidMarks.lift(player.id);}
    else cameraFeel.hit(hit);}
   racers.slice(1).forEach(r=>finishRacer(r,track,elapsed));
-  driftEffects?.step(dt,{racer:player,body:visuals[0].body,pipes:visuals[0].coupe.pipes,exits:visuals[0].coupe.exits,ground:groundHeight,height:innerHeight*renderer.getPixelRatio(),haze:tyreLevel*.8,throttle:!!drive.throttle,dark:!!courseScene.mood?.on});
+  driftEffects?.step(dt,{racer:player,body:visuals[0].body,pipes:visuals[0].coupe.pipes,exits:visuals[0].coupe.exits,ground:groundHeight,height:innerHeight*renderer.getPixelRatio(),haze:tyreLevel*.8,throttle:!!drive.throttle,dark:!!courseScene.mood?.on,earth:onEarth,soil:soilOf(COURSE_META.key)});
   if(finishRacer(player,track,elapsed))finish();
  }
  const compactMap=createCircuitMap($('map'),track),fullMap=createCircuitMap($('full-map'),track,{path:'#b9bec8',mine:'#c8f52a'});
@@ -751,7 +753,7 @@ async function boot(){
  addEventListener('resize',()=>{quality.setTop(topRatio(devicePixelRatio,innerWidth,innerHeight));renderer.setPixelRatio(quality.ratio);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=quiet-shift-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=earth-dust-1');
   const state=createMainGarage({
   getSave:()=>save,
   commit:(next,service=false)=>{
@@ -798,7 +800,7 @@ async function boot(){
     if(firstWin ? mode!=='result' : mode!=='menu')return;
     const cup=cupById(featured);
     const car=firstWin?lastRace.car:canEnterCup(cup,save.car)?save.car:save.lastCars[cup.tournament];
-    const image='./studies/garage-mech/assets/'+VEHICLES[car].thumbnail+'?v=quiet-shift-1';
+    const image='./studies/garage-mech/assets/'+VEHICLES[car].thumbnail+'?v=earth-dust-1';
     if(!cupEnding.open({car,carName:CAR_NAMES[car],look:{...save.garage[car],...save.livery[car]},featured,won:save.cups.won,image,firstWin}))return;
     endingCar=car;
     carLight.pauseWarm();

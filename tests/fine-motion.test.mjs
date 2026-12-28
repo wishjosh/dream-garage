@@ -61,7 +61,7 @@ test('every movement is bounded, can be turned off and starts again from rest',(
  fine.drift(false);
  assert.equal(fine.amount,calm);
  fine.enabled=false;
- assert.deepEqual(fine.pose('player'),{heave:0,pitch:0,roll:0,lift:[0,0,0,0]});
+ assert.deepEqual(fine.pose('player'),{heave:0,pitch:0,roll:0,lift:[0,0,0,0],lens:1});
  fine.enabled=true;
  assert.equal(fine.pose('player').heave,0);
 });
