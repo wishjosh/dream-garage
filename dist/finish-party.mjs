@@ -66,7 +66,7 @@ export function installFinish(root,{audio,sound,camera,track,groundHeight,done})
   if(document.hidden)audio.fade();
  });
  // The rain and the spray slow down with the cars.
- return {place,get pace(){return run?Math.min(1,run.pace):1;},
+ return {place,end:()=>close(true),get pace(){return run?Math.min(1,run.pace):1;},
   begin({physics,order,elapsed,place:position,team,reduced}){
    rank=position;resuming=false;
    sound.fadeOut();audio.play(finishSoundFor(rank));

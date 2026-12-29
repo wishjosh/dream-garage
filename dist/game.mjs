@@ -594,8 +594,10 @@ async function boot(){
  onTap($('order-toggle'),()=>showRaceOrder($('order-toggle').dataset.overall!=='true'));
  function showResult(){
   mode='result';
-  const box=$('result');box.hidden=false;box.scrollTop=0;
-  $('again').focus({preventScroll:true});
+  const box=$('result'),panel=box.querySelector('.result-panel');box.hidden=false;box.scrollTop=0;
+  // A second quick tap on the skip button, or another finger, must not press what appears under it.
+  panel.inert=true;
+  setTimeout(()=>{panel.inert=false;if(mode==='result')$('again').focus({preventScroll:true});},500);
  }
  const resultIndex=id=>id==='player'?0:Number(id.slice(-1))+1;
  function resultName(id){
@@ -727,7 +729,7 @@ async function boot(){
  });
  for(const id of ['back-menu','result-menu'])onPress(id,menuLabel,()=>toMenu());
  $('rescue').onclick=()=>{if(mode==='race'){const recovered=physics.recover(player);clearInput();speedFeel?.reset(player);cameraFeel.reset();syncVisuals();updateCamera(true);if(!recovered)showToast('다른 차가 지나가면 다시 눌러요');}};
- installRaceTouchGuard({isPlaying:()=>['race','countdown'].includes(mode)});
+ installRaceTouchGuard({isPlaying:()=>['race','countdown','finish'].includes(mode)});
  // Beside a garage button there is only the car to turn, so a near miss still counts. While washing, a stroke may pass close by.
  installTapAssist({near:()=>{const garage=$('new-garage');return garage&&!garage.hidden&&!garage.shadowRoot?.querySelector('[data-screen=wash]')?10:0;}});
  document.body.classList.add('rail-controls');
@@ -756,6 +758,7 @@ async function boot(){
   e.preventDefault();
   // The ending shows its own still picture and reports the loss when it closes.
   if(mode==='ending')return;
+  if(mode==='finish')line.end();
   setPause();fail(LOST_VIEW);
  });
  for(const name of ['help','credits']){onPress(name+'-open',()=>'불러오는 중',async()=>{
