@@ -1,4 +1,4 @@
-import {createCondition,SIDES,PIECES} from './car-condition.mjs?v=car-finish-1';
+import {createCondition,SIDES,PIECES} from './car-condition.mjs?v=garage-paint-1';
 
 export function readCondition(raw){
  const car=createCondition(raw);

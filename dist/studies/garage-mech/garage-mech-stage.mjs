@@ -1,21 +1,21 @@
-import {carSize} from '../../race-coupes/catalog.mjs?v=car-finish-1';
+import {carSize} from '../../race-coupes/catalog.mjs?v=garage-paint-1';
 import * as T from '../../vendor/three.module.js';
 import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
-import {parkCar} from '../coastal-motion/car-contact.mjs?v=car-finish-1';
+import {parkCar} from '../coastal-motion/car-contact.mjs?v=garage-paint-1';
 
-import {STOCK, WINGS} from '../../race-coupes/customization.mjs?v=car-finish-1';
-import {wheelThumbnails, wingThumbnails, styleThumbnails} from '../../garage-wheel-thumbnails.mjs?v=car-finish-1';
-import {CATALOG, itemById} from '../../garage-core.mjs?v=car-finish-1';
-import {hasStyle,styleNames} from '../../race-coupes/style-options.mjs?v=car-finish-1';
-import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=car-finish-1';
-import {createWashBrush} from './garage-wash.mjs?v=car-finish-1';
-import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=car-finish-1';
-import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?v=car-finish-1';
+import {STOCK, WINGS} from '../../race-coupes/customization.mjs?v=garage-paint-1';
+import {wheelThumbnails, wingThumbnails, styleThumbnails} from '../../garage-wheel-thumbnails.mjs?v=garage-paint-1';
+import {CATALOG, itemById} from '../../garage-core.mjs?v=garage-paint-1';
+import {hasStyle,styleNames} from '../../race-coupes/style-options.mjs?v=garage-paint-1';
+import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=garage-paint-1';
+import {createWashBrush} from './garage-wash.mjs?v=garage-paint-1';
+import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=garage-paint-1';
+import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?v=garage-paint-1';
 
 // What the car mirrors in the garage: a wide soft lamp in the ceiling, walls that fade upwards and a dark floor.
 // It is drawn as numbers once, small enough to cost nothing, and takes the place of an outdoor photograph.
-const ROOM = {lamp: 3.2, lampWide: .80, lampLong: 2.0, soft: .30, far: 2.3, wall: .10, floor: .012, tint: [.92, 1, 1.12]};
+const ROOM = {lamp: 3.2, lampWide: .80, lampLong: 2.0, soft: .30, far: 2.3, wall: .10, floor: .012, tint: [.97, 1, 1.05]};
 export function garageRoom(width = 256, height = 128) {
   const half = T.DataUtils.toHalfFloat, data = new Uint16Array(width * height * 4);
   for (let j = 0; j < height; j++) {
@@ -56,7 +56,7 @@ export function floorMirror(car) {
 
 export function createTurntable() {
   const turntable = new T.Group();
-  const deck = new T.MeshStandardMaterial({color: '#06070b', metalness: .08, roughness: 1, envMapIntensity: .3, transparent: true, opacity: 1 - POLISH});
+  const deck = new T.MeshStandardMaterial({color: '#06070b', metalness: .08, roughness: 1, transparent: true, opacity: 1 - POLISH});
   const radius = 2.85;
   const body = new T.Mesh(new T.CylinderGeometry(radius, radius, .025, 96), deck);
   body.position.y = -.0125;
@@ -92,7 +92,7 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
   const camera = new T.PerspectiveCamera(38, 1, .1, 30);
   const {turntable, vehicleMount, ring} = createTurntable();
   scene.add(turntable, new T.HemisphereLight('#edf3fa', '#6d747d', .42));
-  const keyLight = new T.DirectionalLight('#fffaf2', 1.7);
+  const keyLight = new T.DirectionalLight('#fffaf2', 1.6);
   keyLight.position.set(-2.4, 6, 1.6);
   const fill = new T.DirectionalLight('#ffffff', .35);
   fill.position.set(5, 3, -2);

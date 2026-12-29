@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import * as T from '../dist/vendor/three.module.js';
 import {createCourseLight,lightView,mirrorGlass,shadowMaterial} from '../dist/race-coupes/car-light.mjs';
 import {addClearcoat} from '../dist/race-coupes/clearcoat.mjs';
+import {teamMaterial} from '../dist/race-coupes/livery.mjs';
 import {RACE_COURSES,BOOST_COURSES} from '../dist/race-courses.mjs';
 
 const source=name=>readFile(new URL('../dist/'+name,import.meta.url),'utf8');
@@ -39,6 +40,20 @@ test('paint takes its light from the place, with no lamp of its own',async()=>{
   const paint=await source('race-coupes/livery.mjs');
   for(const old of ['paintSky','whitePaint','emissive'])assert.ok(!paint.includes(old),old);
   for(const chunk of ['#include <opaque_fragment>','#include <tonemapping_fragment>','#include <color_fragment>'])assert.ok(T.ShaderLib.standard.fragmentShader.includes(chunk),chunk);
+});
+
+test('the garage shows the paint of the road, with light from the walls at the foot of the doors',()=>{
+  const team={number:7,base:'#ff6a00',accent:'#172937',trim:'#ffffff',pattern:'solid'},places={doorY:.6,hoodZ:1.2,roofZ:-.2,roofY:1,stickerY:.8,doorZ:0};
+  const marks={texture:null,centers:[],frames:[],tiles:[],legacy:null};
+  const drawn=fill=>{const material=teamMaterial(team,places,null,fill,marks),shader=standard();material.onBeforeCompile(shader,null);return {code:shader.fragmentShader,key:material.customProgramCacheKey()};};
+  const garage=drawn(undefined),road=drawn({value:new T.Vector3(1,1,1)});
+  const walls=/const float WALLS=([.\d]+);/;
+  assert.ok(Number(garage.code.match(walls)[1])>0);
+  assert.equal(Number(road.code.match(walls)[1]),0);
+  assert.equal(garage.code.replace(walls,''),road.code.replace(walls,''),'one paint for both places');
+  assert.notEqual(garage.key,road.key);
+  // Dust on the car reads its light from here.
+  assert.match(garage.code,/vec3 dusted=/);
 });
 
 test('the shadow is one flat quad that never hides the car or takes the tone curve',()=>{

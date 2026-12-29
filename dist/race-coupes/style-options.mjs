@@ -1,12 +1,12 @@
-import coupec from './style-fit/coupe-c.mjs?v=car-finish-1';
-import couped from './style-fit/coupe-d.mjs?v=car-finish-1';
-import coupeg from './style-fit/coupe-g.mjs?v=car-finish-1';
-import couper from './style-fit/coupe-r.mjs?v=car-finish-1';
-import coupes from './style-fit/coupe-s.mjs?v=car-finish-1';
-import coupep from './style-fit/coupe-p.mjs?v=car-finish-1';
-import hatchr from './style-fit/hatch-r.mjs?v=car-finish-1';
-import hatchb from './style-fit/hatch-b.mjs?v=car-finish-1';
-import hatchw from './style-fit/hatch-w.mjs?v=car-finish-1';
+import coupec from './style-fit/coupe-c.mjs?v=garage-paint-1';
+import couped from './style-fit/coupe-d.mjs?v=garage-paint-1';
+import coupeg from './style-fit/coupe-g.mjs?v=garage-paint-1';
+import couper from './style-fit/coupe-r.mjs?v=garage-paint-1';
+import coupes from './style-fit/coupe-s.mjs?v=garage-paint-1';
+import coupep from './style-fit/coupe-p.mjs?v=garage-paint-1';
+import hatchr from './style-fit/hatch-r.mjs?v=garage-paint-1';
+import hatchb from './style-fit/hatch-b.mjs?v=garage-paint-1';
+import hatchw from './style-fit/hatch-w.mjs?v=garage-paint-1';
 
 const fits=new Map([
   ['coupe-c',coupec],

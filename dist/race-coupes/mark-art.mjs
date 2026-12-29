@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js';
 import {stickerPaths} from './graphics.mjs?v=garage-coupes-1';
-import {MARK_IDS, markFit} from './mark-spots.mjs?v=car-finish-1';
+import {MARK_IDS, markFit} from './mark-spots.mjs?v=garage-paint-1';
 
 const kinds = ['number', ...Object.keys(stickerPaths).filter(id => id !== 'none')];
 const sheetSize = 1024, cell = 256;

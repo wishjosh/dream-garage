@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
-import {addClearcoat} from './clearcoat.mjs?v=car-finish-1';
+import {addClearcoat} from './clearcoat.mjs?v=garage-paint-1';
 
-import {drawNumber,drawSticker,MARK_SHADER} from './mark-art.mjs?v=car-finish-1';
+import {drawNumber,drawSticker,MARK_SHADER} from './mark-art.mjs?v=garage-paint-1';
 const stickerTextures=new Map();
 function stickerTexture(id,ink) {
   const key=id+ink;
@@ -40,80 +40,17 @@ const PRESSED=`
   vec3 crown=(viewMatrix*vec4(0.,1.,0.,0.)).xyz*(1.-abs(normalize(carNormal).y))*(carPoint.y-.50-.05*carPoint.z)*swell;
   vec3 pressed=normalize(normal+crown);`;
 
-// The garage: its lamps hang over the car, and the colour in the shop must look like the colour on the button.
-function showroomPaint(shader){
-  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_maps>',`
-        ${PRESSED}
-        vec4 seen=mirrored(pressed,geometryViewDir,mirrorBlur(normal),1.);
-        #ifdef USE_ENVMAP
-          iblIrradiance+=getIBLIrradiance(geometryNormal);
-          radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);
-        #endif`)
-      .replace('#include <opaque_fragment>',`
-        // Light falls from above. What comes back from the floor fades towards the car's own shadow.
-        vec3 pigment=diffuseColor.rgb;
-        float open=mix(.22,1.,smoothstep(.02,.80,carPoint.y));
-        float settle=mix(.50,1.08,smoothstep(.06,.86,carPoint.y));
-        // Coloured light tints the paint, but only so far that everyone still knows whose car it is.
-        vec3 sunny=reflectedLight.directDiffuse/max(material.diffuseColor,vec3(.0004));
-        vec3 around=(irradiance+iblIrradiance)*RECIPROCAL_PI;
-        float strong=max(pigment.r,max(pigment.g,pigment.b)),vivid=1.-min(pigment.r,min(pigment.g,pigment.b))/max(strong,.001);
-        sunny=mix(vec3(dot(sunny,vec3(.2126,.7152,.0722))),sunny,mix(.85,.60,vivid))*1.22;
-        #if NUM_DIR_LIGHTS>0
-          // An edge that tips upwards catches the light first.
-          vec3 tipped=normalize(normal+.75*(viewMatrix*vec4(0.,1.,0.,0.)).xyz);
-          float edge=smoothstep(.10,.45,normalize(carNormal).y)*(1.-smoothstep(.80,.97,normalize(carNormal).y));
-          sunny+=directionalLights[0].color*RECIPROCAL_PI*.75*edge*max(0.,dot(tipped,directionalLights[0].direction)-max(0.,dot(normal,directionalLights[0].direction)));
-        #endif
-        // The lamps hang over the car, so its back and shoulders shine a little more than its sides.
-        sunny*=mix(1.,settle,.55)*(.86+.26*smoothstep(-.05,.80,normalize(carNormal).y));
-        around=mix(vec3(dot(around,vec3(.2126,.7152,.0722))),around,mix(.55,.20,vivid));
-        vec3 eye=normalize(vViewPosition);
-        vec3 base=material.diffuseColor*(sunny+around*open*skyFill+.02);
-        float mirror=mirrorShare(normal,eye),outlook=1.;
-        #ifdef USE_ENVMAP
-          // The picture of the room tells bright from dark.
-          float towards=brightness(radiance)*PI/max(brightness(iblIrradiance),.0001);
-          outlook=mix(mix(.62,1.12,smoothstep(.30,1.25,towards)),1.,.5);
-        #endif
-        // Deep gaps, the inside of the arches and the foot of the doors see neither the lamps nor the floor.
-        float sunk=mix(.55,1.,smoothstep(.45,.95,kept))*mix(mix(.50,1.,smoothstep(.10,.46,carPoint.y)),1.,.5);
-        #ifdef SHAPED_FLANKS
-          // The band under the shoulder line leans in and sees only the dark floor. A number on the door stays readable.
-          base*=1.-SHAPED_FLANKS*(1.-.9*decalCoverage)*smoothstep(.04,.42,-normalize(carNormal).y);
-        #endif
-        // White and grey paint has no flakes. Deep shade there would read as bare metal.
-        base*=mix(mix(1.,outlook*sunk,.45),outlook*sunk,smoothstep(.15,.55,vivid));
-        seen.rgb*=mirror*sunk*sunk*2.;
-        vec4 lacquer=vec4(mix(seen.rgb,vec3(brightness(seen.rgb)),max(.8,vivid))+sunGlint(normal,eye,mirror),mirror);
-        vec3 coated=coat(lacquer,base,pigment,totalSpecular,.68+.16*vivid);
-        vec3 decalLight=base+totalSpecular*.20;
-        outgoingLight=mix(coated,decalLight,decalCoverage);
-        #include <opaque_fragment>`)
-      // The filmic curve bleaches strong pigments and turns their shade grey. Keep the brightness it
-      // chose, and most of the colour the light and the paint had before it.
-      .replace('#include <tonemapping_fragment>',`
-        vec3 mixed=gl_FragColor.rgb;
-        #include <tonemapping_fragment>
-        float peak=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));
-        mixed*=peak/max(max(mixed.r,max(mixed.g,mixed.b)),.0001);
-        mixed=max(mix(vec3(dot(mixed,vec3(.2126,.7152,.0722))),mixed,1.05),0.);
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,mixed,.72*(1.-decalCoverage));
-        // A strong colour keeps its own hue in the shade. The screen darkens its weaker parts faster than its
-        // strong one, which turns orange to brick and magenta to red, so they fall a little less there.
-        vec3 own=mix(peak,sqrt(peak),.16)*pow(max(pigment/max(strong,.001),.0001),vec3(mix(.80,1.08,sqrt(peak))));
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,own,.80*vivid*smoothstep(.03,.12,strong)*(1.-smoothstep(.20,.60,lacquer.a))*(1.-decalCoverage));`);
-}
-
-// The road: the car stands in the light of the place. A panel is as bright as the sky and the sun it can see, and
+// The car stands in the light of the place, on the road and in the garage. A panel is as bright as the light it can see, and
 // sinks into its own shadow towards the road. Clear lacquer over it mirrors the sky line by day and the city at night.
-function roadPaint(shader){
+function roadPaint(shader,room){
   shader.vertexShader='varying vec3 across;\n'+shader.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\nacross=normalize(normalMatrix[0])*position.x;');
   shader.fragmentShader='varying vec3 across;\n'+shader.fragmentShader.replace('#include <clipping_planes_pars_fragment>',`
         #include <clipping_planes_pars_fragment>
         // How strongly the lacquer mirrors the sky by day and the lights of the city at night.
         const float DAY_COAT=2.4,NIGHT_COAT=3.;
+        // The walls of the garage send light back to the foot of the doors, where a street stays dark.
+        const float WALLS=${room?'.50':'0.'};
         // A crease is a pixel or two wide, and a small lamp or the sun would cross it as a row of dots. The more
         // the panel turns inside one pixel, the wider and fainter its glint. The light it sends back stays the same.
         float glintOf(float along,float tight,float turn){
@@ -149,7 +86,7 @@ function roadPaint(shader){
 
         // What a panel sees of the sky: a roof all of it, a wall half, an edge that leans in only the dark road.
         // Everything sinks towards the car's own shadow, and deep gaps see next to nothing.
-        float high=mix(smoothstep(.16,1.,carPoint.y),1.,smoothstep(.55,.95,lean));
+        float high=mix(mix(WALLS,1.,smoothstep(.16,1.,carPoint.y)),1.,smoothstep(.55,.95,lean));
         float up=smoothstep(-.6,1.,lean),side=abs(normalize(carNormal).x),open=mix(.38-.18*vivid+.12*(1.-day)*(vivid-warm),1.,up*sqrt(up))*mix(.32,1.,high)*(1.+2.2*side*side)*(1.6-.6*vivid);
         float sunk=mix(.45,1.,smoothstep(.45,.95,kept));
         vec3 sunny=reflectedLight.directDiffuse/max(material.diffuseColor,vec3(.0004));
@@ -183,18 +120,23 @@ function roadPaint(shader){
           gleam+=lamp*glintOf(dot(back,to),260.,turn)*1.6;
         }
         // White stays white in the shade of a hill, while silver and black may go deeper.
-        vec3 light=carried*(sunny*mix(.26-.12*day,1.25,high*high)+around*open+flakes)*sunk*(1.+.78*warm+(vivid-warm)*mix(.60,1.4*strong-.66,day)-(.10+.14*day)*(1.-vivid)+(.22+.04*day)*white);
+        vec3 light=carried*(sunny*mix(.26-.12*day,1.25,high*high)+around*open+flakes)*sunk;
+        // Each kind of paint sends a little more or less of the light back.
+        float answer=1.+.78*warm+(vivid-warm)*mix(.60,1.4*strong-.66,day)-(.10+.14*day)*(1.-vivid)+(.22+.04*day)*white;
+        light*=answer;
         #ifdef SHAPED_FLANKS
           // The band under the shoulder line leans in and sees only the dark road. A number on the door stays readable.
-          light*=1.-SHAPED_FLANKS*(1.-.9*decalCoverage)*smoothstep(.04,.42,-lean);
+          light*=1.-SHAPED_FLANKS*(1.-1.4*WALLS)*(1.-.9*decalCoverage)*smoothstep(.04,.42,-lean);
         #endif
         // Coloured light tints the paint, but only so far that everyone still knows whose car it is.
         // The curve of the screen flattens bright paint, so the light gets its depth back first.
         float level=max(brightness(light),.0001);
         light=paintLight*1.5*pow(level/1.5,1.2)*mix(vec3(1.),light/level,mix(mix(1.-.5*white,.30,day),.40-.25*warm*day,vivid));
         // A sticker under the tail must still be read.
-        light=mix(light,max(light,vec3(.62)*brightness(sunny*.5+around)),decalCoverage);
+        light=mix(light,max(light,max(vec3(2.4*WALLS),vec3(.62)*brightness(sunny*.5+around))),decalCoverage);
         vec3 base=material.diffuseColor*(light+.008);
+        // Dust on the car takes this light. In the garage the child looks closely, so orange paint must not tint it.
+        vec3 dusted=WALLS>0. ? base*.75/answer : base;
         // Below the sky line the lacquer shows the dark trees, above it the sky.
         float skyline=4.*sky*(1.-sky);
         vec3 reflected=(seen.rgb+around*(sky+1.6*skyline)*day)*mirror*sunk*mix(NIGHT_COAT,DAY_COAT*mix(.2,1.,sky),day)/(1.+1.3*brightness(seen.rgb));
@@ -229,7 +171,7 @@ function roadPaint(shader){
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the numerals follow the door, bonnet and roof curvature.
 export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),fill=SHOWROOM,marks=null){
-  const road=true,material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
+  const room=fill===SHOWROOM,material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
   // The last number is the power of a street lamp near the car. All are out until the race lights them.
   const lampSpots=material.userData.lampSpots=Array.from({length:4},()=>new T.Vector4(0,0,0,0));
   const uniforms={
@@ -342,9 +284,9 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
           vec3 upward=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
           normal=normalize(normal+upward*1.15*decalCoverage*max(0.,-normalize(carNormal).y));
         #endif`);
-    (road?roadPaint:showroomPaint)(shader);
+    roadPaint(shader,room);
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb *= paintCar();');
   };
-  material.customProgramCacheKey=()=>'race-coupe-team-6'+(road?'|road':'')+(marks?'|marks':'');
+  material.customProgramCacheKey=()=>'race-coupe-team-6'+(room?'|room':'')+(marks?'|marks':'');
   return material;
 }

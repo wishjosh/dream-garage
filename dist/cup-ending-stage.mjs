@@ -1,9 +1,10 @@
 import * as T from './vendor/three.module.js';
-import {carSize} from './race-coupes/catalog.mjs?v=car-finish-1';
+import {carSize} from './race-coupes/catalog.mjs?v=garage-paint-1';
 import {disposeDress} from './garage-visual.mjs?v=cleanup-six-1';
-import {parkCar} from './studies/coastal-motion/car-contact.mjs?v=car-finish-1';
-import {createTurntable, floorMirror, garageRoom} from './studies/garage-mech/garage-mech-stage.mjs?v=car-finish-1';
-import {ENDING_DURATION} from './cup-ending-rules.mjs?v=car-finish-1';
+import {parkCar} from './studies/coastal-motion/car-contact.mjs?v=garage-paint-1';
+import {createTurntable, floorMirror, garageRoom} from './studies/garage-mech/garage-mech-stage.mjs?v=garage-paint-1';
+import {showroomYaw} from './studies/garage-mech/garage-focus.mjs?v=garage-paint-1';
+import {ENDING_DURATION} from './cup-ending-rules.mjs?v=garage-paint-1';
 
 const fade = T.MathUtils.smoothstep;
 const rad = T.MathUtils.degToRad;
@@ -168,6 +169,8 @@ export function createEndingStage(canvas, {renderer, model, rigAssets, car, cups
   const {turntable, vehicleMount, ring} = createTurntable();
   const environment = garageRoom();
   scene.environment = environment;
+  // The camera stands elsewhere than in the garage. The soft wall stays across from the child here too.
+  scene.environmentRotation.y = -showroomYaw;
   const backdrop = document.createElement('canvas');
   backdrop.width = 256;
   backdrop.height = 192;
@@ -194,7 +197,7 @@ export function createEndingStage(canvas, {renderer, model, rigAssets, car, cups
   key.position.set(-3,6,5);
   edge.position.set(2,3,-5);
   fill.position.set(5,2,3);
-  const stone = new T.MeshStandardMaterial({color:'#26232b', roughness:.45, metalness:.35});
+  const stone = new T.MeshStandardMaterial({color:'#15111f', roughness:.8, metalness:.1});
   const trophies = cups.map(({id},index) => {
     const featured = index===0;
     const group = new T.Group();
@@ -261,11 +264,11 @@ export function createEndingStage(canvas, {renderer, model, rigAssets, car, cups
     mirror.visible = elapsed>=ENDING_DURATION;
     const first = fade(elapsed,310,1500), second = fade(elapsed,1470,2630);
     const last = fade(elapsed,2670,3930), extra = finale ? fade(elapsed,3900,4400) : 0;
-    key.intensity = .13 + 2.24*first;
-    edge.intensity = .12 + 2.2*second + .6*extra;
-    fill.intensity = .06 + 1.34*last + .45*extra;
-    scene.environmentIntensity = .12 + .90*first;
-    sky.intensity = .30 + .97*last;
+    key.intensity = .13 + 1.87*first;
+    edge.intensity = .12 + 1.7*second + .5*extra;
+    fill.intensity = .06 + .54*last + .35*extra;
+    scene.environmentIntensity = .12 + .88*first;
+    sky.intensity = .24 + .30*last;
     ring.material.opacity = .18 + first*.82;
     turntable.rotation.y = rad(43 + 18*fade(elapsed,1450,6100));
     // The background texture uploads only when one of the three fades crosses a visible step.

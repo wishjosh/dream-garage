@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three.module.js';
-import {garageRoom} from './garage-mech-stage.mjs?v=car-finish-1';
+import {garageRoom} from './garage-mech-stage.mjs?v=garage-paint-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
-import {makePartModel} from './part-models.mjs?v=car-finish-1';
+import {makePartModel} from './part-models.mjs?v=garage-paint-1';
 
 const ANGLE = .57;
 

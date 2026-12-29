@@ -2,7 +2,7 @@
 // One small picture is shared by every car. There are no extra meshes, draw calls or model files:
 // the shader reads the condition, moves the struck vertices and paints the marks in car space.
 import * as T from '../vendor/three.module.js';
-import {LOOSE,PIECES} from '../car-condition.mjs?v=car-finish-1';
+import {LOOSE,PIECES} from '../car-condition.mjs?v=garage-paint-1';
 
 const SIZE=256;
 let sheet;
@@ -475,7 +475,7 @@ function wrap(material,kind,uniforms,wash){
     shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',vertexTurn);
     const glass=kind==='glass';
     shader.fragmentShader=(glass?glassPars:fragmentPars.replace('BARE_TRIM',kind==='paint'?'0.':'1.'))+'\n'+shader.fragmentShader
-      .replace('#include <colorspace_fragment>',glass?glassOverlay:overlay.replace('WEAR_LIGHT',kind==='paint'?'base':'totalDiffuse'));
+      .replace('#include <colorspace_fragment>',glass?glassOverlay:overlay.replace('WEAR_LIGHT',kind==='paint'?'dusted':'totalDiffuse'));
     if(!glass)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',dentNormal);
     if(kind==='skin')shader.fragmentShader=shader.fragmentShader.replace('*(inner*mix(','*(1.-lampOut(panel))*(inner*mix(');
     // Worn lacquer mirrors less of the surroundings.
