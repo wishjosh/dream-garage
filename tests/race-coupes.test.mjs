@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from '../dist/vendor/GLTFLoader.js';
-import {Raycaster,Vector3} from '../dist/vendor/three.module.js';
+import {Raycaster,Triangle,Vector3} from '../dist/vendor/three.module.js';
 import {driverPose} from '../dist/race-coupes/fleet.mjs';
 import {VEHICLES} from '../dist/race-coupes/catalog.mjs';
 import {teams,raceEntry} from '../dist/race-coupes/teams.mjs';
@@ -35,8 +35,8 @@ for(const detail of ['near','far']){
    '62f112c49b39b9a6185a49f72a95de56b558d23f8922442bdfc1e766e45b80f9':
    'ef4e2a9e722b9f00273438023fd360a63820be571b442de5d3baa2ec8b6f90c9');
   assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-   '38063fb7390f0b3c74c17577a8b3632ecc9f4ead0a6d385c5e1a2b82010735f4':
-   '6844956220db6a6b4934a1f91293b88bb7a74c2133771c1aa62137b302ccff5d');
+   'ec419f0b82d5c5077ab1437da17a150990d80816ab9998964a3d4806cb34262a':
+   '67154639790cecca04b0216b162ad14fbd85c25853a6f7a6527fa775800f5b83');
   const g=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
   const {fit,title}=g.asset.extras;
   assert.equal(title,row.name);
@@ -61,13 +61,13 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
     '68f54763665db4866970b31e260c64f4e54e717a8889f395e78b1ebf19806ff9':
     '00905032085f595f9f04aa55d31b2dbee50070dc44f52b14b59760e16ec94f5f');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-    '05787c55a88d3f2fdff8e5943048362089895431fe000b737a9c024e561b33eb':
-    '6c5fb3d9fe7a8e5a3a28987ddab2dcc66a9f1c975138a5605e8e285771361238');
+    '63b22d8ae64fc0d9f561ef6ab138c69d6d8f787e24cb99cba20b2dfca4b15cfd':
+    '004937539eb4cfdf780f145a675a322ff8bd0f5309f5f964082f1cbf9f786e40');
   }else{
    assert.equal(g.asset.copyright,'Dream Garage');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-     '4479b34596089fd4166e05410ba45829b8c75fd7a3359ba3437fe02c67c90743':
-     '3ce0e6bc2c174bead7569a7446445f9592ba91891cb0cff1384ed5a8c852b7f2');
+     '5fe3abbfbb344ccfab46dfbee58d39230e756a2e7c701545c9ad5a9cbb5ca459':
+     'f04a223ecbf401e3f27279b64104690d0725e4fc231a7bc6b0850e4e0692984f');
   }
   assert.equal(g.asset.extras.title,family==='c'?'스프린트 쿠페':'Green Hypercar');
   const wheels=g.nodes.filter(n=>n.name.startsWith('Wheel_'));
@@ -145,14 +145,14 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   const triangles=g.nodes.reduce((a,n)=>a+g.meshes[n.mesh].primitives.reduce((s,p)=>s+g.accessors[p.indices].count/3,0),0);
   assert.ok(Number.isInteger(triangles));
   if(family==='d'){
-   // Preserve every authored triangle of each LOD, with no second decimation.
-   assert.equal(triangles,detail==='far'?3464:32214);
+   // Every authored triangle of each LOD (3464 and 32214), and the ones that even out the paint close up.
+   assert.equal(triangles,detail==='far'?3464:35910);
    const positions=g.meshes.flatMap(m=>m.primitives.map(p=>g.accessors[p.attributes.POSITION]));
    const length=Math.max(...positions.map(p=>p.max[2]))-Math.min(...positions.map(p=>p.min[2]));
    assert.ok(Math.abs(length-4.48)<1e-5);
   }else{
    // The near model carries the body line's own edges, the lamp interiors, clear covers and turned wheels, within 40,000 triangles and 1.2 MB.
-   assert.equal(triangles,detail==='far'?3614:34806);
+   assert.equal(triangles,detail==='far'?3614:38668);
    assert.ok(b.length<=1.2*1024*1024);
    assert.equal(g.materials.some(m=>m.name==='Lens'),detail==='near');
    const mask=shell.children.find(mesh=>mesh.material?.name==='Finish').geometry.attributes.color_1;
@@ -162,6 +162,38 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
   }
  });
 }
+
+// How much the light on the paint jumps from one triangle to the next, in degrees per centimetre over each square
+// centimetre of panel. Folds turn faster than 3 degrees per centimetre and are left out.
+function roughness(geometry){
+ const P=geometry.attributes.position,N=geometry.attributes.normal,I=geometry.index,at=(list,i)=>new Vector3().fromBufferAttribute(list,i);
+ const faces=[],sides=new Map(),spot=i=>[P.getX(i),P.getY(i),P.getZ(i)].map(v=>Math.round(v*5000)).join();
+ for(let t=0;t<I.count;t+=3){
+  const ids=[0,1,2].map(j=>I.getX(t+j)),p=ids.map(i=>at(P,i)),n=ids.map(i=>at(N,i)),up=new Triangle(...p).getNormal(new Vector3()),area=new Triangle(...p).getArea();
+  // The turning of the light along any direction d of the face, in degrees per centimetre.
+  const turn=d=>ids.reduce((sum,_,j)=>sum.addScaledVector(n[j],up.clone().cross(p[(j+2)%3].clone().sub(p[(j+1)%3])).dot(d)/(2*area)*.573),new Vector3());
+  const e=p[1].clone().sub(p[0]).normalize(),fast=Math.hypot(turn(e).length(),turn(up.clone().cross(e)).length());
+  if(area>1e-10&&fast<3)faces.push({ids,p,n,up,area,turn});
+ }
+ for(const f of faces)f.ids.forEach((i,j)=>{const m=f.ids[(j+1)%3],k=[spot(i),spot(m)].sort().join('|');if(!sides.has(k))sides.set(k,[]);sides.get(k).push([f,j]);});
+ let sum=0;
+ for(const [one,two] of sides.values()){
+  if(!two)continue;
+  const [f,j]=one,[g,m]=two,side=f.p[(j+1)%3].clone().sub(f.p[j]),e=side.clone().normalize();
+  if(f.n[j].dot(g.n[(m+1)%3])<.9986||f.n[(j+1)%3].dot(g.n[m])<.9986)continue; // a crease
+  sum+=f.turn(e.clone().cross(f.up)).add(g.turn(g.up.clone().cross(e))).length()*side.length()*100;
+ }
+ return sum/faces.reduce((a,f)=>a+f.area*1e4,0);
+}
+test('the paint of every close-up car reflects evenly, with no jumps between triangles',async()=>{
+ for(const row of Object.values(VEHICLES).filter(row=>row.ready)){
+  const b=await readFile(new URL('../dist/assets/race-coupes/'+row.file+'-near.glb',import.meta.url));
+  const {scene}=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+  const rough=roughness(scene.getObjectByName('Body').children.find(m=>m.material?.name==='Paint').geometry);
+  // Before scripts/even-surface.mjs the cars stood between .20 and .45.
+  assert.ok(rough<.15,row.id+' '+rough.toFixed(3));
+ }
+});
 
 test('the original Sprint Coupe replaces donor attribution in the public build',async()=>{
  const text=async path=>readFile(new URL('../dist/'+path,import.meta.url),'utf8');

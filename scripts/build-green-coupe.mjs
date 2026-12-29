@@ -1,9 +1,10 @@
 import {readFile} from 'node:fs/promises';
 import {MODEL_SCALE,measureArch,measureFit} from './measure-car.mjs';
 import {reshaper} from './reshape-coupes.mjs';
+import {evenSurface} from './even-surface.mjs';
 import path from 'node:path';
 
-// Preserve the published green export exactly, including its hand-tuned fit and per-LOD rounding.
+// Keeps the shape of the published green export, its hand-tuned fit and per-LOD rounding. Only the light on its paint is evened out.
 export async function buildCar({io,Document,getBounds,base,dest,row,source=path.join(base,'scripts/coupe-sources',row.id)}){
   const metrics=row.green?null:JSON.parse(await readFile(path.join(source,'metrics.json'),'utf8'));
   if(metrics && (!/^#[a-f0-9]{6}$/i.test(metrics.paint)||metrics.paint.toLowerCase()!==(row.sourcePaint??row.paint).toLowerCase()))
@@ -37,6 +38,9 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
       return materials.get(kind);
     }
     let triangles=0;
+    // The close-up body may gain an eighth of its triangles where the paint bends. The distant one only gets calmer light.
+    const before=nodes.reduce((sum,node)=>sum+node.getMesh().listPrimitives().reduce((n,part)=>n+part.getIndices().getCount()/3,0),0);
+    const room=detail==='near'?Math.floor(before*.115/4):0;
     for(const original of nodes){
       const name=original.getName(),wheel=name.startsWith('Wheel_');
       const mesh=doc.createMesh(name),node=doc.createNode(name).setMesh(mesh);
@@ -85,6 +89,7 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
         for(const v of part.getAttribute('NORMAL').getArray())bin.normal.push(v);
         for(const i of part.getIndices().getArray())bin.idx.push(i+offset);
       }
+      if(name==='Body'){const {report,...paint}=evenSurface(groups.get('Paint'),{points:room,car:row.id});groups.set('Paint',{...paint,uv:[]});console.log(row.id,detail,'surface',JSON.stringify(report,(k,v)=>typeof v==='number'?+v.toFixed(2):v));}
       for(const [kind,b] of groups){
         if(b.pos.length/3>65535)throw Error('16-bit index overflow');
         triangles+=b.idx.length/3;

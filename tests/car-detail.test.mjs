@@ -5,7 +5,7 @@ import {DETAILS,HeadGuide,LampCover,detailUniforms} from '../dist/race-coupes/de
 import {VEHICLES,ACTIVE_CARS} from '../dist/race-coupes/catalog.mjs';
 
 // Triangles and bytes of each close-up model before it had lamp interiors, covers and turned wheels. The detail may
-// add about 5,000 triangles and 150 KB.
+// add about 5,000 triangles and 150 KB, and evening out the paint at most 12% and 120 KB more.
 const PLAIN={
  'coupe-c':[30074,951528],
  'coupe-d':[29868,876004],
@@ -49,7 +49,7 @@ for(const car of Object.keys(DETAILS))test(car+' carries lamp interiors, clear c
  for(const wheel of ['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'])assert.ok(tags(near,wheel).has(84),wheel);
  assert.ok(!far.g.materials.some(m=>m.name==='Lens')&&!tags(far,'Body').has(44),'the distant model stays as it was');
  const [triangles,bytes]=PLAIN[car];
- assert.ok(count(near.g)<=triangles+5300&&near.b.length<=bytes+150*1024,`${count(near.g)} triangles, ${near.b.length} bytes`);
+ assert.ok(count(near.g)<=(triangles+5300)*1.12&&near.b.length<=bytes+270*1024,`${count(near.g)} triangles, ${near.b.length} bytes`);
 });
 
 test('a worn car copies its lamps with everything that sets them apart',()=>{
