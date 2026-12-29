@@ -27,7 +27,7 @@ export function doorPlate(team){
   return texture;
 }
 
-// The garage is a dark room: its lamps light the car, and little comes back from the walls.
+// The garage is a dark room: its lamps light the car, and the walls send a little back.
 const SHOWROOM={value:new T.Vector3(.30,.32,.36)};
 
 // The panels of the models are flatter than pressed steel, so a wall of paint gets a slight crown where it mirrors.

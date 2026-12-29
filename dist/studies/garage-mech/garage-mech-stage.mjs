@@ -182,14 +182,18 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
     model.dispatchEvent({type:'release'});
     disposeDress(model);
   }
-  function releaseCar() {
+  function takeAway() {
     cancelAnimationFrame(washAnimation);
     wash?.dispose();
     wash = null;
-    if (!model) return;
-    model.removeFromParent();
-    release(model);
+    const old = model;
+    old?.removeFromParent();
     model = undefined;
+    return old;
+  }
+  function releaseCar() {
+    const old = takeAway();
+    if (old) release(old);
   }
 
   function moveView(goal, duration = 480, goalZoom = REST) {
@@ -270,10 +274,11 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
     show(car, loadout, raised, focus = null) {
       const finish = JSON.stringify(loadout);
       const sameCar = current?.car === car, washing = focus === 'wash';
+      let old;
       if (!sameCar || current.finish !== finish || Boolean(wash) !== washing) {
         const brush = washing ? createWashBrush() : null;
         const next = makeModel(car,loadout,brush?.uniforms);
-        releaseCar();
+        old = takeAway();
         model = next;
         measurements = measureFocus(model, fleet.rig.wheels.map(wheel => wheel.name));
         clearance.copy(measurements.box).expandByScalar(.15);
@@ -311,6 +316,8 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
         // The wash surface starts ready to touch. Tuning moves smoothly between details.
         moveView(closeupPose(measurements, focus, turntable.rotation.y), washing ? 0 : 480);
       } else draw();
+      // The paint shaders live as long as a car uses them, so the last car goes only after the new one was drawn.
+      if (old) release(old);
     },
     // Tell whether the whole car is in view, so that the way back shows only when it is needed.
     watchView(tell) { tellView = tell; told = ''; if (model) draw(); },
