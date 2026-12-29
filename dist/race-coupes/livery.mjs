@@ -108,7 +108,8 @@ function roadPaint(shader,room){
         float turn=min(2.*(dot(turnX,turnX)+dot(turnY,turnY)),1.);
         #if NUM_DIR_LIGHTS>0
           float toSun=dot(back,sun);
-          gleam+=directionalLights[0].color*(glintOf(toSun,900.,turn)*3.+glintOf(toSun,60.,turn)*.05)*(.4+mirror);
+          // A lamp in a room is wide and soft, and its picture is in the room already. Only the sun is a sharp point.
+          gleam+=directionalLights[0].color*(glintOf(toSun,900.,turn)*3.+glintOf(toSun,60.,turn)*.05)*(.4+mirror)*(1.-1.6*WALLS);
         #endif
         for(int i=0;i<4;i++){
           if(lampSpots[i].w<=0.)continue;
