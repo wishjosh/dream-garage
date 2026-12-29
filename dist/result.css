@@ -88,6 +88,11 @@
   .prize { padding-top: 12px; border-top: 1px solid var(--garage-line); }
   #finish-line ol { top: max(5vh, var(--ui-top)); }
 }
+@media (orientation: portrait) and (max-height: 700px) {
+  .result-panel { gap: 10px; }
+  #result-rank { font-size: 72px; }
+  #race-order li { min-height: 29px; }
+}
 @media (orientation: landscape) and (max-height: 350px) {
   .result-panel { row-gap: 6px; }
   #result-rank { font-size: 58px; }
