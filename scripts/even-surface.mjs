@@ -36,10 +36,11 @@ export const EVEN={
   rim:.2,       // the same for points at a plain rim
   crisp:4,      // and for points on a fold
   loose:.05,    // and for the band between them
+  keep:null,    // part of a car whose folds are gentler: from and to in metres, and how many times as sharp they count
 };
 // The bonnet lines of the Grand Tourer are gentler than those of the other cars. The green car already flows well.
 const WIDE={lid:.31,roll:.067,arc:.00078};
-const OWN={'coupe-c':WIDE,'coupe-p':WIDE,'coupe-s':WIDE,'coupe-d':{flow:0},'coupe-g':{fold:2,crest:3.5,door:11,hood:.83},'coupe-r':{door:11}};
+const OWN={'coupe-c':WIDE,'coupe-p':WIDE,'coupe-s':WIDE,'coupe-d':{flow:0},'coupe-g':{fold:2,crest:3.5,door:11,hood:.83},'coupe-r':{door:11,keep:{from:[.30,.66,.84],to:[.80,1.,1.74],times:2.5}}};
 
 // Conjugate gradients for a sparse symmetric system made of 4x4 blocks, one per pair of neighbours.
 function relax(n,rows,cols,vals,diag,b,x,free,most,tolerance=1e-4){
@@ -189,6 +190,9 @@ export function evenSurface({pos,normal,color,surface,idx},options={}){
     }
   }
 
+  // The bonnet of the pink car is folded so gently that its lines would pass for a panel that is not quite even.
+  const counts=p=>o.keep&&p.every((v,c)=>v>o.keep.from[c]&&v<o.keep.to[c])?o.keep.times:1;
+
   // How much two ends of a side have to do with each other: 1 on a panel, near 0 straight across a fold.
   // A fold bends fast over the side itself and over the whole disc around it. A stray point does only the first.
   function bonds(sides,which){
@@ -199,7 +203,7 @@ export function evenSurface({pos,normal,color,surface,idx},options={}){
     const calm=faces.map((f,t)=>{let sum=0,all=0;const m=mid[t],queue=[t];mark++;seen[t]=mark;const add=new Array(9).fill(0);
       for(let q=0;q<queue.length;q++){const u=queue[q],far=len(sub(mid[u],m)),w=Math.min(area[u],o.sample*o.sample)*Math.max(q?0:.1,1-far/(1.2*o.sample));if(w>0){for(let c=0;c<9;c++)add[c]+=w*g[u][c];all+=w;}
         if(far<1.2*o.sample)for(const i of faces[u])for(const v of around[i])if(seen[v]!==mark&&len(sub(mid[v],m))<1.2*o.sample){seen[v]=mark;queue.push(v);}}
-      sum=Math.hypot(...add)/(all||1);return Math.min(sum,Math.hypot(...g[t])*1.5)*DEG/100;});
+      sum=Math.hypot(...add)/(all||1);return Math.min(sum,Math.hypot(...g[t])*1.5)*DEG/100*counts(m);});
     nodes.forEach(q=>{q.quiet=0;q.wide=0;q.bend=0;});
     faces.forEach((f,t)=>f.forEach((i,j)=>{const a=sub(place(f[(j+1)%3]),place(i)),b=sub(place(f[(j+2)%3]),place(i)),w=Math.acos(clamp(dot(a,b)/(len(a)*len(b)),-1,1)),q=nodes[i];q.wide+=w;q.bend+=w*calm[t];if(calm[t]<o.fold)q.quiet+=w;}));
     nodes.forEach(q=>{const k=clamp((.35-q.quiet/q.wide)/.2,0,1);q.firm=1+k*Math.max(0,q.bend/q.wide/o.fold)**o.hold;q.inside=k;});
@@ -214,7 +218,7 @@ export function evenSurface({pos,normal,color,surface,idx},options={}){
       }
       // A long side may cross a fold at a slant, so what counts is how sharp the fold is, once the side runs across it at all.
       const wide=Math.hypot(...sum)/(all||1),slant=len(along(sum,d))/(Math.hypot(...sum)*Math.max(l,1e-5)||1),near=Math.max(...s.f.map(t=>Math.hypot(...g[t])));
-      const bend=Math.min(wide,near*1.5)*DEG/100*clamp(Math.min(slant/o.slant,own*l*DEG/.7),0,1);
+      const bend=Math.min(wide,near*1.5)*DEG/100*counts(m)*clamp(Math.min(slant/o.slant,own*l*DEG/.7),0,1);
       const drawn=len(along(a.line.map((v,c)=>(v+b.line[c])/2),d))/Math.max(l,1e-5);s.k=o.across**clamp((drawn-o.line)/o.line,0,1);
       s.bend=bend;s.g=Math.max(1e-7,1/(1+(bend/o.fold)**o.hard))*(1-.99*Math.abs(a.inside-b.inside));
     }

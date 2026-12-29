@@ -142,7 +142,7 @@ function roadPaint(shader){
       .replace('#include <opaque_fragment>',`
         vec3 pigment=diffuseColor.rgb,eye=geometryViewDir;
         float strong=max(pigment.r,max(pigment.g,pigment.b)),vivid=1.-min(pigment.r,min(pigment.g,pigment.b))/max(strong,.001);
-        float warm=vivid*clamp((pigment.r-pigment.b)/max(strong,.001),0.,1.);
+        float warm=vivid*clamp((pigment.r-pigment.b)/max(strong,.001),0.,1.),white=(1.-vivid)*smoothstep(.50,.80,strong);
         // The outline of the car is only a pixel wide. A full mirror there would break up into white dots.
         float toEye=dot(normal,eye),facing=clamp(toEye,0.,1.),mirror=.05+.65*pow(1.-max(facing,.14),3.6);
         mirror*=smoothstep(-.02,.16,toEye)*(1.-.55*smoothstep(.12,.70,length(fwidth(normal))));
@@ -150,7 +150,7 @@ function roadPaint(shader){
         // What a panel sees of the sky: a roof all of it, a wall half, an edge that leans in only the dark road.
         // Everything sinks towards the car's own shadow, and deep gaps see next to nothing.
         float high=mix(smoothstep(.16,1.,carPoint.y),1.,smoothstep(.55,.95,lean));
-        float up=smoothstep(-.6,1.,lean),side=abs(normalize(carNormal).x),open=mix(.38-.18*vivid,1.,up*sqrt(up))*mix(.32,1.,high)*(1.+2.2*side*side)*(1.6-.6*vivid);
+        float up=smoothstep(-.6,1.,lean),side=abs(normalize(carNormal).x),open=mix(.38-.18*vivid+.12*(1.-day)*(vivid-warm),1.,up*sqrt(up))*mix(.32,1.,high)*(1.+2.2*side*side)*(1.6-.6*vivid);
         float sunk=mix(.45,1.,smoothstep(.45,.95,kept));
         vec3 sunny=reflectedLight.directDiffuse/max(material.diffuseColor,vec3(.0004));
         vec3 around=(irradiance+iblIrradiance)*RECIPROCAL_PI*skyFill;
@@ -158,7 +158,8 @@ function roadPaint(shader){
         // Metal flakes under the lacquer throw the sun forward and carry the same picture as the lacquer: a panel is
         // bright where it mirrors the sky and deep where it mirrors the trees and the road.
         float picture=sky*smoothstep(0.,1.,brightness(seen.rgb)/max(brightness(around),.08));
-        float carried=mix(1.,mix(mix(.40+.20*day,.52-.25*day,vivid),1.2+.05*day,picture),mix(.25,1.,top));
+        // Orange would turn to brown and white to steel in a dark part of the picture, so theirs is never that dark.
+        float carried=mix(1.,mix(mix(.40+.20*day,.52-.25*day,vivid)+.20*day*warm+.18*white,1.2+.05*day,picture),mix(.25,1.,top));
         vec3 flakes=around*.8*top+min(seen.rgb,vec3(1.))*.3*(1.-day);
         #if NUM_DIR_LIGHTS>0
           vec3 sun=directionalLights[0].direction;
@@ -182,7 +183,7 @@ function roadPaint(shader){
           gleam+=lamp*glintOf(dot(back,to),260.,turn)*1.6;
         }
         // White stays white in the shade of a hill, while silver and black may go deeper.
-        vec3 light=carried*(sunny*mix(.26-.12*day,1.25,high*high)+around*open+flakes)*sunk*(1.+.78*warm+(vivid-warm)*mix(.60,1.4*strong-.66,day)-(.10+.14*day*(1.-1.6*smoothstep(.50,.80,strong)))*(1.-vivid));
+        vec3 light=carried*(sunny*mix(.26-.12*day,1.25,high*high)+around*open+flakes)*sunk*(1.+.78*warm+(vivid-warm)*mix(.60,1.4*strong-.66,day)-(.10+.14*day)*(1.-vivid)+(.22+.04*day)*white);
         #ifdef SHAPED_FLANKS
           // The band under the shoulder line leans in and sees only the dark road. A number on the door stays readable.
           light*=1.-SHAPED_FLANKS*(1.-.9*decalCoverage)*smoothstep(.04,.42,-lean);
@@ -190,15 +191,17 @@ function roadPaint(shader){
         // Coloured light tints the paint, but only so far that everyone still knows whose car it is.
         // The curve of the screen flattens bright paint, so the light gets its depth back first.
         float level=max(brightness(light),.0001);
-        light=paintLight*1.5*pow(level/1.5,1.2)*mix(vec3(1.),light/level,mix(mix(1.,.30,day),.40,vivid));
+        light=paintLight*1.5*pow(level/1.5,1.2)*mix(vec3(1.),light/level,mix(mix(1.-.5*white,.30,day),.40-.25*warm*day,vivid));
+        // A sticker under the tail must still be read.
+        light=mix(light,max(light,vec3(.62)*brightness(sunny*.5+around)),decalCoverage);
         vec3 base=material.diffuseColor*(light+.008);
         // Below the sky line the lacquer shows the dark trees, above it the sky.
         float skyline=4.*sky*(1.-sky);
         vec3 reflected=(seen.rgb+around*(sky+1.6*skyline)*day)*mirror*sunk*mix(NIGHT_COAT,DAY_COAT*mix(.2,1.,sky),day)/(1.+1.3*brightness(seen.rgb));
         // Even a panel that faces the road carries a little of the light around it, so its colour calms down in the shade.
         reflected+=around*open*.09;
-        // Black paint has no flakes to scatter the day sky. It stays black under a thin, sharp mirror.
-        reflected*=mix(1.,mix(.3,1.,smoothstep(.02,.12,strong)),day);
+        // Black paint has no flakes to scatter the sky. It stays black under a thin, sharp mirror.
+        reflected*=mix(.5-.2*day,1.,smoothstep(.02,.12,strong));
                 outgoingLight=base+totalSpecular*.20;
         #include <opaque_fragment>`)
       // Numbers and stickers take the curve of the game. The paint keeps its own hue on that curve, or orange would
@@ -211,9 +214,9 @@ function roadPaint(shader){
         body*=hue;
         // Flakes send most of the sky back in the colour of the paint. Only the brightest lights stay white.
         float power=brightness(reflected);
-        vec3 tint=mix(vec3(1.),pow(hue,vec3(.6+.15*warm)),.88+.07*warm);
-        reflected=mix(reflected,power*(1.9-brightness(tint))*tint,vivid*(1.-mix(.6,.2,day)*smoothstep(.2,.7,power)));
-        reflected=mix(reflected,vec3(power),.6*day*(1.-vivid));
+        vec3 tint=mix(vec3(1.),pow(hue,vec3(.6+.28*warm)),.88+.07*warm);
+        reflected=mix(reflected,power*(1.9-brightness(tint))*tint,vivid*(1.-mix(.6,.2,day)*(1.-.6*warm)*smoothstep(.2,.7,power)));
+        reflected=mix(reflected,vec3(power),(.6*day+.5*(1.-day)*white)*(1.-vivid));
         vec3 shine=screenCurve(reflected)+screenCurve(gleam);
         // Wear fades the clear coat here. Dirt still takes the linear light from the panel below it.
         {
