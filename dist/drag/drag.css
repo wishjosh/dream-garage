@@ -1,0 +1,121 @@
+/* The drag race. One finger anywhere; the dial and the thumb rest stand where the thumb is. */
+#drag {
+  --pad: 84px; --dial: min(59vw, 28dvh, 250px); --go: var(--garage-go); --on-go: var(--garage-on-go);
+  position: fixed; inset: 0; z-index: 8; overflow: hidden; color: var(--garage-ink); touch-action: none;
+  font: 650 var(--garage-text)/1.3 var(--garage-font); font-variant-numeric: tabular-nums; word-break: keep-all;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+#drag p { margin: 0; }
+#drag button { font: 700 15px/1.2 var(--garage-font); color: var(--garage-ink); cursor: pointer; touch-action: manipulation; }
+#drag button[data-pressed] { opacity: .8; scale: .97; }
+#drag button:focus-visible { outline: 2px solid var(--garage-ink); outline-offset: 3px; }
+.drag-pad-area { position: absolute; inset: 0; touch-action: none; }
+
+/* The whole road as one thin line, with a flag at its end. */
+.drag-line { position: absolute; left: calc(var(--ui-left) + 8px); right: calc(var(--ui-right) + 8px); top: calc(var(--ui-top) + 8px); height: 16px; max-width: 560px; margin-inline: auto; pointer-events: none; }
+.drag-line::before { content: ""; position: absolute; left: 8px; right: 8px; top: 7px; height: 2px; border-radius: 2px; background: rgb(255 255 255 / .42); box-shadow: 0 0 6px #0009; }
+.drag-line .flag { position: absolute; right: -3px; top: -1px; width: 10px; height: 18px; border-radius: 2px; background: repeating-conic-gradient(#f2f1ea 0 25%, #14171c 0 50%) 0 0 / 5px 6px; box-shadow: 0 0 0 1px #0007; }
+.drag-line b { position: absolute; left: 0; top: 8px; width: 12px; height: 12px; margin: 0 2px; border-radius: 50%; background: #14171c; box-shadow: inset 0 0 0 2.5px #c3cad6, 0 0 0 1.5px #0b0c10; }
+.drag-line .mine { top: -5px; margin: 0; width: 16px; height: 16px; background: var(--mine, #fff); box-shadow: 0 0 0 2.5px #f6f7f9, 0 0 7px #000; }
+
+.drag-lights { position: absolute; left: 50%; top: calc(var(--ui-top) + 44px); translate: -50% 0; display: flex; gap: 10px; padding: 10px 14px; border-radius: 99px; background: #0b0c10e6; border: 1px solid var(--garage-line); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.drag-lights i { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #33373f, #181b20 70%); box-shadow: inset 0 0 0 1px #0008; }
+.drag-lights i[data-on]:nth-child(1) { background: radial-gradient(circle at 42% 38%, #ff9a84, #f0321f 62%); }
+.drag-lights i[data-on]:nth-child(2) { background: radial-gradient(circle at 42% 38%, #ffe9a4, #ffb31f 62%); }
+.drag-lights i[data-on]:nth-child(3) { background: radial-gradient(circle at 42% 38%, #d6ffb8, #3edb3a 62%); box-shadow: 0 0 26px #46e04299; }
+#drag:is([data-stage=line], [data-stage=lights]) .drag-lights { opacity: 1; }
+#drag[data-stage=run] .drag-lights { opacity: 0; transition: opacity .35s .75s; }
+
+.drag-thumb { position: absolute; left: 0; right: 0; bottom: calc(var(--ui-bottom) + 8px); display: grid; justify-items: center; gap: 10px; pointer-events: none; }
+.drag-dial { position: relative; width: var(--dial); height: var(--dial); border-radius: 50%; transition: scale .09s ease-out; }
+.drag-dial[data-down] { scale: .965; }
+.drag-dial[data-lit] { box-shadow: 0 0 34px 6px #c8f52a8c; }
+.drag-dial canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.drag-dial .ring { position: absolute; inset: 0; border-radius: 50%; border: 5px solid #f6f7f9; opacity: 0; }
+.drag-dial .ring[data-kind=perfect] { border: 9px solid var(--go); }
+.drag-dial .mid { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; line-height: 1; }
+.mid b { font-size: calc(var(--dial) * .30); font-weight: 850; font-style: italic; letter-spacing: -.04em; padding-right: .06em; }
+.mid span { margin-top: calc(var(--dial) * .035); font-size: calc(var(--dial) * .115); font-weight: 750; }
+.mid small { margin-top: 2px; font-size: max(10px, calc(var(--dial) * .052)); font-weight: 600; opacity: .72; }
+.drag-dial[data-lit] .mid { color: var(--on-go); }
+
+.drag-grade { min-height: 46px; font-size: 27px; line-height: 46px; font-weight: 800; opacity: 0; white-space: nowrap; text-shadow: 0 2px 10px #000, 0 0 3px #000; }
+.drag-grade[data-kind=perfect] { color: var(--go); font-size: 42px; font-weight: 850; font-style: italic; letter-spacing: -.03em; }
+.drag-grade:is([data-kind=early], [data-kind=late]) { color: #d5d9e0; font-size: 24px; }
+
+/* The thumb rest and the finger that shows what to do. */
+.drag-pad { position: relative; width: var(--pad); height: var(--pad); border-radius: 50%; border: 2px solid rgb(255 255 255 / .38); background: rgb(8 10 14 / .42); transition: background .08s, border-color .08s, scale .08s; }
+.drag-pad[data-down] { background: rgb(246 247 249 / .34); border-color: #f6f7f9; scale: .93; }
+.drag-finger { position: absolute; left: 50%; top: 44%; width: var(--hand, 43px); margin-left: calc(var(--hand, 43px) * -.45); opacity: 0; transform: translate(9px, 12px); transition: transform .1s ease-out, opacity .15s; }
+.drag-finger svg { display: block; width: 100%; fill: #f6f7f9; stroke: #0b0c10; stroke-width: 2.6; stroke-linejoin: round; filter: drop-shadow(0 2px 5px #0009); }
+.drag-pad:is([data-coach=press], [data-coach=hold], [data-coach=lift], [data-coach=tap], [data-coach=ready]) .drag-finger { opacity: 1; }
+.drag-pad:is([data-coach=hold], [data-coach=press]) .drag-finger { transform: translate(0, -4px); }
+.drag-pad[data-coach=press] .drag-finger { animation: drag-press 1.1s ease-in-out infinite; }
+.drag-pad[data-coach=tap] .drag-finger { animation: drag-tap .3s ease-out both; }
+.drag-pad[data-coach=lift] .drag-finger { transform: translate(14px, 14px); }
+@keyframes drag-press { 0%, 25% { transform: translate(12px, 14px); } 45%, 90% { transform: translate(0, -4px); } }
+@keyframes drag-tap { 0% { transform: translate(9px, 12px); } 45% { transform: translate(0, -5px) scale(.94); } 100% { transform: translate(8px, 12px); } }
+.drag-word { position: absolute; left: calc(100% + 14px); top: 50%; translate: 0 -50%; font-size: 30px; font-weight: 850; white-space: nowrap; text-shadow: 0 2px 9px #000, 0 0 3px #000; }
+.drag-pad:is([data-coach=lift], [data-coach=tap]) .drag-word { color: var(--go); }
+#drag:is([data-stage=loading], [data-stage=ready], [data-stage=finish], [data-stage=flash], [data-stage=result], [data-stage=paused]) .drag-thumb { visibility: hidden; }
+#drag:is([data-stage=loading], [data-stage=ready], [data-stage=flash], [data-stage=result], [data-stage=paused]) .drag-line { visibility: hidden; }
+
+#drag .go { min-height: 62px; border: 0; border-radius: 99px; font-size: 22px; font-weight: 850; color: var(--on-go); background: var(--go); }
+.drag-open { position: absolute; left: 50%; bottom: calc(var(--ui-bottom) + 18px); translate: -50% 0; display: none; gap: 14px; width: min(320px, calc(100% - 48px)); }
+#drag[data-stage=ready] .drag-open { display: grid; }
+.drag-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#drag .drag-modes button { display: grid; justify-items: center; gap: 2px; min-height: 66px; padding: 7px 4px 6px; border-radius: var(--garage-radius); border: 1px solid var(--garage-line); background: var(--garage-glass); font-size: 12px; font-weight: 650; }
+.drag-modes svg { height: 36px; fill: currentColor; }
+.drag-modes .sign { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+#drag .drag-modes button[aria-pressed=true] { background: var(--garage-pick); color: var(--garage-on-pick); }
+#drag .drag-leave { position: absolute; left: var(--ui-left); top: calc(var(--ui-top) + 34px); display: none; place-items: center; width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 1px solid var(--garage-line); background: var(--garage-glass); }
+#drag:is([data-stage=ready], [data-stage=line]) .drag-leave { display: grid; }
+.drag-leave svg { width: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+
+.drag-paper { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.drag-result { position: absolute; inset: 0; display: none; padding: calc(var(--ui-top) + 8px) var(--ui-right) var(--ui-bottom) var(--ui-left); flex-direction: column; justify-content: space-between; align-items: center; pointer-events: none; }
+#drag:is([data-stage=flash], [data-stage=result]) .drag-result { display: flex; }
+.drag-result { background: linear-gradient(180deg, #030406c4, #030406a0 20%, transparent 38%); }
+#drag[data-stage=result] .drag-result { background: linear-gradient(180deg, #030406c4, #030406a0 20%, transparent 38%), linear-gradient(0deg, #030406e0, #03040670 34%, transparent 52%); }
+.drag-result .head { display: grid; justify-items: center; gap: 6px; text-shadow: 0 2px 12px #000c; }
+.drag-result .rank { font-size: clamp(104px, 34vmin, 168px); font-weight: 850; font-style: italic; line-height: .98; letter-spacing: -.05em; padding-right: .06em; animation: drag-arrive .3s cubic-bezier(.2,.9,.3,1.15) both; }
+#drag[data-won] .rank { color: var(--go); }
+.drag-result .time { font-size: 17px; font-weight: 700; }
+.marks { display: flex; align-items: center; gap: 11px; min-height: 30px; }
+.marks i { width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid #c3c8d1; background: #0b0c10a8; }
+.marks i[data-kind=good] { background: #f6f7f9; border-color: #f6f7f9; }
+.marks i[data-kind=perfect] { width: 27px; height: 27px; border: 3px solid #f4ffcb; background: var(--go); box-shadow: 0 0 12px #c8f52a80; }
+.drag-result .acts { display: none; gap: 9px; width: min(360px, 100%); pointer-events: auto; animation: drag-settle .2s ease-out both; }
+#drag[data-stage=result] .acts { display: grid; }
+#drag .acts .go { min-height: 70px; font-size: 25px; }
+#drag .acts .next { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 54px; border-radius: 99px; border: 1px solid #f6f7f9; background: #0b0c10b8; font-size: 17px; }
+#drag .acts .next[hidden] { display: none; }
+.steps { display: flex; gap: 5px; }
+.steps u { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #f6f7f9; }
+.steps u[data-on] { background: #f6f7f9; }
+#drag[data-busy] .acts { opacity: .5; }
+.acts .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+#drag .home { min-height: 50px; padding: 0 17px; border-radius: var(--garage-radius); border: 1px solid var(--garage-line); background: var(--garage-glass); font-size: 14px; }
+.drag-pause { position: absolute; inset: 0; display: none; place-content: center; gap: 12px; grid-template-columns: min(300px, 80vw); background: #030406a8; }
+#drag[data-stage=paused] .drag-pause { display: grid; }
+.drag-note { position: absolute; left: 50%; top: 42%; translate: -50% 0; font-size: 15px; text-shadow: 0 1px 6px #000; }
+@keyframes drag-arrive { from { opacity: 0; transform: translateX(40px) scale(1.15); } }
+@keyframes drag-settle { from { opacity: 0; transform: translateY(8px); } }
+
+@media (orientation: portrait) and (max-height: 700px) { #drag { --pad: 72px; --dial: min(59vw, 26dvh); } .drag-lights i { width: 40px; height: 40px; } }
+/* On its side: the dial and the thumb rest move to the right edge, beside the road. */
+@media (orientation: landscape) {
+  #drag { --pad: 66px; --hand: 36px; --dial: min(47dvh, 26vw, 230px); }
+  .drag-thumb { left: auto; right: calc(var(--ui-right) + 6px); gap: 6px; }
+  .drag-word { left: auto; right: calc(100% + 12px); }
+  .drag-lights { top: calc(var(--ui-top) + 32px); padding: 7px 11px; }
+  .drag-lights i { width: 36px; height: 36px; }
+  .drag-result { flex-direction: row; align-items: stretch; gap: 16px; padding-left: calc(var(--ui-left) + 12px); }
+  .drag-result { background: linear-gradient(100deg, #030406b8, #03040680 26%, transparent 46%); }
+  #drag[data-stage=result] .drag-result { background: linear-gradient(100deg, #030406b8, #03040680 26%, transparent 46%), linear-gradient(270deg, #030406e0, #03040680 34%, transparent 58%); }
+  .drag-result .head { align-content: start; justify-items: start; }
+  .drag-result .acts { align-content: end; width: min(284px, 37vw); }
+  #drag .acts .go { min-height: 64px; }
+  .drag-open { left: auto; right: calc(var(--ui-right) + 14px); translate: none; width: 256px; }
+}
+@media (prefers-reduced-motion: reduce) { .drag-result .rank, .drag-result .acts, .drag-pad .drag-finger { animation: none !important; } .drag-dial, .drag-pad, .drag-finger { transition: none; } }

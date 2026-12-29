@@ -72,6 +72,8 @@ if(entry.href!==location.href)history.replaceState(null,'',entry);
 $('credits-content').href=pageURL($('credits-content').href).href;
 const params=new URLSearchParams(location.search),wearStart=readWearQuery(params);
 const coastalCourse=COURSE_META.key==='braking';
+// The drag race is opened by its address alone, on the marina straight at night. It never writes the save.
+const drag=COURSE_META.key==='marina'&&['hold','tap'].includes(params.get('drag'))?params.get('drag'):null;
 const crashDemo=params.get('qa')==='1'&&['roll','launch','pair'].includes(params.get('crash'))?params.get('crash'):null;
 let difficulty,save,saveRaw,storageOK=true,saveWriteBlocked=false,saveConflict=false;
 let openGarageOnReady=false;
@@ -89,7 +91,7 @@ function finishEntry() {
 
 function persist(){
  // A review preset must never replace the player's real car or repair bill.
- if(wearStart||crashDemo)return true;
+ if(wearStart||crashDemo||drag)return true;
  if(saveWriteBlocked)return false;
  try{saveRaw=writeLiveSave(localStorage,saveRaw,packCoupeGarage(save));return true;}
  catch(error){
@@ -185,7 +187,7 @@ async function boot(){
  const courseRuntime=await loadCourseRuntime(COURSE_META);
  const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=garage-paint-1'):null;
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
- const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,night:readPreference('mood')==='night'});
+ const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,night:!!drag||readPreference('mood')==='night'});
  const groundHeight=courseScene.groundHeight,breakables=courseScene.roadside?.breakables;
  const carLight=createCourseLight({renderer,scene,track,course:COURSE_META.key,groundHeight,lamps:courseScene.mood?.lamps,night:()=>courseScene.mood?.on});
  const fineMotion=createFineMotion({track,kerbAt:courseScene.kerbAt}),fineTilt=new T.Quaternion(),fineAngles=new T.Euler();
@@ -774,6 +776,13 @@ async function boot(){
  addEventListener('resize',()=>{quality.setTop(topRatio(devicePixelRatio,innerWidth,innerHeight));renderer.setPixelRatio(quality.ratio);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;clearInput();updateCamera(true);camera.updateProjectionMatrix();speedFeel?.interrupt?.();speedFeel?.updateBoard?.();});
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
+  if(drag){
+   const {installDrag}=await import('./drag/drag-race.mjs?v=drag-1');
+   const look=carWear.dress(selected,{...save.garage[selected],...save.livery[selected]},COURSE_META.key);
+   const leave=()=>{const url=new URL(newGarageCourseURL(location.href,COURSE_META.key));url.searchParams.delete('drag');progress.navigate(url,'차고 불러오는 중');};
+   await installDrag({mode:drag,renderer,scene,camera,track,courseScene,carLight,quality,drivingSound,warmScene,car:selected,look,tuning:tuning(save,selected),calm:()=>reducedRecoveryMotion.matches||!bodyMotion,leave,testing:params.get('qa')==='1'});
+   $('welcome').hidden=true;finishEntry();return;
+  }
   const {installNewGarage}=await import('./new-garage-main.mjs?v=garage-paint-1');
   const state=createMainGarage({
   getSave:()=>save,
