@@ -190,6 +190,10 @@ export function createDrivingSound({
   return {enabled,state:own.state,moved:own.currentTime>from,session:session?.type??null,engine:status};
  }
  return {unlock,tryOut,get context(){return context;},update(state){target=drivingSoundState(state);if(state.speedEffects)target=speedSoundState(target,state.speedEffects);apply();},stop(){target=drivingSoundState();quiet();},
+  fadeOut(){
+   target=drivingSoundState();
+   if(nodes)nodes.master.gain.setTargetAtTime(0,context.currentTime,.2);
+  },
   get enabled(){return enabled;},set enabled(value){enabled=!!value;if(!enabled){quiet();playInSilentMode(false,session);}},
   stats(){return {enabled,status,playing:!!nodes,started,engineMode,rate:target.rate,rpm:target.rpm,load:target.load,squeal:target.squeal||0,...(target.wind===undefined?{}:{wind:target.wind,crossing:target.crossing,speedGraph:!!nodes?.speedNodes})};},
   dispose(){disposed=true;quiet();context?.close().catch(()=>{});}

@@ -1,0 +1,92 @@
+import {createRunout,placeFinishCamera} from './finish-line.mjs?v=finish-line-1';
+import {finishSoundFor} from './finish-sound.mjs?v=finish-line-1';
+
+const colors=['#ffce6b','#f28a62','#f7e4b5','#93bad6','#e592a2','#cba2de'];
+const pieces=Array.from({length:168},(_,i)=>{
+ const random=step=>((i+1)*step%173)/173;
+ return {x:random(47),delay:random(67)*.4-.075,drift:(random(61)-.5)*.26,
+  angle:random(91)*Math.PI*2,scale:.7+random(17)*.55,color:colors[i%colors.length]};
+});
+function sprinkle(canvas,age,rank){
+ const duration=rank===1?4:2.3;
+ if(age>=duration){canvas.hidden=true;return;}
+ if(canvas.width!==innerWidth||canvas.height!==innerHeight){
+  canvas.width=innerWidth;canvas.height=innerHeight;
+ }
+ const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d');
+ if(!ctx)return;
+ ctx.clearRect(0,0,w,h);
+ ctx.globalAlpha=.93*Math.min(1,(duration-age)*2);
+ for(let i=0;i<(rank===1?pieces.length:48);i++){
+  const p=pieces[i],fall=(age/duration-p.delay)/.69;
+  if(fall<0||fall>1)continue;
+  const angle=p.angle+fall*7,unit=Math.min(w,h)*.022*p.scale;
+  const x=w*(p.x+fall*p.drift+.032*Math.sin(angle)),y=h*(fall*1.07-.045);
+  ctx.fillStyle=p.color;
+  ctx.setTransform(Math.cos(angle),Math.sin(angle),-Math.sin(angle),Math.cos(angle),x,y);
+  ctx.fillRect(-unit/2,0,unit,unit*.6*Math.sin(p.angle+fall*13));
+ }
+ ctx.resetTransform();
+}
+
+const skipKeys=new Set(['Enter','Space','Escape']);
+export function canSkip(age,event){
+ if(age<1)return false;
+ return event.type==='pointerdown'?event.button===0:
+  event.type==='keydown'&&!event.repeat&&skipKeys.has(event.code);
+}
+export function installFinish(root,{audio,sound,camera,track,groundHeight,done}){
+ const arrivals=root.querySelector('ol'),skip=root.querySelector('button'),canvas=root.querySelector('canvas');
+ let run=null,rank=0,resuming=false,skipKey=null;
+ function place(){
+  if(!run)return;
+  placeFinishCamera(camera,track,groundHeight,run.lane);
+  if(!canvas.hidden)sprinkle(canvas,run.age,rank);
+ }
+ function close(skipped){
+  if(!run)return;
+  run=null;root.hidden=true;sound.stop();audio.fade(skipped ? .15 : .45);done();
+ }
+ function input(event){
+  if(event.type==='keydown'&&event.code===skipKey&&event.repeat){event.preventDefault();return;}
+  if(!run||event.type==='keydown'&&!skipKeys.has(event.code))return;
+  event.preventDefault();
+  if(event.type==='keydown')skipKey=event.code;
+  if(canSkip(run.age,event))close(true);
+ }
+ root.addEventListener('pointerdown',input);
+ skip.addEventListener('click',event=>{if(run&&run.age>=1&&event.detail===0)close(true);});
+ window.addEventListener('keydown',input,true);
+ window.addEventListener('keyup',event=>{
+  if(event.code===skipKey){event.preventDefault();skipKey=null;}
+ },true);
+ document.addEventListener('visibilitychange',()=>{
+  if(!run)return;
+  resuming=true;
+  if(document.hidden)audio.fade();
+ });
+ return {place,
+  begin({physics,order,elapsed,place:position,team,reduced}){
+   rank=position;resuming=false;
+   sound.fadeOut();audio.play(finishSoundFor(rank));
+   arrivals.replaceChildren();
+   skip.hidden=true;root.hidden=false;
+   canvas.hidden=reduced||rank>3;
+   let next=rank;
+   run=createRunout({physics,order,rank,elapsed,reduced,onArrival(id){
+    const {name,color}=team(id),row=document.createElement('li');
+    const number=document.createElement('strong'),dot=document.createElement('i');
+    number.textContent=++next+'위';dot.style.setProperty('--car',color);
+    row.append(number,dot,name);arrivals.append(row);
+   }});
+   place();
+  },
+  step(dt){
+   if(!run||document.hidden)return;
+   if(resuming){resuming=false;return;}
+   if(run.step(dt))return close(false);
+   if(skip.hidden&&run.age>=1){skip.hidden=false;sound.stop();}
+   if(!canvas.hidden)sprinkle(canvas,run.age,rank);
+  },
+ };
+}

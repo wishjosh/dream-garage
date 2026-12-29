@@ -10,12 +10,13 @@ import {loadCourseRuntime} from './course-runtime.mjs?v=garage-paint-1';
 import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=garage-paint-1';
 import {createDriftEffects} from './drift-boost-visuals.mjs?v=garage-paint-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pro-spread-1';
-import {canEnterCup,cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder} from './race-cups.mjs?v=garage-paint-1';
+import {canEnterCup,cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder, CUP_POINTS} from './race-cups.mjs?v=garage-paint-1';
 import {MEDAL_LEVELS,medalsFor} from './course-medals.mjs?v=garage-paint-1';
 import {createRaceSettlement} from './race-settlement.mjs?v=garage-paint-1';
 import {firstEnding} from './cup-ending-rules.mjs?v=garage-paint-1';
 import {installCupEnding} from './cup-ending.mjs?v=garage-paint-1';
-import {endingFanfare} from './cup-ending-sound.mjs?v=garage-paint-1';
+import {createFinishAudio} from './finish-audio.mjs?v=finish-line-1';
+import {installFinish} from './finish-party.mjs?v=finish-line-1';
 import {SOUND_GESTURES,soundReport} from './phone-audio.mjs?v=phone-sound-1';
 import {createDrivingSound} from './driving-sound.mjs?v=garage-paint-1';
 import {tyreSlip} from './tyre-feel.mjs?v=garage-paint-1';
@@ -194,6 +195,8 @@ async function boot(){
  if(wearStart)for(const car of COUPES)save.conditions[car]=readCondition(wearStart.start);
  const carWear=createCarWear({read:car=>save.conditions[car],rate:wearStart?.rate});
  const drivingSound=createDrivingSound(),impactSound=createImpactSound(()=>drivingSound.context);
+ const finishAudio=createFinishAudio(drivingSound);
+ const line=installFinish($('finish-line'),{audio:finishAudio,sound:drivingSound,camera,track,groundHeight,done:showResult});
  let settlement,lastRace=null,racingCup=null;
  // The boost race: steering buttons, drift and boost, with its own records and medals.
  let boostRace=false,arcade=null,driftEffects=null,boostView=0;
@@ -208,11 +211,14 @@ async function boot(){
  addEventListener('pointerdown',()=>{if(mode!=='menu')drivingSound.unlock({gesture:false});},{passive:true});
  for(const type of SOUND_GESTURES)addEventListener(type,event=>{
   if(event.isTrusted && (mode!=='menu' || type==='keydown' || event.composedPath().some(el=>
-   el.dataset?.action==='start' || el.dataset?.action==='launch-cup')))drivingSound.unlock();
+   el.dataset?.action==='start' || el.dataset?.action==='launch-cup'))){
+   drivingSound.unlock();
+   if(mode==='countdown'||mode==='race')finishAudio.preload();
+  }
  },{passive:true,capture:true});
  $('sound-check').onclick=async()=>{$('sound-check-text').textContent='소리를 내고 있어요…';$('sound-check-text').textContent=soundReport(await drivingSound.tryOut());$('sound-check-text').scrollIntoView({block:'nearest'});};
  for(const id of ['impact-audio','pause-impact-audio'])$(id).onchange=e=>{setSound(e.target.checked);rememberPreference('sound',e.target.checked?'on':'off');if(e.target.checked)drivingSound.unlock();};
- function setSound(on){impactSound.enabled=drivingSound.enabled=on;for(const name of ['impact-audio','pause-impact-audio'])$(name).checked=on;}
+ function setSound(on){if(!on)finishAudio.fade();impactSound.enabled=drivingSound.enabled=on;for(const name of ['impact-audio','pause-impact-audio'])$(name).checked=on;}
  setSound(readPreference('sound')==='on');
  let steeringControl=null,pedalConsole=null,recentImpact=null,raceHud=null;
  const input={left:false,right:false,throttle:false,brake:false,reverse:false};const held=new Map(),pointerZones=new Map(),keys=new Set();
@@ -240,7 +246,7 @@ async function boot(){
   if(mode==='menu')return;
   if(renderer.getPixelRatio()!==quality.ratio)renderer.setPixelRatio(quality.ratio);
   paintRecovery();
-  const hood=view==='hood'&&!crashCamera.outside&&!wheelInspection,mirrored=hood&&mode!=='result';
+  const hood=view==='hood'&&!crashCamera.outside&&!wheelInspection&&mode!=='finish'&&mode!=='result',mirrored=hood;
   for(let i=0;i<visuals.length;i++){
     const v=visuals[i],pose=v.detail==='simple'?v.simple.poseDriver:v.coupe.poseDriver;
     pose?.(racers[i],mode==='paused'?0:lastDt,i===0&&hood,reducedRecoveryMotion.matches||!bodyMotion);
@@ -262,6 +268,7 @@ async function boot(){
  }
  function updateCamera(snap=false){
   if(mode==='menu'||mode==='ending')return;
+  if(mode==='finish'||mode==='result'){if(snap)line.place();return;}
   camera.near=.12;
   if(player.crash){
    crashCamera.follow(camera,player,view==='hood',reducedRecoveryMotion.matches||!bodyMotion);
@@ -375,6 +382,7 @@ async function boot(){
   chaseDistance.reset(nearbyTraffic(player,racers,length));
   speedFeel?.reset(player);fineMotion.reset();cameraFeel.reset();
   elapsed=0;settlement=createRaceSettlement(recordIdOf(COURSE_META,boostRace?'boost':'normal'),{medals:true,cupRound:racingCup,courseKey:COURSE_META.key,difficulty:cup?.difficulty??difficulty});drivingSound.stop();if(COURSE_META.key==='circuit')renderer.shadowMap.needsUpdate=true;count=3.3;clearInput();mode='countdown';$('welcome').hidden=true;$('pause-menu').hidden=$('result').hidden=true;$('hud').hidden=false;$('countdown').hidden=false;syncVisuals();updateCamera(true);warmScene();persist();
+  finishAudio.preload(true);
   // The first boost race waits on the grid while its one new move is explained.
   if(boostRace&&!crashDemo&&readPreference('guide')==='new'){pausedFrom=mode;mode='paused';$('countdown').hidden=true;showDriftGuide('알겠어요, 출발!',resume);}
  }
@@ -415,7 +423,7 @@ async function boot(){
  }
  function syncVisuals(){
   racers.forEach((r,i)=>{
-   const v=visuals[i],detail=v.simple&&!r.crash?opponentDetail(v.detail,player,r):'full';
+   const v=visuals[i],detail=v.simple&&!r.crash?opponentDetail(v.detail,mode==='finish'?camera.position:player,r):'full';
    if(detail!==v.detail){
     v.root.remove(v.detail==='simple'?v.simple.root:v.full);
     v.root.add(detail==='simple'?v.simple.root:v.full);
@@ -509,7 +517,7 @@ async function boot(){
   const draft=racingCup?structuredClone(save):save;
   const result=settlement.finish(draft,player,racers,elapsed,carWear.of(selected));
   if(!result){if(racingCup)toMenu('cups');return;}
-  mode='result';drivingSound.stop();clearInput();
+  mode='finish';clearInput();
   const previousSave=save;save=draft;
   const saved=persist();
   if(!saved&&racingCup)save=previousSave;
@@ -524,8 +532,12 @@ async function boot(){
   $('result-title').textContent=rank===1?'우승했어요!':'멋지게 완주했어요!';$('result-rank').textContent=rank+'위';$('result-course-name').textContent=COURSE_NAME+(boostRace?' · 드리프트 · ':' · 한 바퀴 · ')+LEVELS[racingCup?cupById(racingCup.id).difficulty:difficulty].name;$('result-time').innerHTML='<small>완주 기록</small>'+formatTime(elapsed);$('flash-rank').textContent=rank+'위';$('flash-time').textContent=formatTime(elapsed);
   $('prize').textContent='+'+prize.toLocaleString()+' C';$('prize-parts').textContent=prizeParts(result);$('total-prize').textContent='모은 상금 '+save.coins.toLocaleString()+' C';
   $('record-note').textContent=(storageOK?(Number.isFinite(previousBest)?record?'이 차의 최고 기록보다 '+(previousBest-elapsed).toFixed(2)+'초 빨랐어요.':'이 차의 최고 기록까지 '+Math.max(0,elapsed-previousBest).toFixed(2)+'초 남았어요.':'이 코스에서 이 차의 첫 기록을 남겼어요.'):(saveConflict?'다른 탭에서 기록이 바뀌었어요. 이 탭을 다시 열어 주세요.':'이 브라우저에서는 기록을 저장할 수 없어요.'))+(boostRace?' 드리프트 '+arcade.state.drifts+'번 · 부스터 '+arcade.state.boosts+'번':'');
-  showOrder(cup?cup.standings:cupRaceOrder(player,racers,rank).map(id=>({id})));
-  showCupResult(cup);showRepair();showResult();
+  const order=cupRaceOrder(player,racers,rank);
+  lastRace.order=order.map((id,i)=>({id,points:cup?CUP_POINTS[i]:undefined}));
+  showCupResult(cup);showRaceOrder(false);showRepair();
+  $('hud').hidden=$('course-map').hidden=true;
+  toastTime=0;$('toast').classList.remove('visible');fineMotion.reset();driftEffects?.reset();speedFeel?.interrupt?.();
+  line.begin({physics,order,elapsed,place:rank,team:id=>visuals[resultIndex(id)].coupe,reduced:reducedRecoveryMotion.matches});
  }
  function showRepair(){
   const c=save.conditions[selected],{fee,damage}=lastRace.service;
@@ -568,15 +580,20 @@ async function boot(){
    return row;
   }));
  }
- // Place and time stand alone for a moment, which also keeps a thumb still on the pedal off the buttons.
- let resultTimer=0;
- function settleResult(){clearTimeout(resultTimer);delete $('result').dataset.flash;if(mode==='result')$('again').focus({preventScroll:true});}
- function showResult(){
-  const box=$('result');box.hidden=false;box.scrollTop=0;
-  if(reducedRecoveryMotion.matches){settleResult();return;}
-  box.dataset.flash='';clearTimeout(resultTimer);resultTimer=setTimeout(settleResult,1300);
+ function showRaceOrder(overall){
+  const button=$('order-toggle');
+  button.hidden=!lastRace.cup;
+  button.textContent=overall?'이번 경기 보기':'종합 순위 보기';
+  button.dataset.overall=String(overall);
+  $('order-title').textContent=overall?lastRace.cupTitle:lastRace.cup?'이번 경기 순위':'경주 순위';
+  showOrder(overall?lastRace.cup.standings:lastRace.order);
  }
- $('result').addEventListener('click',()=>{if('flash' in $('result').dataset)settleResult();});
+ onTap($('order-toggle'),()=>showRaceOrder($('order-toggle').dataset.overall!=='true'));
+ function showResult(){
+  mode='result';
+  const box=$('result');box.hidden=false;box.scrollTop=0;
+  $('again').focus({preventScroll:true});
+ }
  const resultIndex=id=>id==='player'?0:Number(id.slice(-1))+1;
  function resultName(id){
   const index=resultIndex(id);
@@ -589,15 +606,16 @@ async function boot(){
   $('result-course').hidden=$('result-menu').hidden=Boolean(lastRace.ending);
   $('again').textContent=lastRace.ending?'우승 장면 보기':result?(result.complete?'컵 다시 달리기':'다음 경기'):'한 번 더 달리기';
   $('result-course').textContent=result?'컵 대회':'다른 코스';
-  $('cup-reward').hidden=true;$('order-title').textContent='경주 순위';
+  $('cup-reward').hidden=true;
   if(!result)return;
   const {cup,place,complete,firstWin,unlocked}=result;
   if(complete)$('result-title').textContent=place===1?'컵 우승했어요!':place<=3?'시상대에 올랐어요!':'컵을 완주했어요!';
-  $('order-title').textContent=cup.name+' · '+(complete?'최종 '+place+'위':(racingCup.index+1)+'/'+cup.courses.length+'경기 종합 순위');
+  lastRace.cupTitle=cup.name+' · '+(complete?'최종 '+place+'위':(racingCup.index+1)+'/'+cup.courses.length+'경기 종합 순위');
   $('cup-reward').hidden=!(firstWin&&storageOK);
   if(firstWin)$('cup-reward').textContent=[cup.reward?itemById(cup.reward).name+' 획득':cup.name+' 첫 우승!',unlocked?.name&&unlocked.name+' 열림'].filter(Boolean).join(' · ');
  }
  function step(dt,forcedInput=null){
+  if(mode==='finish')return line.step(dt);
   if(mode==='countdown'){count-=dt;$('countdown').textContent=count>.3?Math.ceil(count-.3):'GO!';if(count<=0){mode='race';$('countdown').hidden=true;if(boostRace&&!Object.keys(save.courseBest).some(id=>id.startsWith('boost:'))){showToast('방향을 누른 채 브레이크를 톡! 드리프트로 부스터를 채워요');toastTime=6;}}return;}
   if(mode!=='race')return;
   readInput();const drive=crashDemo&&elapsed<.65?{}:forcedInput||{...input,...(steeringControl?.mode==='slide'&&!input.left&&!input.right?{steer:steeringControl.value}:{}),throttle:input.throttle||(save.auto&&!input.reverse&&!input.brake&&(player.forwardSpeed||0)>-.2)};const result=physics.step(dt,drive,boostRace||save.assist);tyreLevel=tyreSlip({...player,driftLevel:0});if(result.recoveries.length){fineMotion.reset();cameraFeel.reset();clearInput();skidMarks.lift(player.id);toastTime=0;$('toast').classList.remove('visible');speedFeel?.reset(player);syncVisuals();updateCamera(true);}skidMarks.step(result.steps*FIXED_DT,racers);elapsed+=result.raceSeconds;
@@ -622,7 +640,7 @@ async function boot(){
  }
  const brakeLight=createBrakeLight(),escapeState=createEscape();
  function updateHUD(){
-  if(!player)return;
+  if(!player||mode==='finish'||mode==='result')return;
   const readout=drivingReadout(player,physics.lapFactor);$('speed').textContent=readout.kmh;$('gear').textContent=readout.gear;
   $('gear-mode').textContent=readout.mode;$('rpm-fill').style.width=readout.ratio*100+'%';
   const cue=raceCue({player,racing:mode==='race',reversing:readout.gear==='R',cornerCue:coast?coast.firstTurnCue(track,player):'',advice:physics?.advice(player)});
@@ -788,7 +806,7 @@ async function boot(){
   const cupEnding=installCupEnding($('cup-ending'),{
     renderer,rigAssets:stageFleet.assets,
     makeModel:async(car,look)=>{await prepareCar(car);return ()=>stageFleet.makeModel(car,look,null,{clean:true});},
-    fanfare:()=>endingFanfare(drivingSound),
+    fanfare:()=>finishAudio.play('winBright'),
     returnToGarage:()=>{
       if(renderer.getContext().isContextLost())return fail(LOST_VIEW);
       if(endingCar===save.car)return toMenu();
@@ -805,7 +823,7 @@ async function boot(){
     if(!cupEnding.open({car,carName:CAR_NAMES[car],look:{...save.garage[car],...save.livery[car]},featured,won:save.cups.won,image,firstWin}))return;
     endingCar=car;
     carLight.pauseWarm();
-    clearInput();mode='ending';settleResult();
+    clearInput();mode='ending';
     $('hud').hidden=$('result').hidden=true;
     newGarage.hide();
   }
@@ -822,9 +840,9 @@ async function boot(){
  }
  let lastDt=1/60,cameraDt=1/60,frameCount=0,avgFrame=16;
  const frameClock=createFrameClock();
- function frame(now){cameraDt=clamp(frameClock(now),0,.25);lastDt=clamp(cameraDt,0,.05);
+ function frame(now){const frameDt=frameClock(now);cameraDt=clamp(frameDt,0,.25);lastDt=clamp(cameraDt,0,.05);
   if(mode==='menu'||mode==='ending'){requestAnimationFrame(frame);return;}
-  step(lastDt);physics?.present?.();syncVisuals();carWear.show(mode==='paused'?0:lastDt);if(frameCount%3===0)updateHUD();updateCamera();courseScene.tick(lastDt);if(mode==='result')breakables?.step(lastDt);courseScene.mood?.frame({dt:lastDt,camera,racers,player,driving:mode==='race'});courseScene.update(physics?.merge,player);if(toastTime>0){toastTime-=lastDt;if(toastTime<=0)$('toast').classList.remove('visible');}renderScene();frameCount++;drivingSound.update({player,active:(mode==='race'||mode==='countdown')&&!document.hidden,throttle:mode==='race'&&(input.throttle||(save.auto&&!input.brake&&!input.reverse)),view,tyres:true,...boostSound(speedFeel?.sound(player))});driveMeasure.tick(now,{active:mode==='race',visible:!document.hidden,focused:document.hasFocus(),car:selected,view,width:innerWidth,height:innerHeight,ratio:renderer.getPixelRatio(),speed:player?.speed||0});
+  step(mode==='finish'?frameDt:lastDt);physics?.present?.();syncVisuals();carWear.show(mode==='paused'?0:lastDt);if(frameCount%3===0)updateHUD();updateCamera();courseScene.tick(lastDt);if(mode==='finish'||mode==='result')breakables?.step(lastDt);courseScene.mood?.frame({dt:lastDt,camera,racers,player,driving:mode==='race'||mode==='finish'});courseScene.update(physics?.merge,player);if(toastTime>0){toastTime-=lastDt;if(toastTime<=0)$('toast').classList.remove('visible');}renderScene();frameCount++;if(mode!=='finish')drivingSound.update({player,active:(mode==='race'||mode==='countdown')&&!document.hidden,throttle:mode==='race'&&(input.throttle||(save.auto&&!input.brake&&!input.reverse)),view,tyres:true,...boostSound(speedFeel?.sound(player))});driveMeasure.tick(now,{active:mode==='race',visible:!document.hidden,focused:document.hasFocus(),car:selected,view,width:innerWidth,height:innerHeight,ratio:renderer.getPixelRatio(),speed:player?.speed||0});
   speedFeel?.measure?.(now,mode,player,renderer.getPixelRatio());
   avgFrame=avgFrame*.98+lastDt*1000*.02;
   quality.sample(avgFrame,mode==='race',now);

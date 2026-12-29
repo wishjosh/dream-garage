@@ -1,23 +1,37 @@
-/* The finish: place and time alone for a moment, then the whole result on one page without a box. */
+/* One fixed view, with the race order over the road. */
 #result {
   display: grid; align-items: center; justify-items: center; overflow: auto; overscroll-behavior: contain;
   padding: var(--ui-top) var(--ui-right) var(--ui-bottom) var(--ui-left);
   color: var(--garage-ink); font: 500 var(--garage-text)/1.35 var(--garage-font); font-variant-numeric: tabular-nums; word-break: keep-all;
   background: radial-gradient(ellipse at 20% 45%, var(--garage-light), var(--garage-mid) 46%, var(--garage-deep));
 }
-#result[data-flash] { background: linear-gradient(90deg, rgb(3 4 6 / .82), rgb(3 4 6 / .2)); }
-body:has(#result:not([hidden])) #hud { display: none; }
-
-.result-flash { display: none; }
-#result[data-flash] .result-flash {
-  position: absolute; left: max(7vw, var(--ui-left)); top: 50%; translate: 0 -50%;
-  display: grid; gap: 6px; animation: result-arrive .28s cubic-bezier(.2,.9,.3,1.15) both;
+#finish-line {
+  position: fixed; inset: 0; z-index: 10; overflow: hidden; touch-action: none; -webkit-touch-callout: none;
+  -webkit-user-select: none; user-select: none; color: white; font: 700 15px/1.25 var(--garage-font);
+  font-variant-numeric: tabular-nums; background: radial-gradient(ellipse 52% 55% at 0 0, #08131eda, transparent);
 }
-#result[data-flash] .result-panel { visibility: hidden; }
+#finish-line canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.result-flash {
+  position: absolute; left: max(4vw, var(--ui-left)); top: max(5vh, var(--ui-top));
+  display: grid; gap: 4px; text-shadow: 0 2px 4px #060b13c0, 0 3px 20px #070e19bd;
+}
+#finish-line ol {
+  position: absolute; top: var(--ui-top); right: var(--ui-right); display: grid; gap: 3px;
+  list-style: none; padding: 0; margin: 0; font-size: clamp(13px, 3.6vmin, 17px);
+}
+#finish-line li {
+  display: grid; grid-template-columns: 2.1em 10px 1fr; gap: 7px; align-items: center;
+  padding: 4px 11px; border-radius: 9px; background: rgb(8 18 29 / .82); white-space: nowrap;
+}
+#finish-line button {
+  position: absolute; bottom: var(--ui-bottom); right: var(--ui-right); border-radius: 99px;
+  display: flex; gap: 9px; align-items: center; padding: 0 18px; min-height: 46px;
+  color: white; background: #0a1423df; border: 1px solid #ffffff78; font: inherit;
+}
+#finish-line button span { font-size: 26px; line-height: 1; }
 #flash-rank, #result-rank { display: block; font-weight: 850; font-style: italic; line-height: 1; letter-spacing: -.05em; padding-right: .08em; white-space: nowrap; }
-#flash-rank { font-size: clamp(110px, 42vmin, 210px); }
-#flash-time { font-size: 26px; font-weight: 750; }
-@keyframes result-arrive { from { opacity: 0; transform: translateX(40px) scale(1.12); } }
+#flash-rank { font-size: clamp(60px, 21vmin, 124px); color: #ffdb8d; }
+#flash-time { font-size: clamp(15px, 4.6vmin, 24px); padding-left: .3em; }
 @keyframes result-settle { from { opacity: 0; transform: translateY(8px); } }
 
 .result-panel {
@@ -36,13 +50,15 @@ body:has(#result:not([hidden])) #hud { display: none; }
 
 .result-order { min-width: 0; display: grid; align-content: center; gap: 5px; }
 .result-order h3 { font-weight: 650; }
+.order-heading { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+#order-toggle { padding:6px 12px; min-height:44px; border:1px solid var(--garage-line); border-radius:99px; font:650 13px/1.2 var(--garage-font); white-space:nowrap; background:var(--garage-glass); }
 #race-order { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
 #race-order li {
   display: grid; grid-template-columns: 2.2em 10px minmax(0, 1fr) auto; align-items: center; gap: 9px;
   min-height: 29px; padding: 2px 12px; border-radius: 10px; background: var(--garage-glass);
 }
 #race-order li > :first-child { font-weight: 750; white-space: nowrap; }
-#race-order i { width: 10px; height: 10px; border-radius: 50%; background: var(--car); box-shadow: 0 0 0 1px rgb(255 255 255 / .35); }
+#race-order i, #finish-line i { width: 10px; height: 10px; border-radius: 50%; background: var(--car); box-shadow: 0 0 0 1px rgb(255 255 255 / .35); }
 #race-order .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #race-order [data-player=true] { background: var(--garage-pick); color: var(--garage-on-pick); font-weight: 750; }
 #cup-reward { font-size: 13px; font-weight: 700; color: var(--garage-gold); }
@@ -69,7 +85,7 @@ body:has(#result:not([hidden])) #hud { display: none; }
   #result-rank { font-size: 92px; }
   #race-order li { min-height: 34px; }
   .prize { padding-top: 12px; border-top: 1px solid var(--garage-line); }
-  #result[data-flash] .result-flash { top: 34%; }
+  #finish-line ol { top: max(5vh, var(--ui-top)); }
 }
 @media (orientation: landscape) and (max-height: 350px) {
   .result-panel { row-gap: 6px; }
