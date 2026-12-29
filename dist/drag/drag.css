@@ -1,7 +1,7 @@
 /* The drag race. One finger anywhere; the dial and the thumb rest stand where the thumb is. */
 #drag {
   --pad: 84px; --dial: min(59vw, 28dvh, 250px); --go: var(--garage-go); --on-go: var(--garage-on-go);
-  position: fixed; inset: 0; z-index: 8; overflow: hidden; color: var(--garage-ink); touch-action: none;
+  position: fixed; inset: 0; z-index: 4; overflow: hidden; color: var(--garage-ink); touch-action: none;
   font: 650 var(--garage-text)/1.3 var(--garage-font); font-variant-numeric: tabular-nums; word-break: keep-all;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }

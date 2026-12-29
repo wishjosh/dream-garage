@@ -18,7 +18,7 @@ const RULE=Object.freeze({
  // Creeping on spinning wheels until the launch, and the share of that wait the launch wins back.
  creep:4,creepPush:2.6,credit:.5,
  // Metres a grade wins or loses, spread over about a second. Each perfect in a row adds a share.
- perfect:2.6,row:.15,early:-2.4,late:-1,shove:.28,
+ perfect:2.6,row:.15,early:-2.4,haste:2,late:-1,shove:.28,
  // A gear held at the end of the dial changes by itself after this long (s).
  stuck:1.6,
  // The last metres need no finger: the view has gone to the finish line. The race ends this long after the rival (s).
@@ -72,6 +72,8 @@ function change(c,t){
  const i=c.gear-1,error=c.p-GEARS[i],grade=gradeOf(error);
  c.marks[i]=grade;c.errors[i]=error;c.gear++;c.shifts++;c.p=0;c.stuck=0;c.changed=t;
  reward(c,grade);
+ // The further ahead of the zone, the dearer: drumming on the glass must not beat watching the dial.
+ if(grade===EARLY)c.push1+=RULE.early*RULE.haste*(-ZONE.good-error);
 }
 const canChange=c=>c.gear<=GEARS.length&&c.p>=pullTo(c.gear,DIAL.lift);
 
@@ -107,6 +109,8 @@ function press(s,mode,t){
   return;
  }
  if(mode==='hold'){if(s.lit===Infinity){s.lit=t;s.green=t+2*LIGHTS.beat;}s.pending=0;}
+ // The first early tap settles it, so drumming at the lights cannot catch the green one.
+ else if(s.pending)return;
  else if(t>=s.green)go(s,mode,t);
  else s.pending=t>=s.green-LIGHTS.early?s.green:s.green+LIGHTS.hasty;
 }

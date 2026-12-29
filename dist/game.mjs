@@ -74,6 +74,8 @@ const params=new URLSearchParams(location.search),wearStart=readWearQuery(params
 const coastalCourse=COURSE_META.key==='braking';
 // The drag race is opened by its address alone, on the marina straight at night. It never writes the save.
 const drag=COURSE_META.key==='marina'&&['hold','tap'].includes(params.get('drag'))?params.get('drag'):null;
+// On any other course the word must not travel along in the address.
+if(!drag&&params.has('drag')){const url=new URL(location.href);url.searchParams.delete('drag');history.replaceState(history.state,'',url);}
 const crashDemo=params.get('qa')==='1'&&['roll','launch','pair'].includes(params.get('crash'))?params.get('crash'):null;
 let difficulty,save,saveRaw,storageOK=true,saveWriteBlocked=false,saveConflict=false;
 let openGarageOnReady=false;

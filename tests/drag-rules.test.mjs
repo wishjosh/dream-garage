@@ -132,3 +132,12 @@ test('two losses in a row make the same rival a little slower, never more than .
   assert.ok(Math.abs(easier(rival,2).react-rival.react-.2)<1e-9);assert.ok(Math.abs(easier(rival,9).react-rival.react-.6)<1e-9);
  }
 });
+test('tap: drumming on the glass never catches the green light and loses to watching the dial',()=>{
+ const drum=hz=>Array.from({length:Math.round(20*hz)},(_,i)=>['press',.13+i/hz]);let won=0,drummed=0;
+ for(let s=1;s<=60;s++){
+  const plan=makePlan(RIVALS[0],seeded(s)),wild=drive({mode:'tap',plan,events:drum(s%2?5:8)});
+  assert.notEqual(wild.me.launch,PERFECT);assert.ok([...wild.me.marks].every(mark=>mark===EARLY));
+  drummed+=wild.rank()===1;won+=drive({mode:'tap',plan,events:hands('tap',child(seeded(s*13)))}).rank()===1;
+ }
+ assert.ok(drummed<25&&won>drummed*1.5,'drumming '+drummed+', watching '+won);
+});

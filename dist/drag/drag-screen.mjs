@@ -125,11 +125,12 @@ export function createDragScreen({mode,levels,onStart,onAgain,onNext,onLeave,onM
   lamp(now){lamps.forEach((l,i)=>{l.toggleAttribute('data-on',now===i+1);});},
   pressed(on){pad.toggleAttribute('data-down',on);dial.toggleAttribute('data-down',on);},
   race(level,first){box.toggleAttribute('data-first',first);grade.getAnimations().forEach(a=>a.cancel());grade.textContent='';lamps.forEach(l=>l.removeAttribute('data-on'));dial.removeAttribute('data-lit');pad.removeAttribute('data-down');dial.removeAttribute('data-down');faceGear=-1;$('.drag-note').textContent='';void level;rehearse();},
+  ready(on){$('.acts').inert=!on;},
   busy(on){box.toggleAttribute('data-busy',on);},
   note(text){$('.drag-note').textContent=text;},
   result({won,time,gap,marks,level,last,calm}){
    $('.rank').textContent=won?'1위':'2위';box.toggleAttribute('data-won',won);
-   $('.time').textContent=time?time.toFixed(2)+'초'+(gap?' · '+Math.abs(gap).toFixed(2)+'초 '+(gap>0?'빨랐어요':'차이'):''):'';
+   $('.time').textContent=time?time.toFixed(2)+'초'+(gap?' · '+Math.max(.01,Math.abs(gap)).toFixed(2)+'초 '+(gap>0?'빨랐어요':'차이'):''):'';
    $('.marks').replaceChildren(...[...marks].map(m=>{const dot=document.createElement('i');dot.dataset.kind=KINDS[m];return dot;}));
    $('.marks').setAttribute('aria-label',[...marks].map(m=>WORDS[m]??'없음').join(', '));
    const next=$('.next');next.hidden=!won;next.querySelector('span').textContent=last?'처음 상대':'다음 상대';

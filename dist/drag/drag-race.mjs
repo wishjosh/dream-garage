@@ -152,7 +152,10 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
   try{await load(next);screen.busy(false);begin();}
   catch{screen.busy(false);screen.note('차를 불러오지 못했어요');}
  }
- function setStage(next){stage=next;stageAt=wall;screen.stage(next);}
+ // Fingers still drumming from the race must not press what appears under them: the buttons wait for a short rest.
+ let guarded=false,touched=-9,stale=false;
+ function setStage(next){stage=next;stageAt=wall;if(next==='result'){guarded=true;screen.ready(false);}screen.stage(next);}
+ addEventListener('pointerdown',()=>{touched=wall;},{capture:true,passive:true});
  function reset(){
   race=createRace({mode,plan:makePlan(easier(RIVALS[level.now],level.lost),seeded(seed++)),power});
   time=0;cut=false;crossed=0;pull=wide=near=0;lampWas=0;idle=0;held=false;pointers.clear();
@@ -164,7 +167,7 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
   const won=race.rank()===1,{me}=race;first[mode]=me.marks.filter(m=>m>=GOOD).length<2;
   if(won)level.best=Math.max(level.best,level.now+1);
   level.lost=won?0:level.lost+1;
-  drivingSound.stop();effects[0].reset();effects[1].reset();park(won);cut=true;courseScene.mood?.dry();
+  drivingSound.fadeOut();effects[0].reset();effects[1].reset();park(won);cut=true;courseScene.mood?.dry();
   screen.result({won,time:me.done?me.done-race.state.green:0,gap:me.done&&race.rival.done?race.rival.done-me.done:0,marks:me.marks,launch:me.launch,level:level.now,last:level.now===RIVALS.length-1,calm:calm()});
   if(won)fanfare=endingFanfare(drivingSound)??null;
   setStage('flash');
@@ -205,7 +208,7 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)away();else clock=createFrameClock();});addEventListener('pagehide',away);
  addEventListener('blur',()=>{if(held){held=false;pointers.clear();screen.pressed(false);if(race)race.input('cancel',time);}});
- addEventListener('resize',()=>{screen.resize();if(stage==='flash'||stage==='result')park(race.rank()===1);});
+ addEventListener('resize',()=>{stale=true;screen.resize();if(stage==='flash'||stage==='result')park(race.rank()===1);});
 
  function guide(dt){
   const {me}=race,lamp=race.lamp(time),on=mode==='hold'?held:false;
@@ -262,7 +265,10 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
   if(stage==='line'||stage==='lights'||stage==='run'||stage==='finish')play(step);
   else if(stage==='ready'){place(player,0,0,step);place(rival,0,0,step);chase(step,frames<3);}
   else if(stage==='flash'&&wall-stageAt>1.15)setStage('result');
-  if(stage==='paused')return;
+  if(guarded&&stage==='result'&&(wall-stageAt>.6&&wall-touched>.4||wall-stageAt>2)){guarded=false;screen.ready(true);}
+  // A paused race is drawn again only when the phone was turned.
+  if(stage==='paused'&&!stale)return;
+  stale=false;
   draw(Math.min(step,.05)*(cut&&stage==='finish'?SLOW:1));
   screen.draw(player.dial,race.me,race.rival,player.speed,race.lamp(time)===3,time);
   if(stage!=='flash'&&stage!=='result'){
@@ -272,6 +278,8 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
   avgFrame+=(step*1000-avgFrame)*.03;quality.sample(avgFrame,stage==='run',now);
  }
  await load(0);
+ // The cars take a while to come, and the phone may have been turned meanwhile.
+ renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;screen.resize();
  if(testing)window.__drag={get race(){return race;},get stage(){return stage;},get time(){return time;},get mode(){return mode;},racers,visuals,camera,renderer,scene,level,moment,finish:()=>finish(),frames:()=>frames,info:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,frameMs:avgFrame,ratio:renderer.getPixelRatio(),sound:drivingSound.stats()})};
  screen.stage('ready');requestAnimationFrame(frame);
 }
