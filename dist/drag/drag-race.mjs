@@ -1,18 +1,18 @@
 // The drag trial: two cars, one button, 475 m of the marina straight at night. Opened by ?course=marina&drag=tap only.
 // It draws the race that drag-rules.mjs works out and never touches the save, the prizes or the wear of the car.
 import * as T from '../vendor/three.module.js';
-import {loadRaceCoupes} from '../race-coupes/fleet.mjs?v=drag-2';
-import {carSize} from '../race-coupes/catalog.mjs?v=drag-2';
+import {loadRaceCoupes} from '../race-coupes/fleet.mjs?v=touch-1';
+import {carSize} from '../race-coupes/catalog.mjs?v=touch-1';
 import {roadRig} from '../race-coupes/rig.mjs?v=garage-coupes-1';
 import {prepareRaceVisual} from '../race-rendering.mjs?v=traffic-1';
-import {createDriftEffects} from '../drift-boost-visuals.mjs?v=drag-2';
+import {createDriftEffects} from '../drift-boost-visuals.mjs?v=touch-1';
 import {createFrameClock} from '../frame-smoothing.mjs?v=car-weight-1';
-import {installRaceTouchGuard} from '../race-touch-guard.mjs?v=drag-2';
+import {installRaceTouchGuard} from '../race-touch-guard.mjs?v=touch-1';
 import {SOUND_GESTURES} from '../phone-audio.mjs?v=phone-sound-1';
-import {endingFanfare} from '../cup-ending-sound.mjs?v=drag-2';
-import {createRace,makePlan,easier,powerOf,speedOf,dialAt,seeded,RIVALS,GEARS,ZONE,DIAL,LENGTH,FINISH_VIEW,PERFECT,GOOD} from './drag-rules.mjs?v=drag-2';
-import {buildStrip,START,LANE,NOSE} from './drag-strip.mjs?v=drag-2';
-import {createDragScreen} from './drag-screen.mjs?v=drag-2';
+import {endingFanfare} from '../cup-ending-sound.mjs?v=touch-1';
+import {createRace,makePlan,easier,powerOf,speedOf,dialAt,seeded,RIVALS,GEARS,ZONE,DIAL,LENGTH,FINISH_VIEW,PERFECT,GOOD} from './drag-rules.mjs?v=touch-1';
+import {buildStrip,START,LANE,NOSE} from './drag-strip.mjs?v=touch-1';
+import {createDragScreen} from './drag-screen.mjs?v=touch-1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),deg=Math.PI/180;
 // The three rivals look faster one by one. The second name stands in when the player drives the first.
@@ -151,10 +151,9 @@ export async function installDrag({renderer,scene,camera,track,courseScene,carLi
   try{await load(next);screen.busy(false);begin();}
   catch{screen.busy(false);screen.note('차를 불러오지 못했어요');}
  }
- // Fingers still drumming from the race must not press what appears under them: the buttons wait for a short rest.
- let guarded=false,touched=-9,stale=false;
+ // Fingers still drumming from the race must not press what appears under them: the buttons wait a moment.
+ let guarded=false,stale=false;
  function setStage(next){stage=next;stageAt=wall;if(next==='result'){guarded=true;screen.ready(false);}screen.stage(next);}
- addEventListener('pointerdown',()=>{touched=wall;},{capture:true,passive:true});
  function reset(){
   race=createRace({plan:makePlan(easier(RIVALS[level.now],level.lost),seeded(seed++)),power});
   time=0;cut=false;crossed=0;pull=wide=near=0;lampWas=0;pointers.clear();
@@ -252,7 +251,7 @@ export async function installDrag({renderer,scene,camera,track,courseScene,carLi
   if(stage==='line'||stage==='lights'||stage==='run'||stage==='finish')play(step);
   else if(stage==='ready'){place(player,0,0,step);place(rival,0,0,step);chase(step,frames<3);}
   else if(stage==='flash'&&wall-stageAt>1.15)setStage('result');
-  if(guarded&&stage==='result'&&(wall-stageAt>.6&&wall-touched>.4||wall-stageAt>2)){guarded=false;screen.ready(true);}
+  if(guarded&&stage==='result'&&wall-stageAt>.6){guarded=false;screen.ready(true);}
   // A paused race is drawn again only when the phone was turned.
   if(stage==='paused'&&!stale)return;
   stale=false;

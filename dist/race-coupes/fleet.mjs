@@ -1,17 +1,17 @@
-import {VEHICLES,DEFAULT_CAR,ASSET_VERSION} from './catalog.mjs?v=drag-2';
+import {VEHICLES,DEFAULT_CAR} from './catalog.mjs?v=touch-1';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {rearWing} from './parts.mjs?v=nine-cars-1';
-import {teamMaterial,doorPlate} from './livery.mjs?v=drag-2';
-import {markSheet} from './mark-art.mjs?v=drag-2';
-import {markFit,markSpots} from './mark-spots.mjs?v=drag-2';
-import {CAR_NAMES} from '../vehicle-presentation.mjs?v=drag-2';
-import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=drag-2';
-import {itemById} from '../garage-core.mjs?v=drag-2';
-import {raceEntry} from './teams.mjs?v=drag-2';
-import {createWearLook} from './wear-look.mjs?v=drag-2';
-import {fittedStyle,releaseStyleMeshes} from './style-meshes.mjs?v=drag-2';
-import {DETAILS,DETAIL_TONE,DETAIL_TAIL,HeadGuide,LampCover,detailFinish,detailUniforms,spinUniform} from './detail-look.mjs?v=drag-2';
+import {teamMaterial,doorPlate} from './livery.mjs?v=touch-1';
+import {markSheet} from './mark-art.mjs?v=touch-1';
+import {markFit,markSpots} from './mark-spots.mjs?v=touch-1';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=touch-1';
+import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=touch-1';
+import {itemById} from '../garage-core.mjs?v=touch-1';
+import {raceEntry} from './teams.mjs?v=touch-1';
+import {createWearLook} from './wear-look.mjs?v=touch-1';
+import {fittedStyle,releaseStyleMeshes} from './style-meshes.mjs?v=touch-1';
+import {DETAILS,DETAIL_TONE,DETAIL_TAIL,HeadGuide,LampCover,detailFinish,detailUniforms,spinUniform} from './detail-look.mjs?v=touch-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
 const loader=new GLTFLoader();
@@ -283,11 +283,13 @@ export async function readCarFile(url,idleMs=12000){
     return new Blob(chunks).arrayBuffer();
   }finally{clearTimeout(timer);}
 }
+// Only a changed car file needs a new mark here. With the mark of the page, every update made a phone fetch all cars again,
+// and the first press on each of them waited for it. A test keeps the two in step.
+export const CAR_FILES='drag-2';
 function load(family,detail) {
   const key=family+'-'+detail;
-  const version=ASSET_VERSION;
   if(!cache.has(key)){
-    const pending=readCarFile(new URL('../assets/race-coupes/'+key+'.glb?v='+version,import.meta.url).href)
+    const pending=readCarFile(new URL('../assets/race-coupes/'+key+'.glb?v='+CAR_FILES,import.meta.url).href)
     .then(bytes=>loader.parseAsync(bytes,''))
     .then(({scene,asset})=>{
       scene.updateMatrixWorld(true);

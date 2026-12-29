@@ -60,7 +60,9 @@
 .drag-open { position: absolute; left: 50%; bottom: calc(var(--ui-bottom) + 18px); translate: -50% 0; display: none; gap: 14px; width: min(320px, calc(100% - 48px)); }
 #drag[data-stage=ready] .drag-open { display: grid; }
 #drag .drag-leave { position: absolute; left: var(--ui-left); top: calc(var(--ui-top) + 34px); display: none; place-items: center; width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 1px solid var(--garage-line); background: var(--garage-glass); }
-#drag:is([data-stage=ready], [data-stage=line]) .drag-leave { display: grid; }
+#drag:is([data-stage=ready], [data-stage=line], [data-stage=result]) .drag-leave { display: grid; z-index: 1; }
+.drag-leave { transition: opacity .15s; }
+.drag-leave[inert] { opacity: .55; }
 .drag-leave svg { width: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 
 .drag-paper { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -95,6 +97,8 @@
 @keyframes drag-settle { from { opacity: 0; transform: translateY(8px); } }
 
 @media (orientation: portrait) and (max-height: 700px) { #drag { --pad: 72px; --dial: min(59vw, 26dvh); } .drag-lights i { width: 40px; height: 40px; } }
+/* Clear of the browser's own bar at the lower edge, where there is room. */
+@media (orientation: portrait) and (min-height: 701px) { .drag-thumb { bottom: calc(var(--ui-bottom) + 24px); } }
 /* On its side: the dial and the thumb rest move to the right edge, beside the road. */
 @media (orientation: landscape) {
   #drag { --pad: 66px; --hand: 36px; --dial: min(47dvh, 26vw, 230px); }
@@ -106,6 +110,7 @@
   .drag-result { background: linear-gradient(100deg, #030406b8, #03040680 26%, transparent 46%); }
   #drag[data-stage=result] .drag-result { background: linear-gradient(100deg, #030406b8, #03040680 26%, transparent 46%), linear-gradient(270deg, #030406e0, #03040680 34%, transparent 58%); }
   .drag-result .head { align-content: start; justify-items: start; }
+  #drag[data-stage=result] .drag-leave { left: auto; right: var(--ui-right); top: var(--ui-top); }
   .drag-result .acts { align-content: end; width: min(284px, 37vw); }
   #drag .acts .go { min-height: 64px; }
   .drag-open { left: auto; right: calc(var(--ui-right) + 14px); translate: none; width: 256px; }

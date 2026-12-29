@@ -1,4 +1,4 @@
-import {CUPS} from './race-cups.mjs?v=drag-2';
+import {CUPS} from './race-cups.mjs?v=touch-1';
 
 export const ENDING_DURATION = 7200;
 export const ENDING_FINALE = 'master';

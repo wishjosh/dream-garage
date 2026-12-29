@@ -1,24 +1,24 @@
-import {damagedPlaces,PLACES} from '../../car-service.mjs?v=drag-2';
-import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=drag-2';
+import {damagedPlaces,PLACES} from '../../car-service.mjs?v=touch-1';
+import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=touch-1';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById} from '../../garage-core.mjs?v=drag-2';
-import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=drag-2';
-import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=drag-2';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById} from '../../garage-core.mjs?v=touch-1';
+import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=touch-1';
+import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=touch-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
-import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=drag-2';
+import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=touch-1';
 import {courseDiagram} from '../../race-hud.mjs?v=tournaments-1';
 import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
-import {icon} from './garage-icons.mjs?v=drag-2';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=drag-2';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=drag-2';
-import {bindPinch,STEP} from './garage-zoom.mjs?v=drag-2';
+import {icon} from './garage-icons.mjs?v=touch-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=touch-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=touch-1';
+import {bindPinch,STEP} from './garage-zoom.mjs?v=touch-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
-import {washRemaining, WASH_FINISH} from './garage-wash.mjs?v=drag-2';
+import {washRemaining, WASH_FINISH} from './garage-wash.mjs?v=touch-1';
 
-import {CAR_PRICES, COUPES, STOCK, SWATCH, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=drag-2';
+import {CAR_PRICES, COUPES, STOCK, SWATCH, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=touch-1';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
-import {markFit, markName, marksForLook, setMark} from '../../race-coupes/mark-spots.mjs?v=drag-2';
-import {categoryTabs, exteriorRoom, firstLook, fittedLook, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=drag-2';
+import {markFit, markName, marksForLook, setMark} from '../../race-coupes/mark-spots.mjs?v=touch-1';
+import {categoryTabs, exteriorRoom, firstLook, fittedLook, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=touch-1';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
 const screens = {home: '차고', cars: '차 고르기', 'car-detail': '차 보기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록', repair: '수리', wash: '손 세차'};
@@ -290,7 +290,7 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = (canvas, frame) => import('./garage-mech-stage.mjs?v=drag-2').then(module => module.createGarageStage(canvas, {frame})),
+  loadStage = (canvas, frame) => import('./garage-mech-stage.mjs?v=touch-1').then(module => module.createGarageStage(canvas, {frame})),
 } = {}) {
   bindPress(root, 'button');
   const fittedReady = new Set();
@@ -433,14 +433,18 @@ export function mountMechanicalGarage(root, state, {
   scope.addEventListener('resize', () => stopWashGesture());
   scope.addEventListener('pagehide', () => { stopWashGesture(); persistWash(); });
 
+  function dressed(car) {
+    const {save} = state.state, loadout = {...preview.loadout(save,car),...save.livery?.[car]};
+    if(save.conditions)loadout.condition=screen === 'wash' ? washing.initial : save.conditions[car];
+    return loadout;
+  }
   function refreshStage() {
     const {save} = state.state;
     const slot = main.querySelector('[data-stage-slot]');
     canvas.hidden = !slot || !view || suspended;
     if (!slot) return;
     const car=screen==='car-detail'?inspection:save.car;
-    const loadout = {...preview.loadout(save,car),...save.livery?.[car]};
-    if(save.conditions)loadout.condition=screen === 'wash' ? washing.initial : save.conditions[car];
+    const loadout = dressed(car);
     if(screen==='car-detail' && sample)loadout.paint=sample;
     if (screen === 'exterior' && trying) {
       if (lookGroup === 'sticker') loadout.marks = setMark(loadout,car,markSpot,trying);
@@ -476,8 +480,8 @@ export function mountMechanicalGarage(root, state, {
     const color = itemById(save.garage[save.car].paint)?.color ?? STOCK[save.car];
     const item = itemById(itemId);
     const current = () => count === partRequest && !suspended && host.isConnected;
-    partImport ??= import('./part-viewer.mjs?v=drag-2');
-    comparisonImport ??= import('./part-comparison.mjs?v=drag-2');
+    partImport ??= import('./part-viewer.mjs?v=touch-1');
+    comparisonImport ??= import('./part-comparison.mjs?v=touch-1');
     await Promise.all([
       partImport.then(module=>{
         if (!current()) return;
@@ -576,6 +580,11 @@ export function mountMechanicalGarage(root, state, {
       showedWashGuide = true;
     }
     render();
+    // The first number or sticker on a car needs a paint of its own.
+    if (next === 'exterior') {
+      const look = dressed(car);
+      if (!look.marks) view?.warm?.(car,{...look,marks:marksForLook(look,car)});
+    }
     if(announcement){
       const alert=document.createElement('p');
       alert.className='race-notice';
@@ -641,7 +650,11 @@ export function mountMechanicalGarage(root, state, {
   }
 
   async function prepare(id){
-    try{await prepareCar(id);return true;}
+    try{
+      await prepareCar(id);
+      if(!suspended)await view?.ready?.(id,dressed(id));
+      return true;
+    }
     catch{
       const message='차를 불러오지 못했어요. 다시 눌러 주세요.';
       const alert=document.createElement('p');

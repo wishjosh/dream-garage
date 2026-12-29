@@ -4,6 +4,9 @@ img,a{-webkit-user-drag:none;}
 input:not([type=checkbox]),textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;}
 /* Safari needs its prefixed selection/callout rules on non-button HUD labels too. */
 #world,#hud,#hud *,#countdown,#recovery-effect,#recovery-effect *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;}
+/* iPhones ignore user-scalable=no. A page left a little zoomed by two fingers or a double tap moves every button away from
+   where it is felt, so only scrolling is allowed; the garage zooms its car by itself. */
+html{touch-action:pan-x pan-y;}
 #world,#hud{touch-action:none;}
 #recovery-effect{position:fixed;inset:0;z-index:2;pointer-events:none;border:2px solid #b8f2df66;background:#b8f2df08;box-shadow:inset 0 0 35px #a8eacf25;opacity:var(--recovery-opacity,.6);}
 #recovery-effect[hidden]{display:none!important;}

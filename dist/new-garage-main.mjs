@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
-import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=drag-2';
-import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=drag-2';
-import {garagePixels} from './studies/garage-mech/garage-viewport.mjs?v=drag-2';
+import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=touch-1';
+import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=touch-1';
+import {garagePixels} from './studies/garage-mech/garage-viewport.mjs?v=touch-1';
 
 function stylesheet(path, parent) {
   const link = document.createElement('link');
@@ -50,7 +50,7 @@ function sharedStageRenderer(renderer, canvas) {
   const viewport = new T.Vector4();
   const scissor = new T.Vector4();
 
-  return (scene, camera, area) => {
+  const draw = (scene, camera, area) => {
     const ratio = renderer.getPixelRatio();
     renderer.getDrawingBufferSize(size);
     const {width:w,height:h} = garagePixels(area,ratio,size.x,size.y);
@@ -78,6 +78,8 @@ function sharedStageRenderer(renderer, canvas) {
       renderer.toneMappingExposure = exposure;
     }
   };
+  draw.compile = (object, scene, camera) => renderer.compileAsync(object, camera, scene);
+  return draw;
 }
 
 export async function installNewGarage({renderer, fleet, state, start, launchCup, replayCup, cupLabel, progress, onTitle, onDriftGuide, refreshSettings = () => {}}) {
@@ -114,7 +116,7 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
   });
   await Promise.all([
     stylesheet('./new-garage-main.css?v=deep-color-1', document.head),
-    stylesheet('./studies/garage-mech/garage-mech.css?v=drag-2', shadow),
+    stylesheet('./studies/garage-mech/garage-mech.css?v=touch-1', shadow),
   ]);
 
   return {

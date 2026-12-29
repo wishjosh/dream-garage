@@ -1,6 +1,6 @@
 // Everything on the glass in the drag race: the round dial, the lights, the thin line of the race, the finger and the result.
 import {onTap} from '../tap-feedback.mjs?v=pedal-lamp-1';
-import {GEARS,ZONE,DIAL,NONE,EARLY,LATE,GOOD,PERFECT,LENGTH,zoneOf,dialAt} from './drag-rules.mjs?v=drag-2';
+import {GEARS,ZONE,DIAL,NONE,EARLY,LATE,GOOD,PERFECT,LENGTH,zoneOf,dialAt} from './drag-rules.mjs?v=touch-1';
 
 const HAND='<path d="M20 45V13a5.2 5.2 0 0 1 10.4 0v17.5l11.4 2.6a6.4 6.4 0 0 1 4.9 7l-1.6 11.4A8.6 8.6 0 0 1 36.6 59H26.9a9 9 0 0 1-6.7-3L10 44.6a4.1 4.1 0 0 1 5.7-5.9z"/>';
 const hand=extra=>'<svg viewBox="0 0 56 64" aria-hidden="true">'+HAND+(extra??'')+'</svg>';
@@ -11,7 +11,7 @@ const MISSED=.9; // seconds the mark of a miss stays
 const angle=at=>(-90+(at-DIAL.mid)*285)*Math.PI/180;
 
 export function createDragScreen({levels,onStart,onAgain,onNext,onLeave}){
- const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./drag.css?v=drag-2',import.meta.url).href;document.head.append(sheet);
+ const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./drag.css?v=touch-1',import.meta.url).href;document.head.append(sheet);
  const box=document.createElement('div');box.id='drag';box.dataset.stage='loading';
  box.innerHTML='<div class="drag-pad-area" aria-label="화면 아무 곳이나 눌러요"></div>'+
   '<div class="drag-line" aria-hidden="true"><i class="flag"></i><b class="rival"></b><b class="mine"></b></div>'+
@@ -22,7 +22,7 @@ export function createDragScreen({levels,onStart,onAgain,onNext,onLeave}){
   '<button type="button" class="drag-leave" data-do="leave" aria-label="차고로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M9 20v-6h6v6"/></svg></button>'+
   '<canvas class="drag-paper" aria-hidden="true"></canvas>'+
   '<section class="drag-result" aria-live="polite"><div class="head"><strong class="rank"></strong><p class="time"></p><div class="marks" role="img"></div></div>'+
-  '<div class="acts"><button type="button" class="go" data-do="again">다시</button><button type="button" class="next" data-do="next"><span></span><i class="steps"></i></button><button type="button" class="home" data-do="leave">차고로</button></div></section>'+
+  '<div class="acts"><button type="button" class="next" data-do="next"><span></span><i class="steps"></i></button><button type="button" class="go" data-do="again">다시</button></div></section>'+
   '<div class="drag-pause"><button type="button" class="go" data-do="again">다시</button><button type="button" class="home" data-do="leave">차고로</button></div>'+
   '<p class="drag-note" role="status"></p>';
  document.body.append(box);
@@ -119,7 +119,8 @@ export function createDragScreen({levels,onStart,onAgain,onNext,onLeave}){
   lamp(now){lamps.forEach((l,i)=>{l.toggleAttribute('data-on',now===i+1);});},
   pressed(on){pad.toggleAttribute('data-down',on);dial.toggleAttribute('data-down',on);},
   race(level,first){box.toggleAttribute('data-first',first);grade.getAnimations().forEach(a=>a.cancel());grade.textContent='';lamps.forEach(l=>l.removeAttribute('data-on'));dial.removeAttribute('data-lit');pad.removeAttribute('data-down');dial.removeAttribute('data-down');faceGear=-1;$('.drag-note').textContent='';void level;rehearse();},
-  ready(on){$('.acts').inert=!on;},
+  // One tap too many lands where the thumb was drumming: there stands the button that does no harm, and the way out is far off.
+  ready(on){$('.acts').inert=$('.drag-leave').inert=!on;},
   busy(on){box.toggleAttribute('data-busy',on);},
   note(text){$('.drag-note').textContent=text;},
   result({won,time,gap,marks,level,last,calm}){

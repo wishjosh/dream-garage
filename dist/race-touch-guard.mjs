@@ -12,7 +12,10 @@ export function installRaceTouchGuard({isPlaying,root=document}){
  for(const name of ['selectstart','contextmenu','dragstart'])on(name,event=>{if(!typing(event)){event.preventDefault();clear();}});
  // iPhones show the text magnifier when a pedal is tapped and then held, whatever the styles say. Only cancelling the touch stops it.
  const hold=event=>{if(isPlaying()&&event.cancelable&&!event.target?.closest?.(CLICKED))event.preventDefault();};
+ const stop=event=>event.preventDefault();
  root.addEventListener('touchstart',hold,{capture:true,passive:false});listeners.push(['touchstart',hold]);
+ // Safari's own pinch, which would leave the whole page zoomed.
+ for(const name of ['gesturestart','gesturechange'])root.addEventListener(name,stop,{capture:true,passive:false}),listeners.push([name,stop]);
  on('pointerdown',clear);on('selectionchange',clear);
  return{dispose(){for(const[name,fn]of listeners)root.removeEventListener(name,fn,{capture:true});}};
 }

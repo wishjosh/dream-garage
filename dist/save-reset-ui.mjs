@@ -1,5 +1,5 @@
-import {applyImport, applyRestore, hasProgress, prepareReset, prepareRestore} from './save-transfer.mjs?v=drag-2';
-import {medalCount} from './course-medals.mjs?v=drag-2';
+import {applyImport, applyRestore, hasProgress, prepareReset, prepareRestore} from './save-transfer.mjs?v=touch-1';
+import {medalCount} from './course-medals.mjs?v=touch-1';
 
 const won = save => '상금 ' + save.coins.toLocaleString('ko-KR') + ' C · 완주 ' + save.races.toLocaleString('ko-KR') + '회 · 메달 ' + medalCount(save.medals) + '개';
 

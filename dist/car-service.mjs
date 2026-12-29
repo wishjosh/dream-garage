@@ -1,4 +1,4 @@
-import {createCondition,SIDES,PIECES} from './car-condition.mjs?v=drag-2';
+import {createCondition,SIDES,PIECES} from './car-condition.mjs?v=touch-1';
 
 export function readCondition(raw){
  const car=createCondition(raw);

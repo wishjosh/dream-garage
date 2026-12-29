@@ -1,17 +1,17 @@
-import {carSize} from '../../race-coupes/catalog.mjs?v=drag-2';
+import {carSize} from '../../race-coupes/catalog.mjs?v=touch-1';
 import * as T from '../../vendor/three.module.js';
 import {disposeDress} from '../../garage-visual.mjs?v=cleanup-six-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
-import {parkCar} from '../coastal-motion/car-contact.mjs?v=drag-2';
+import {parkCar} from '../coastal-motion/car-contact.mjs?v=touch-1';
 
-import {STOCK, WINGS} from '../../race-coupes/customization.mjs?v=drag-2';
-import {wheelThumbnails, wingThumbnails, styleThumbnails} from '../../garage-wheel-thumbnails.mjs?v=drag-2';
-import {CATALOG, itemById} from '../../garage-core.mjs?v=drag-2';
-import {hasStyle,styleNames} from '../../race-coupes/style-options.mjs?v=drag-2';
-import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=drag-2';
-import {createWashBrush} from './garage-wash.mjs?v=drag-2';
-import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=drag-2';
-import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?v=drag-2';
+import {STOCK, WINGS} from '../../race-coupes/customization.mjs?v=touch-1';
+import {wheelThumbnails, wingThumbnails, styleThumbnails} from '../../garage-wheel-thumbnails.mjs?v=touch-1';
+import {CATALOG, itemById} from '../../garage-core.mjs?v=touch-1';
+import {hasStyle,styleNames} from '../../race-coupes/style-options.mjs?v=touch-1';
+import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from './garage-focus.mjs?v=touch-1';
+import {createWashBrush} from './garage-wash.mjs?v=touch-1';
+import {fitGarageViewport, garagePixels, garageViewport} from './garage-viewport.mjs?v=touch-1';
+import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?v=touch-1';
 
 // What the car mirrors in the garage: a wide soft lamp in the ceiling, walls that fade upwards and a dark floor.
 // It is drawn as numbers once, small enough to cost nothing, and takes the place of an outdoor photograph.
@@ -87,6 +87,7 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
       if (canvas.width !== width || canvas.height !== height) renderer.setSize(width,height,false);
       renderer.render(scene, camera);
     };
+    renderFrame.compile = (object, scene, camera) => renderer.compileAsync(object, camera, scene);
   }
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(38, 1, .1, 30);
@@ -100,6 +101,7 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
 
   scene.environment = garageRoom();
   scene.environmentIntensity = .8;
+  let waiting, asked = 0;
   let current, model, measurements, wash, pose, area, washAnimation = 0;
   // Marks on the damaged sides: where each side is on the car, and who wants to know where that is on screen.
   const spots = {}, watched = {sides: [], tell: null};
@@ -271,13 +273,36 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
       }
       return styles.get(key);
     },
+    // Drawing a car for the first time makes the phone stand still while its shader programs are built. Built here
+    // first, beside the picture on screen, they are ready when the car is shown and every tap is still heard.
+    async ready(car, loadout) {
+      const finish = JSON.stringify(loadout), mine = ++asked;
+      if (!renderFrame.compile || current?.car === car || waiting?.car === car && waiting.finish === finish) return;
+      const next = makeModel(car,loadout);
+      // A phone that never says it is done must not keep the child waiting.
+      try { await Promise.race([renderFrame.compile(next,scene,camera), new Promise(done => setTimeout(done,6000))]); }
+      catch { release(next); return; }
+      if (mine !== asked) { release(next); return; }
+      if (waiting) release(waiting.model);
+      waiting = {car, finish, model: next};
+    },
+    // The same for a look the child is likely to try next, without waiting for it.
+    async warm(car, loadout) {
+      if (!renderFrame.compile) return;
+      const next = makeModel(car,loadout);
+      try { await renderFrame.compile(next,scene,camera); } catch { /* It is then built when it is chosen. */ }
+      release(next);
+    },
     show(car, loadout, raised, focus = null) {
       const finish = JSON.stringify(loadout);
+      asked++;
       const sameCar = current?.car === car, washing = focus === 'wash';
       let old;
       if (!sameCar || current.finish !== finish || Boolean(wash) !== washing) {
         const brush = washing ? createWashBrush() : null;
-        const next = makeModel(car,loadout,brush?.uniforms);
+        const made = !washing && waiting?.car === car && waiting.finish === finish ? waiting.model : null;
+        if (made) waiting = undefined;
+        const next = made ?? makeModel(car,loadout,brush?.uniforms);
         old = takeAway();
         model = next;
         measurements = measureFocus(model, fleet.rig.wheels.map(wheel => wheel.name));
@@ -318,6 +343,7 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
       } else draw();
       // The paint shaders live as long as a car uses them, so the last car goes only after the new one was drawn.
       if (old) release(old);
+      if (waiting) { release(waiting.model); waiting = undefined; }
     },
     // Tell whether the whole car is in view, so that the way back shows only when it is needed.
     watchView(tell) { tellView = tell; told = ''; if (model) draw(); },
@@ -407,6 +433,8 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
     suspend() {
       cancelAnimationFrame(turning);
       current = undefined;
+      asked++;
+      if (waiting) { release(waiting.model); waiting = undefined; }
       releaseCar();
       canvas.width = canvas.height = 0;
     },
