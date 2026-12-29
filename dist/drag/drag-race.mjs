@@ -10,7 +10,7 @@ import {createFrameClock} from '../frame-smoothing.mjs?v=car-weight-1';
 import {installRaceTouchGuard} from '../race-touch-guard.mjs?v=garage-paint-1';
 import {SOUND_GESTURES} from '../phone-audio.mjs?v=phone-sound-1';
 import {endingFanfare} from '../cup-ending-sound.mjs?v=garage-paint-1';
-import {createRace,makePlan,powerOf,speedOf,dialAt,seeded,RIVALS,GEARS,ZONE,DIAL,LENGTH,FINISH_VIEW,PERFECT,GOOD} from './drag-rules.mjs?v=drag-1';
+import {createRace,makePlan,easier,powerOf,speedOf,dialAt,seeded,RIVALS,GEARS,ZONE,DIAL,LENGTH,FINISH_VIEW,PERFECT,GOOD} from './drag-rules.mjs?v=drag-1';
 import {buildStrip,START,LANE,NOSE} from './drag-strip.mjs?v=drag-1';
 import {createDragScreen} from './drag-screen.mjs?v=drag-1';
 
@@ -31,16 +31,16 @@ function createRacer(id,car,side){
 }
 
 export async function installDrag({mode,renderer,scene,camera,track,courseScene,carLight,quality,drivingSound,warmScene,car,look,tuning,calm,leave,testing=false}){
- const strip=buildStrip(scene,track),power=powerOf(tuning),level={now:0,best:0},cars=CARS.map(pair=>pair.find(id=>id!==car));
+ const strip=buildStrip(scene,track),power=powerOf(tuning),level={now:0,best:0,lost:0},cars=CARS.map(pair=>pair.find(id=>id!==car));
  const sin=Math.sin(strip.heading),cos=Math.cos(strip.heading),yaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),strip.heading);
  const tilt=new T.Quaternion(),turn=new T.Quaternion(),angles=new T.Euler(),axle=new T.Vector3(1,0,0),aim=new T.Vector3();
  const player=createRacer('player',car,1),rival=createRacer('bot0',cars[0],-1),racers=[player,rival],visuals=[],effects=[createDriftEffects(scene),createDriftEffects(scene)];
  let race=null,stage='ready',time=0,shown=0,lastShown=0,frames=0,avgFrame=16,crossed=0,cut=false,stageAt=0,clock=createFrameClock(),wall=0;
  let build,seed=(Date.now()^0x5bd1e995)>>>0,pull=0,wide=0,near=0,lampWas=0,first={hold:true,tap:true},coached=false,idle=0,fanfare=null;
- const pointers=new Set();let held=false,beam=null;scene.traverse(o=>{if(o.isSpotLight)beam=o;});
+ const pointers=new Set();let held=false;
  // Handed to the shared drawing and sound code every frame, so nothing new is made while driving.
  const flatGround=()=>0,fire=racers.map(racer=>({racer,body:null,pipes:null,exits:null,ground:flatGround,height:400,haze:0,throttle:true,dark:true}));
- const night={dt:0,camera,racers,player,driving:false},noise={player,active:false,throttle:false,view:'chase',speedEffects:{rateScale:1,wind:0,crossing:0}};
+ const night={dt:0,camera,racers,player,driving:false,front:false},noise={player,active:false,throttle:false,view:'chase',speedEffects:{rateScale:1,wind:0,crossing:0}};
 
  function dressCar(i,id,index){
   const old=visuals[i];if(old){scene.remove(old.root);old.coupe.dispose();old.rendering.dispose();}
@@ -148,13 +148,13 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
  const screen=createDragScreen({mode,levels:RIVALS.length,onStart:()=>{sound(true);begin();},onAgain:()=>begin(),onNext:()=>choose((level.now+1)%RIVALS.length),onLeave:()=>{drivingSound.stop();leave();},
   onMode:next=>{if(next===mode)return;mode=next;const url=new URL(location.href);url.searchParams.set('drag',mode);history.replaceState(null,'',url);screen.mode(mode);if(stage!=='ready')begin();}});
  async function choose(next){
-  screen.busy(true);
+  level.lost=0;  screen.busy(true);
   try{await load(next);screen.busy(false);begin();}
   catch{screen.busy(false);screen.note('차를 불러오지 못했어요');}
  }
  function setStage(next){stage=next;stageAt=wall;screen.stage(next);}
  function reset(){
-  race=createRace({mode,plan:makePlan(RIVALS[level.now],seeded(seed++)),power});
+  race=createRace({mode,plan:makePlan(easier(RIVALS[level.now],level.lost),seeded(seed++)),power});
   time=0;cut=false;crossed=0;pull=wide=near=0;lampWas=0;idle=0;held=false;pointers.clear();
   for(const r of racers){r.turned=r.spun=r.pitchSpeed=r.last=r.push=r.flame=r.seen=r.spin=0;r.boosting=false;r.motion.pitch=0;r.dial=DIAL.idle;r.gearbox.surge=0;for(const w of r.wheels)w.rotation=0;place(r,0,0,0);}
   effects[0].reset();effects[1].reset();
@@ -163,7 +163,8 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
  function finish(){
   const won=race.rank()===1,{me}=race;first[mode]=me.marks.filter(m=>m>=GOOD).length<2;
   if(won)level.best=Math.max(level.best,level.now+1);
-  drivingSound.stop();effects[0].reset();effects[1].reset();park(won);cut=true;
+  level.lost=won?0:level.lost+1;
+  drivingSound.stop();effects[0].reset();effects[1].reset();park(won);cut=true;courseScene.mood?.dry();
   screen.result({won,time:me.done?me.done-race.state.green:0,gap:me.done&&race.rival.done?race.rival.done-me.done:0,marks:me.marks,launch:me.launch,level:level.now,last:level.now===RIVALS.length-1,calm:calm()});
   if(won)fanfare=endingFanfare(drivingSound)??null;
   setStage('flash');
@@ -247,10 +248,8 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
    effects[i].step(dt,f);
   }
   carLight.follow(visuals,racers);
-  night.dt=dt;night.driving=stage==='run'||stage==='finish';
+  night.dt=dt;night.driving=stage==='run'||stage==='finish';night.front=cut;
   courseScene.tick(dt);courseScene.mood?.frame(night);
-  // Seen from the front the lamp of the car turns the wet road white, so it is off there.
-  if(beam&&cut)beam.intensity=0;
   courseScene.update(null,player);
   // The sharpness only changes between races: a new canvas size in the middle of one would cost a frame or two.
   if(stage!=='run'&&stage!=='finish'&&stage!=='lights'&&renderer.getPixelRatio()!==quality.ratio)renderer.setPixelRatio(quality.ratio);
@@ -265,7 +264,7 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
   else if(stage==='flash'&&wall-stageAt>1.15)setStage('result');
   if(stage==='paused')return;
   draw(Math.min(step,.05)*(cut&&stage==='finish'?SLOW:1));
-  screen.draw(player.dial,race.me,race.rival,player.speed);
+  screen.draw(player.dial,race.me,race.rival,player.speed,race.lamp(time)===3,time);
   if(stage!=='flash'&&stage!=='result'){
    noise.active=stage!=='ready';noise.throttle=race.me.launched?race.me.gas>0:player.dial>.2;noise.speedEffects.wind=player.speed*.0007+(player.boosting?.03:0);
    drivingSound.update(noise);

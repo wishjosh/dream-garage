@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRace,makePlan,gradeOf,dialAt,speedOf,powerOf,seeded,RIVALS,GEARS,ZONE,LIGHTS,DIAL,LENGTH,NONE,EARLY,LATE,GOOD,PERFECT} from '../dist/drag/drag-rules.mjs';
+import {createRace,makePlan,easier,gradeOf,dialAt,speedOf,powerOf,seeded,RIVALS,GEARS,ZONE,LIGHTS,DIAL,LENGTH,NONE,EARLY,LATE,GOOD,PERFECT} from '../dist/drag/drag-rules.mjs';
 
 const MODES=['hold','tap'],steady={react:.4,errors:[0,0,0,0,0]};
 // Presses given as [kind, time] and handed over with the picture that follows them, as a phone does.
@@ -125,4 +125,10 @@ test('rivals keep to the same rules, and tuned parts help only a little',()=>{
  const best=powerOf({force:1.35,maxSpeed:1.35});assert.ok(best>1&&best<1.02,'power '+best);
  for(let gear=1;gear<=GEARS.length;gear++)assert.ok(Math.abs(dialAt(gear,GEARS[gear-1])-DIAL.mid)<1e-9);
  assert.equal(LENGTH,400);
+});
+test('two losses in a row make the same rival a little slower, never more than .6 s',()=>{
+ for(const rival of RIVALS){
+  assert.equal(easier(rival,0),rival);assert.equal(easier(rival,1),rival);
+  assert.ok(Math.abs(easier(rival,2).react-rival.react-.2)<1e-9);assert.ok(Math.abs(easier(rival,9).react-rival.react-.6)<1e-9);
+ }
 });

@@ -1,6 +1,6 @@
 // Everything on the glass in the drag race: the round dial, the lights, the thin line of the race, the finger and the result.
 import {onTap} from '../tap-feedback.mjs?v=pedal-lamp-1';
-import {GEARS,ZONE,DIAL,NONE,EARLY,LATE,GOOD,PERFECT,LENGTH,zoneOf} from './drag-rules.mjs?v=drag-1';
+import {GEARS,ZONE,DIAL,NONE,EARLY,LATE,GOOD,PERFECT,LENGTH,zoneOf,dialAt} from './drag-rules.mjs?v=drag-1';
 
 const HAND='<path d="M20 45V13a5.2 5.2 0 0 1 10.4 0v17.5l11.4 2.6a6.4 6.4 0 0 1 4.9 7l-1.6 11.4A8.6 8.6 0 0 1 36.6 59H26.9a9 9 0 0 1-6.7-3L10 44.6a4.1 4.1 0 0 1 5.7-5.9z"/>';
 const hand=extra=>'<svg viewBox="0 0 56 64" aria-hidden="true">'+HAND+(extra??'')+'</svg>';
@@ -9,6 +9,7 @@ const HOLD_ICON='<svg viewBox="0 0 84 64" aria-hidden="true"><g transform="trans
 const TAP_ICON='<svg viewBox="0 0 84 64" aria-hidden="true"><g transform="translate(-4 0)">'+HAND+'</g><path class="sign" d="M58 22h6M58 36h6M58 50h6M72 22h6M72 36h6M72 50h6"/></svg>';
 const WORDS={[PERFECT]:'딱!',[GOOD]:'좋아!',[EARLY]:'빨랐어',[LATE]:'늦었어'},KINDS={[NONE]:'none',[PERFECT]:'perfect',[GOOD]:'good',[EARLY]:'early',[LATE]:'late'};
 const COACH={press:'꾹',hold:'꾹',lift:'떼기!',tap:'톡!',ready:'',"":''};
+const MISSED=.9; // seconds the mark of a miss stays
 // Straight up is the middle of the green zone, on every gear.
 const angle=at=>(-90+(at-DIAL.mid)*285)*Math.PI/180;
 
@@ -55,15 +56,23 @@ export function createDragScreen({mode,levels,onStart,onAgain,onNext,onLeave,onM
    const [a,b]=zoneOf(gear,ZONE.good),[c,d]=zoneOf(gear,ZONE.perfect);
    arc(faceInk,r,Math.min(1,b),1,thick,bright?'rgba(20,26,2,.4)':'rgba(255,112,84,.42)');
    arc(faceInk,r,a,b,thick,bright?'#7f9e12':'rgba(200,245,42,.5)');arc(faceInk,r,c,d,thick*1.25,bright?'#ffffff':'#d9ff45');
-  }else if(gear===0){const [a,b]=[DIAL.ready-.05,DIAL.ready+.05];arc(faceInk,r,a,b,thick,'rgba(200,245,42,.4)');}
+  }else if(gear===0)arc(faceInk,r,DIAL.ready-.05,DIAL.ready+.05,thick,bright?'#7f9e12':'rgba(255,255,255,.3)');
  }
- function draw(at,me,rival,speed){
+ // One rule for the whole race: the dial turns green, now is the moment. At the start that is the green light.
+ function draw(at,me,rival,speed,green,now){
   const gear=me.launched?me.gear:0,zone=gear&&gear<=GEARS.length&&!me.done;
-  const bright=zone&&Math.abs(me.p-GEARS[gear-1])<=ZONE.good?1:0;
+  const bright=(zone?Math.abs(me.p-GEARS[gear-1])<=ZONE.good:gear===0&&green)?1:0;
   if(gear!==faceGear||bright!==lit){paintFace(gear,bright);dial.toggleAttribute('data-lit',!!bright);}
   ink.setTransform(1,0,0,1,0,0);ink.clearRect(0,0,canvas.width,canvas.height);ink.drawImage(face,0,0);ink.setTransform(ratio,0,0,ratio,0,0);
   const R=size/2,r=R-size*.085,thick=size*.095,a=angle(at);
-  arc(ink,r-thick*.72,.1,Math.max(.101,at),thick*.3,bright?'#141a02':'#f6f7f9');
+  // After a miss the old needle stays for a moment, with a bar to where the green began or ended.
+  const left=me.shifts?1-(now-me.changed)/MISSED:0,kind=left>0?me.marks[me.shifts-1]:NONE;
+  if(kind===EARLY||kind===LATE){
+   const was=me.shifts,from=dialAt(was,GEARS[was-1]+me.errors[was-1]),edge=dialAt(was,GEARS[was-1]+(kind===EARLY?-1:1)*ZONE.good),b=angle(from);
+   ink.globalAlpha=Math.min(1,left*3);arc(ink,r,Math.min(from,edge),Math.max(from,edge,Math.min(from,edge)+.004),thick*.55,'#ff8a5c');
+   ink.beginPath();ink.moveTo(R+Math.cos(b)*(r-thick*1.5),R+Math.sin(b)*(r-thick*1.5));ink.lineTo(R+Math.cos(b)*(r+thick*.62),R+Math.sin(b)*(r+thick*.62));
+   ink.lineCap='round';ink.lineWidth=size*.034;ink.strokeStyle='#ff8a5c';ink.stroke();ink.lineCap='butt';ink.globalAlpha=1;
+  }  arc(ink,r-thick*.72,.1,Math.max(.101,at),thick*.3,bright?'#141a02':'#f6f7f9');
   ink.beginPath();ink.moveTo(R+Math.cos(a)*(r-thick*1.5),R+Math.sin(a)*(r-thick*1.5));ink.lineTo(R+Math.cos(a)*(r+thick*.62),R+Math.sin(a)*(r+thick*.62));
   ink.lineCap='round';ink.lineWidth=size*.034;ink.strokeStyle=bright?'#141a02':'#ffffff';ink.stroke();ink.lineCap='butt';
   if(gear!==lastGear){lastGear=gear;gearText.textContent=gear||'N';}

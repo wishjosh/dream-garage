@@ -195,6 +195,8 @@ export const RIVALS=Object.freeze([
  {react:.39,reactSpread:.05,spread:.12},
 ]);
 export function seeded(seed){let n=seed>>>0||1;return()=>{n=(n+0x6d2b79f5)>>>0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+// A child who loses twice in a row meets the same rival a little slower off the line and less even, until it is beaten.
+export const easier=(rival,losses)=>{const e=Math.min(.6,.2*Math.max(0,losses-1));return e?{...rival,react:rival.react+e,spread:rival.spread+e*.35}:rival;};
 export function makePlan({react,reactSpread,spread},random=Math.random){
  const bell=()=>Math.sqrt(-2*Math.log(1-random()))*Math.cos(2*Math.PI*random());
  return {react:clamp(react+reactSpread*bell(),.16,1.2),errors:GEARS.map(()=>clamp(spread*bell(),-.35,.5))};

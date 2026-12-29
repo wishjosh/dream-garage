@@ -301,7 +301,8 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadR
  // Where a car's lamps sit, in metres from its middle: sideways, up, forwards. A car that knows its own tail
  // lamps says so in `tailAt`, with a last number for the right lamp: 0 when it is broken.
  const TAIL=[.56,.7,-2.16],HEAD=[.68,.63,2.1];
- function frame({dt,camera,racers,player,driving=true}){
+ // `front`: the car comes towards the view. Its lamp would only burn the wet road white there, so it is off.
+ function frame({dt,camera,racers,player,driving=true,front=false}){
   if(!on||!player)return;
   uniforms.focus.value=player.s;
   layers.halo.focus(player.s);layers.image.focus(player.s);layers.pool.focus(player.s);
@@ -344,7 +345,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadR
   const [,sy,sz]=carSize(player.car);
   headlight.position.set(player.x+sin*1.7*sz,y+.75*sy,player.z+cos*1.7*sz);
   headlight.target.position.set(player.x+sin*26,y-.6,player.z+cos*26);
-  headlight.intensity=230;
+  headlight.intensity=front?0:230;
  }
  apply(night);
  lightTrial.watch('wave',value=>{wave=value;applyLightLooks();});
@@ -357,7 +358,7 @@ export function createNightRain({scene,track,renderer,lamps,parts,glows=[],roadR
   if(on!==night)apply(night);
   return true;
  }
- return {set,frame,lamps,spray:spray.stats,get on(){return on;}};
+ return {set,frame,dry:spray.clear,lamps,spray:spray.stats,get on(){return on;}};
 }
 
 // A few lit rooms on each tower floor, drawn once; each tower style lights a different pattern of rooms.
