@@ -15,18 +15,23 @@ import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?
 
 // What the car mirrors in the garage: a wide soft lamp in the ceiling, walls that fade upwards and a dark floor.
 // It is drawn as numbers once, small enough to cost nothing, and takes the place of an outdoor photograph.
-const ROOM = {lamp: 1.7, lampWide: .85, lampLong: 1.5, back: .9, wall: .50, floor: .03, tint: [.80, 1, 1.5]};
+const ROOM = {lamp: 3.2, lampWide: .80, lampLong: 2.0, soft: .30, far: 2.3, wall: .10, floor: .012, tint: [.92, 1, 1.12]};
 export function garageRoom(width = 256, height = 128) {
   const half = T.DataUtils.toHalfFloat, data = new Uint16Array(width * height * 4);
   for (let j = 0; j < height; j++) {
     const up = Math.sin(((j + .5) / height - .5) * Math.PI), flat = Math.sqrt(1 - up * up);
     for (let i = 0; i < width; i++) {
       const turn = ((i + .5) / width - .5) * 2 * Math.PI, x = Math.cos(turn) * flat, z = Math.sin(turn) * flat;
-      const rise = Math.max(up, .0001), glow = (cx, cz, w, l) => up <= 0 ? 0 : Math.exp(-(((x / rise - cx) / w) ** 2 + ((z / rise - cz) / l) ** 2));
+      const rise = Math.max(up, .0001);
       const edge = T.MathUtils.smoothstep(up, -.03, .05);
       // The walls are lit from below the ceiling, so they are brightest a little above the horizon.
       const wall = ROOM.wall * edge * Math.exp(-(((up - .16) / .26) ** 2)) * (.75 - .25 * x);
-      const lamp = ROOM.lamp * glow(-.35, .25, ROOM.lampWide, ROOM.lampLong) + ROOM.back * glow(2.6, -1.2, 1.1, 1.6);
+      const edgeOf = (v, half) => 1 - T.MathUtils.smoothstep(Math.abs(v), half * (1 - ROOM.soft), half * (1 + ROOM.soft));
+      const panel = up <= 0 ? 0 : edgeOf(x / rise + .55, ROOM.lampWide) * edgeOf(z / rise - .2, ROOM.lampLong);
+      // The wall across from the child glows softly. The bonnet and the shoulders mirror it, and it ends in the dark.
+      const across = (x * .76 - z * .65) / flat;
+      const far = ROOM.far * T.MathUtils.smoothstep(across, .10, .95) * T.MathUtils.smoothstep(up, .02, .20) * (1 - T.MathUtils.smoothstep(up, .26, .50));
+      const lamp = ROOM.lamp * panel + far;
       const light = ROOM.floor + wall + lamp + .05 * edge;
       data.set([...ROOM.tint.map(c => half(light * c)), half(1)], (j * width + i) * 4);
     }
@@ -51,7 +56,7 @@ export function floorMirror(car) {
 
 export function createTurntable() {
   const turntable = new T.Group();
-  const deck = new T.MeshStandardMaterial({color: '#06070b', metalness: .08, roughness: 1, transparent: true, opacity: 1 - POLISH});
+  const deck = new T.MeshStandardMaterial({color: '#06070b', metalness: .08, roughness: 1, envMapIntensity: .3, transparent: true, opacity: 1 - POLISH});
   const radius = 2.85;
   const body = new T.Mesh(new T.CylinderGeometry(radius, radius, .025, 96), deck);
   body.position.y = -.0125;
@@ -86,10 +91,10 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(38, 1, .1, 30);
   const {turntable, vehicleMount, ring} = createTurntable();
-  scene.add(turntable, new T.HemisphereLight('#edf3fa', '#6d747d', 1.4));
-  const keyLight = new T.DirectionalLight('#f4f8ff', 2.3);
-  keyLight.position.set(-4, 5, 3);
-  const fill = new T.DirectionalLight('#ffffff', .8);
+  scene.add(turntable, new T.HemisphereLight('#edf3fa', '#6d747d', .42));
+  const keyLight = new T.DirectionalLight('#fffaf2', 1.7);
+  keyLight.position.set(-2.4, 6, 1.6);
+  const fill = new T.DirectionalLight('#ffffff', .35);
   fill.position.set(5, 3, -2);
   scene.add(keyLight, fill);
 

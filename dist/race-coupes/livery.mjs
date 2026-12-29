@@ -229,7 +229,7 @@ function roadPaint(shader){
 // All painted surfaces use metres in car space. Colour crosses panel joints
 // continuously, and the numerals follow the door, bonnet and roof curvature.
 export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=.41,rearZ=-1.8,doorSize=[.83,.40]},texture=doorPlate(team),fill=SHOWROOM,marks=null){
-  const road=fill!==SHOWROOM,material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
+  const road=true,material=new T.MeshStandardMaterial({color:'white',vertexColors:true,metalness:.24,roughness:.34});
   // The last number is the power of a street lamp near the car. All are out until the race lights them.
   const lampSpots=material.userData.lampSpots=Array.from({length:4},()=>new T.Vector4(0,0,0,0));
   const uniforms={
