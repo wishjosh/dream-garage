@@ -1,10 +1,12 @@
-// A straight 400 m against one rival, driven with a single button. Only numbers here: no screen, no sound.
-// Two ways to play the same race. hold: press to pull, let go to change up. tap: the car pulls by itself, a tap changes up.
-export const LENGTH=400;
+// A straight 475 m against one rival, driven with a single button. Only numbers here: no screen, no sound.
+// The car pulls by itself; one tap starts it and every further tap changes up. The marina straight has no room for more:
+// it is 510 m long and the last 25 m are needed behind the line.
+export const LENGTH=475;
 export const STEP=1/120;
 export const NONE=0,EARLY=1,LATE=2,GOOD=3,PERFECT=4;
-// Seconds from the start of a gear to the middle of its green zone. The sixth gear runs to the line.
-export const GEARS=Object.freeze([1.3,1.55,1.85,2.15,2.45]);
+// Seconds from the start of a gear to the middle of its green zone. Even hands that are late in every gear reach the sixth
+// before the view goes to the finish line, and good ones have about three seconds of it.
+export const GEARS=Object.freeze([1.2,1.45,1.7,1.95,2.2]);
 // Half widths of the zones (s): spot on, and good.
 export const ZONE=Object.freeze({perfect:.08,good:.25});
 // The dial: the needle starts a gear at `from`, the middle of the green zone is always at `mid`, and it stops at 1.
@@ -13,25 +15,25 @@ export const LIGHTS=Object.freeze({beat:.9,wait:.7,early:.1,hasty:.35,perfect:.2
 const RULE=Object.freeze({
  // The speed a clean run builds up: top (m/s), how fast it gets there (s), and how quickly a lost bit comes back (1/s).
  top:74,rise:7,back:.8,most:13,
- // A finger that comes back within this time never left (s).
- gap:.35,coast:1.3,
  // Creeping on spinning wheels until the launch, and the share of that wait the launch wins back.
  creep:4,creepPush:2.6,credit:.5,
  // Metres a grade wins or loses, spread over about a second. Each perfect in a row adds a share.
  perfect:2.6,row:.15,early:-2.4,haste:2,late:-1,shove:.28,
  // A gear held at the end of the dial changes by itself after this long (s).
  stuck:1.6,
- // The last metres need no finger: the view has gone to the finish line. The race ends this long after the rival (s).
- view:36,wait:8,
+ // The race ends this long after the rival (s).
+ wait:8,
 });
-export const FINISH_VIEW=RULE.view;
+// The view goes to the finish line this far before it (m).
+export const FINISH_VIEW=36;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const speedAt=(t,power)=>RULE.top*power*(1-Math.exp(-t/RULE.rise));
 
 // Where the needle stands after p seconds of pull in a gear.
 export function dialAt(gear,p){
  const mid=GEARS[gear-1];
- return mid?Math.min(1,DIAL.from+(DIAL.mid-DIAL.from)*p/mid):Math.min(.78,DIAL.from+.16*p);
+ // The last gear climbs all the way to the line and never comes to a stop.
+ return mid?Math.min(1,DIAL.from+(DIAL.mid-DIAL.from)*p/mid):DIAL.from+.48*(1-Math.exp(-p/1.9));
 }
 // Seconds of pull at which the needle reaches a place on the dial.
 const pullTo=(gear,at)=>GEARS[gear-1]*(at-DIAL.from)/(DIAL.mid-DIAL.from);
@@ -42,16 +44,17 @@ export function gradeOf(error){
  return off<=ZONE.perfect+1e-9?PERFECT:off<=ZONE.good+1e-9?GOOD:error<0?EARLY:LATE;
 }
 
-const NUMBERS=['d','v','push1','push2','run','gear','p','stuck','row','shifts','launched','launch','gas','lift','changed','done','power'];
-const newCar=power=>({d:0,v:0,push1:0,push2:0,run:0,gear:1,p:0,stuck:0,row:0,shifts:0,launched:0,launch:NONE,gas:0,lift:-9,changed:0,done:0,power,
+const NUMBERS=['d','v','push1','push2','run','gear','p','stuck','row','shifts','launched','launch','changed','done','power'];
+const newCar=power=>({d:0,v:0,push1:0,push2:0,run:0,gear:1,p:0,stuck:0,row:0,shifts:0,launched:0,launch:NONE,changed:0,done:0,power,
  marks:new Uint8Array(GEARS.length),errors:new Float64Array(GEARS.length)});
-const newState=power=>({n:0,e:0,lit:Infinity,green:Infinity,pending:0,held:0,me:newCar(power),rival:newCar(1)});
+// The lights start by themselves.
+const newState=power=>({n:0,e:0,lit:LIGHTS.wait,green:LIGHTS.wait+2*LIGHTS.beat,pending:0,me:newCar(power),rival:newCar(1)});
 function copyCar(to,from){
  for(let i=0;i<NUMBERS.length;i++)to[NUMBERS[i]]=from[NUMBERS[i]];
  for(let i=0;i<GEARS.length;i++){to.marks[i]=from.marks[i];to.errors[i]=from.errors[i];}
 }
 function copyState(to,from){
- to.n=from.n;to.e=from.e;to.lit=from.lit;to.green=from.green;to.pending=from.pending;to.held=from.held;
+ to.n=from.n;to.e=from.e;to.lit=from.lit;to.green=from.green;to.pending=from.pending;
  copyCar(to.me,from.me);copyCar(to.rival,from.rival);
 }
 // Speed on the road: the clean run plus the shove of the last change.
@@ -63,7 +66,7 @@ function reward(c,grade){
 }
 function launch(c,t,green){
  const wait=Math.max(0,t-green);
- c.launched=1;c.gear=1;c.p=0;c.changed=t;c.lift=t;c.run=RULE.credit*Math.min(wait,LIGHTS.spin);
+ c.launched=1;c.gear=1;c.p=0;c.changed=t;c.run=RULE.credit*Math.min(wait,LIGHTS.spin);
  c.launch=wait<=LIGHTS.perfect?PERFECT:wait<=LIGHTS.good?GOOD:LATE;
  // Waiting at the light already costs metres, so a slow launch gets no second punishment.
  if(c.launch===PERFECT)reward(c,PERFECT);
@@ -80,9 +83,8 @@ const canChange=c=>c.gear<=GEARS.length&&c.p>=pullTo(c.gear,DIAL.lift);
 // Moves one car by dt; t is the time at the end of it.
 function run(c,t,dt,spinning){
  if(c.launched&&!c.done){
-  const on=c.gas||t-c.lift<=RULE.gap||c.d>LENGTH-RULE.view;
-  let push=on?1:0;
-  if(on)c.p+=dt;else c.p=Math.max(0,c.p-dt*.6);
+  let push=1;
+  c.p+=dt;
   if(c.gear<=GEARS.length){
    const fade=GEARS[c.gear-1]+ZONE.good,end=pullTo(c.gear,1);
    // Past the green zone the pull fades, and at the end of the dial the speed stands still.
@@ -91,7 +93,7 @@ function run(c,t,dt,spinning){
   }
   c.run+=dt;
   const clean=speedAt(c.run,c.power),gain=RULE.top*c.power/RULE.rise*Math.exp(-c.run/RULE.rise);
-  c.v=Math.max(0,c.v+dt*(push*Math.min(RULE.most,gain+RULE.back*(clean-c.v))-(on?0:RULE.coast)));
+  c.v=Math.max(0,c.v+dt*push*Math.min(RULE.most,gain+RULE.back*(clean-c.v)));
  }else if(spinning)c.v=Math.min(RULE.creep,c.v+RULE.creepPush*dt);
  const move=c.push2/RULE.shove*dt;
  c.push2+=(c.push1-c.push2)/RULE.shove*dt;c.push1-=c.push1/RULE.shove*dt;
@@ -101,44 +103,25 @@ function run(c,t,dt,spinning){
  if(!c.done&&c.d>=LENGTH)c.done=t-dt*(c.d-LENGTH)/Math.max(1e-6,c.d-before);
 }
 
-function press(s,mode,t){
- const c=s.me;s.held=1;
- if(c.launched){
-  if(mode==='hold')c.gas=1;
-  else if(canChange(c)&&!c.done)change(c,t);
-  return;
- }
- if(mode==='hold'){if(s.lit===Infinity){s.lit=t;s.green=t+2*LIGHTS.beat;}s.pending=0;}
+function tap(s,t){
+ const c=s.me;
+ if(c.launched){if(canChange(c)&&!c.done)change(c,t);return;}
  // The first early tap settles it, so drumming at the lights cannot catch the green one.
- else if(s.pending)return;
- else if(t>=s.green)go(s,mode,t);
- else s.pending=t>=s.green-LIGHTS.early?s.green:s.green+LIGHTS.hasty;
+ if(s.pending)return;
+ // Just before green counts as green, any earlier starts a little late.
+ if(t>=s.green)go(s,t);else s.pending=t>=s.green-LIGHTS.early?s.green:s.green+LIGHTS.hasty;
 }
-function release(s,mode,t,cancelled){
- const c=s.me;s.held=0;
- if(mode!=='hold')return;
- if(!c.launched){
-  if(t>=s.green)go(s,mode,t);
-  // Just before green counts as green. Any earlier only puts the lights out: press again and they start over.
-  else if(!cancelled&&t>=s.green-LIGHTS.early)s.pending=s.green;
-  else{s.lit=s.green=Infinity;s.pending=0;}
-  return;
- }
- if(!c.gas)return;
- c.gas=0;c.lift=t;
- if(!cancelled&&!c.done&&canChange(c))change(c,t);
-}
-function go(s,mode,t){s.pending=0;launch(s.me,t,s.green);s.me.gas=mode==='tap'||s.held?1:0;}
+function go(s,t){s.pending=0;launch(s.me,t,s.green);}
 
-// One fixed step, cut at the exact moment of every press, light and change of the rival.
-function step(s,mode,plan,events){
+// One fixed step, cut at the exact moment of every tap, light and change of the rival.
+function step(s,plan,taps){
  const end=(s.n+1)*STEP;
  let t=s.n*STEP;
  for(;;){
-  const {rival}=s,own=events[s.e],i=rival.gear-1;
-  const input=own&&own.t<end?own.t:Infinity;
+  const {rival}=s,own=taps[s.e],i=rival.gear-1;
+  const input=own<end?own:Infinity;
   const mine=s.me.launched?Infinity:s.pending||s.green+LIGHTS.spin;
-  const theirs=rival.done||s.green===Infinity?Infinity:!rival.launched?s.green+plan.react:i<GEARS.length?rival.changed+GEARS[i]+plan.errors[i]:Infinity;
+  const theirs=rival.done?Infinity:!rival.launched?s.green+plan.react:i<GEARS.length?rival.changed+GEARS[i]+plan.errors[i]:Infinity;
   const next=Math.max(t,Math.min(input,mine,theirs)),stop=next<end?next:end;
   if(stop>t){
    // The wheels only spin once the light is green.
@@ -150,31 +133,27 @@ function step(s,mode,plan,events){
    t=stop;
   }
   if(stop===end)break;
-  if(next>=input&&input<=Math.min(mine,theirs)){
-   s.e++;
-   if(own.kind==='press')press(s,mode,t);else release(s,mode,t,own.kind==='cancel');
-  }else if(mine<=theirs)go(s,mode,t);
-  else if(!rival.launched){launch(rival,t,s.green);rival.gas=1;}
+  if(next>=input&&input<=Math.min(mine,theirs)){s.e++;tap(s,t);}
+  else if(mine<=theirs)go(s,t);
+  else if(!rival.launched)launch(rival,t,s.green);
   else change(rival,t);
  }
  s.n++;
 }
 
-// Presses arrive a little after the frame they belong to, and frames are 8 to 100 ms long. So a second copy of the
-// race waits a quarter of a second behind; a late press goes back to it and the time since then is worked out again.
+// Taps arrive a little after the frame they belong to, and frames are 8 to 100 ms long. So a second copy of the
+// race waits a quarter of a second behind; a late tap goes back to it and the time since then is worked out again.
 const BEHIND=.25;
-export function createRace({mode='hold',plan,power=1}){
- const base=newState(power),live=newState(power),events=[];
- if(mode==='tap')for(const s of [base,live]){s.lit=LIGHTS.wait;s.green=s.lit+2*LIGHTS.beat;}
+export function createRace({plan,power=1}){
+ const base=newState(power),live=newState(power),taps=[];
  let stale=false;
- const runTo=(s,time)=>{while((s.n+1)*STEP<=time+1e-9)step(s,mode,plan,events);};
+ const runTo=(s,time)=>{while((s.n+1)*STEP<=time+1e-9)step(s,plan,taps);};
  return {
-  mode,plan,state:live,me:live.me,rival:live.rival,
-  // kind: press, release, or cancel (the phone took the finger away: the pull ends, nothing is judged).
-  input(kind,time){
+  plan,state:live,me:live.me,rival:live.rival,
+  tap(time){
    const t=Math.max(time,base.n*STEP);
-   let at=events.length;while(at>base.e&&events[at-1].t>t)at--;
-   events.splice(at,0,{kind,t});
+   let at=taps.length;while(at>base.e&&taps[at-1]>t)at--;
+   taps.splice(at,0,t);
    if(t<live.n*STEP||at<live.e)stale=true;
   },
   advance(time){
@@ -192,7 +171,7 @@ export function createRace({mode='hold',plan,power=1}){
  };
 }
 
-// Rivals follow the very same rules. They differ only in how quickly and how evenly they press.
+// Rivals follow the very same rules. They differ only in how quickly and how evenly they tap.
 export const RIVALS=Object.freeze([
  {react:.55,reactSpread:.1,spread:.25},
  {react:.45,reactSpread:.1,spread:.18},

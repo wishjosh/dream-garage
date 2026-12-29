@@ -1,11 +1,11 @@
-import {serviceCar, fitWing, fitSplitter, saveWashedWear} from './car-service.mjs?v=garage-paint-1';
-import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=garage-paint-1';
-import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=garage-paint-1';
-import {markFit,setMark} from './race-coupes/mark-spots.mjs?v=garage-paint-1';
-import {CARS, itemById, transact} from './garage-core.mjs?v=garage-paint-1';
+import {serviceCar, fitWing, fitSplitter, saveWashedWear} from './car-service.mjs?v=drag-2';
+import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=drag-2';
+import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=drag-2';
+import {markFit,setMark} from './race-coupes/mark-spots.mjs?v=drag-2';
+import {CARS, itemById, transact} from './garage-core.mjs?v=drag-2';
 import {LEVELS} from './opponent-difficulty.mjs?v=pro-spread-1';
-import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=garage-paint-1';
-import {hasStyle, styleNames} from './race-coupes/style-options.mjs?v=garage-paint-1';
+import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=drag-2';
+import {hasStyle, styleNames} from './race-coupes/style-options.mjs?v=drag-2';
 
 export function newGarageCourseURL(href, course, screen = 'garage') {
   const url = new URL(courseURL(href, course, {garage: false}));

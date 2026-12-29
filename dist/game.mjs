@@ -1,70 +1,70 @@
-import {prepareCrash} from './crash-review.mjs?v=garage-paint-1';
-import {carSize,VEHICLES} from './race-coupes/catalog.mjs?v=garage-paint-1';
-import {crashView,airbornePose} from './crash-view.mjs?v=garage-paint-1';
-import {raceGrid} from './race-coupes/teams.mjs?v=garage-paint-1';
+import {prepareCrash} from './crash-review.mjs?v=drag-2';
+import {carSize,VEHICLES} from './race-coupes/catalog.mjs?v=drag-2';
+import {crashView,airbornePose} from './crash-view.mjs?v=drag-2';
+import {raceGrid} from './race-coupes/teams.mjs?v=drag-2';
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {createQuality,topRatio} from './render-quality.mjs?v=course-tour-1';
 import {prepareRaceVisual} from './race-rendering.mjs?v=traffic-1';
-import {loadCourseRuntime} from './course-runtime.mjs?v=garage-paint-1';
-import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=garage-paint-1';
-import {createDriftEffects} from './drift-boost-visuals.mjs?v=garage-paint-1';
+import {loadCourseRuntime} from './course-runtime.mjs?v=drag-2';
+import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=drag-2';
+import {createDriftEffects} from './drift-boost-visuals.mjs?v=drag-2';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pro-spread-1';
-import {canEnterCup,cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder, CUP_POINTS} from './race-cups.mjs?v=garage-paint-1';
-import {MEDAL_LEVELS,medalsFor} from './course-medals.mjs?v=garage-paint-1';
-import {createRaceSettlement} from './race-settlement.mjs?v=garage-paint-1';
-import {firstEnding} from './cup-ending-rules.mjs?v=garage-paint-1';
-import {installCupEnding} from './cup-ending.mjs?v=garage-paint-1';
+import {canEnterCup,cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder, CUP_POINTS} from './race-cups.mjs?v=drag-2';
+import {MEDAL_LEVELS,medalsFor} from './course-medals.mjs?v=drag-2';
+import {createRaceSettlement} from './race-settlement.mjs?v=drag-2';
+import {firstEnding} from './cup-ending-rules.mjs?v=drag-2';
+import {installCupEnding} from './cup-ending.mjs?v=drag-2';
 import {createFinishAudio} from './finish-audio.mjs?v=finish-line-1';
 import {installFinish} from './finish-party.mjs?v=finish-line-1';
 import {SOUND_GESTURES,soundReport} from './phone-audio.mjs?v=phone-sound-1';
-import {createDrivingSound} from './driving-sound.mjs?v=garage-paint-1';
-import {tyreSlip} from './tyre-feel.mjs?v=garage-paint-1';
-import {createSkidMarks} from './skid-marks.mjs?v=garage-paint-1';
+import {createDrivingSound} from './driving-sound.mjs?v=drag-2';
+import {tyreSlip} from './tyre-feel.mjs?v=drag-2';
+import {createSkidMarks} from './skid-marks.mjs?v=drag-2';
 import {createSpeedFeel} from './speed-feel.mjs?v=car-weight-1';
 import {presetLevels} from './speed-feel-effects.mjs?v=car-weight-1';
 import {readSpeedFeel,rememberSpeedFeel,SPEED_FEEL_CHOICES} from './speed-feel-preference.mjs?v=perf-speed-1';
-import {createFrameMeasure} from './studies/circuit-elevation/performance.mjs?v=garage-paint-1';
-import {installRaceTouchGuard} from './race-touch-guard.mjs?v=garage-paint-1';
-import {installTapAssist} from './tap-assist.mjs?v=garage-paint-1';
+import {createFrameMeasure} from './studies/circuit-elevation/performance.mjs?v=drag-2';
+import {installRaceTouchGuard} from './race-touch-guard.mjs?v=drag-2';
+import {installTapAssist} from './tap-assist.mjs?v=drag-2';
 import {recoveryVisual} from './course-recovery.mjs?v=race-safety-1';
 import {installDriveConsole} from './drive-console.mjs?v=race-hud-1';
 import {createCircuitMap,drivingReadout,nearbyCar} from './race-hud.mjs?v=tournaments-1';
 import {createHoodMirrors} from './hood-mirrors.mjs?v=hood-mirrors-1';
 import {ADVICE,raceCue,createBrakeLight} from './race-advice.mjs?v=pedal-lamp-1';
 import {createEscape,reverseAnswers} from './race-escape.mjs?v=race-hud-1';
-import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=garage-paint-1';
+import {createCityCourse,COURSE_ID,COURSE_NAME,SECTORS,COURSE_META} from './selected-course.mjs?v=drag-2';
 import {resetRetiredRecords} from './race-course-ids.mjs?v=course-tour-1';
 import {createImpactSound} from './collision-feel.mjs?v=phone-sound-1';
 import {installCitySteering} from './city-steering.mjs?v=race-hud-1';
-import {installSaveTransfer} from './save-transfer-ui.mjs?v=garage-paint-1';
-import {installSaveReset} from './save-reset-ui.mjs?v=garage-paint-1';
-import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=garage-paint-1';
-import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=garage-paint-1';
-import {createFineMotion} from './fine-motion.mjs?v=garage-paint-1';
+import {installSaveTransfer} from './save-transfer-ui.mjs?v=drag-2';
+import {installSaveReset} from './save-reset-ui.mjs?v=drag-2';
+import {SAVE_KEY,readSnapshot,writeLiveSave} from './save-transfer.mjs?v=drag-2';
+import {createMainGarage,newGarageCourseURL} from './new-garage-main-state.mjs?v=drag-2';
+import {createFineMotion} from './fine-motion.mjs?v=drag-2';
 import {createCameraFeel,applyCameraFeel} from './camera-feel.mjs?v=car-weight-1';
 import {createFrameClock} from './frame-smoothing.mjs?v=car-weight-1';
-import {createCameraRig,chaseView,guardChase} from './studies/coastal-motion/motion.mjs?v=garage-paint-1';
+import {createCameraRig,chaseView,guardChase} from './studies/coastal-motion/motion.mjs?v=drag-2';
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import * as T from './vendor/three.module.js';
-import {CAR_NAMES} from './vehicle-presentation.mjs?v=garage-paint-1';
+import {CAR_NAMES} from './vehicle-presentation.mjs?v=drag-2';
 import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
-import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=garage-paint-1';
-import {loadRaceCoupes,retainCars} from './race-coupes/fleet.mjs?v=garage-paint-1';
-import {COUPES} from './race-coupes/customization.mjs?v=garage-paint-1';
-import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=garage-paint-1';
+import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=drag-2';
+import {loadRaceCoupes,retainCars} from './race-coupes/fleet.mjs?v=drag-2';
+import {COUPES} from './race-coupes/customization.mjs?v=drag-2';
+import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=drag-2';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
-import {damageLevel,damageLabel,readCondition,fitWing,fitSplitter} from './car-service.mjs?v=garage-paint-1';
-import {createCarWear,readWearQuery,soilOf} from './car-wear.mjs?v=garage-paint-1';
-import {createCourseLight} from './race-coupes/car-light.mjs?v=garage-paint-1';
+import {damageLevel,damageLabel,readCondition,fitWing,fitSplitter} from './car-service.mjs?v=drag-2';
+import {createCarWear,readWearQuery,soilOf} from './car-wear.mjs?v=drag-2';
+import {createCourseLight} from './race-coupes/car-light.mjs?v=drag-2';
 import {HDRLoader} from './studies/vehicle-compare/HDRLoader.js';
-import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=garage-paint-1';
+import {itemById,normalizeSave,tuning} from './garage-core.mjs?v=drag-2';
 import {installPageActivity} from './studies/mixed-city/activity.mjs?v=mixed-city-3';
 
 import {bindPress, createProgress, onTap} from './tap-feedback.mjs?v=pedal-lamp-1';
 import {installSegments} from './settings-ui.mjs?v=settings-1';
-import {readPreference, rememberPreference} from './drive-preferences.mjs?v=garage-paint-1';
-import {raceCourse,offersStyle,recordIdOf,tourLine,pageURL} from './race-courses.mjs?v=garage-paint-1';
+import {readPreference, rememberPreference} from './drive-preferences.mjs?v=drag-2';
+import {raceCourse,offersStyle,recordIdOf,tourLine,pageURL} from './race-courses.mjs?v=drag-2';
 
 const $=id=>document.getElementById(id),canvas=$('world');
 const entry=pageURL(location.href);
@@ -73,7 +73,8 @@ $('credits-content').href=pageURL($('credits-content').href).href;
 const params=new URLSearchParams(location.search),wearStart=readWearQuery(params);
 const coastalCourse=COURSE_META.key==='braking';
 // The drag race is opened by its address alone, on the marina straight at night. It never writes the save.
-const drag=COURSE_META.key==='marina'&&['hold','tap'].includes(params.get('drag'))?params.get('drag'):null;
+// drag=hold was the other way to play at first; its address now opens the same race.
+const drag=COURSE_META.key==='marina'&&['hold','tap'].includes(params.get('drag'));
 // On any other course the word must not travel along in the address.
 if(!drag&&params.has('drag')){const url=new URL(location.href);url.searchParams.delete('drag');history.replaceState(history.state,'',url);}
 const crashDemo=params.get('qa')==='1'&&['roll','launch','pair'].includes(params.get('crash'))?params.get('crash'):null;
@@ -187,9 +188,9 @@ async function boot(){
  const unit=new T.BoxGeometry(1,1,1);
  const track=createCityCourse(),{length}=track;
  const courseRuntime=await loadCourseRuntime(COURSE_META);
- const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=garage-paint-1'):null;
+ const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=drag-2'):null;
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
- const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,night:!!drag||readPreference('mood')==='night'});
+ const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,night:drag||readPreference('mood')==='night'});
  const groundHeight=courseScene.groundHeight,breakables=courseScene.roadside?.breakables;
  const carLight=createCourseLight({renderer,scene,track,course:COURSE_META.key,groundHeight,lamps:courseScene.mood?.lamps,night:()=>courseScene.mood?.on});
  const fineMotion=createFineMotion({track,kerbAt:courseScene.kerbAt}),fineTilt=new T.Quaternion(),fineAngles=new T.Euler();
@@ -782,13 +783,13 @@ async function boot(){
  syncOptions();
  if(coast)coast.installCoastalRaceUI();
   if(drag){
-   const {installDrag}=await import('./drag/drag-race.mjs?v=drag-1');
+   const {installDrag}=await import('./drag/drag-race.mjs?v=drag-2');
    const look=carWear.dress(selected,{...save.garage[selected],...save.livery[selected]},COURSE_META.key);
    const leave=()=>{const url=new URL(newGarageCourseURL(location.href,COURSE_META.key));url.searchParams.delete('drag');progress.navigate(url,'차고 불러오는 중');};
-   await installDrag({mode:drag,renderer,scene,camera,track,courseScene,carLight,quality,drivingSound,warmScene,car:selected,look,tuning:tuning(save,selected),calm:()=>reducedRecoveryMotion.matches||!bodyMotion,leave,testing:params.get('qa')==='1'});
+   await installDrag({renderer,scene,camera,track,courseScene,carLight,quality,drivingSound,warmScene,car:selected,look,tuning:tuning(save,selected),calm:()=>reducedRecoveryMotion.matches||!bodyMotion,leave,testing:params.get('qa')==='1'});
    $('welcome').hidden=true;finishEntry();return;
   }
-  const {installNewGarage}=await import('./new-garage-main.mjs?v=garage-paint-1');
+  const {installNewGarage}=await import('./new-garage-main.mjs?v=drag-2');
   const state=createMainGarage({
   getSave:()=>save,
   commit:(next,service=false)=>{
@@ -835,7 +836,7 @@ async function boot(){
     if(firstWin ? mode!=='result' : mode!=='menu')return;
     const cup=cupById(featured);
     const car=firstWin?lastRace.car:canEnterCup(cup,save.car)?save.car:save.lastCars[cup.tournament];
-    const image='./studies/garage-mech/assets/'+VEHICLES[car].thumbnail+'?v=garage-paint-1';
+    const image='./studies/garage-mech/assets/'+VEHICLES[car].thumbnail+'?v=drag-2';
     if(!cupEnding.open({car,carName:CAR_NAMES[car],look:{...save.garage[car],...save.livery[car]},featured,won:save.cups.won,image,firstWin}))return;
     endingCar=car;
     carLight.pauseWarm();

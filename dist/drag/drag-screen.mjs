@@ -1,32 +1,28 @@
 // Everything on the glass in the drag race: the round dial, the lights, the thin line of the race, the finger and the result.
 import {onTap} from '../tap-feedback.mjs?v=pedal-lamp-1';
-import {GEARS,ZONE,DIAL,NONE,EARLY,LATE,GOOD,PERFECT,LENGTH,zoneOf,dialAt} from './drag-rules.mjs?v=drag-1';
+import {GEARS,ZONE,DIAL,NONE,EARLY,LATE,GOOD,PERFECT,LENGTH,zoneOf,dialAt} from './drag-rules.mjs?v=drag-2';
 
 const HAND='<path d="M20 45V13a5.2 5.2 0 0 1 10.4 0v17.5l11.4 2.6a6.4 6.4 0 0 1 4.9 7l-1.6 11.4A8.6 8.6 0 0 1 36.6 59H26.9a9 9 0 0 1-6.7-3L10 44.6a4.1 4.1 0 0 1 5.7-5.9z"/>';
 const hand=extra=>'<svg viewBox="0 0 56 64" aria-hidden="true">'+HAND+(extra??'')+'</svg>';
-// Hold and let go: the finger with one long bar and an arrow up. Tap, tap: the finger with short beats.
-const HOLD_ICON='<svg viewBox="0 0 84 64" aria-hidden="true"><g transform="translate(-4 0)">'+HAND+'</g><path class="sign" d="M58 52h20M68 42V16m-9 9 9-9 9 9"/></svg>';
-const TAP_ICON='<svg viewBox="0 0 84 64" aria-hidden="true"><g transform="translate(-4 0)">'+HAND+'</g><path class="sign" d="M58 22h6M58 36h6M58 50h6M72 22h6M72 36h6M72 50h6"/></svg>';
 const WORDS={[PERFECT]:'딱!',[GOOD]:'좋아!',[EARLY]:'빨랐어',[LATE]:'늦었어'},KINDS={[NONE]:'none',[PERFECT]:'perfect',[GOOD]:'good',[EARLY]:'early',[LATE]:'late'};
-const COACH={press:'꾹',hold:'꾹',lift:'떼기!',tap:'톡!',ready:'',"":''};
+const COACH={tap:'톡!',ready:'',"":''};
 const MISSED=.9; // seconds the mark of a miss stays
 // Straight up is the middle of the green zone, on every gear.
 const angle=at=>(-90+(at-DIAL.mid)*285)*Math.PI/180;
 
-export function createDragScreen({mode,levels,onStart,onAgain,onNext,onLeave,onMode}){
- const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./drag.css?v=drag-1',import.meta.url).href;document.head.append(sheet);
- const box=document.createElement('div');box.id='drag';box.dataset.stage='loading';box.dataset.mode=mode;
- const choice='<div class="drag-modes" role="group" aria-label="방식"><button type="button" data-mode="hold" aria-label="누르고 떼기">'+HOLD_ICON+'<span>누르고 떼기</span></button><button type="button" data-mode="tap" aria-label="톡톡 변속">'+TAP_ICON+'<span>톡톡</span></button></div>';
+export function createDragScreen({levels,onStart,onAgain,onNext,onLeave}){
+ const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./drag.css?v=drag-2',import.meta.url).href;document.head.append(sheet);
+ const box=document.createElement('div');box.id='drag';box.dataset.stage='loading';
  box.innerHTML='<div class="drag-pad-area" aria-label="화면 아무 곳이나 눌러요"></div>'+
   '<div class="drag-line" aria-hidden="true"><i class="flag"></i><b class="rival"></b><b class="mine"></b></div>'+
   '<div class="drag-lights" role="img" aria-label="신호등"><i></i><i></i><i></i></div>'+
   '<div class="drag-thumb"><p class="drag-grade" role="status"></p><div class="drag-dial"><i class="ring"></i><canvas></canvas><div class="mid"><b>1</b><span>0</span><small>km/h</small></div></div>'+
   '<div class="drag-pad"><div class="drag-finger">'+hand()+'</div><span class="drag-word"></span></div></div>'+
-  '<div class="drag-open">'+choice+'<button type="button" class="go" data-do="start">시작</button></div>'+
+  '<div class="drag-open"><button type="button" class="go" data-do="start">시작</button></div>'+
   '<button type="button" class="drag-leave" data-do="leave" aria-label="차고로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M9 20v-6h6v6"/></svg></button>'+
   '<canvas class="drag-paper" aria-hidden="true"></canvas>'+
   '<section class="drag-result" aria-live="polite"><div class="head"><strong class="rank"></strong><p class="time"></p><div class="marks" role="img"></div></div>'+
-  '<div class="acts"><button type="button" class="go" data-do="again">다시</button><button type="button" class="next" data-do="next"><span></span><i class="steps"></i></button><div class="row">'+choice+'<button type="button" class="home" data-do="leave">차고로</button></div></div></section>'+
+  '<div class="acts"><button type="button" class="go" data-do="again">다시</button><button type="button" class="next" data-do="next"><span></span><i class="steps"></i></button><button type="button" class="home" data-do="leave">차고로</button></div></section>'+
   '<div class="drag-pause"><button type="button" class="go" data-do="again">다시</button><button type="button" class="home" data-do="leave">차고로</button></div>'+
   '<p class="drag-note" role="status"></p>';
  document.body.append(box);
@@ -35,9 +31,7 @@ export function createDragScreen({mode,levels,onStart,onAgain,onNext,onLeave,onM
  const gearText=$('.mid b'),speedText=$('.mid span'),lamps=all('.drag-lights i'),mine=$('.mine'),theirs=$('.drag-line .rival'),line=$('.drag-line'),pad=$('.drag-pad'),word=$('.drag-word'),paper=$('.drag-paper');
  const doing={start:onStart,again:onAgain,next:onNext,leave:onLeave};
  for(const b of all('[data-do]'))onTap(b,()=>{if(!box.hasAttribute('data-busy'))doing[b.dataset.do]();});
- for(const b of all('.drag-modes button'))onTap(b,()=>{if(!box.hasAttribute('data-busy'))onMode(b.dataset.mode);});
  for(const b of all('button')){b.addEventListener('pointerdown',()=>b.setAttribute('data-pressed',''));for(const type of ['pointerup','pointercancel','pointerleave'])b.addEventListener(type,()=>b.removeAttribute('data-pressed'));}
- const paintMode=next=>{box.dataset.mode=next;for(const b of all('.drag-modes button'))b.setAttribute('aria-pressed',String(b.dataset.mode===next));};paintMode(mode);
 
  // The still part of the dial is painted once per gear; only the needle and the light move after that.
  let size=0,ratio=1,faceGear=-1,lit=-1,lastGear=-1,lastSpeed=-1,width=0,paperTimer=0;
@@ -119,7 +113,7 @@ export function createDragScreen({mode,levels,onStart,onAgain,onNext,onLeave,onM
   paperTimer=requestAnimationFrame(fall);
  }
  resize();
- return {pad:$('.drag-pad-area'),draw,resize,coach,grade:showGrade,mode:paintMode,
+ return {pad:$('.drag-pad-area'),draw,resize,coach,grade:showGrade,
   car(color){box.style.setProperty('--mine',color);},
   stage(next){box.dataset.stage=next;if(next==='line')resize();},
   lamp(now){lamps.forEach((l,i)=>{l.toggleAttribute('data-on',now===i+1);});},

@@ -1,18 +1,18 @@
-// The drag trial: two cars, one button, 400 m of the marina straight at night. Opened by ?course=marina&drag=hold|tap only.
+// The drag trial: two cars, one button, 475 m of the marina straight at night. Opened by ?course=marina&drag=tap only.
 // It draws the race that drag-rules.mjs works out and never touches the save, the prizes or the wear of the car.
 import * as T from '../vendor/three.module.js';
-import {loadRaceCoupes} from '../race-coupes/fleet.mjs?v=garage-paint-1';
-import {carSize} from '../race-coupes/catalog.mjs?v=garage-paint-1';
+import {loadRaceCoupes} from '../race-coupes/fleet.mjs?v=drag-2';
+import {carSize} from '../race-coupes/catalog.mjs?v=drag-2';
 import {roadRig} from '../race-coupes/rig.mjs?v=garage-coupes-1';
 import {prepareRaceVisual} from '../race-rendering.mjs?v=traffic-1';
-import {createDriftEffects} from '../drift-boost-visuals.mjs?v=garage-paint-1';
+import {createDriftEffects} from '../drift-boost-visuals.mjs?v=drag-2';
 import {createFrameClock} from '../frame-smoothing.mjs?v=car-weight-1';
-import {installRaceTouchGuard} from '../race-touch-guard.mjs?v=garage-paint-1';
+import {installRaceTouchGuard} from '../race-touch-guard.mjs?v=drag-2';
 import {SOUND_GESTURES} from '../phone-audio.mjs?v=phone-sound-1';
-import {endingFanfare} from '../cup-ending-sound.mjs?v=garage-paint-1';
-import {createRace,makePlan,easier,powerOf,speedOf,dialAt,seeded,RIVALS,GEARS,ZONE,DIAL,LENGTH,FINISH_VIEW,PERFECT,GOOD} from './drag-rules.mjs?v=drag-1';
-import {buildStrip,START,LANE,NOSE} from './drag-strip.mjs?v=drag-1';
-import {createDragScreen} from './drag-screen.mjs?v=drag-1';
+import {endingFanfare} from '../cup-ending-sound.mjs?v=drag-2';
+import {createRace,makePlan,easier,powerOf,speedOf,dialAt,seeded,RIVALS,GEARS,ZONE,DIAL,LENGTH,FINISH_VIEW,PERFECT,GOOD} from './drag-rules.mjs?v=drag-2';
+import {buildStrip,START,LANE,NOSE} from './drag-strip.mjs?v=drag-2';
+import {createDragScreen} from './drag-screen.mjs?v=drag-2';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),deg=Math.PI/180;
 // The three rivals look faster one by one. The second name stands in when the player drives the first.
@@ -30,14 +30,14 @@ function createRacer(id,car,side){
   turned:0,spun:0,pitchSpeed:0,last:0,push:0,flame:0,seen:0,dial:DIAL.idle};
 }
 
-export async function installDrag({mode,renderer,scene,camera,track,courseScene,carLight,quality,drivingSound,warmScene,car,look,tuning,calm,leave,testing=false}){
+export async function installDrag({renderer,scene,camera,track,courseScene,carLight,quality,drivingSound,warmScene,car,look,tuning,calm,leave,testing=false}){
  const strip=buildStrip(scene,track),power=powerOf(tuning),level={now:0,best:0,lost:0},cars=CARS.map(pair=>pair.find(id=>id!==car));
  const sin=Math.sin(strip.heading),cos=Math.cos(strip.heading),yaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),strip.heading);
  const tilt=new T.Quaternion(),turn=new T.Quaternion(),angles=new T.Euler(),axle=new T.Vector3(1,0,0),aim=new T.Vector3();
  const player=createRacer('player',car,1),rival=createRacer('bot0',cars[0],-1),racers=[player,rival],visuals=[],effects=[createDriftEffects(scene),createDriftEffects(scene)];
  let race=null,stage='ready',time=0,shown=0,lastShown=0,frames=0,avgFrame=16,crossed=0,cut=false,stageAt=0,clock=createFrameClock(),wall=0;
- let build,seed=(Date.now()^0x5bd1e995)>>>0,pull=0,wide=0,near=0,lampWas=0,first={hold:true,tap:true},coached=false,idle=0,fanfare=null;
- const pointers=new Set();let held=false;
+ let build,seed=(Date.now()^0x5bd1e995)>>>0,pull=0,wide=0,near=0,lampWas=0,first=true,coached=false,fanfare=null;
+ const pointers=new Set();
  // Handed to the shared drawing and sound code every frame, so nothing new is made while driving.
  const flatGround=()=>0,fire=racers.map(racer=>({racer,body:null,pipes:null,exits:null,ground:flatGround,height:400,haze:0,throttle:true,dark:true}));
  const night={dt:0,camera,racers,player,driving:false,front:false},noise={player,active:false,throttle:false,view:'chase',speedEffects:{rateScale:1,wind:0,crossing:0}};
@@ -95,8 +95,8 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
  function follow(r,c,dt,lead){
   const v=speedOf(c),spinning=race.lamp(time)===3&&!c.launched,since=time-c.changed;
   r.spin=spinning?16:c.launched&&!c.shifts?Math.max(0,11-since*16):0;
-  const lit=race.state.lit,filling=!c.launched&&(race.mode==='tap'||r===rival?time>lit:held);
-  const want=c.launched?dialAt(c.gear,c.p+(c.gas?lead:0)):spinning?.9:filling?DIAL.ready:DIAL.idle;
+  const filling=!c.launched&&time>race.state.lit;
+  const want=c.launched?dialAt(c.gear,c.p+lead):spinning?.9:filling?DIAL.ready:DIAL.idle;
   // The needle drops quickly at a change and otherwise stands exactly where the rules have it.
   r.dial=c.launched&&(since>.13||r.dial<=want)?want:r.dial+(want-r.dial)*(1-Math.exp(-dt*(c.launched?30:filling?3.4:7)));
   r.spun=c.launched?0:clamp((r.dial-DIAL.idle)/(DIAL.ready-DIAL.idle),0,1.4);
@@ -145,10 +145,9 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
   lookFrom(end+13+10-.2*upright,1.7+LANE*.6+.9*(1-upright),1.35+.35*upright,end+13,LANE-.1-(.1+clamp((2.15-camera.aspect)*1.3,0,.5))*(1-upright),.72-.5*upright,34+16*upright);
  }
 
- const screen=createDragScreen({mode,levels:RIVALS.length,onStart:()=>{sound(true);begin();},onAgain:()=>begin(),onNext:()=>choose((level.now+1)%RIVALS.length),onLeave:()=>{drivingSound.stop();leave();},
-  onMode:next=>{if(next===mode)return;mode=next;const url=new URL(location.href);url.searchParams.set('drag',mode);history.replaceState(null,'',url);screen.mode(mode);if(stage!=='ready')begin();}});
+ const screen=createDragScreen({levels:RIVALS.length,onStart:()=>{sound(true);begin();},onAgain:()=>begin(),onNext:()=>choose((level.now+1)%RIVALS.length),onLeave:()=>{drivingSound.stop();leave();}});
  async function choose(next){
-  level.lost=0;  screen.busy(true);
+  level.lost=0;screen.busy(true);
   try{await load(next);screen.busy(false);begin();}
   catch{screen.busy(false);screen.note('차를 불러오지 못했어요');}
  }
@@ -157,15 +156,15 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
  function setStage(next){stage=next;stageAt=wall;if(next==='result'){guarded=true;screen.ready(false);}screen.stage(next);}
  addEventListener('pointerdown',()=>{touched=wall;},{capture:true,passive:true});
  function reset(){
-  race=createRace({mode,plan:makePlan(easier(RIVALS[level.now],level.lost),seeded(seed++)),power});
-  time=0;cut=false;crossed=0;pull=wide=near=0;lampWas=0;idle=0;held=false;pointers.clear();
+  race=createRace({plan:makePlan(easier(RIVALS[level.now],level.lost),seeded(seed++)),power});
+  time=0;cut=false;crossed=0;pull=wide=near=0;lampWas=0;pointers.clear();
   for(const r of racers){r.turned=r.spun=r.pitchSpeed=r.last=r.push=r.flame=r.seen=r.spin=0;r.boosting=false;r.motion.pitch=0;r.dial=DIAL.idle;r.gearbox.surge=0;for(const w of r.wheels)w.rotation=0;place(r,0,0,0);}
   effects[0].reset();effects[1].reset();
  }
  // The end of a race only fades the engine; it is put away here so the next race starts it afresh.
- function begin(){fanfare?.();fanfare=null;drivingSound.stop();reset();coached=first[mode];screen.race(level.now,coached);setStage('line');}
+ function begin(){fanfare?.();fanfare=null;drivingSound.stop();reset();coached=first;screen.race(level.now,coached);setStage('line');}
  function finish(){
-  const won=race.rank()===1,{me}=race;first[mode]=me.marks.filter(m=>m>=GOOD).length<2;
+  const won=race.rank()===1,{me}=race;first=me.marks.filter(m=>m>=GOOD).length<2;
   if(won)level.best=Math.max(level.best,level.now+1);
   level.lost=won?0:level.lost+1;
   drivingSound.fadeOut();effects[0].reset();effects[1].reset();park(won);cut=true;courseScene.mood?.dry();
@@ -184,47 +183,34 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
   sound(false);
   if(stage==='flash'){if(crossed&&wall-crossed>.8)setStage('result');return;}
   if(stage!=='line'&&stage!=='lights'&&stage!=='run')return;
-  if(!held||mode==='tap')race.input('press',moment(event));
-  held=true;screen.pressed(true);
+  race.tap(moment(event));screen.pressed(true);
  }
- function up(event,cancelled=false){
-  if(!held)return;held=false;screen.pressed(false);
-  if(stage==='line'||stage==='lights'||stage==='run')race.input(cancelled?'cancel':'release',moment(event));
- }
+ const up=()=>screen.pressed(false);
  const layer=screen.pad;
  layer.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;pointers.add(e.pointerId);down(e);});
- addEventListener('pointerup',e=>{if(pointers.delete(e.pointerId)&&!pointers.size)up(e);});
- addEventListener('pointercancel',e=>{if(pointers.delete(e.pointerId)&&!pointers.size)up(e,true);});
+ for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>{if(pointers.delete(e.pointerId)&&!pointers.size)up();});
  const KEYS=['Space','Enter','ArrowUp'];
  addEventListener('keydown',e=>{if(!KEYS.includes(e.code)||e.repeat||stage==='ready'||stage==='result'||stage==='paused')return;e.preventDefault();down(e);});
- addEventListener('keyup',e=>{if(KEYS.includes(e.code))up(e);});
+ addEventListener('keyup',e=>{if(KEYS.includes(e.code))up();});
  // A phone opens the sound when a finger lifts, so the start button is the press that does it.
  function sound(lift){drivingSound.unlock(lift?{}:{gesture:false});}
  for(const type of SOUND_GESTURES)addEventListener(type,e=>{if(e.isTrusted&&stage!=='result')drivingSound.unlock();},{passive:true,capture:true});
  installRaceTouchGuard({isPlaying:()=>true});
  // Away from the page the race stands still. A race of ten seconds is started afresh, not picked up halfway.
  function away(){
-  drivingSound.stop();pointers.clear();if(held){held=false;screen.pressed(false);}
+  drivingSound.stop();pointers.clear();up();
   if(stage==='line'||stage==='lights'||stage==='run'||stage==='finish')setStage('paused');
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)away();else clock=createFrameClock();});addEventListener('pagehide',away);
- addEventListener('blur',()=>{if(held){held=false;pointers.clear();screen.pressed(false);if(race)race.input('cancel',time);}});
+ addEventListener('blur',()=>{pointers.clear();up();});
  addEventListener('resize',()=>{stale=true;screen.resize();if(stage==='flash'||stage==='result')park(race.rank()===1);});
 
- function guide(dt){
-  const {me}=race,lamp=race.lamp(time),on=mode==='hold'?held:false;
+ function guide(){
+  const {me}=race,green=race.lamp(time)===3;
   // After the first race the finger only comes back when nothing happens for a while.
-  idle=stage==='run'&&mode==='hold'&&me.launched&&!me.done&&!held?idle+dt:0;
-  const lost=idle>.7||mode==='tap'&&lamp===3&&!me.launched&&time-race.state.green>1.1||me.stuck>.4;
+  const lost=green&&!me.launched&&time-race.state.green>1.1||me.stuck>.4;
   let show='';
-  if(stage==='line')show=mode==='hold'?'press':'';
-  else if(coached||lost){
-   const open=me.launched&&me.gear<=GEARS.length&&me.p>=GEARS[me.gear-1]-ZONE.good;
-   if(!me.launched)show=lamp===3?(mode==='hold'?'lift':'tap'):mode==='hold'?'hold':'ready';
-   else if(me.gear>GEARS.length)show=mode==='hold'?'hold':'';
-   else if(mode==='hold')show=open?'lift':on?'hold':'press';
-   else show=open?'tap':'ready';
-  }
+  if(stage!=='line'&&(coached||lost)&&me.gear<=GEARS.length)show=(me.launched?me.p>=GEARS[me.gear-1]-ZONE.good:green)?'tap':'ready';
   screen.coach(show);
  }
  function play(dt){
@@ -242,7 +228,7 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
   if(me.done&&!crossed)crossed=wall;
   if(race.over||me.done&&(other.done?time>Math.max(me.done,other.done)+AFTER*.5:time>me.done+AFTER))return finish();
   if(cut)finishView();else chase(dt,false);
-  guide(dt);
+  guide();
  }
  function draw(dt){
   for(let i=0;i<2;i++){
@@ -273,7 +259,7 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
   draw(Math.min(step,.05)*(cut&&stage==='finish'?SLOW:1));
   screen.draw(player.dial,race.me,race.rival,player.speed,race.lamp(time)===3,time);
   if(stage!=='flash'&&stage!=='result'&&stage!=='paused'){
-   noise.active=stage!=='ready';noise.throttle=race.me.launched?race.me.gas>0:player.dial>.2;noise.speedEffects.wind=player.speed*.0007+(player.boosting?.03:0);
+   noise.active=stage!=='ready';noise.throttle=race.me.launched>0||player.dial>.2;noise.speedEffects.wind=player.speed*.0007+(player.boosting?.03:0);
    drivingSound.update(noise);
   }
   avgFrame+=(step*1000-avgFrame)*.03;quality.sample(avgFrame,stage==='run',now);
@@ -281,6 +267,6 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
  await load(0);
  // The cars take a while to come, and the phone may have been turned meanwhile.
  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;screen.resize();
- if(testing)window.__drag={get race(){return race;},get stage(){return stage;},get time(){return time;},get mode(){return mode;},racers,visuals,camera,renderer,scene,level,moment,finish:()=>finish(),frames:()=>frames,info:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,frameMs:avgFrame,ratio:renderer.getPixelRatio(),sound:drivingSound.stats()})};
+ if(testing)window.__drag={get race(){return race;},get stage(){return stage;},get time(){return time;},racers,visuals,camera,renderer,scene,level,moment,finish:()=>finish(),frames:()=>frames,info:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,frameMs:avgFrame,ratio:renderer.getPixelRatio(),sound:drivingSound.stats()})};
  screen.stage('ready');requestAnimationFrame(frame);
 }

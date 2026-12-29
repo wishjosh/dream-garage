@@ -1,4 +1,4 @@
-import {CUPS} from './race-cups.mjs?v=garage-paint-1';
+import {CUPS} from './race-cups.mjs?v=drag-2';
 
 export const ENDING_DURATION = 7200;
 export const ENDING_FINALE = 'master';

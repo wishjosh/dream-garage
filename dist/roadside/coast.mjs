@@ -1,9 +1,9 @@
 import * as T from '../vendor/three.module.js';
 import {nearestTrack} from '../race-core.mjs';
-import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=garage-paint-1';
+import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=drag-2';
 import {addGuides,startGate} from './guides.mjs';
 import {bricks,garage,mix,opening,shingles,stones,weather} from './paint.mjs';
-import {crowd,flags,mast,stand} from './props.mjs?v=garage-paint-1';
+import {crowd,flags,mast,stand} from './props.mjs?v=drag-2';
 import {deepSky} from '../deep-look.mjs?v=deep-color-1';
 
 // Brake Loop: a corniche at dusk. The sea lies outside the lap, cliffs and white houses inside it.

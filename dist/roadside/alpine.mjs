@@ -1,6 +1,6 @@
-import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=garage-paint-1';
+import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=drag-2';
 import {addGuides,startGate} from './guides.mjs';
-import {crowd} from './props.mjs?v=garage-paint-1';
+import {crowd} from './props.mjs?v=drag-2';
 import {garage,mix,opening,planks,shingles,stones,weather} from './paint.mjs';
 
 // Rhythm Link: a mountain road at noon. Fir forest and rock walls close in on the bends, then let go over a

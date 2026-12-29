@@ -1,12 +1,14 @@
 // What the drag race adds to the marina straight: a start line, a dashed middle line and one gate at the finish.
 import * as T from '../vendor/three.module.js';
 import {trackFrame} from '../race-core.mjs?v=economy-2';
-import {LENGTH} from './drag-rules.mjs?v=drag-1';
+import {LENGTH} from './drag-rules.mjs?v=drag-2';
 
 // The straight begins 200 m before the lap line. The cars stand a little way into it.
 export const START=-194;
 // Half the space between the two lanes, and how far the nose is ahead of the middle of a car (m).
 export const LANE=1.5,NOSE=2.35;
+// Dashes of the middle line, ten metres apart.
+const COUNT=Math.floor((LENGTH-6)/10)+1;
 
 function checker(columns,rows){
  const c=document.createElement('canvas'),size=8;c.width=columns*size;c.height=rows*size;
@@ -45,8 +47,8 @@ export function buildStrip(scene,track){
  const paint=new T.MeshStandardMaterial({color:'#d9d8d0',roughness:.55,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
  const flat=(w,l,x,z,material=paint)=>{const m=new T.Mesh(new T.PlaneGeometry(w,l).rotateX(-Math.PI/2),material);m.position.set(x,.074,z);m.renderOrder=-8;group.add(m);return m;};
  flat(15.4,.4,0,NOSE+.25);
- const dashes=new T.InstancedMesh(new T.PlaneGeometry(.16,4).rotateX(-Math.PI/2),paint,40),at=new T.Matrix4();
- for(let i=0;i<40;i++)dashes.setMatrixAt(i,at.makeTranslation(0,.074,8+i*10));
+ const dashes=new T.InstancedMesh(new T.PlaneGeometry(.16,4).rotateX(-Math.PI/2),paint,COUNT),at=new T.Matrix4();
+ for(let i=0;i<COUNT;i++)dashes.setMatrixAt(i,at.makeTranslation(0,.074,8+i*10));
  dashes.renderOrder=-8;dashes.frustumCulled=false;group.add(dashes);
  const end=LENGTH+NOSE,line=new T.MeshStandardMaterial({map:checker(18,3),roughness:.5,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
  flat(16.2,2.7,0,end+1.35,line);
