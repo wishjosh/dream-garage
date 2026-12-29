@@ -35,7 +35,7 @@ for(const detail of ['near','far']){
    '62f112c49b39b9a6185a49f72a95de56b558d23f8922442bdfc1e766e45b80f9':
    'ef4e2a9e722b9f00273438023fd360a63820be571b442de5d3baa2ec8b6f90c9');
   assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-   'ec419f0b82d5c5077ab1437da17a150990d80816ab9998964a3d4806cb34262a':
+   'c5d2227d6b992e172aa509d51ebbfdde2bd07ebdf27df230b165612a067cd393':
    '67154639790cecca04b0216b162ad14fbd85c25853a6f7a6527fa775800f5b83');
   const g=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
   const {fit,title}=g.asset.extras;
@@ -61,7 +61,7 @@ for(const family of ['c','d'])for(const detail of ['near','far']){
     '68f54763665db4866970b31e260c64f4e54e717a8889f395e78b1ebf19806ff9':
     '00905032085f595f9f04aa55d31b2dbee50070dc44f52b14b59760e16ec94f5f');
    assert.equal(createHash('sha256').update(b).digest('hex'),detail==='near'?
-    '63b22d8ae64fc0d9f561ef6ab138c69d6d8f787e24cb99cba20b2dfca4b15cfd':
+    '27ac7589b42ee614153c6f09de6937668d7162e71edd49cc40dd38818d9751e5':
     '004937539eb4cfdf780f145a675a322ff8bd0f5309f5f964082f1cbf9f786e40');
   }else{
    assert.equal(g.asset.copyright,'Dream Garage');
@@ -191,7 +191,7 @@ test('the paint of every close-up car reflects evenly, with no jumps between tri
   const {scene}=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
   const rough=roughness(scene.getObjectByName('Body').children.find(m=>m.material?.name==='Paint').geometry);
   // Before scripts/even-surface.mjs the cars stood between .20 and .45.
-  assert.ok(rough<.15,row.id+' '+rough.toFixed(3));
+  assert.ok(rough<.13,row.id+' '+rough.toFixed(3));
  }
 });
 

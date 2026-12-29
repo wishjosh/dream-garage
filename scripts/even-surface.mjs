@@ -2,6 +2,7 @@
 // Points of the model never move. Normals are fitted anew as one calm surface per panel, sides are turned
 // to run along a bend instead of across it, and points are added where a panel bends too fast for its triangles.
 // Folds stay: nothing is evened out across a crease or a tight roll, only along it.
+// Wide panels then get a longer flow, which fades out towards rims, folds and narrow strips.
 const DEG=180/Math.PI,clamp=(t,a,b)=>Math.min(b,Math.max(a,t));
 
 export const EVEN={
@@ -21,9 +22,24 @@ export const EVEN={
   least:.02,    // sides shorter than this are never halved
   bulge:.0015,  // turning a side may change the shape by this much
   rounds:4,     // points are added in this many goes
+  flow:1,       // how much of the long flow a wide panel takes, 0 for none
+  crest:4,      // for the long flow a bend of this many degrees per centimetre is a fold
+  edge:.01,     // closer than this to a rim or a fold the long flow is left out
+  open:.06,     // further away than this it counts in full
+  reach:.37,    // how far one point looks around for the long flow, metres
+  lid:.22,      // how much further it looks on panels that face up
+  roll:.043,    // how much more the light may turn on such a panel before a point there no longer counts
+  arc:.0006,    // how far the light may lean along a rounded panel before a point there no longer counts
+  door:5,       // how much shorter the look across a door is than along it
+  hood:0,       // how much further the look across the middle of the bonnet is
+  firm:2,       // how firmly the flow is held in the open while the band next to it is fitted in
+  rim:.2,       // the same for points at a plain rim
+  crisp:4,      // and for points on a fold
+  loose:.05,    // and for the band between them
 };
-// The bonnet lines of the Grand Tourer are gentler than those of the other cars.
-const OWN={'coupe-g':{fold:2}};
+// The bonnet lines of the Grand Tourer are gentler than those of the other cars. The green car already flows well.
+const WIDE={lid:.31,roll:.067,arc:.00078};
+const OWN={'coupe-c':WIDE,'coupe-p':WIDE,'coupe-s':WIDE,'coupe-d':{flow:0},'coupe-g':{fold:2,crest:3.5,door:11,hood:.83},'coupe-r':{door:11}};
 
 // Conjugate gradients for a sparse symmetric system made of 4x4 blocks, one per pair of neighbours.
 function relax(n,rows,cols,vals,diag,b,x,free,most,tolerance=1e-4){
@@ -335,6 +351,83 @@ export function evenSurface({pos,normal,color,surface,idx},options={}){
     return made;
   }
 
+  // How far every point is from the nearest rim or fold, as a share: 0 close to one and on narrow strips, 1 in the open.
+  function openness(sides,ties){
+    const tied=new Set(ties.flatMap(t=>[t.a,t.b])),cell=o.open,boxes=new Map(),box=v=>Math.floor(v/cell);
+    for(const s of sides.values()){
+      const a=place(s.a),b=place(s.b),rim=s.f.length===1&&a[0]+b[0]>1e-3&&!(tied.has(s.a)&&tied.has(s.b));
+      if(!rim&&s.bend<o.crest)continue;
+      const lo=[0,1,2].map(c=>box(Math.min(a[c],b[c])-o.open)),hi=[0,1,2].map(c=>box(Math.max(a[c],b[c])+o.open)),e={a,d:sub(b,a),n:nodes[s.a].n};
+      for(let x=lo[0];x<=hi[0];x++)for(let y=lo[1];y<=hi[1];y++)for(let z=lo[2];z<=hi[2];z++){const k=[x,y,z].join();if(!boxes.has(k))boxes.set(k,[]);boxes.get(k).push(e);}
+    }
+    return nodes.map(q=>{
+      let far=o.open;
+      for(const {a,d,n} of boxes.get(q.p.map(box).join())??[]){if(dot(n,q.n)<0)continue;const v=sub(q.p,a),t=clamp(dot(v,d)/(dot(d,d)||1),0,1);far=Math.min(far,Math.hypot(v[0]-t*d[0],v[1]-t*d[1],v[2]-t*d[2]));}
+      const t=clamp((far-o.edge)/(o.open-o.edge),0,1);return t*t*(3-2*t);
+    });
+  }
+
+  // The long flow: on wide panels each point takes the light of a straight fit through everything within a few
+  // hand widths, so a highlight runs from one end of the panel to the other. It fades out towards rims and folds.
+  function flowOver(sides){
+    const n=nodes.length,ties=overGaps(sides),share=openness(sides,ties).map(v=>v*o.flow);
+    // The other side of the car is there too, as the mirror image, for panels that run across the middle.
+    const p=[],light=[],near=[],area=new Float64Array(n*2),other=i=>nodes[i%n].mid?i%n:(i+n)%(2*n),flip=([x,y,z])=>[-x,y,z];
+    for(const q of nodes){p.push(q.p);light.push(q.n);near.push([]);}
+    for(const q of nodes){p.push(flip(q.p));light.push(flip(q.n));near.push([]);}
+    const link=(a,b)=>{for(const [i,j] of [[a,b],[other(a),other(b)]]){near[i].push(j);near[j].push(i);}};
+    for(const s of sides.values())if(s.bend<o.crest)link(s.a,s.b);
+    for(const t of ties)link(t.a,t.b);
+    for(const f of faces){const w=len(facing(f));for(const i of f){area[i]+=w;if(other(i)!==i)area[other(i)]+=w;else area[i]+=w;}}
+    const first=light.map(v=>[...v]),seen=new Int32Array(2*n).fill(-1),fits=new Array(n);
+    for(let i=0;i<n;i++){
+      if(!share[i])continue;
+      const a=p[i],m=first[i],up=clamp((m[1]-.4)*2,0,1),door=clamp((Math.abs(m[0])-.6)*3,0,1)*clamp((1.2-Math.abs(a[2]))*2,0,1)*o.door,hood=up*clamp((a[2]-.9)*3,0,1)*clamp((.57-Math.abs(a[0]))*6,0,1)*o.hood;
+      const reach=(o.reach*(1+o.lid*up))**2,roll=.039+o.roll*up,u=unit(cross(m,Math.abs(m[1])<.8?[0,1,0]:[1,0,0])),v=cross(m,u),queue=[i],list=[];seen[i]=i;
+      let mass=0,x=0,y=0,xx=0,xy=0,yy=0;
+      for(let k=0;k<queue.length;k++){
+        const j=queue[k],d=sub(p[j],a),q=first[j],r=(dot(d,d)+door*d[1]*d[1]-hood*d[0]*d[0])/reach;
+        // On an even arc the two ends lean the opposite way, so this stays near 0.
+        const lean=dot(m,d)+dot(q,d),bend=2-2*dot(m,q);
+        if(r>=1||bend>.56||Math.abs(lean)>.08)continue;
+        const w=(1-r)**4*Math.exp(-bend/roll-lean*lean/o.arc)*Math.min(.03,area[j]+1e-7),s=dot(d,u),t=dot(d,v);
+        list.push(j,w,s,t);mass+=w;x+=w*s;y+=w*t;xx+=w*s*s;xy+=w*s*t;yy+=w*t*t;
+        for(const h of near[j])if(seen[h]!==i){seen[h]=i;queue.push(h);}
+      }
+      // The value of the straight fit at the point itself is a weighted sum, so one weight per neighbour is enough.
+      x/=mass;y/=mass;xx+=mass*(1.5e-5-x*x);xy-=mass*x*y;yy+=mass*(1.5e-5-y*y);
+      const all=xx*yy-xy*xy,cx=(yy*x-xy*y)/all,cy=(xx*y-xy*x)/all,js=new Int32Array(list.length/4),ws=new Float64Array(js.length);
+      for(let k=0;k<js.length;k++){js[k]=list[k*4];ws[k]=list[k*4+1]*(1/mass-cx*(list[k*4+2]-x)-cy*(list[k*4+3]-y));}
+      fits[i]={js,ws};
+    }
+    for(let pass=0;pass<3;pass++){
+      const next=fits.map(({js,ws},i)=>{
+        const sum=[0,0,0];for(let k=0;k<js.length;k++){const l=light[js[k]],w=ws[k];sum[0]+=w*l[0];sum[1]+=w*l[1];sum[2]+=w*l[2];}
+        const move=sub(unit(sum),first[i]),most=.125+.035*clamp(first[i][1],0,1),part=share[i]/(1+(len(move)/most)**4)**.25;
+        const v=unit(first[i].map((t,c)=>t+part*move[c]));return nodes[i].mid?unit([0,v[1],v[2]]):v;
+      });
+      next.forEach((v,i)=>{light[i]=v;if(!nodes[i].mid)light[i+n]=flip(v);});
+    }
+    nodes.forEach((q,i)=>{q.share=share[i];q.n=light[i];});
+    report.flow=share.reduce((a,b)=>a+b,0)/n;
+  }
+
+  // Fits the band between the flow and the calm surface in once more, so that no seam shows where the two meet.
+  // The flow and the folds stand firm, the band is nearly free.
+  function fitIn(){
+    const sides=sidesOf(),was=nodes.map(q=>q.n0),name=q=>q.p.map(v=>Math.round(v*5000)).join(),spots=new Map();
+    bonds(sides,'n');guess('n');
+    for(const q of nodes)spots.set(name(q),(spots.get(name(q))??0)+1);
+    const fold=new Set();nodes.forEach((q,i)=>{if(spots.get(name(q))>1)fold.add(i);});
+    for(const s of sides.values())if(s.bend>=o.crest){fold.add(s.a);fold.add(s.b);}
+    nodes.forEach((q,i)=>{
+      const flow=Math.max(0,2*q.share-1)**2,calm=Math.max(0,1-2*q.share)**2;
+      q.n0=q.n;q.fresh=false;q.firm*=o.loose+o.firm*flow+(fold.has(i)?o.crisp:o.rim)*calm;
+    });
+    report.steps+=settle(sides,200);
+    nodes.forEach((q,i)=>q.n0=was[i]);
+  }
+
   for(const q of nodes)q.shade=surface[q.at*4];
   findLines();
   let sides=sidesOf();bonds(sides,'n0');guess('n0');report.steps+=settle(sides);
@@ -348,6 +441,7 @@ export function evenSurface({pos,normal,color,surface,idx},options={}){
     report.points+=made;report.turned+=turnSides();
     sides=sidesOf();bonds(sides,'n');report.steps+=settle(sides,150);report.turned+=turnSides();
   }
+  if(o.flow){sides=sidesOf();bonds(sides,'n');flowOver(sides);fitIn();report.turned+=turnSides();}
 
   // ---- Writes both sides of the car.
   const out={pos:[],normal:[],color:[],surface:[],idx:[]},own=[],twin=[];

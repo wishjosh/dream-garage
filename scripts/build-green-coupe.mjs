@@ -89,7 +89,7 @@ export async function buildCar({io,Document,getBounds,base,dest,row,source=path.
         for(const v of part.getAttribute('NORMAL').getArray())bin.normal.push(v);
         for(const i of part.getIndices().getArray())bin.idx.push(i+offset);
       }
-      if(name==='Body'){const {report,...paint}=evenSurface(groups.get('Paint'),{points:room,car:row.id});groups.set('Paint',{...paint,uv:[]});console.log(row.id,detail,'surface',JSON.stringify(report,(k,v)=>typeof v==='number'?+v.toFixed(2):v));}
+      if(name==='Body'){const {report,...paint}=evenSurface(groups.get('Paint'),{points:room,car:row.id,...(detail==='far'&&{flow:0})});groups.set('Paint',{...paint,uv:[]});console.log(row.id,detail,'surface',JSON.stringify(report,(k,v)=>typeof v==='number'?+v.toFixed(2):v));}
       for(const [kind,b] of groups){
         if(b.pos.length/3>65535)throw Error('16-bit index overflow');
         triangles+=b.idx.length/3;
