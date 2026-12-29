@@ -1,6 +1,6 @@
-import {measurements} from './part-measurements.mjs?v=speed-ring-verge-1';
-import {RACE_COURSES} from '../../race-courses.mjs?v=speed-ring-verge-1';
-import {VEHICLES} from '../../race-coupes/catalog.mjs?v=speed-ring-verge-1';
+import {measurements} from './part-measurements.mjs?v=car-finish-1';
+import {RACE_COURSES} from '../../race-courses.mjs?v=car-finish-1';
+import {VEHICLES} from '../../race-coupes/catalog.mjs?v=car-finish-1';
 
 const groups=['engine','tires','brakes'];
 const colors=['#c0cad8','#d4f56b'];

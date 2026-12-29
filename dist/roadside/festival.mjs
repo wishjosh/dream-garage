@@ -1,7 +1,7 @@
-import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=speed-ring-verge-1';
+import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=car-finish-1';
 import {addGuides,startGate} from './guides.mjs';
 import {mix,weather} from './paint.mjs';
-import {crowd,flags,floodlight,lights} from './props.mjs?v=speed-ring-verge-1';
+import {crowd,flags,floodlight,lights} from './props.mjs?v=car-finish-1';
 
 // Drift Park: an evening festival on the savanna. Container walls hug the bends, rock hills and umbrella trees
 // stand against the sunset, lamps and strings of light carry the road through the dusk.

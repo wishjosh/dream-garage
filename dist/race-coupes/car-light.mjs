@@ -3,13 +3,14 @@
 // the lacquer and the glass. The background, the exposure and the lights of the course stay as they were.
 import * as T from '../vendor/three.module.js';
 import {trackFrame} from '../race-core.mjs';
-import {addClearcoat} from './clearcoat.mjs?v=speed-ring-verge-1';
+import {addClearcoat} from './clearcoat.mjs?v=car-finish-1';
 
 const CUBE=128;
 // Where the course is seen from, as a share of the lap, and how strongly the surroundings light the shaded
-// sides. The night sky is cold, so that the orange street lamps stand out against it. The last number is how
+// sides. The night sky is cold, so that the orange street lamps stand out against it. The third number is how
 // high the trees, hills or walls beside the road stand in the mirror of the paint; the city at night needs none.
-const VIEWS={tour:[.5,1.15,.22],rhythm:[.8,1.15,.14],circuit:[.5,1.25,.20],braking:[.5,.5,.08],park:[.5,1.1,.20],marina:[.5,1,.16],night:[.02,[.62,.74,.98],0]};
+// The last one lifts the paint where dark stands or trees shut out much of the sky.
+const VIEWS={tour:[.5,1.15,.22,1.2],rhythm:[.8,1.15,.14,1.12],circuit:[.5,1.25,.20,2.1],braking:[.5,.5,.08,.92],park:[.5,1.1,.20,1.13],marina:[.5,1,.16,1],night:[.02,[.62,.74,.98],0,1]};
 export const lightView=(course,night)=>VIEWS[course==='marina'&&night?'night':course]??VIEWS.tour;
 
 // A car darkens the road it stands on and throws a shadow away from the sun. One quad draws both.
@@ -140,7 +141,7 @@ export function createCourseLight({renderer,scene,track,course,groundHeight=()=>
   const sun=[];scene.traverse(o=>{if(o.isDirectionalLight)sun.push(o);});
   const sunDirection={value:new T.Vector3(0,1,0)},sunShade={value:0},ground=new T.PlaneGeometry(9,11).rotateX(-Math.PI/2);
   const shade=shadowMaterial(sunDirection,sunShade);
-  let target,dark=false,views=0,turn=0,early=false;const fill={value:new T.Vector3(),roadside:{value:0}};
+  let target,dark=false,views=0,turn=0,early=false;const fill={value:new T.Vector3(),roadside:{value:0},paint:{value:1}};
   function look(){
     const [share]=lightView(course,!!night()),f=trackFrame(track,track.length*share);
     around.draw(new T.Vector3(f.x,groundHeight(f.x,f.z)+.85,f.z),views++);
@@ -149,7 +150,7 @@ export function createCourseLight({renderer,scene,track,course,groundHeight=()=>
   // Cars must not appear in their own reflections, so those already on the road are hidden meanwhile.
   function refresh(hide=[]){
     turn++;dark=!!night();
-    const [,strength,roadside]=lightView(course,dark),shown=hide.map(o=>o.visible);
+    const [,strength,roadside,paint]=lightView(course,dark),shown=hide.map(o=>o.visible);
     hide.forEach(o=>{o.visible=false;});
     const old=target,pmrem=new T.PMREMGenerator(renderer);
     try{
@@ -159,7 +160,7 @@ export function createCourseLight({renderer,scene,track,course,groundHeight=()=>
     }finally{hide.forEach((o,i)=>{o.visible=shown[i];});}
     target=pmrem.fromScene(around.room,0,.1,30,{size:CUBE});
     pmrem.dispose();
-    fill.roadside.value=roadside;
+    fill.roadside.value=roadside;fill.paint.value=paint;
     fill.value.set(...[strength].flat().length>1?strength:[strength,strength,strength]);
     for(const material of fitted)material.envMap=target.texture;
     old?.dispose();

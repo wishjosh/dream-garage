@@ -1,10 +1,10 @@
 import * as T from '../vendor/three.module.js';
 import {seeded} from '../course-scenery.mjs?v=overhaul-2';
 import {cityLayout,legStart} from '../marina-city/city-plan.mjs';
-import {createKit,loadPlants,paintSheet} from './kit.mjs?v=speed-ring-verge-1';
+import {createKit,loadPlants,paintSheet} from './kit.mjs?v=car-finish-1';
 import {addGuides,startGate} from './guides.mjs';
 import {garage,mix} from './paint.mjs';
-import {crowd} from './props.mjs?v=speed-ring-verge-1';
+import {crowd} from './props.mjs?v=car-finish-1';
 
 // Marina City: a street cut through dark towers. A few windows are lit, the ground floors glow, orange lamps
 // stand on the wet road and the skyline shows wherever the water opens the view. No shop names anywhere.
