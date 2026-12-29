@@ -18,7 +18,7 @@ export const CATALOGUE=Object.freeze([
     hood:{height:1.16,forward:.90,lateral:.04},decals:{doorZ:.15,sideZ:.55,stickerY:.557},
   }),
   car('coupe-d','하이퍼카','곡면','긴 직선에서 특히 빨라요',4800,'#78A405',[1.185,1.115,1.002,1.019],{
-    size:[1.02,1.12,1.10],ready:true,file:'d',swatch:'#8CC109',green:true,fit:greenFit,tail:[.55,.216,.562,.078]}),
+    size:[1.02,1.12,1.10],ready:true,file:'d',swatch:'#7EB205',green:true,fit:greenFit,tail:[.55,.216,.562,.078]}),
   car('coupe-g','그랜드 투어러','각진 쿠페','직선이 빨라요',3200,'#FFAE00',[1.116,1.1,1.025,1.035],{
     size:[1.025,1.03,1.05],ready:true,goldPaint:true,glassOpacity:.60,
     hood:{height:1.16,forward:.90,lateral:.04},decals:{sideZ:.315,stickerY:.63},
