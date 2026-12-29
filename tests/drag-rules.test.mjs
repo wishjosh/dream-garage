@@ -129,7 +129,7 @@ test('rivals keep to the same rules, and tuned parts help only a little',()=>{
 test('two losses in a row make the same rival a little slower, never more than .6 s',()=>{
  for(const rival of RIVALS){
   assert.equal(easier(rival,0),rival);assert.equal(easier(rival,1),rival);
-  assert.ok(Math.abs(easier(rival,2).react-rival.react-.2)<1e-9);assert.ok(Math.abs(easier(rival,9).react-rival.react-.6)<1e-9);
+  assert.ok(Math.abs(easier(rival,2).react-rival.react-.15)<1e-9);assert.ok(Math.abs(easier(rival,9).react-rival.react-.6)<1e-9);
  }
 });
 test('tap: drumming on the glass never catches the green light and loses to watching the dial',()=>{

@@ -162,7 +162,8 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
   for(const r of racers){r.turned=r.spun=r.pitchSpeed=r.last=r.push=r.flame=r.seen=r.spin=0;r.boosting=false;r.motion.pitch=0;r.dial=DIAL.idle;r.gearbox.surge=0;for(const w of r.wheels)w.rotation=0;place(r,0,0,0);}
   effects[0].reset();effects[1].reset();
  }
- function begin(){fanfare?.();fanfare=null;reset();coached=first[mode];screen.race(level.now,coached);setStage('line');}
+ // The end of a race only fades the engine; it is put away here so the next race starts it afresh.
+ function begin(){fanfare?.();fanfare=null;drivingSound.stop();reset();coached=first[mode];screen.race(level.now,coached);setStage('line');}
  function finish(){
   const won=race.rank()===1,{me}=race;first[mode]=me.marks.filter(m=>m>=GOOD).length<2;
   if(won)level.best=Math.max(level.best,level.now+1);
@@ -271,7 +272,7 @@ export async function installDrag({mode,renderer,scene,camera,track,courseScene,
   stale=false;
   draw(Math.min(step,.05)*(cut&&stage==='finish'?SLOW:1));
   screen.draw(player.dial,race.me,race.rival,player.speed,race.lamp(time)===3,time);
-  if(stage!=='flash'&&stage!=='result'){
+  if(stage!=='flash'&&stage!=='result'&&stage!=='paused'){
    noise.active=stage!=='ready';noise.throttle=race.me.launched?race.me.gas>0:player.dial>.2;noise.speedEffects.wind=player.speed*.0007+(player.boosting?.03:0);
    drivingSound.update(noise);
   }

@@ -94,6 +94,8 @@
 .steps u { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #f6f7f9; }
 .steps u[data-on] { background: #f6f7f9; }
 #drag[data-busy] .acts { opacity: .5; }
+.drag-result .acts > * { transition: opacity .15s; }
+.drag-result .acts[inert] > * { opacity: .55; }
 .acts .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 #drag .home { min-height: 50px; padding: 0 17px; border-radius: var(--garage-radius); border: 1px solid var(--garage-line); background: var(--garage-glass); font-size: 14px; }
 .drag-pause { position: absolute; inset: 0; display: none; place-content: center; gap: 12px; grid-template-columns: min(300px, 80vw); background: #030406a8; }
