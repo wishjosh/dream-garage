@@ -114,6 +114,12 @@ function roadPaint(shader){
         #include <clipping_planes_pars_fragment>
         // How strongly the lacquer mirrors the sky by day and the lights of the city at night.
         const float DAY_COAT=2.4,NIGHT_COAT=3.;
+        // A crease is a pixel or two wide, and a small lamp or the sun would cross it as a row of dots. The more
+        // the panel turns inside one pixel, the wider and fainter its glint. The light it sends back stays the same.
+        float glintOf(float along,float tight,float turn){
+          float wide=tight/(1.+tight*turn);
+          return pow(max(along,0.),wide)*wide/tight;
+        }
         // The curve of the game without its mixing of the channels.
         vec3 screenCurve(vec3 c){
           #if defined(TONE_MAPPING)
@@ -160,7 +166,12 @@ function roadPaint(shader){
           carried*=1.+day*top*(.85*dot(across,sun)-.08);
           flakes+=directionalLights[0].color*RECIPROCAL_PI*.6*pow(max(dot(normal,normalize(sun+eye)),0.),9.)*smoothstep(0.,.3,dot(normal,sun));
         #endif
-        vec3 gleam=vec3(0.);
+        vec3 gleam=vec3(0.),turnX=dFdx(normal),turnY=dFdy(normal),back=reflect(-eye,normal);
+        float turn=min(2.*(dot(turnX,turnX)+dot(turnY,turnY)),1.);
+        #if NUM_DIR_LIGHTS>0
+          float toSun=dot(back,sun);
+          gleam+=directionalLights[0].color*(glintOf(toSun,900.,turn)*3.+glintOf(toSun,60.,turn)*.05)*(.4+mirror);
+        #endif
         for(int i=0;i<4;i++){
           if(lampSpots[i].w<=0.)continue;
           vec3 to=(viewMatrix*vec4(lampSpots[i].xyz,1.)).xyz+vViewPosition;
@@ -168,7 +179,7 @@ function roadPaint(shader){
           to/=sqrt(reach);
           vec3 lamp=vec3(1.,.43,.13)*power;
           sunny+=lamp*max(dot(normal,to)*1.35-.35,0.);
-          gleam+=lamp*pow(max(dot(reflect(-eye,normal),to),0.),260.)*1.6;
+          gleam+=lamp*glintOf(dot(back,to),260.,turn)*1.6;
         }
         // White stays white in the shade of a hill, while silver and black may go deeper.
         vec3 light=carried*(sunny*mix(.26-.12*day,1.25,high*high)+around*open+flakes)*sunk*(1.+.78*warm+(vivid-warm)*mix(.60,1.4*strong-.66,day)-(.10+.14*day*(1.-1.6*smoothstep(.50,.80,strong)))*(1.-vivid));
@@ -188,8 +199,7 @@ function roadPaint(shader){
         reflected+=around*open*.09;
         // Black paint has no flakes to scatter the day sky. It stays black under a thin, sharp mirror.
         reflected*=mix(1.,mix(.3,1.,smoothstep(.02,.12,strong)),day);
-        vec3 glint=sunGlint(normal,eye,mirror)+gleam;
-        outgoingLight=base+totalSpecular*.20;
+                outgoingLight=base+totalSpecular*.20;
         #include <opaque_fragment>`)
       // Numbers and stickers take the curve of the game. The paint keeps its own hue on that curve, or orange would
       // turn to brick in the shade and to salmon under a blue sky.
@@ -204,7 +214,7 @@ function roadPaint(shader){
         vec3 tint=mix(vec3(1.),pow(hue,vec3(.6+.15*warm)),.88+.07*warm);
         reflected=mix(reflected,power*(1.9-brightness(tint))*tint,vivid*(1.-mix(.6,.2,day)*smoothstep(.2,.7,power)));
         reflected=mix(reflected,vec3(power),.6*day*(1.-vivid));
-        vec3 shine=screenCurve(reflected)+screenCurve(glint);
+        vec3 shine=screenCurve(reflected)+screenCurve(gleam);
         // Wear fades the clear coat here. Dirt still takes the linear light from the panel below it.
         {
           vec3 base=body,coated=body+(1.-body)*clamp(shine,0.,1.);
