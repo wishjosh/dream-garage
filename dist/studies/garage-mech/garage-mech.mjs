@@ -15,7 +15,7 @@ import {bindPinch,STEP} from './garage-zoom.mjs?v=garage-paint-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 import {washRemaining, WASH_FINISH} from './garage-wash.mjs?v=garage-paint-1';
 
-import {CAR_PRICES, COUPES, STOCK, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=garage-paint-1';
+import {CAR_PRICES, COUPES, STOCK, SWATCH, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=garage-paint-1';
 import {placePrize} from '../../race-core.mjs?v=economy-2';
 import {markFit, markName, marksForLook, setMark} from '../../race-coupes/mark-spots.mjs?v=garage-paint-1';
 import {categoryTabs, exteriorRoom, firstLook, fittedLook, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=garage-paint-1';
@@ -127,7 +127,7 @@ function vehicleImage(car) {
 }
 const groupHints = {hatch:'작고 날쌘 차',gt:'균형 잡힌 스포츠카',hyper:'가장 빠른 차'};
 function paintColor(save, car) {
-  return itemById(save.garage[car]?.paint)?.color ?? STOCK[car];
+  return itemById(save.garage[car]?.paint)?.color ?? SWATCH[car];
 }
 export function vehicleLineup(save, directory='./assets/') {
   return `<div class="car-lineup">${TOURNAMENTS.map(group=>`<section class="car-series"><div class="series-label">
@@ -145,7 +145,7 @@ export function vehiclePicker(save,notice='',car=save.car,paint=null,confirm=fal
   const colors=CATALOG.filter(item=>item.category==='paint' && (!item.cup || save.owned.includes(item.id)));
   const look=paint??save.garage[car].paint;
   const swatches=colors.map(item=>`<button data-action="try-color" data-value="${item.id}" aria-label="${item.name} 미리 보기"
-    aria-current="${look===item.id}" style="--sample:${item.color??VEHICLES[car].paint}"></button>`).join('');
+    aria-current="${look===item.id}" style="--sample:${item.color??SWATCH[car]}"></button>`).join('');
   const action=owned?`<button class="primary" data-action="choose-car" data-value="${car}">이 차 타기</button>`:
     `<span class="car-price">${cash(price)}</span><button class="primary" data-action="buy-car" data-value="${car}" ${missing>0?'disabled':''}>${missing>0?cash(missing)+' 부족':'구매'}</button>`;
   return `<div class="picker"><div data-stage-slot></div>

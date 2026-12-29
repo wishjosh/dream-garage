@@ -15,7 +15,7 @@ import {heldZoom, LET_GO, pinchedZoom, REST, zoomLimit} from './garage-zoom.mjs?
 
 // What the car mirrors in the garage: a wide soft lamp in the ceiling, walls that fade upwards and a dark floor.
 // It is drawn as numbers once, small enough to cost nothing, and takes the place of an outdoor photograph.
-const ROOM = {lamp: 3.2, lampWide: .80, lampLong: 2.0, soft: .30, far: 2.3, wall: .10, floor: .012, tint: [.97, 1, 1.05]};
+const ROOM = {lamp: 3.2, lampWide: .80, lampLong: 2.0, soft: .60, far: 2.3, wall: .10, floor: .012, tint: [.97, 1, 1.05]};
 export function garageRoom(width = 256, height = 128) {
   const half = T.DataUtils.toHalfFloat, data = new Uint16Array(width * height * 4);
   for (let j = 0; j < height; j++) {

@@ -1,4 +1,4 @@
-import {COLORS,PATTERNS,STICKERS,STOCK,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=garage-paint-1';
+import {COLORS,PATTERNS,STICKERS,SWATCH,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=garage-paint-1';
 import {drawing,patternPaths} from './graphics.mjs?v=garage-coupes-1';
 import {CATALOG} from '../garage-core.mjs?v=garage-paint-1';
 import {CUPS} from '../race-cups.mjs?v=garage-paint-1';
@@ -55,13 +55,13 @@ export function lookOptions(save,group){
 const swatch=color=>`<i class="swatch" style="--sample:${color}"></i>`;
 function sample(save,group,{id,color},partImages){
   const car=save.car;
-  if(group==='paint')return swatch(color??STOCK[car]);
+  if(group==='paint')return swatch(color??SWATCH[car]);
   if(group==='accent')return swatch(id);
   if(fittedLook(group)) {
     const image=partImages?.[id];
     return image?`<img class="fitted-part" alt="" src="${image}">`:'';
   }
-  const base=CATALOG.find(part=>part.id===save.garage[car].paint)?.color??STOCK[car];
+  const base=CATALOG.find(part=>part.id===save.garage[car].paint)?.color??SWATCH[car];
   return drawing(patternPaths[id],base,save.livery[car].accent);
 }
 // trying: the id of a look that is not owned yet, shown on the car before it is bought.

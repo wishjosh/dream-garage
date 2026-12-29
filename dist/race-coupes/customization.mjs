@@ -12,6 +12,8 @@ export function normalizeWing(value,car){
   return typeof value==='string' && Object.hasOwn(WINGS[car]??{},value) ? value : 'none';
 }
 export const STOCK=byCar(row=>row.paint);
+// The colour of the button for that paint: deep pigments look lighter on the car than they are written.
+export const SWATCH=byCar(row=>row.swatch??row.paint);
 // Prices in C. Options and cars that are not listed are free from the start.
 export const COSMETIC_PRICES = {
   pattern:{slash:300, twoTone:300, sash:300, checker:300, chevron:300, offset:300},
