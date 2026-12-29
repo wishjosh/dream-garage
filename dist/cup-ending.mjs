@@ -143,7 +143,8 @@ export function installCupEnding(root, {renderer, makeModel, rigAssets, returnTo
   }
 
   // A slow phone delivers the second tap late, so compare when the finger touched.
-  skip.onclick = event => { if (current && event.timeStamp-current.started>=SKIP_AFTER) finish(current); };
+  function skipScene(){ current.stopSound?.(); finish(current); }
+  skip.onclick = event => { if (current && event.timeStamp-current.started>=SKIP_AFTER) skipScene(); };
   back.onclick = () => {
     try { close(); }
     finally { returnToGarage(); }
@@ -185,7 +186,7 @@ export function installCupEnding(root, {renderer, makeModel, rigAssets, returnTo
   root.addEventListener('keydown',event=>{
     if (event.key!=='Escape') return;
     if (!preview.hidden) preview.querySelector('button').click();
-    else if (current && !current.finished) finish(current);
+    else if (current && !current.finished) skipScene();
   });
   renderer.domElement.addEventListener('webglcontextlost',()=>{ if (current) failed(current); });
   addEventListener('resize',()=>{ if (current?.finished) paintFinal(current); });

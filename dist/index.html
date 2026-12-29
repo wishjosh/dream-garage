@@ -152,8 +152,13 @@
   <div id="course-map" class="overlay" role="dialog" aria-modal="true" aria-labelledby="course-title" hidden>
     <section class="panel course-panel"><div class="course-heading"><h2 id="course-title">클럽 서킷</h2><span>일시정지 · 전체 코스</span></div><canvas id="full-map" width="720" height="520" aria-label="전체 서킷과 내 차·상대 차량 위치"></canvas><div class="course-legend"><b>▲ 내 차 · 진행 방향</b><i>● 상대 차량</i><small>▣ 출발·결승선</small></div><button id="map-resume" class="primary">계속 달리기</button></section>
   </div>
+  <div id="finish-line" hidden>
+    <canvas aria-hidden="true"></canvas>
+    <div class="result-flash" role="status"><strong id="flash-rank"></strong><span id="flash-time"></span></div>
+    <ol aria-label="뒤이어 들어온 차" aria-live="polite"></ol>
+    <button type="button" hidden>건너뛰기 <span aria-hidden="true">›</span></button>
+  </div>
   <div id="result" class="overlay" hidden>
-    <div class="result-flash" aria-hidden="true"><strong id="flash-rank"></strong><span id="flash-time"></span></div>
     <section class="result-panel" aria-labelledby="result-title">
       <div class="result-main">
         <p id="result-course-name"></p>
@@ -163,7 +168,7 @@
         <p id="medal-note" hidden></p>
       </div>
       <div class="result-order">
-        <h3 id="order-title">경주 순위</h3>
+        <div class="order-heading"><h3 id="order-title">경주 순위</h3><button type="button" id="order-toggle" aria-controls="race-order" hidden>종합 순위 보기</button></div>
         <ol id="race-order" aria-labelledby="order-title"></ol>
         <p id="cup-reward" hidden></p>
       </div>

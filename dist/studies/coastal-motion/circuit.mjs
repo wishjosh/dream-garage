@@ -121,9 +121,9 @@ export async function buildCircuit(scene,track,renderer){
     }
   }
   for(let col=0;col<32;col++)for(let row=0;row<2;row++){
-    if((col+row)%2===0)at(16.5+row*.48,col*.48-7.44,.054,.478,.012,.474,enamel);
+    if((col+row)%2===0)at(row*.48,col*.48-7.44,.054,.478,.012,.474,enamel);
   }
-  for(const s of [0,6.8,13.6])for(const sign of [-1,1]){
+  for(const s of [6.8,13.6,20.4])for(const sign of [-1,1]){
     at(s,2.32*sign,.054,1.89,.011,.105,enamel);
     at(s+.35,3.22*sign,.054,.085,.011,.72,enamel);
   }
