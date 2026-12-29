@@ -65,7 +65,8 @@ export function installFinish(root,{audio,sound,camera,track,groundHeight,done})
   resuming=true;
   if(document.hidden)audio.fade();
  });
- return {place,
+ // The rain and the spray slow down with the cars.
+ return {place,get pace(){return run?Math.min(1,run.pace):1;},
   begin({physics,order,elapsed,place:position,team,reduced}){
    rank=position;resuming=false;
    sound.fadeOut();audio.play(finishSoundFor(rank));
@@ -73,7 +74,7 @@ export function installFinish(root,{audio,sound,camera,track,groundHeight,done})
    skip.hidden=true;root.hidden=false;
    canvas.hidden=reduced||rank>3;
    let next=rank;
-   run=createRunout({physics,order,rank,elapsed,reduced,onArrival(id){
+   run=createRunout({physics,order,rank,elapsed,onArrival(id){
     const {name,color}=team(id),row=document.createElement('li');
     const number=document.createElement('strong'),dot=document.createElement('i');
     number.textContent=++next+'위';dot.style.setProperty('--car',color);

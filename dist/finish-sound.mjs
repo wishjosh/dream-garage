@@ -11,7 +11,7 @@ export const FINISH_SOUNDS=Object.freeze({
   crowd:[{clip:'cheer',at:.1,gain:.62,duck:1.3},{clip:'applause',at:.9,gain:.4,duck:1}]},
  podium:{notes:[[0,.14,.7,[67,60]],[.18,.14,.75,[72,64]],[.36,1.0,.85,[76,67,60]]],drums:[[.36,.6]],cymbals:[[.36,.35]],bells:[],
   crowd:[{clip:'applause',at:.2,gain:.55,duck:.8}]},
- finish:{notes:[],drums:[],cymbals:[],bells:[[0,72],[.16,76],[.32,79],[.52,84]],crowd:[{clip:'small',at:.3,gain:.5,duck:0}]},
+ finish:{notes:[],drums:[],cymbals:[],bells:[[0,72],[.16,76],[.32,79],[.52,84]],crowd:[{clip:'applause',at:.3,gain:.24,duck:0}]},
 });
 export const finishSoundFor=rank=>rank===1?'win':rank<=3?'podium':'finish';
 const hz=note=>440*2**((note-69)/12);

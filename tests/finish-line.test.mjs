@@ -12,14 +12,14 @@ import {canSkip} from '../dist/finish-party.mjs';
 import {finishSoundFor,FINISH_SOUNDS} from '../dist/finish-sound.mjs';
 import {decodeCrowd,createFinishAudio} from '../dist/finish-audio.mjs';
 
-const track=raceCourse('tour').create(),car='coupe-c',NEAR_LINE=55;
-function race(gaps,{reduced=false,straight}={}){
+const track=raceCourse('tour').create(),car='coupe-c',NEAR_LINE=45;
+function race(gaps,{straight,speed=29}={}){
  const racers=[0,...gaps].map((gap,i)=>{
   const r=makeRacer(track,{id:i?'bot'+(i-1):'player',car,s:track.length-gap,lane:i%2?1.5:-1.5});
   return Object.assign(r,{finished:gap<=0,finishTime:gap<=0?60+gap/40:null});
  });
  const physics=new RacePhysics(track,racers,{[car]:roadRig},{difficulty:'club'});
- for(const e of physics.entries){e.s.u=e.index%2?55:29;physics.sync(e,false);}
+ for(const e of physics.entries){e.s.u=e.index%2?55:speed;physics.sync(e,false);}
  if(straight)physics.opponentLevel={straight};
  const player=racers[0],token='grid6-test',cups={runs:{rookie:{token,rounds:[]}},won:[]};
  const save={car,cups,races:0,coins:0};
@@ -27,7 +27,7 @@ function race(gaps,{reduced=false,straight}={}){
  const finish=()=>settlement.finish(save,player,racers,60);
  const result=finish(),rank=result.rank,order=cupRaceOrder(player,racers,rank);
  const snapshot=structuredClone(save),arrivals=[];
- const run=createRunout({physics,order,rank,elapsed:60,reduced,onArrival:id=>arrivals.push(id)});
+ const run=createRunout({physics,order,rank,elapsed:60,onArrival:id=>arrivals.push(id)});
  return {physics,player,racers,rank,result,order,arrivals,run,finish,save,snapshot};
 }
 test('classification, result and cup points are final before the first frame, including both skips',()=>{
@@ -87,18 +87,40 @@ test('a held pedal or key cannot skip, only a fresh press after one second',()=>
  }
  assert.equal(canSkip(1.5,{type:'keydown',code:'ArrowUp'}),false);
 });
-test('reduced motion skips slow time, and a tight pack never overtakes or stacks at the line',()=>{
- const regular=race([.1,.2,.3,.4,.5]),reduced=race([.1,.2,.3,.4,.5],{reduced:true});
- for(const r of [regular,reduced])r.run.step(.2);
- assert.ok(regular.player.s<reduced.player.s*.4);
- assert.ok(regular.player.speed<29);
+test('my car rolls over the line in plain view for about a second, however fast it came',()=>{
+ for(const speed of [29,42,58,74]){
+  const {physics,player,run}=race([40,80,120,160,200],{speed});
+  const past=()=>player.s>track.length/2?player.s-track.length:player.s;
+  assert.ok(past()<-5&&past()>-7,'start '+past());
+  let shown=0,crossed=0;
+  while(past()<8){run.step(1/60);shown+=1/60;if(!crossed&&past()>=0)crossed=shown;}
+  assert.ok(shown>.95&&shown<1.5,speed+' shown '+shown);
+  assert.ok(crossed>.35&&crossed<.8,speed+' crossed '+crossed);
+  assert.ok(run.pace>0&&run.pace<=1);
+  while(run.age<2)run.step(1/60);
+  assert.ok(run.pace>=1);
+  physics.dispose();
+ }
+});
+test('the wait is only played faster after the last car has left the picture',()=>{
+ const r=race([60,260,460,520,700]),second=r.racers.find(x=>x.id===r.order[1]);
+ while(!r.arrivals.length)r.run.step(1/60);
+ for(let i=0;i<60;i++){
+  r.run.step(1/60);
+  if(second.s<12)assert.ok(r.run.pace<=1.001,'pace '+r.run.pace+' at '+second.s);
+ }
+ assert.ok(r.run.pace>2);
+ r.physics.dispose();
+});
+test('a tight pack never overtakes or stacks at the line',()=>{
+ const regular=race([.1,.2,.3,.4,.5]);
  for(let i=0;i<180;i++){
   regular.run.step(1/60);
   const here=regular.order.map(id=>regular.racers.find(r=>r.id===id)).filter(r=>r.s<44||r.s>track.length-60);
   for(let j=1;j<here.length;j++)assert.ok(Math.hypot(here[j].x-here[j-1].x,here[j].z-here[j-1].z)>5);
  }
  assert.deepEqual(regular.arrivals,regular.order.slice(1));
- regular.physics.dispose();reduced.physics.dispose();
+ regular.physics.dispose();
 });
 test('rollover, boost and drift leave a grounded car with turning wheels and no new physics steps',()=>{
  const player=makeRacer(track,{car});
@@ -116,11 +138,11 @@ test('rollover, boost and drift leave a grounded car with turning wheels and no 
 test('every rank has a sound, and the small mono recordings decode without a browser codec',()=>{
  assert.deepEqual([1,2,3,4,6,8].map(finishSoundFor),['win','podium','podium','finish','finish','finish']);
  assert.deepEqual(FINISH_SOUNDS.winBright.crowd.map(s=>s.clip),['cheer','applause']);
- assert.deepEqual(FINISH_SOUNDS.finish.crowd.map(s=>s.clip),['small']);
+ assert.deepEqual(FINISH_SOUNDS.finish.crowd.map(s=>s.clip),['applause']);
  const sound=createFinishAudio({enabled:false,get context(){assert.fail('muted');}});
  sound.preload();sound.play('winBright');sound.play('win');
  let bytes=0;
- for(const clip of ['cheer','applause','small']){
+ for(const clip of ['cheer','applause']){
   const raw=readFileSync(new URL('../dist/assets/audio/'+clip+'.bin',import.meta.url));bytes+=raw.length;
   const samples=new Float32Array(raw.length);
   decodeCrowd({createBuffer(channels,length,rate){

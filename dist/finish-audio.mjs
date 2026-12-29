@@ -27,7 +27,7 @@ export function createFinishAudio(sound){
  }
  function preload(newRace=false){
   if(newRace)attempted.clear();
-  if(sound.enabled&&sound.context)for(const name of ['cheer','applause','small'])void load(name);
+  if(sound.enabled&&sound.context)for(const name of ['cheer','applause'])void load(name);
  }
  function fade(seconds=.15){
   if(!current)return;

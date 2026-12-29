@@ -534,7 +534,7 @@ async function boot(){
   $('record-note').textContent=(storageOK?(Number.isFinite(previousBest)?record?'이 차의 최고 기록보다 '+(previousBest-elapsed).toFixed(2)+'초 빨랐어요.':'이 차의 최고 기록까지 '+Math.max(0,elapsed-previousBest).toFixed(2)+'초 남았어요.':'이 코스에서 이 차의 첫 기록을 남겼어요.'):(saveConflict?'다른 탭에서 기록이 바뀌었어요. 이 탭을 다시 열어 주세요.':'이 브라우저에서는 기록을 저장할 수 없어요.'))+(boostRace?' 드리프트 '+arcade.state.drifts+'번 · 부스터 '+arcade.state.boosts+'번':'');
   const order=cupRaceOrder(player,racers,rank);
   lastRace.order=order.map((id,i)=>({id,points:cup?CUP_POINTS[i]:undefined}));
-  showCupResult(cup);showRaceOrder(false);showRepair();
+  showCupResult(cup);showRaceOrder(Boolean(cup?.complete));showRepair();
   $('hud').hidden=$('course-map').hidden=true;
   toastTime=0;$('toast').classList.remove('visible');fineMotion.reset();driftEffects?.reset();speedFeel?.interrupt?.();
   line.begin({physics,order,elapsed,place:rank,team:id=>visuals[resultIndex(id)].coupe,reduced:reducedRecoveryMotion.matches});
@@ -582,7 +582,8 @@ async function boot(){
  }
  function showRaceOrder(overall){
   const button=$('order-toggle');
-  button.hidden=!lastRace.cup;
+  // After the last race only the final standings matter, so the big place and the list both show those.
+  button.hidden=!lastRace.cup||lastRace.cup.complete;
   button.textContent=overall?'이번 경기 보기':'종합 순위 보기';
   button.dataset.overall=String(overall);
   $('order-title').textContent=overall?lastRace.cupTitle:lastRace.cup?'이번 경기 순위':'경주 순위';
@@ -609,6 +610,7 @@ async function boot(){
   $('cup-reward').hidden=true;
   if(!result)return;
   const {cup,place,complete,firstWin,unlocked}=result;
+  if(complete)$('result-rank').innerHTML='<small>최종</small>'+place+'위';
   if(complete)$('result-title').textContent=place===1?'컵 우승했어요!':place<=3?'시상대에 올랐어요!':'컵을 완주했어요!';
   lastRace.cupTitle=cup.name+' · '+(complete?'최종 '+place+'위':(racingCup.index+1)+'/'+cup.courses.length+'경기 종합 순위');
   $('cup-reward').hidden=!(firstWin&&storageOK);
@@ -842,7 +844,7 @@ async function boot(){
  const frameClock=createFrameClock();
  function frame(now){const frameDt=frameClock(now);cameraDt=clamp(frameDt,0,.25);lastDt=clamp(cameraDt,0,.05);
   if(mode==='menu'||mode==='ending'){requestAnimationFrame(frame);return;}
-  step(mode==='finish'?frameDt:lastDt);physics?.present?.();syncVisuals();carWear.show(mode==='paused'?0:lastDt);if(frameCount%3===0)updateHUD();updateCamera();courseScene.tick(lastDt);if(mode==='finish'||mode==='result')breakables?.step(lastDt);courseScene.mood?.frame({dt:lastDt,camera,racers,player,driving:mode==='race'||mode==='finish'});courseScene.update(physics?.merge,player);if(toastTime>0){toastTime-=lastDt;if(toastTime<=0)$('toast').classList.remove('visible');}renderScene();frameCount++;if(mode!=='finish')drivingSound.update({player,active:(mode==='race'||mode==='countdown')&&!document.hidden,throttle:mode==='race'&&(input.throttle||(save.auto&&!input.brake&&!input.reverse)),view,tyres:true,...boostSound(speedFeel?.sound(player))});driveMeasure.tick(now,{active:mode==='race',visible:!document.hidden,focused:document.hasFocus(),car:selected,view,width:innerWidth,height:innerHeight,ratio:renderer.getPixelRatio(),speed:player?.speed||0});
+  step(mode==='finish'?frameDt:lastDt);physics?.present?.();syncVisuals();carWear.show(mode==='paused'?0:lastDt);if(frameCount%3===0)updateHUD();updateCamera();courseScene.tick(lastDt);if(mode==='finish'||mode==='result')breakables?.step(lastDt);courseScene.mood?.frame({dt:lastDt*(mode==='finish'?line.pace:1),camera,racers,player,driving:mode==='race'||mode==='finish'});courseScene.update(physics?.merge,player);if(toastTime>0){toastTime-=lastDt;if(toastTime<=0)$('toast').classList.remove('visible');}renderScene();frameCount++;if(mode!=='finish')drivingSound.update({player,active:(mode==='race'||mode==='countdown')&&!document.hidden,throttle:mode==='race'&&(input.throttle||(save.auto&&!input.brake&&!input.reverse)),view,tyres:true,...boostSound(speedFeel?.sound(player))});driveMeasure.tick(now,{active:mode==='race',visible:!document.hidden,focused:document.hasFocus(),car:selected,view,width:innerWidth,height:innerHeight,ratio:renderer.getPixelRatio(),speed:player?.speed||0});
   speedFeel?.measure?.(now,mode,player,renderer.getPixelRatio());
   avgFrame=avgFrame*.98+lastDt*1000*.02;
   quality.sample(avgFrame,mode==='race',now);
