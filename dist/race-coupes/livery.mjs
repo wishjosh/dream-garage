@@ -130,8 +130,8 @@ function roadPaint(shader,room){
         float inside=step(.01,WALLS),dusk=(1.-day)*(1.-inside);
         light*=mix(1.,mix(.50+.32*dusk,1.22-.17*inside+.14*dusk,pow(facing,.9)),metallic*(1.-decalCoverage));
         // The lamp of the garage would bleach the shop colours, so they would not match their own buttons.
-        // White stripes, numbers and dust keep the full lamp.
-        float calm=mix(1.,shopLevel,smoothstep(0.,.6,vivid)*(1.-decalCoverage));
+        // White stripes, numbers and dust keep the full lamp, and so do the panels in its shade.
+        float calm=mix(1.,shopLevel,smoothstep(0.,.6,vivid)*(1.-decalCoverage)*smoothstep(.08,.9,brightness(light)));
         light*=calm;
         #ifdef SHAPED_FLANKS
           // The band under the shoulder line leans in and sees only the dark road. A number on the door stays readable.
