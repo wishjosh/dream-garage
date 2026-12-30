@@ -1,18 +1,18 @@
-// The drag trial: two cars, one button, 475 m of the marina straight at night. Opened by ?course=marina&drag=tap only.
+// The drag race: two cars, one button, 475 m of the marina straight at night. Opened from the race page of the garage.
 // It draws the race that drag-rules.mjs works out and never touches the save, the prizes or the wear of the car.
 import * as T from '../vendor/three.module.js';
-import {loadRaceCoupes} from '../race-coupes/fleet.mjs?v=touch-1';
-import {carSize} from '../race-coupes/catalog.mjs?v=touch-1';
+import {loadRaceCoupes} from '../race-coupes/fleet.mjs?v=straight-1';
+import {carSize} from '../race-coupes/catalog.mjs?v=straight-1';
 import {roadRig} from '../race-coupes/rig.mjs?v=garage-coupes-1';
 import {prepareRaceVisual} from '../race-rendering.mjs?v=traffic-1';
-import {createDriftEffects} from '../drift-boost-visuals.mjs?v=touch-1';
+import {createDriftEffects} from '../drift-boost-visuals.mjs?v=straight-1';
 import {createFrameClock} from '../frame-smoothing.mjs?v=car-weight-1';
-import {installRaceTouchGuard} from '../race-touch-guard.mjs?v=touch-1';
+import {installRaceTouchGuard} from '../race-touch-guard.mjs?v=straight-1';
 import {SOUND_GESTURES} from '../phone-audio.mjs?v=phone-sound-1';
-import {endingFanfare} from '../cup-ending-sound.mjs?v=touch-1';
-import {createRace,makePlan,easier,powerOf,speedOf,dialAt,seeded,RIVALS,GEARS,ZONE,DIAL,LENGTH,FINISH_VIEW,PERFECT,GOOD} from './drag-rules.mjs?v=touch-1';
-import {buildStrip,START,LANE,NOSE} from './drag-strip.mjs?v=touch-1';
-import {createDragScreen} from './drag-screen.mjs?v=touch-1';
+import {endingFanfare} from '../cup-ending-sound.mjs?v=straight-1';
+import {createRace,makePlan,easier,powerOf,speedOf,dialAt,seeded,RIVALS,GEARS,ZONE,DIAL,LENGTH,FINISH_VIEW,PERFECT,GOOD} from './drag-rules.mjs?v=straight-1';
+import {buildStrip,START,LANE,NOSE} from './drag-strip.mjs?v=straight-1';
+import {createDragScreen} from './drag-screen.mjs?v=straight-1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),deg=Math.PI/180;
 // The three rivals look faster one by one. The second name stands in when the player drives the first.

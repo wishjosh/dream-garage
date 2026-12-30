@@ -1,4 +1,4 @@
-import {ENDING_DURATION, ENDING_FINALE, endingCups} from './cup-ending-rules.mjs?v=touch-1';
+import {ENDING_DURATION, ENDING_FINALE, endingCups} from './cup-ending-rules.mjs?v=straight-1';
 
 const photoName = 'dream-garage';
 // The button that opens the scene lies under Skip, so a double tap would end the first win at once.
@@ -214,7 +214,7 @@ export function installCupEnding(root, {renderer, makeModel, rigAssets, returnTo
       catch { /* The stage is still usable if the device cannot play the fanfare. */ }
       timer = setTimeout(()=>finish(session),ENDING_DURATION);
       if (motion.matches) finish(session);
-      void import('./cup-ending-stage.mjs?v=touch-1').then(async ({createEndingStage})=>{
+      void import('./cup-ending-stage.mjs?v=straight-1').then(async ({createEndingStage})=>{
         const build = await makeModel(car,look);
         if (current!==session || session.failed) return;
         const model = build();

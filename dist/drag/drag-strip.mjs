@@ -1,7 +1,7 @@
 // What the drag race adds to the marina straight: a start line, a dashed middle line and one gate at the finish.
 import * as T from '../vendor/three.module.js';
 import {trackFrame} from '../race-core.mjs?v=economy-2';
-import {LENGTH} from './drag-rules.mjs?v=touch-1';
+import {LENGTH} from './drag-rules.mjs?v=straight-1';
 
 // The straight begins 200 m before the lap line. The cars stand a little way into it.
 export const START=-194;

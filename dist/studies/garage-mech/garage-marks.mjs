@@ -1,6 +1,6 @@
-import {STICKERS,cosmeticPrice,hasCosmetic} from '../../race-coupes/customization.mjs?v=touch-1';
+import {STICKERS,cosmeticPrice,hasCosmetic} from '../../race-coupes/customization.mjs?v=straight-1';
 import {drawing,stickerPaths} from '../../race-coupes/graphics.mjs?v=garage-coupes-1';
-import {markFit,markSpots,marksForLook,markName} from '../../race-coupes/mark-spots.mjs?v=touch-1';
+import {markFit,markSpots,marksForLook,markName} from '../../race-coupes/mark-spots.mjs?v=straight-1';
 
 // Side and overhead silhouettes share the same forward direction.
 const sideCar = 'M2 15L4 11L12 9L18 4H30L36 9L45 11Q48 12 48 16V19H43Q41 11 36 19H14Q11 11 6 19H2Z';

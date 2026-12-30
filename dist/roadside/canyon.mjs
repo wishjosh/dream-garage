@@ -1,9 +1,9 @@
-import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=touch-1';
-import {createBreakables} from './breakables.mjs?v=touch-1';
-import {closeBack} from './rock-back.mjs?v=touch-1';
+import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=straight-1';
+import {createBreakables} from './breakables.mjs?v=straight-1';
+import {closeBack} from './rock-back.mjs?v=straight-1';
 import {addGuides,startGate} from './guides.mjs';
 import {metal,weather} from './paint.mjs';
-import {flags,stand} from './props.mjs?v=touch-1';
+import {flags,stand} from './props.mjs?v=straight-1';
 
 // Speed Ring: a fast road through a red canyon. The rocks come from canyon-plan.mjs, because the car can reach them.
 export const ACCENT='#ffb52e';

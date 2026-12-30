@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
-import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=touch-1';
-import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=touch-1';
-import {garagePixels} from './studies/garage-mech/garage-viewport.mjs?v=touch-1';
+import {mountMechanicalGarage} from './studies/garage-mech/garage-mech.mjs?v=straight-1';
+import {createGarageStage} from './studies/garage-mech/garage-mech-stage.mjs?v=straight-1';
+import {garagePixels} from './studies/garage-mech/garage-viewport.mjs?v=straight-1';
 
 function stylesheet(path, parent) {
   const link = document.createElement('link');
@@ -82,7 +82,7 @@ function sharedStageRenderer(renderer, canvas) {
   return draw;
 }
 
-export async function installNewGarage({renderer, fleet, state, start, launchCup, replayCup, cupLabel, progress, onTitle, onDriftGuide, refreshSettings = () => {}}) {
+export async function installNewGarage({renderer, fleet, state, start, straightRace, launchCup, replayCup, cupLabel, progress, onTitle, onDriftGuide, refreshSettings = () => {}}) {
   const host = document.createElement('div');
   host.id = 'new-garage';
   host.hidden = true;
@@ -105,7 +105,7 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
   shadow.append(root);
   const ui = mountMechanicalGarage(root, state, {
     assetDirectory: new URL('./studies/garage-mech/assets/', import.meta.url).href,
-    start,prepareCar:fleet.prepareCar,
+    start,straightRace,prepareCar:fleet.prepareCar,
     launchCup, replayCup, cupLabel, progress, onDriftGuide,
     onSettings: () => {
       refreshSettings();
@@ -116,7 +116,7 @@ export async function installNewGarage({renderer, fleet, state, start, launchCup
   });
   await Promise.all([
     stylesheet('./new-garage-main.css?v=deep-color-1', document.head),
-    stylesheet('./studies/garage-mech/garage-mech.css?v=touch-1', shadow),
+    stylesheet('./studies/garage-mech/garage-mech.css?v=straight-1', shadow),
   ]);
 
   return {

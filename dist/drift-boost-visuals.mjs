@@ -1,4 +1,4 @@
-import {tyrePosition} from './tyre-feel.mjs?v=touch-1';
+import {tyrePosition} from './tyre-feel.mjs?v=straight-1';
 // Race effects: tyre smoke while drifting or sliding, dust behind wheels that run on bare earth, fire from both exhausts while boosting, and now
 // and then a small pop of unburnt fuel from them as the push returns after an upshift.
 import * as T from './vendor/three.module.js';

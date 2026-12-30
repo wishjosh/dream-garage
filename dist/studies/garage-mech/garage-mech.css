@@ -1,9 +1,9 @@
 @import url("../../tap-feedback.css?v=deep-color-1");
 
 @import url("./garage-theme.css?v=deep-color-1");
-@import url("./part-presentation.css?v=touch-1");
-@import url("./garage-marks.css?v=touch-1");
-@import url("./garage-style.css?v=touch-1");
+@import url("./part-presentation.css?v=straight-1");
+@import url("./garage-marks.css?v=straight-1");
+@import url("./garage-style.css?v=straight-1");
 :root, :host { color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--garage-deep); }
@@ -116,6 +116,18 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .course .map { display:block; width:100%; height:clamp(48px,15vh,130px); color:var(--garage-muted); }
 .course[aria-pressed=true] .map { color:var(--garage-pick); }
 .course-meta { display:flex; align-items:center; justify-content:space-between; width:100%; flex-wrap:wrap; }
+/* The straight race is one picture: the cars on one side, the words where the road is dark. */
+.courses.straight { display:grid; grid-template-columns:minmax(0,1fr); flex:1; min-height:0; }
+.straight .course { position:relative; display:block; min-height:clamp(150px,38vh,250px); max-height:460px; padding:0; overflow:hidden; border-radius:18px; }
+.straight img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:20% 62%; }
+.straight-words { position:absolute; inset:0 0 0 auto; width:48%; display:flex; flex-direction:column; justify-content:center; gap:6px; padding:12px 20px 12px 44px; background:linear-gradient(to right,transparent,#07080dd9 32%); }
+.straight .course .straight-words strong { font-size:clamp(20px,3.2vw,30px); }
+.steps { display:flex; align-items:center; gap:7px; margin-top:4px; color:var(--garage-ink); }
+.steps .icon { width:22px; height:22px; }
+.steps em { font-size:16px; font-weight:800; color:var(--garage-go); white-space:nowrap; }
+.steps .lamps { display:inline-flex; gap:3px; padding:4px 6px; border-radius:99px; background:#000a; border:1px solid var(--garage-line); }
+.steps .lamps b { width:9px; height:9px; border-radius:50%; background:#4a4d55; }
+.steps .lamps b:last-child { background:#4dff7a; box-shadow:0 0 8px #4dff7a; }
 /* Where in the world tour the course is, and in what light it is raced. */
 .course .place { font-size:var(--garage-small); color:var(--garage-muted); line-height:1.25; word-break:keep-all; }
 .medals { display:inline-flex; gap:2px; font-size:var(--garage-small); color:var(--garage-muted); }
@@ -176,6 +188,10 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
   .course .map { grid-row:span 2; }
   .course strong,.course .place { grid-column:2; }
   .course .course-meta { grid-column:3; grid-row:1 / span 2; }
+  .straight .course { display:block; min-height:300px; max-height:none; padding:0; }
+  .straight img { object-position:25% 50%; }
+  .straight-words { inset:auto 0 0; width:auto; justify-content:end; padding:60px 16px 16px; background:linear-gradient(transparent,#07080de6 45%); }
+  .straight .course .straight-words strong { font-size:24px; }
   .race-actions { flex-wrap:wrap; }
   .level-strip { flex:1 0 100%; }
   .level-strip button { flex:1; }

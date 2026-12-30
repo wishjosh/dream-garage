@@ -53,7 +53,7 @@ test('the public entry points, imported modules, styles and model resources reso
     }
   }
   const assets = ['studies/coastal-motion/pit.css','assets/tree_palmDetailedTall.glb','assets/marina-city/facade/facade.gltf',
-    'assets/marina-city/foliage/leaves.jpg','assets/marina-city/foliage/alpha.png'];
+    'studies/garage-mech/assets/straight.webp','assets/marina-city/foliage/leaves.jpg','assets/marina-city/foliage/alpha.png'];
   for (const car of ['c','d']) {
     assets.push('studies/garage-mech/assets/coupe-'+car+'.webp');
     for (const lod of ['near','far']) assets.push('assets/race-coupes/'+car+'-'+lod+'.glb');
