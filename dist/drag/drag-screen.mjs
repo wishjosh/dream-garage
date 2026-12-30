@@ -21,7 +21,7 @@ export function createDragScreen({levels,onStart,onAgain,onNext,onLeave}){
   '<div class="drag-open"><button type="button" class="go" data-do="start">시작</button></div>'+
   '<button type="button" class="drag-leave" data-do="leave" aria-label="차고로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M9 20v-6h6v6"/></svg></button>'+
   '<canvas class="drag-paper" aria-hidden="true"></canvas>'+
-  '<section class="drag-result" aria-live="polite"><div class="head"><strong class="rank"></strong><p class="time"></p><div class="marks" role="img"></div></div>'+
+  '<section class="drag-result" aria-live="polite"><div class="head"><strong class="rank"></strong><p class="time"></p><p class="prize" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.5a3.5 3.5 0 1 0 0 5"/></svg><b></b></p><div class="marks" role="img"></div></div>'+
   '<div class="acts"><button type="button" class="next" data-do="next"><span></span><i class="steps"></i></button><button type="button" class="go" data-do="again">다시</button></div></section>'+
   '<div class="drag-pause"><button type="button" class="go" data-do="again">다시</button><button type="button" class="home" data-do="leave">차고로</button></div>'+
   '<p class="drag-note" role="status"></p>';
@@ -123,7 +123,8 @@ export function createDragScreen({levels,onStart,onAgain,onNext,onLeave}){
   ready(on){$('.acts').inert=$('.drag-leave').inert=!on;},
   busy(on){box.toggleAttribute('data-busy',on);},
   note(text){$('.drag-note').textContent=text;},
-  result({won,time,gap,marks,level,last,calm}){
+  result({won,prize=0,time,gap,marks,level,last,calm}){
+   $('.prize').hidden=!prize;$('.prize b').textContent='+'+prize+' C';
    $('.rank').textContent=won?'1위':'2위';box.toggleAttribute('data-won',won);
    $('.time').textContent=time?time.toFixed(2)+'초'+(gap?' · '+Math.max(.01,Math.abs(gap)).toFixed(2)+'초 '+(gap>0?'빨랐어요':'차이'):''):'';
    $('.marks').replaceChildren(...[...marks].map(m=>{const dot=document.createElement('i');dot.dataset.kind=KINDS[m];return dot;}));

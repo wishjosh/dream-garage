@@ -1,5 +1,5 @@
 // The drag race: two cars, one button, 475 m of the marina straight at night. Opened from the race page of the garage.
-// It draws the race that drag-rules.mjs works out and never touches the save, the prizes or the wear of the car.
+// It draws the race that drag-rules.mjs works out and leaves the records and the wear of the car alone. `win` pays for a rival beaten.
 import * as T from '../vendor/three.module.js';
 import {loadRaceCoupes} from '../race-coupes/fleet.mjs?v=straight-1';
 import {carSize} from '../race-coupes/catalog.mjs?v=straight-1';
@@ -30,7 +30,7 @@ function createRacer(id,car,side){
   turned:0,spun:0,pitchSpeed:0,last:0,push:0,flame:0,seen:0,dial:DIAL.idle};
 }
 
-export async function installDrag({renderer,scene,camera,track,courseScene,carLight,quality,drivingSound,warmScene,car,look,tuning,calm,leave,testing=false}){
+export async function installDrag({renderer,scene,camera,track,courseScene,carLight,quality,drivingSound,warmScene,car,look,tuning,calm,leave,win=()=>0,testing=false}){
  const strip=buildStrip(scene,track),power=powerOf(tuning),level={now:0,best:0,lost:0},cars=CARS.map(pair=>pair.find(id=>id!==car));
  const sin=Math.sin(strip.heading),cos=Math.cos(strip.heading),yaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),strip.heading);
  const tilt=new T.Quaternion(),turn=new T.Quaternion(),angles=new T.Euler(),axle=new T.Vector3(1,0,0),aim=new T.Vector3();
@@ -167,7 +167,7 @@ export async function installDrag({renderer,scene,camera,track,courseScene,carLi
   if(won)level.best=Math.max(level.best,level.now+1);
   level.lost=won?0:level.lost+1;
   drivingSound.fadeOut();effects[0].reset();effects[1].reset();park(won);cut=true;courseScene.mood?.dry();
-  screen.result({won,time:me.done?me.done-race.state.green:0,gap:me.done&&race.rival.done?race.rival.done-me.done:0,marks:me.marks,launch:me.launch,level:level.now,last:level.now===RIVALS.length-1,calm:calm()});
+  screen.result({won,prize:won?win(level.now):0,time:me.done?me.done-race.state.green:0,gap:me.done&&race.rival.done?race.rival.done-me.done:0,marks:me.marks,launch:me.launch,level:level.now,last:level.now===RIVALS.length-1,calm:calm()});
   if(won)fanfare=endingFanfare(drivingSound)??null;
   setStage('flash');
  }

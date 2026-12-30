@@ -1,5 +1,6 @@
 import {readCondition} from '../car-service.mjs?v=straight-1';
 import {normalizeMedals} from '../course-medals.mjs?v=straight-1';
+import {normalizeStraight} from '../drag/straight-prizes.mjs?v=straight-1';
 import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=straight-1';
 import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS} from '../race-course-ids.mjs?v=course-tour-1';
 import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=straight-1';
@@ -74,20 +75,20 @@ export function readCoupeGarage(save) {
     courseBest[course]=best;
   }
   // b46703a rejects unknown top-level fields, but accepts and skips optional fields in cups.
-  const {garageCoupes,...cups}=save.cups;
+  const {garageCoupes,...cups}=save.cups,straight=normalizeStraight(ext?.straight);
   return {...save,legacy:{car:save.car,garage:save.garage,best:save.best,courseBest:save.courseBest??{}},
     car,lastCars,tourMedals,conditions,coins,garage,livery,unlocked:ownedKeys,courseBest,best:{},cups,
-    ...(hyperRefundPending?{hyperRefundPending}:{}),
+    ...(hyperRefundPending?{hyperRefundPending}:{}),...(straight.length?{straight}:{}),
   };
 }
 export function packCoupeGarage(save) {
-  const {legacy,livery,unlocked,lastCars,tourMedals,conditions,hyperRefundPending,...current}=save;
+  const {legacy,livery,unlocked,lastCars,tourMedals,conditions,hyperRefundPending,straight,...current}=save;
   if(!legacy) return save;
   return {...current,...legacy,cups:{...current.cups,garageCoupes:{
     lookVersion:1,car:current.car,lastCars,tourMedals,conditions,garage:current.garage,livery,
     // The older nine-car build can also select the now-free Supercar.
     unlocked:normalizeUnlocked([...unlocked,HYPER_ORDER_KEY,SUPERCAR_KEY]),courseBest:current.courseBest,
-    ...(hyperRefundPending?{hyperRefundPending}:{}),
+    ...(hyperRefundPending?{hyperRefundPending}:{}),...(straight?.length?{straight}:{}),
   }}};
 }
 export function normalizedExtension(save, raw) {

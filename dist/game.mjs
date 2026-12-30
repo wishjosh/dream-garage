@@ -53,6 +53,7 @@ import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=straight-1';
 import {loadRaceCoupes,retainCars} from './race-coupes/fleet.mjs?v=straight-1';
 import {COUPES} from './race-coupes/customization.mjs?v=straight-1';
 import {readCoupeGarage, packCoupeGarage} from './race-coupes/save.mjs?v=straight-1';
+import {winStraight} from './drag/straight-prizes.mjs?v=straight-1';
 import {roadRig} from './race-coupes/rig.mjs?v=garage-coupes-1';
 import {damageLevel,damageLabel,readCondition,fitWing,fitSplitter} from './car-service.mjs?v=straight-1';
 import {createCarWear,readWearQuery,soilOf} from './car-wear.mjs?v=straight-1';
@@ -72,7 +73,7 @@ if(entry.href!==location.href)history.replaceState(null,'',entry);
 $('credits-content').href=pageURL($('credits-content').href).href;
 const params=new URLSearchParams(location.search),wearStart=readWearQuery(params);
 const coastalCourse=COURSE_META.key==='braking';
-// The drag race has a page of its own, on the marina straight at night. It never writes the save.
+// The drag race has a page of its own, on the marina straight at night. It writes nothing but its prizes to the save.
 // drag=hold was the other way to play at first; its address now opens the same race.
 const drag=COURSE_META.key==='marina'&&['hold','tap'].includes(params.get('drag'));
 // On any other course the word must not travel along in the address.
@@ -93,9 +94,9 @@ function finishEntry() {
  progress.clear();
 }
 
-function persist(){
+function persist(prize=false){
  // A review preset must never replace the player's real car or repair bill.
- if(wearStart||crashDemo||drag)return true;
+ if(wearStart||crashDemo||drag&&!prize)return true;
  if(saveWriteBlocked)return false;
  try{saveRaw=writeLiveSave(localStorage,saveRaw,packCoupeGarage(save));return true;}
  catch(error){
@@ -789,7 +790,9 @@ async function boot(){
    const look=carWear.dress(selected,{...save.garage[selected],...save.livery[selected]},COURSE_META.key);
    // Back to the garage on the course the player came from.
    const leave=()=>{const url=new URL(newGarageCourseURL(location.href,params.get('from')??COURSE_META.key));url.searchParams.delete('drag');url.searchParams.delete('from');progress.navigate(url,'차고 불러오는 중');};
-   await installDrag({renderer,scene,camera,track,courseScene,carLight,quality,drivingSound,warmScene,car:selected,look,tuning:tuning(save,selected),calm:()=>reducedRecoveryMotion.matches||!bodyMotion,leave,testing:params.get('qa')==='1'});
+   // A prize that could not be kept is not shown, and can be won again.
+   const win=rival=>{const before=save,paid=winStraight(save,rival);if(!paid.prize)return 0;save=paid.save;if(persist(true))return paid.prize;save=before;return 0;};
+   await installDrag({renderer,scene,camera,track,courseScene,carLight,quality,drivingSound,warmScene,car:selected,look,tuning:tuning(save,selected),calm:()=>reducedRecoveryMotion.matches||!bodyMotion,leave,win,testing:params.get('qa')==='1'});
    $('welcome').hidden=true;finishEntry();return;
   }
   const {installNewGarage}=await import('./new-garage-main.mjs?v=straight-1');

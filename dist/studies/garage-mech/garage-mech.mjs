@@ -5,6 +5,7 @@ import {CAR_TRAITS, CATALOG, CATEGORIES, itemById} from '../../garage-core.mjs?v
 import {CUPS, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=straight-1';
 import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=straight-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
+import {STRAIGHT_PRIZES} from '../../drag/straight-prizes.mjs?v=straight-1';
 import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=straight-1';
 import {courseDiagram} from '../../race-hud.mjs?v=tournaments-1';
 import {partDrawing} from './part-drawings.mjs?v=sunset-ui-1';
@@ -218,12 +219,13 @@ export function targetLine(save, id) {
 }
 // The straight race told in pictures: wait for the green light, tap five times, be first at the flag.
 const TAP='<svg class="icon" viewBox="0 0 56 64" aria-hidden="true" fill="currentColor"><path d="M20 45V13a5.2 5.2 0 0 1 10.4 0v17.5l11.4 2.6a6.4 6.4 0 0 1 4.9 7l-1.6 11.4A8.6 8.6 0 0 1 36.6 59H26.9a9 9 0 0 1-6.7-3L10 44.6a4.1 4.1 0 0 1 5.7-5.9z"/></svg>';
-function straightPage(directory) {
+function straightPage(directory, beaten = []) {
   return `<section class="courses straight" aria-label="직선 경주">
       <button class="course panel" data-action="straight-race"><img src="${directory}straight.webp?v=${ASSET_VERSION}" alt="">
       <span class="straight-words"><strong>직선 경주</strong><small class="place">비 오는 밤 항구 도시 · 475 m</small>
         <span class="steps" role="img" aria-label="초록불이 켜지면 톡 눌러 출발하고, 톡톡 눌러 기어를 바꿔요"><i class="lamps"><b></b><b></b><b></b></i>${icon('next')}${TAP}<em>톡 톡 톡</em>${icon('next')}${icon('flag')}</span></span></button></section>
-    <p class="target">${icon('flag')}<span>상대 세 대를 차례로 이겨 보세요</span><span class="prize-hint">${icon('coin')}상금 없음</span></p>
+    <p class="target">${icon('flag')}<span>상대를 처음 이기면</span><span class="prize-hint purses">${STRAIGHT_PRIZES.map((prize,i)=>
+      `<b ${beaten.includes(i) ? 'data-won' : ''} aria-label="${i+1}번째 상대 ${cash(prize)}${beaten.includes(i) ? ' 받음' : ''}">${icon(beaten.includes(i) ? 'check' : 'coin')}${prize}</b>`).join('')}</span></p>
     <div class="race-actions"><button type="button" class="primary start" data-action="straight-race">출전 ${icon('arrow', true)}</button></div></div>`;
 }
 function setupPage({save, course, difficulty, style}, directory, straight) {
@@ -236,7 +238,7 @@ function setupPage({save, course, difficulty, style}, directory, straight) {
       `<button data-action="style" data-value="${key}" ${pressed(!straight && key===style)}>${!straight && key===style?icon('check'):''}${name}</button>`).join('')}${straight === undefined ? '' :
       `<button data-action="straight" ${pressed(straight)}>${straight?icon('check'):''}직선</button>`}</div>
       ${style === 'boost' && !straight ? '<button class="guide-link" data-action="drift-guide">드리프트 방법</button>' : ''}</div>
-    ${straight ? straightPage(directory) : `    <section class="courses" data-style="${style}" aria-label="경주 코스">${options.map(c =>
+    ${straight ? straightPage(directory, save.straight) : `    <section class="courses" data-style="${style}" aria-label="경주 코스">${options.map(c =>
     `<button class="course panel" data-action="course" data-value="${c.key}" ${pressed(c.key===course)}>
       <span class="map">${c.diagram}</span><strong>${c.shortName}</strong><small class="place">${WORLD_TOUR[c.key].place} · ${WORLD_TOUR[c.key].time}</small><span class="course-meta"><small>${c.km} km</small>${medals(save,c.record)}</span>${c.key===course?badge('check'):''}</button>`).join('')}</section>
     <p class="target">${icon('medal')}<span>${targetLine(save,selected.record)}</span><span class="prize-hint">${icon('coin')}1위 상금 ${cash(placePrize(1,difficulty))}</span></p>
