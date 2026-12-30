@@ -36,7 +36,7 @@ function references(path, source) {
 }
 
 test('the public entry points, imported modules, styles and model resources resolve', () => {
-  assert.deepEqual(deployed.filter(f=>f.endsWith('.html')).map(f=>relative(root,f)).sort(), ['credits.html','index.html']);
+  assert.deepEqual(deployed.filter(f=>f.endsWith('.html')).map(f=>relative(root,f)).sort(), ['credits-en.html','credits.html','index.html']);
   for (const file of deployed.filter(f => /\.(?:html|m?js|css|webmanifest|gltf)$/.test(f))) {
     const source = readFileSync(file,'utf8');
     if (file.endsWith('.mjs')) {

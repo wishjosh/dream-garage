@@ -1,12 +1,12 @@
-import coupec from './style-fit/coupe-c.mjs?v=straight-1';
-import couped from './style-fit/coupe-d.mjs?v=straight-1';
-import coupeg from './style-fit/coupe-g.mjs?v=straight-1';
-import couper from './style-fit/coupe-r.mjs?v=straight-1';
-import coupes from './style-fit/coupe-s.mjs?v=straight-1';
-import coupep from './style-fit/coupe-p.mjs?v=straight-1';
-import hatchr from './style-fit/hatch-r.mjs?v=straight-1';
-import hatchb from './style-fit/hatch-b.mjs?v=straight-1';
-import hatchw from './style-fit/hatch-w.mjs?v=straight-1';
+import coupec from './style-fit/coupe-c.mjs?v=english-1';
+import couped from './style-fit/coupe-d.mjs?v=english-1';
+import coupeg from './style-fit/coupe-g.mjs?v=english-1';
+import couper from './style-fit/coupe-r.mjs?v=english-1';
+import coupes from './style-fit/coupe-s.mjs?v=english-1';
+import coupep from './style-fit/coupe-p.mjs?v=english-1';
+import hatchr from './style-fit/hatch-r.mjs?v=english-1';
+import hatchb from './style-fit/hatch-b.mjs?v=english-1';
+import hatchw from './style-fit/hatch-w.mjs?v=english-1';
 
 const fits=new Map([
   ['coupe-c',coupec],

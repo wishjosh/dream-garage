@@ -1,8 +1,8 @@
-import {carSize} from '../race-coupes/catalog.mjs?v=straight-1';
+import {carSize} from '../race-coupes/catalog.mjs?v=english-1';
 import * as T from '../vendor/three.module.js';
-import {createTyreSpray} from './tyre-spray.mjs?v=straight-1';
-import {lightTrial} from './light-trial.mjs?v=straight-1';
-import {HAZE_FOG,waveVaryings,waveFragment,hazeFalloff,hazeFragment} from './night-light-looks.mjs?v=straight-1';
+import {createTyreSpray} from './tyre-spray.mjs?v=english-1';
+import {lightTrial} from './light-trial.mjs?v=english-1';
+import {HAZE_FOG,waveVaryings,waveFragment,hazeFalloff,hazeFragment} from './night-light-looks.mjs?v=english-1';
 
 // A rainy night for Marina City, built from cheap parts so a phone can draw it:
 // no extra render passes, one real light (the player's headlamp) besides the sky and the moon, and every

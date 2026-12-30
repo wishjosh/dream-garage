@@ -1,7 +1,7 @@
 import {drivingReadout} from './race-hud.mjs?v=tournaments-1';
 import {playInSilentMode} from './phone-audio.mjs?v=phone-sound-1';
-import {tyreSlip} from './tyre-feel.mjs?v=straight-1';
-import {ENGINE_WORKLET_NAME,createEngineSynth} from './engine-sound.mjs?v=straight-1';
+import {tyreSlip} from './tyre-feel.mjs?v=english-1';
+import {ENGINE_WORKLET_NAME,createEngineSynth} from './engine-sound.mjs?v=english-1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // Synthesised six-cylinder engine layered over a light CC0 mechanical bed; pitch and load follow
 // the car's gearbox RPM and throttle state. Feedback for driving, not a measured car recording.
@@ -30,7 +30,7 @@ export function speedSoundState(target,{rateScale=1,wind=0,crossing=0}={}){
 export function createDrivingSound({
  contextFactory=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),
  fetchAudio=()=>fetch(new URL('./assets/audio/engine-loop.wav',import.meta.url)),
- workletUrl=new URL('./engine-sound.mjs?v=straight-1',import.meta.url),
+ workletUrl=new URL('./engine-sound.mjs?v=english-1',import.meta.url),
  workletNodeFactory=(ctx,name,options)=>new globalThis.AudioWorkletNode(ctx,name,options),
  clock=()=>performance.now(),session=globalThis.navigator?.audioSession,workletWait=4000,
 }={}){

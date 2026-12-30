@@ -1,7 +1,7 @@
-import {createKit,loadPlants,paintSheet} from './kit.mjs?v=straight-1';
+import {createKit,loadPlants,paintSheet} from './kit.mjs?v=english-1';
 import {addGuides,startGate} from './guides.mjs';
 import {bricks,garage,mix,opening,planks,shingles,stones,weather} from './paint.mjs';
-import {flags,hay,stand} from './props.mjs?v=straight-1';
+import {flags,hay,stand} from './props.mjs?v=english-1';
 
 // Club Circuit: a country track between avenues of lime trees on a flat morning field. Each opening shows one
 // thing: a windmill, tulips, a brick farm. Overhead: two tree tunnels and a brick bridge.

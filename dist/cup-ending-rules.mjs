@@ -1,4 +1,4 @@
-import {CUPS} from './race-cups.mjs?v=straight-1';
+import {CUPS} from './race-cups.mjs?v=english-1';
 
 export const ENDING_DURATION = 7200;
 export const ENDING_FINALE = 'master';
