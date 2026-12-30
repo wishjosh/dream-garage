@@ -1,5 +1,5 @@
 import {prepareCrash} from './crash-review.mjs?v=english-1';
-import {carSize,VEHICLES} from './race-coupes/catalog.mjs?v=paint-1';
+import {ASSET_VERSION,carSize,VEHICLES} from './race-coupes/catalog.mjs?v=paint-1';
 import {crashView,airbornePose} from './crash-view.mjs?v=english-1';
 import {raceGrid} from './race-coupes/teams.mjs?v=paint-1';
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
@@ -860,7 +860,7 @@ async function boot(){
     if(firstWin ? mode!=='result' : mode!=='menu')return;
     const cup=cupById(featured);
     const car=firstWin?lastRace.car:canEnterCup(cup,save.car)?save.car:save.lastCars[cup.tournament];
-    const image='./studies/garage-mech/assets/'+VEHICLES[car].thumbnail+'?v=english-1';
+    const image='./studies/garage-mech/assets/'+VEHICLES[car].thumbnail+'?v='+ASSET_VERSION;
     if(!cupEnding.open({car,carName:CAR_NAMES[car],look:{...save.garage[car],...save.livery[car]},featured,won:save.cups.won,image,firstWin}))return;
     endingCar=car;
     carLight.pauseWarm();

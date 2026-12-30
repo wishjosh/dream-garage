@@ -404,12 +404,12 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
   // Protect only the owned car while previewing another model.
   retainCars(keepParked&&course==='garage'?[...ids,keepParked]:ids,farIds);
   return (car,index,loadout,rig,allowSimple)=>{
-    const row=VEHICLES[car],color=itemById(loadout.paint)?.color;
+    const row=VEHICLES[car],shop=itemById(loadout.paint),color=shop?.color;
     const base=color??STOCK[car], rgb=new T.Color(base);
     const tone=.2126*rgb.r+.7152*rgb.g+.0722*rgb.b;
     const player={...loadout,wing:normalizeWing(loadout.wing,car),number:loadout.number==null?'':String(loadout.number).padStart(2,'0'),stock:!color,base,
-      trim:color ? (tone>.37?'#172937':'#edf1f4') : (row.keyline??'#222c32'),
-      darkInk:row.numberInk??'#222c32',finish:(color?itemById(loadout.paint):row).finish,name:CAR_NAMES[car]};
+      trim:color ? (shop.trim??(tone>.25?'#172937':'#edf1f4')) : (row.keyline??'#222c32'),
+      darkInk:row.numberInk??'#222c32',finish:(color?shop:row).finish,name:CAR_NAMES[car]};
     const {family,team}=raceEntry(row.file,index,player), spec=models.get(car).near.spec,pieces=parts.get(family);
     if(index && !plates.has(team.number)) plates.set(team.number,doorPlate(team));
     const sheet=!index&&loadout.marks ? markSheet(car,team,loadout.marks) : null;

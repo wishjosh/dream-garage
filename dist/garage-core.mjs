@@ -10,7 +10,7 @@ export const CATEGORIES={paint:'색',wheels:'휠',engine:'엔진',tires:'타이�
 export const CATALOG=[
  {id:'paint-stock',category:'paint',name:'원래 색',price:0,description:'처음 만난 모습 그대로',color:null},
  {id:'paint-mint',category:'paint',name:'아쿠아 민트',price:300,description:'수변 도시를 닮은 산뜻한 민트',color:'#58cbae'},
- {id:'paint-sunset',category:'paint',name:'선셋 오렌지',price:400,description:'노을처럼 빛나는 나만의 색',color:'#dc7430',finish:'metallic'},
+ {id:'paint-sunset',category:'paint',name:'선셋 오렌지',price:400,description:'노을처럼 빛나는 나만의 색',color:'#c9541c',finish:'metallic',trim:'#172937'},
  {id:'paint-violet',category:'paint',name:'드림 바이올렛',price:500,description:'네온 야경과 어울리는 보랏빛',color:'#8a70c8',finish:'metallic'},
  {id:'paint-rookie-cup',category:'paint',name:'루키 레드',cup:'rookie',description:'루키 컵 우승으로 받는 체리빛 도색',color:'#c01f3c',finish:'metallic'},
  {id:'paint-grand-prix',category:'paint',name:'트로피 골드',cup:'grand-prix',description:'그랑프리 우승으로 받는 금빛 도색',color:'#cb9638',finish:'metallic'},

@@ -126,7 +126,13 @@ function roadPaint(shader,room){
         float answer=1.+.78*warm+(vivid-warm)*mix(.60,1.4*strong-.66,day)-(.10+.14*day)*(1.-vivid)+(.22+.04*day)*white;
         light*=answer;
         // Metal flakes lie flat in the paint: a panel that faces the eye flashes, one that turns away goes deep.
-        light*=mix(1.,mix(.50,1.22-.17*step(.01,WALLS),pow(facing,.9)),metallic*(1.-decalCoverage));
+        // At night there is little light to lose, so the deep side stays lighter there.
+        float inside=step(.01,WALLS),dusk=(1.-day)*(1.-inside);
+        light*=mix(1.,mix(.50+.32*dusk,1.22-.17*inside+.14*dusk,pow(facing,.9)),metallic*(1.-decalCoverage));
+        // The lamp of the garage would bleach the shop colours, so they would not match their own buttons.
+        // White stripes, numbers and dust keep the full lamp.
+        float calm=mix(1.,shopLevel,smoothstep(0.,.6,vivid)*(1.-decalCoverage));
+        light*=calm;
         #ifdef SHAPED_FLANKS
           // The band under the shoulder line leans in and sees only the dark road. A number on the door stays readable.
           light*=1.-SHAPED_FLANKS*(1.-1.4*WALLS)*(1.-.9*decalCoverage)*smoothstep(.04,.42,-lean);
@@ -139,7 +145,7 @@ function roadPaint(shader,room){
         light=mix(light,max(light,max(vec3(2.4*WALLS),vec3(.62)*brightness(sunny*.5+around))),decalCoverage);
         vec3 base=material.diffuseColor*(light+.008);
         // Dust on the car takes this light. In the garage the child looks closely, so orange paint must not tint it.
-        vec3 dusted=WALLS>0. ? base*.75/answer : base;
+        vec3 dusted=WALLS>0. ? base*.75/(answer*pow(calm,1.2)) : base;
         // Below the sky line the lacquer shows the dark trees, above it the sky.
         float skyline=4.*sky*(1.-sky);
         vec3 reflected=(seen.rgb+around*(sky+1.6*skyline)*day)*mirror*sunk*mix(NIGHT_COAT,DAY_COAT*mix(.2,1.,sky),day)/(1.+1.3*brightness(seen.rgb));
@@ -161,7 +167,7 @@ function roadPaint(shader,room){
         float power=brightness(reflected);
         vec3 tint=mix(vec3(1.),pow(hue,vec3(.6+.28*warm)),.88+.07*warm);
         // The lacquer is clear glass: the sky keeps its own light in it, and only the flakes below give it the paint's colour.
-        float dyed=mix(mix(.86,.92,warm),mix(.68,.86,warm),smoothstep(.07,.40,mirror));
+        float dyed=mix(mix(.86,.92,warm),mix(.76,.86,warm),smoothstep(.07,.40,mirror));
         reflected=mix(reflected,vec3(power)*mix(vec3(1.),vec3(1.05,1.,.93),warm),mix(.45,.8,warm)*vivid*day);
         reflected=mix(reflected,power*(1.9-brightness(tint))*tint,vivid*mix(1.-.6*(1.-.6*warm)*smoothstep(.2,.7,power),dyed,day));
         reflected=mix(reflected,vec3(power),(.6*day+.5*(1.-day)*white)*(1.-vivid));
@@ -182,7 +188,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
   const lampSpots=material.userData.lampSpots=Array.from({length:4},()=>new T.Vector4(0,0,0,0));
   const uniforms={
     decalSpots:{value:new T.Vector2(sideZ,rearZ)},doorCenter:{value:doorZ},
-    metallic:{value:team.finish==='metallic'?1:0}, skyFill:fill, paintLight:fill.paint??{value:1}, lampSpots:{value:lampSpots},
+    metallic:{value:team.finish==='metallic'?1:0}, shopLevel:{value:room&&team.stock===false?.50:1}, skyFill:fill, paintLight:fill.paint??{value:1}, lampSpots:{value:lampSpots},
     baseInk:{value:new T.Color(team.base)}, secondInk:{value:new T.Color(team.accent)},
     keyline:{value:new T.Color(team.trim)}, doorSize:{value:new T.Vector2(...doorSize)},
     stickerHeight:{value:stickerY}, design:{value:patterns.indexOf(team.pattern)}, placements:{value:new T.Vector4(doorY,hoodZ,roofZ,roofY)},
@@ -208,7 +214,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
       float decalCoverage=0.,kept=1.;
       uniform vec2 decalSpots; uniform float doorCenter;
       varying vec3 carPoint; varying vec3 carNormal;
-      uniform vec3 skyFill; uniform float paintLight,metallic; uniform vec4 lampSpots[4];
+      uniform vec3 skyFill; uniform float paintLight,metallic,shopLevel; uniform vec4 lampSpots[4];
       uniform vec3 baseInk,secondInk,keyline;
       uniform vec2 doorSize; uniform float stickerHeight; uniform int design; uniform vec4 placements;
       float edge(float distance) {
