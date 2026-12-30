@@ -17,9 +17,11 @@
   <script>
     // English: the address asks for it (?lang=en), or it was chosen in the settings. The Korean game loads nothing more.
     (() => {
-      let language = new URLSearchParams(location.search).get('lang');
-      if (language !== 'en' && language !== 'ko') try { language = localStorage.getItem('dream-garage:language'); } catch {}
-      if (language !== 'en') return;
+      const query = new URLSearchParams(location.search), known = word => word === 'en' || word === 'ko', asked = query.get('lang');
+      let chosen = null;
+      try { chosen = localStorage.getItem('dream-garage:language'); } catch {}
+      // A home-screen game always opens the address it was added with, so there the choice in the settings comes first.
+      if ((query.has('launch') ? [chosen, asked] : [asked, chosen]).find(known) !== 'en') return;
       document.documentElement.lang = 'en';
       const manifest = document.querySelector('link[rel=manifest]');
       manifest.href = manifest.getAttribute('href').replace('manifest', 'manifest-en');

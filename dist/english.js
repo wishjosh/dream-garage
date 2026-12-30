@@ -48,7 +48,7 @@ const WORDS = {
   '전체 코스와 차량 위치 · 민트 화살표가 내 차': 'Track and cars; the mint arrow is you', '전체 서킷과 내 차·상대 차량 위치': 'The whole track with your car and the rivals',
   '옆 차량 접근': 'Car beside you', '◀ 옆 차': '◀ Car', '옆 차 ▶': 'Car ▶', '도로로 복귀했어요': 'Back on the road', '속도와 기어, 엔진 회전': 'Speed, gear and engine revs',
   '운전 조작': 'Driving controls', '좌우 드래그 조향': 'Slide left or right to steer', '조향': 'Steer', '놓으면 중앙으로': 'Let go to center', '왼쪽으로 조향': 'Steer left', '오른쪽으로 조향': 'Steer right', '왼쪽': 'Left', '오른쪽': 'Right',
-  '부스터': 'Boost', '가속·브레이크': 'Gas and brake', '브레이크': 'Brake', '가속': 'Gas', '도로로 복귀': 'Back to the road', '복귀': 'Reset', '후진 · 누르는 동안': 'Reverse, while held', '후진': 'Reverse',
+  '부스터': 'Boost', '가속·브레이크': 'Gas and brake', '브레이크': 'Brake', '가속': 'Gas', '도로로 복귀': 'Reset to the road', '복귀': 'Reset', '후진 · 누르는 동안': 'Reverse, while held', '후진': 'Reverse',
   '코너 앞 · 브레이크': 'Corner ahead · Brake', '반대 방향 · 도로 복귀': 'Wrong way · Reset to the road', '지나친 구간이 있어요 · 도로로 복귀를 눌러 이어가세요': 'You missed part of the track · Tap Reset to go on', '멈춘 뒤 후진을 다시 눌러요': 'Stop, then press Reverse again',
   '다른 차가 지나가면 다시 눌러요': 'Wait for the other car, then tap again', '방향을 누른 채 브레이크를 톡! 드리프트로 부스터를 채워요': 'Hold a direction and tap the brake! Drifting fills your booster',
   '잠깐 쉬어요': 'Take a break', '계속 달리기': 'Keep racing', '처음부터 다시': 'Start over', '차고로 돌아가기': 'Back to garage', '운전 · 소리': 'Driving · Sound', '이 서킷 설정': 'This track', '날씨': 'Weather', '드리프트 방법': 'How to drift',
@@ -69,10 +69,10 @@ const WORDS = {
   '출전': 'Start race', '무료 세차': 'Free wash', '깨끗해요': 'Clean', '손상 없음': 'No damage', '보고 고치기': 'See and fix', '내 차 상태': 'Car condition',
   '망가진 곳을 누르면 차가 그쪽으로 돌아요': 'Tap a damaged spot to turn the car to it', '원래 빠르기로 달릴 수 있어요': 'The car runs at full speed', '망가진 곳': 'Damaged spots', '망가진 곳이 없어요': 'Nothing is damaged', '고치면 원래 빠르기로 돌아와요': 'Fix it to get full speed back',
   '세차': 'Car wash', '닦은 만큼': 'Washed', '쓱쓱 닦아요': 'Rub the car clean', '차 돌리기': 'Turn the car', '한 번에 씻기': 'Wash it all', '저장이 안 됐어요': 'It was not saved', '깨끗해졌어요': 'All clean',
-  '뒤로 가기': 'Back', '설정': 'Settings', '다음 경주': 'Next race', '빠르기': 'Pace', '속도': 'Speed', '접지': 'Grip', '제동': 'Brakes', '작고 날쌘 차': 'Small and quick', '균형 잡힌 스포츠카': 'Balanced sports cars', '가장 빠른 차': 'The fastest cars',
+  '뒤로 가기': 'Back', '설정': 'Settings', '다음 경주': 'Next race', '빠르기': 'Pace', '속도': 'Speed', '접지': 'Grip', '제동': 'Brakes', '작고 날쌘 차': 'Small and quick', '균형 잡힌 스포츠카': 'Balanced cars', '가장 빠른 차': 'The fastest cars',
   '타는 중': 'Driving', '이 차 타기': 'Drive this car', '구매': 'Buy', '구매 확정': 'Buy it', '색 미리 보기': 'Color preview', '좌우로 끌거나 화살표 키로 회전': 'drag or use the arrow keys to turn', '차 위를 문질러 닦기': 'rub the car to wash it', '바깥을 끌어 돌리기': 'drag outside the car to turn it',
-  '장착 중': 'Fitted', '장착': 'Fit', '선택': 'New', '미리 보는 중': 'Preview', '성능 항목': 'Tuning parts', '자세히': 'Details', '자세히 닫기': 'Close details', '장착 부품과 선택 부품의 주행 비교': 'Fitted part against the new part, on the road', '주행 비교를 불러오지 못했어요.': 'The comparison did not load.',
-  '구매해서 장착했어요.': 'Bought and fitted.', '장착했어요.': 'Fitted.', '구매했어요.': 'Bought.', '기록 저장 실패': 'Saving failed', '금메달 획득': 'Gold medal won', '다시 달려 메달에 도전해요': 'Race again to win a medal',
+  '장착 중': 'In use', '장착': 'Use', '선택': 'New', '미리 보는 중': 'Preview', '성능 항목': 'Tuning parts', '브레이크 고르기': 'Choose: brakes', '자세히': 'Details', '자세히 닫기': 'Close details', '장착 부품과 선택 부품의 주행 비교': 'Your part and the new part, side by side', '주행 비교를 불러오지 못했어요.': 'The comparison did not load.',
+  '구매해서 장착했어요.': 'Bought. It is on your car now.', '장착했어요.': 'It is on your car now.', '구매했어요.': 'Bought.', '기록 저장 실패': 'Saving failed', '금메달 획득': 'Gold medal won', '다시 달려 메달에 도전해요': 'Race again to win a medal',
   '직선 경주': 'Drag race', '직선': 'Drag', '초록불이 켜지면 톡 눌러 출발하고, 톡톡 눌러 기어를 바꿔요': 'Tap to go when the light turns green, then tap to change gears', '톡 톡 톡': 'Tap tap tap', '상대를 처음 이기면': 'First win over each rival',
   '차 바꾸기': 'Change car', '경주 방식': 'Race type', '일반': 'Classic', '드리프트': 'Drift', '경주 코스': 'Race tracks', '상대차 난이도': 'Rival level', '대회 선택': 'Choose a cup', '이어 달리기': 'Continue', '다시 도전': 'Race again', '컵 시작': 'Start cup', '우승': 'Won', '미우승': 'Not won', '첫 우승': 'First win',
   '기록 대회': 'Record class', '기록 없음': 'No time yet', '경주 설정을 적용했어요.': 'Race setup changed.', '전체 보기': 'Whole car', '차 전체 보기': 'Show the whole car', '작게 보기': 'Zoom out', '크게 보기': 'Zoom in',
@@ -80,7 +80,7 @@ const WORDS = {
 
   // Cars and classes
   '스프린트 쿠페': 'Sprint Coupe', '하이퍼카': 'Hypercar', '그랜드 투어러': 'Grand Tourer', '스포츠 쿠페': 'Sport Coupe', '스피드스터': 'Speedster', '슈퍼카': 'Supercar', '투어링 해치': 'Touring Hatch', '머슬 해치': 'Muscle Hatch', '핫 해치': 'Hot Hatch',
-  '각진 쿠페': 'Sharp coupe', '곡면': 'Curved', '해치백': 'Hatchback', '해치백 투어링': 'Hatch Touring', 'GT 레이싱': 'GT Racing', '하이퍼 레이싱': 'Hyper Racing',
+  '각진 쿠페': 'Sharp coupe', '곡면': 'Curved', '해치백': 'Hatchback', '해치백 투어링': 'Hatch Racing', 'GT 레이싱': 'GT Racing', '하이퍼 레이싱': 'Hyper Racing',
   '고르게 달려요': 'Good at everything', '긴 직선에서 특히 빨라요': 'Fastest on long straights', '직선이 빨라요': 'Fast on straights', '출발이 가벼워요': 'Quick off the line', '잘 돌고 잘 멈춰요': 'Turns and stops well', '고르게 달리고 몰기 쉬워요': 'Balanced and easy to drive', '잘 멈춰요': 'Stops well', '가속이 빨라요': 'Speeds up fast', '코너에 강해요': 'Strong in corners',
   '루키 컵': 'Rookie Cup', '클럽 컵': 'Club Cup', '그랑프리': 'Grand Prix', '마스터 컵': 'Master Cup', '해치 컵': 'Hatch Cup', 'GT 컵': 'GT Cup', '하이퍼 컵': 'Hyper Cup',
   '민트': 'Mint', '주홍': 'Scarlet', '황금': 'Gold', '남빛': 'Navy', '체커': 'Checker', '자주': 'Plum', '숲': 'Forest', '하늘': 'Sky',
@@ -102,7 +102,7 @@ const WORDS = {
   // Part details
   '초': 's', '긴 길에서 더 빨라요': 'Faster on long roads', '긴 길 끝에서 느려요': 'Slower at the end of long roads', '출발이 빨라요': 'Faster start', '출발이 느려요': 'Slower start', '긴 직선 끝에서는 GT 엔진이 더 빨라요.': 'At the end of a long straight, the GT engine is faster.',
   '출발해서 100km/h에 닿는 시간은 스프린트가 더 짧아요.': 'The Sprint engine reaches 100 km/h sooner.', '스프린트보다 사는 데 더 많은 코인이 들어요.': 'It costs more than the Sprint engine.', '스프린트와 GT는 처음 출발할 때 더 빨라요.': 'The Sprint and GT engines start faster.',
-  '코너에서 덜 밀려요': 'Slides less in corners', '코너에서 더 밀려요': 'Slides more in corners', '선을 지키는 진입 속도': 'Top speed that holds the line', '코너에 너무 빠르게 들어가면 그립 타이어도 바깥으로 밀려요.': 'Go into a corner too fast and even grip tires slide wide.', '빠른 코너에서는 그립 타이어가 선을 따라가기 쉬워요.': 'In fast corners, grip tires hold the line more easily.',
+  '코너에서 덜 밀려요': 'Slides less in corners', '코너에서 더 밀려요': 'Slides more in corners', '선을 지키는 진입 속도': 'Fastest corner speed without sliding', '코너에 너무 빠르게 들어가면 그립 타이어도 바깥으로 밀려요.': 'Go into a corner too fast and even grip tires slide wide.', '빠른 코너에서는 그립 타이어가 선을 따라가기 쉬워요.': 'In fast corners, grip tires hold the line more easily.',
   '더 짧게 서요': 'Stops shorter', '서는 데 더 멀리 가요': 'Needs more room to stop', '100km/h에서 서는 거리': 'Stopping distance from 100 km/h', '코너에서 브레이크와 핸들을 함께 세게 쓰면 타이어가 먼저 미끄러질 수 있어요.': 'If you brake and steer hard together in a corner, the tires may slide first.', '똑같은 곳에서 밟으면 스포츠 브레이크가 먼저 서요.': 'Braking from the same spot, sport brakes stop sooner.',
   '바꿀 부품을 골라요': 'Pick a part to compare', '무엇이 좋아요': 'What gets better', '어디서 좋아요': 'Where it helps', '아쉬운 점': 'The downside', '다른 부품을 고르면 서킷을 비교해요.': 'Pick another part to compare tracks.', '이 시험에서는 앞선 기록이 없어요.': 'It was not faster in this test.',
 
@@ -121,8 +121,8 @@ const WORDS = {
   '산 부품, 꾸미기, 최고 기록과 컵 우승이 모두 지워져요.': 'Parts, car looks, best times and cup wins will all be erased.', '조작과 화면 설정은 그대로예요. 지금 기록은 따로 보관해 둬요. 바로 되돌리거나 나중에 ‘저장 기록 옮기기’에서 되살릴 수 있어요.': 'Your control and view settings stay. A copy of your progress is kept, so you can undo this right away or bring it back later from “Move saved game”.', '처음 상태로 바꿨어요': 'Everything is reset', '이전 기록으로 되돌렸어요': 'Your old progress is back',
 
   // How to drift
-  '드리프트로 부스터를 채워요': 'Drift to fill your booster', '왼손': 'Left', '오른손': 'Right', '방향 누르고 있기': 'Hold a direction', '코너가 끝날 때까지 떼지 않아요.': 'Keep holding until the corner ends.', '브레이크를 톡!': 'Tap the brake!', '짧게 눌렀다 떼요. 길면 속도만 줄어요.': 'Press and let go. Hold it and you only slow down.', '바로 다시 가속': 'Back on the gas', '미끄러지는 동안 부스터가 차요.': 'Your booster fills while you slide.', '곧은 길에서 부스터': 'Boost on a straight', '버튼에 불꽃이 켜지면 눌러요.': 'Press when the flame lights up.',
-  '속도가 시속 45 km를 넘어야 시작돼요. 방향을 떼면 끝나요.': 'You need more than 45 km/h to start. Let go of the direction to stop.', '이 안내는 일시정지에서 다시 볼 수 있어요.': 'You can see this guide again from the pause menu.', 'PC: 방향키 · 브레이크 ↓ · 부스터 Shift': 'PC: arrow keys · brake ↓ · boost Shift',
+  '드리프트로 부스터를 채워요': 'Drift to fill your booster', '왼손': 'L hand', '오른손': 'R hand', '방향 누르고 있기': 'Hold a direction', '코너가 끝날 때까지 떼지 않아요.': 'Keep holding until the corner ends.', '브레이크를 톡!': 'Tap the brake!', '짧게 눌렀다 떼요. 길면 속도만 줄어요.': 'Press and let go. Too long only slows you.', '바로 다시 가속': 'Back on the gas', '미끄러지는 동안 부스터가 차요.': 'Your booster fills while you slide.', '곧은 길에서 부스터': 'Boost on straights', '버튼에 불꽃이 켜지면 눌러요.': 'Press when the flame lights up.',
+  '속도가 시속 45 km를 넘어야 시작돼요. 방향을 떼면 끝나요.': 'Go over 45 km/h to start. Let go of the direction to stop.', '이 안내는 일시정지에서 다시 볼 수 있어요.': 'See this again from the pause menu.', 'PC: 방향키 · 브레이크 ↓ · 부스터 Shift': 'PC: arrow keys · brake ↓ · boost Shift',
 
   // How to play. A paragraph with bold words is several texts in a row, so each piece keeps its place.
   '두 엄지로 달려요': 'Race with two thumbs', '왼손은 조향, 오른손은 가속·브레이크.': 'Steer with your left hand, gas and brake with your right.',
@@ -131,7 +131,7 @@ const WORDS = {
   '를 고를 수 있어요. 슬라이드는 누른 자리에서 좌우로 밀고, 같은 위치에서 각도를 유지해요. 손을 떼면 중앙으로 돌아와요. 조향 선택은 현재 탭에서 유지돼요. 공정하게 비교하려면 같은 운전 보조 설정으로 처음부터 다시 달려 보세요.': '. With Slide, press and push left or right; hold still to keep the angle, and let go to center it. Your choice stays for this tab. To compare them fairly, start the race over with the same driving help.',
   '가속:': 'Gas:', '누르면 달리고, 떼면 관성으로 굴러가요.': 'Press to go; let go and the car rolls on.', '브레이크:': 'Brake:', '코너 전에 속도를 줄여요. 가속과 겹치면 브레이크가 우선이에요.': 'Slow down before corners. If you press both, the brake wins.', '후진:': 'Reverse:',
   '브레이크 바로 위의 ‘R’을 누르고 있어요. 멈춘 상태에서는 천천히 뒤로 가요. 빠르게 달릴 때는 눌러도 반응하지 않아요. 아직 천천히 구르고 있으면 먼저 멈추고, 손을 뗐다가 다시 눌러야 후진해요. 후진 중에는 자동 가속도 멈춰요.': 'Hold the “R” just above the brake. When you have stopped, the car backs up slowly. It does nothing at speed. If you are still rolling, stop first, let go, then press again. Auto gas pauses while you reverse.',
-  '경주 설정에서': 'In race setup, your', '대회': 'class', '를 고르면 내 차와 상대 차, 달리는 빠르기가 함께 바뀌어요. 해치백 투어링, GT 레이싱, 하이퍼 레이싱 순으로 빨라져요.': ' comes from the car you drive, and sets the rivals and the pace. Hatch Touring is the slowest, then GT Racing, then Hyper Racing.',
+  '경주 설정에서': 'In race setup, your', '대회': 'class', '를 고르면 내 차와 상대 차, 달리는 빠르기가 함께 바뀌어요. 해치백 투어링, GT 레이싱, 하이퍼 레이싱 순으로 빨라져요.': ' comes from the car you drive, and sets the rivals and the pace. Hatch Racing is the slowest, then GT Racing, then Hyper Racing.',
   '드리프트 경주': 'Drift races:',
   '를 하려면 경주 설정에서 ‘드리프트’를 골라요. 클럽 서킷·리듬 링크·드리프트 파크를 달려요. 드리프트는 이 경주에서만 써요. 방향을 누른 채 브레이크를 톡 치면 차가 옆으로 미끄러지면서 부스터가 차고, 곧은 길에서 ‘부스터’ 버튼을 누르면 잠깐 더 빨라져요. 그림 안내는 경주 설정과 일시정지의 ‘드리프트 방법’에 있어요. 기록과 메달은 일반 경주와 따로 남고, 컵 대회는 일반 경주로 열려요. PC에서는 Shift가 부스터예요.': ' choose “Drift” in race setup to race at Club Circuit, Rhythm Link or Drift Park. Drifting works only in these races. Hold a direction and tap the brake: the car slides and your booster fills. On a straight, press “Boost” to go faster for a moment. “How to drift” in race setup and the pause menu has pictures. Times and medals are kept apart from Classic races, and cups are Classic races. On a PC, Shift is boost.',
   '운전 보조·자동 가속은 차고에서 골라요. 운전 보조는 고속 조향과 미끄러짐 회복을 돕고 자동으로 코스를 돌지는 않아요. 브레이크 페달 위에 주황색 등이 켜지면 곧 코너예요. 등이 꺼질 때까지 속도를 줄여 주세요. 물에 빠지거나 코스에서 크게 벗어나면 잠시 뒤 마지막 안전 지점으로 자동 복귀해요. 짧은 깜빡임이 복귀를 알려줘요. 다른 차와 겹치면 빈자리가 생길 때 복귀해요. 화면 오른쪽 끝의 주황색 ‘복귀’는 한 번 누르면 도로로 돌아가요. 차가 벽에 막히거나 반대로 서면 ‘R’과 ‘복귀’가 밝아져요. 차고나 일시정지에서 차체 움직임을 끄고 비교할 수 있어요. 차체는 가속·제동·코너 힘에 반응하고 바퀴는 도로를 붙잡아요.': 'Choose driving help and auto gas in the garage. Driving help steadies fast steering and slides; it does not drive for you. An orange light over the brake pedal means a corner is near: slow down until it goes out. If you fall in the water or leave the track, the car soon returns to the last safe spot with a short blink. If another car is there, it waits for room. Tap the orange “Reset” at the right edge to go back to the road. “R” and “Reset” light up when you are stuck or facing the wrong way. You can turn off body motion in the garage or the pause menu.',
@@ -149,7 +149,7 @@ const WORDS = {
   '지금 이 주소의 기록': 'Your progress now', '되돌릴 기록': 'The backup', '불러올 파일의 기록': 'The file',
   '지금 기록을 보관해 둔 이전 기록으로 바꿉니다. 두 기록을 더하거나 합치지 않아요.': 'This replaces your progress with the backup. The two are not added together.', '파일의 기록으로 현재 기록을 바꿉니다. 상금과 물건을 더하거나 합치지 않아요. 현재 기록은 적용 전에 자동 백업합니다.': 'This replaces your progress with the file. Money and items are not added together. Your current progress is backed up first.',
   '되돌릴 내용을 확인한 뒤 아래 버튼을 눌러 주세요.': 'Check the backup, then press the button below.', '파일을 확인했어요. 아직 기록을 바꾸지 않았습니다.': 'The file is fine. Nothing has changed yet.', '상금·구매한 물건·꾸미기·최고 기록을 함께 옮겨요.': 'Money, purchases, car looks and best times move together.', '불러오기를 취소했어요. 현재 기록은 그대로입니다.': 'Loading canceled. Your progress is unchanged.', '옮길 저장 파일을 선택해 주세요.': 'Choose the save file to load.', '파일 선택을 취소했어요. 현재 기록은 그대로입니다.': 'No file chosen. Your progress is unchanged.', '선택한 파일이 없어요.': 'No file chosen.',
-  '파일이 너무 커요. 드림 개러지에서 내려받은 저장 파일을 골라 주세요.': 'That file is too big. Choose a save file from Dream Garage.', '파일을 확인하고 있어요…': 'Checking the file…', '파일을 읽지 못했어요. 저장 파일을 다시 골라 주세요.': 'The file could not be read. Please choose it again.', '현재 저장 기록이 손상되어 있어요. 이 상태를 새 기록으로 내보내지 않았습니다.': 'Your current save is damaged, so it was not exported.', '파일 저장을 요청했어요. 파일을 보관한 뒤 새 게임에서 불러와 주세요.': 'Your file is being saved. Keep it, then load it in the other game.', '파일을 만들지 못했어요. 다시 시도해 주세요.': 'The file could not be made. Please try again.', '이전 기록을 불러올 수 없어요.': 'The backup could not be loaded.',
+  '파일이 너무 커요. 드림 개러지에서 내려받은 저장 파일을 골라 주세요.': 'That file is too big. Choose a save file from Dream Garage.', '파일을 확인하고 있어요…': 'Checking the file…', '파일을 읽지 못했어요. 저장 파일을 다시 골라 주세요.': 'The file could not be read. Please choose it again.', '현재 저장 기록이 손상되어 있어요. 이 상태를 새 기록으로 내보내지 않았습니다.': 'Your current save is damaged, so it was not exported.', '파일 저장을 요청했어요. 파일을 보관한 뒤 새 게임에서 불러와 주세요.': 'Your file is being saved. Keep it, then load it in Dream Garage on your other device or browser.', '파일을 만들지 못했어요. 다시 시도해 주세요.': 'The file could not be made. Please try again.', '이전 기록을 불러올 수 없어요.': 'The backup could not be loaded.',
   '기록은 저장했어요. 새로고침하면 옮긴 기록으로 열립니다.': 'Saved. Reload the page to open the moved progress.', '이미 같은 기록이에요. 상금과 물건을 중복해서 더하지 않았습니다.': 'It is the same progress, so nothing was added.', '보관해 둔 이전 기록으로 되돌렸어요. 차고에서 확인해 보세요.': 'The backup is back. Take a look in the garage.', '기록을 옮겼어요! 차고에서 상금과 꾸미기를 확인해 보세요.': 'Your progress has moved! Check your money and cars in the garage.', '기록을 바꾸지 못했어요. 현재 기록을 확인해 주세요.': 'Your progress was not changed. Please check it.', '다른 창에서 기록이 바뀌었어요. 옮길 파일을 다시 골라 내용을 확인해 주세요.': 'Your save changed in another window. Choose the file again and check it.',
   '저장 파일의 내용이 올바르지 않아요. 원래 게임에서 다시 내려받아 주세요.': 'This save file is not right. Download it again from the original game.', '이 저장 버전은 아직 불러올 수 없어요. 게임을 새로고침해 주세요.': 'This save version cannot be loaded yet. Please reload the game.', 'JSON 저장 파일을 선택해 주세요.': 'Please choose a JSON save file.', '파일을 읽을 수 없어요. 드림 개러지의 JSON 저장 파일을 골라 주세요.': 'The file could not be read. Choose a JSON save file from Dream Garage.', '저장 내용이 너무 커서 파일로 만들 수 없어요.': 'Your save is too big to put into a file.', '드림 개러지에서 내려받은 저장 파일이 아니에요.': 'This is not a Dream Garage save file.', '상금과 가격을 새로 정하기 전에 내려받은 파일이라 불러올 수 없어요.': 'This file is from before prizes and prices changed, so it cannot be loaded.', '이 저장 파일 버전은 아직 지원하지 않아요. 게임을 새로고침해 주세요.': 'This file version is not supported yet. Please reload the game.',
   '이 브라우저의 저장 기록을 읽을 수 없어요. 다른 기록으로 덮어쓰지 않았어요.': 'The save in this browser could not be read. Nothing was overwritten.', '먼저 가져올 기록의 내용을 확인해 주세요.': 'Please check the save you are loading first.', '미리보기 뒤에 현재 기록이 바뀌었어요. 파일을 다시 골라 내용을 확인해 주세요.': 'Your progress changed after the preview. Choose the file again and check it.', '현재 기록의 백업을 만들지 못해 가져오기를 중단했어요. 현재 기록은 바꾸지 않았어요.': 'A backup could not be made, so loading stopped. Your progress is unchanged.', '현재 기록이 바뀌었어요. 파일을 다시 골라 내용을 확인해 주세요.': 'Your progress changed. Choose the file again and check it.', '기록을 저장하지 못해 가져오기를 취소했어요. 원래 기록을 유지했어요.': 'It could not be saved, so loading was canceled. Your progress is unchanged.', '기록 저장을 마치지 못했어요. 가져오기 전 원문은 이 브라우저의 별도 백업에 보관했어요.': 'Saving did not finish. Your earlier data is kept in a backup in this browser.',
@@ -157,16 +157,18 @@ const WORDS = {
 };
 
 // The same Korean word can need another English one in another place.
-const HERE = [['.car-stat', '가속', 'Power'], ['.category-strip', '브레이크', 'Brakes'], ['.demo-legend', '장착', 'Now']];
+const HERE = [['.car-stat', '가속', 'Power'], ['.category-strip', '브레이크', 'Brakes'], ['.demo-legend', '장착', 'Now'], ['#transfer-preview', '브레이크', 'Brakes']];
 
 // English words are longer. These rules only make room for them.
 const PAGE_STYLE = `
 #language-name small { display: none; }
+#drift-guide .hands i { white-space: nowrap; }
 .set-name { min-width: min-content; overflow-wrap: normal; }
 .set-row .segments { flex-basis: 184px; }
 #new-garage-settings .set-links button { flex: 1 1 auto; min-width: min-content; padding-inline: 7px; overflow-wrap: normal; }
 html body[data-controls-design] #hud #map-open:after { content: 'Map'; }`;
 const GARAGE_STYLE = `
+#garage-study .name-link small { margin-top: 3px; }
 #garage-study .car-stat { grid-template-columns: 3.3em minmax(0, 1fr); }
 #garage-study .mark-spots button { white-space: normal; line-height: 1.05; align-content: start; }
 #garage-study .look .tag { letter-spacing: -.6px; }
@@ -181,7 +183,7 @@ const places = list => { const names = list.split('·').map(say).join(', ').toLo
 const WHOLE = [
   [/^초기화하거나 바꾸기 전 기록\((.+)\)을 보관하고 있어요\.$/, m => 'A backup from before the change is kept (' + say(m[1]) + ').'],
   [/^(상금 .+)를 비롯해 산 부품, 꾸미기, 최고 기록과 컵 우승이 모두 지워져요\.$/, m => 'Parts, car looks, best times and cup wins will all be erased, along with this: ' + say(m[1]) + '.'],
-  [/^장착 부품과 선택 부품의 주행 비교\. (.+)$/, m => 'Fitted part against the new part, on the road. ' + say(m[1])],
+  [/^장착 부품과 선택 부품의 주행 비교\. (.+)$/, m => 'Your part and the new part, side by side. ' + say(m[1])],
   [/^(.+) \(번호 (.+)\)$/, m => say(m[1]) + ' (code ' + m[2] + ')'],
 ];
 // Texts built around names and numbers. The first match counts.
@@ -192,7 +194,7 @@ const RULES = [
   [/^(\d+)위 (\d+)$/, m => nth(m[1]) + ' ' + m[2] + ' pts'],
   [/^(\d+)위 상금 (.+)$/, m => nth(m[1]) + ' place ' + m[2]],
   [/^최종 (\d+)위$/, m => 'Final: ' + nth(m[1])],
-  [/^(\d+)점$/, m => m[1] + ' pts'],
+  [/^(\d+)점$/, m => m[1] + (m[1] === '1' ? ' pt' : ' pts')],
   [/^(\d+)번$/, m => 'No. ' + m[1]],
   [/^(\d+)대$/, m => m[1] + ' cars'],
   [/^(\d+)대 출발$/, m => m[1] + ' cars'],
@@ -229,11 +231,11 @@ const RULES = [
   [/^(.+) 첫 기록에 도전해요$/, m => 'Set your first time at ' + say(m[1])],
   [/^(.+) 경주 최고 기록$/, m => say(m[1]) + ' race best times'],
   [/^지금까지 (\d+)번 완주! 우리 차를 꾸미고 다음 경주에 도전해요\.$/, m => count(m[1], 'race') + ' finished! Dress up your car and take on the next one.'],
-  [/^(.+) 시점으로 전환$/, m => 'Switch to ' + say(m[1]).toLowerCase() + ' view'],
+  [/^(.+) 시점으로 전환$/, m => 'Switch to ' + (m[1] === '차 뒤' ? 'the view from behind the car' : say(m[1]).toLowerCase() + ' view')],
   [/^(.+) 시점$/, m => say(m[1]) + ' view'],
 
   [/^모은 상금 (.+)$/, m => 'Total ' + m[1]],
-  [/^남은 수리비( .+)?$/, m => 'Repairs left' + (m[1] ?? '')],
+  [/^남은 수리비( .+)?$/, m => 'Repair bill' + (m[1] ?? '')],
   [/^이번 수리비 (.+)$/, m => 'This repair ' + m[1]],
   [/^모두 ([\d,]+ C)$/, m => 'All ' + m[1]],
   [/^모두 고치기 ([\d,]+ C)$/, m => 'Repair all ' + m[1]],

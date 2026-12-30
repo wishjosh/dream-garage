@@ -22,7 +22,7 @@
   gap:6px;
   font-weight:700;
 }
-#garage-study[data-screen=exterior] .look-panel [aria-label="휠 모양과 색"] button {
+#garage-study[data-screen=exterior] .look-panel button[data-action=wheel-view] {
   flex-direction:row;
   min-height:44px;
 }

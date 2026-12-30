@@ -16,13 +16,15 @@ const HANGUL = /[가-힣]/;
 const UNSEEN = new Set(['studies/circuit-elevation/data.mjs', 'studies/circuit-elevation/layout.mjs', 'studies/circuit-elevation/performance.mjs',
   'studies/circuit-elevation/pit.mjs', 'studies/circuit-elevation/physics.mjs', 'studies/circuit-elevation/trackside.mjs', 'studies/course-geometry/performance.mjs',
   'speed-feel-effects.mjs', 'marina-city/light-trial.mjs', 'assets/ui/dream-garage-skid.svg', 'credits.html', 'manifest.webmanifest', 'manifest-android.webmanifest', 'english.js']);
+const PAINTED = ['body[data-controls-design] #hud #map-open:after'];
 function files(dir) {
   return readdirSync(dir, {withFileTypes: true}).flatMap(entry => entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)]);
 }
 
 test('every Korean text in the game has an English one', () => {
-  const written = [...Object.keys(words), ...rules.map(([pattern]) => pattern.source.replace(/\\/g, ''))].join('\n') + '\n' + read('english.js');
-  const lost = [], known = text => !HANGUL.test(text) || written.includes(text) || !HANGUL.test(say(text)) || !HANGUL.test(say(text + ' 0'));
+  // A piece is known as a whole text, or as a part of a sentence that a rule puts together.
+  const parts = rules.map(([pattern]) => pattern.source.replace(/\\/g, '')).join('\n');
+  const lost = [], known = text => !HANGUL.test(text) || Object.hasOwn(words, text) || parts.includes(text) || !HANGUL.test(say(text)) || !HANGUL.test(say(text + ' 0'));
   for (const path of files(root).filter(f => /\.(?:mjs|html|svg)$/.test(f))) {
     const name = relative(root, path).replace(/\\/g, '/');
     if (UNSEEN.has(name)) continue;
@@ -31,11 +33,19 @@ test('every Korean text in the game has an English one', () => {
     for (const piece of source.split(/['"`<>{}$|\n]|\\n/)) {
       if (!HANGUL.test(piece)) continue;
       const text = piece.replace(/^[\s·+(),.:]+|[\s·+(]+$/g, '').replace(/^C(?=[ 를])[\s·]*/, '');
-      if (!text.split(' · ').every(known)) lost.push(name + ': ' + text);
+      if (!Object.hasOwn(words, text) && !text.split(' · ').every(known)) lost.push(name + ': ' + text);
     }
   }
   assert.deepEqual(lost, []);
   missing.clear();
+});
+
+test('Korean painted by a style sheet is painted in English too', () => {
+  const painted = files(root).filter(f => f.endsWith('.css')).flatMap(path => [...readFileSync(path, 'utf8').matchAll(/([^{}]+)\{[^{}]*content:\s*['"][^'"]*[가-힣][^{}]*\}/g)].map(m => m[1].trim()));
+  // Each of these has its own rule in english.js.
+  assert.deepEqual(painted, PAINTED);
+  // A rule that finds an element by its Korean name loses it in English.
+  for (const path of files(root).filter(f => f.endsWith('.css'))) assert.doesNotMatch(readFileSync(path, 'utf8'), /\[[a-z-]+[*^$~|]?=['"]?[^\]]*[가-힣]/, path);
 });
 
 test('no English text is left with Korean in it', () => {
@@ -76,8 +86,9 @@ test('only a page that asks for English gets it', () => {
       document: {documentElement: {set lang(value) { page.lang = value; }}, querySelector: () => link, write: text => { page.written += text; }}});
     return page;
   };
-  for (const page of [open('', null), open('', undefined), open('', 'ko'), open('?lang=ko', 'en'), open('?lang=xx', null)]) assert.deepEqual(page, {written: '', link: 'manifest.webmanifest?v=1', lang: 'ko'});
-  for (const page of [open('?lang=en', null), open('?lang=en', 'ko'), open('?course=park', 'en'), open('?lang=en', undefined)]) {
+  for (const page of [open('', null), open('', undefined), open('', 'ko'), open('?lang=ko', 'en'), open('?lang=xx', null), open('?lang=en&launch=garage', 'ko')]) assert.deepEqual(page, {written: '', link: 'manifest.webmanifest?v=1', lang: 'ko'});
+  for (const page of [open('?lang=en', null), open('?lang=en', 'ko'), open('?course=park', 'en'), open('?lang=en', undefined),
+    open('?lang=en&launch=garage', null), open('?lang=en&launch=garage', undefined), open('?launch=garage', 'en')]) {
     assert.equal(page.lang, 'en');
     assert.equal(page.link, 'manifest-en.webmanifest?v=1');
     assert.ok(page.written.includes('./english.js?v=' + ASSET_VERSION));

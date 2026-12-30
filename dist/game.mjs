@@ -781,12 +781,14 @@ async function boot(){
  // The installed Android game already fills the screen when it opens.
  $('fullscreen').hidden=!document.documentElement.requestFullscreen||matchMedia('(display-mode: fullscreen)').matches;
  const language=$('language-select');
- language.value=document.documentElement.lang==='en'?'en':'ko';
- language.onchange=()=>{
+ // A page kept from before the English edition has no such row.
+ if(language)language.value=document.documentElement.lang==='en'?'en':'ko';
+ if(language)language.onchange=()=>{
   const url=new URL(newGarageCourseURL(location.href,returnCourse??COURSE_META.key));
   // The address says it as well, for browsers that keep nothing.
-  if(language.value==='en')url.searchParams.set('lang','en');else url.searchParams.delete('lang');
-  try{localStorage.setItem('dream-garage:language',language.value);}catch{}
+  let kept=false;
+  try{localStorage.setItem('dream-garage:language',language.value);kept=true;}catch{}
+  if(language.value==='en'||!kept)url.searchParams.set('lang',language.value);else url.searchParams.delete('lang');
   persist();$('new-garage-settings').close();
   progress.navigate(url,language.value==='en'?'Loading the garage':'차고 불러오는 중');
  };
