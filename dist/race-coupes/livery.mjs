@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
 import {addClearcoat} from './clearcoat.mjs?v=english-1';
 
-import {drawNumber,drawSticker,MARK_SHADER} from './mark-art.mjs?v=english-1';
+import {drawNumber,drawSticker,MARK_SHADER} from './mark-art.mjs?v=paint-1';
 const stickerTextures=new Map();
 function stickerTexture(id,ink) {
   const key=id+ink;
@@ -125,6 +125,8 @@ function roadPaint(shader,room){
         // Each kind of paint sends a little more or less of the light back.
         float answer=1.+.78*warm+(vivid-warm)*mix(.60,1.4*strong-.66,day)-(.10+.14*day)*(1.-vivid)+(.22+.04*day)*white;
         light*=answer;
+        // Metal flakes lie flat in the paint: a panel that faces the eye flashes, one that turns away goes deep.
+        light*=mix(1.,mix(.50,1.22-.17*step(.01,WALLS),pow(facing,.9)),metallic*(1.-decalCoverage));
         #ifdef SHAPED_FLANKS
           // The band under the shoulder line leans in and sees only the dark road. A number on the door stays readable.
           light*=1.-SHAPED_FLANKS*(1.-1.4*WALLS)*(1.-.9*decalCoverage)*smoothstep(.04,.42,-lean);
@@ -142,7 +144,7 @@ function roadPaint(shader,room){
         float skyline=4.*sky*(1.-sky);
         vec3 reflected=(seen.rgb+around*(sky+1.6*skyline)*day)*mirror*sunk*mix(NIGHT_COAT,DAY_COAT*mix(.2,1.,sky),day)/(1.+1.3*brightness(seen.rgb));
         // Even a panel that faces the road carries a little of the light around it, so its colour calms down in the shade.
-        reflected+=around*open*.09;
+        reflected+=around*open*mix(.09,.10,day);
         // Black paint has no flakes to scatter the sky. It stays black under a thin, sharp mirror.
         reflected*=mix(.5-.2*day,1.,smoothstep(.02,.12,strong));
                 outgoingLight=base+totalSpecular*.20;
@@ -153,12 +155,15 @@ function roadPaint(shader,room){
         #include <tonemapping_fragment>
         vec3 under=base*(1.-mirror);
         float most=max(under.r,max(under.g,under.b));
-        vec3 body=screenCurve(vec3(most)),hue=pow(under/max(most,.0001)+.0001,1.14-.14*body);
+        vec3 body=screenCurve(vec3(most)),hue=pow(under/max(most,.0001)+.0001,mix(vec3(1.04),vec3(mix(.95,1.06,warm)),body));
         body*=hue;
         // Flakes send most of the sky back in the colour of the paint. Only the brightest lights stay white.
         float power=brightness(reflected);
         vec3 tint=mix(vec3(1.),pow(hue,vec3(.6+.28*warm)),.88+.07*warm);
-        reflected=mix(reflected,power*(1.9-brightness(tint))*tint,vivid*(1.-mix(.6,.2,day)*(1.-.6*warm)*smoothstep(.2,.7,power)));
+        // The lacquer is clear glass: the sky keeps its own light in it, and only the flakes below give it the paint's colour.
+        float dyed=mix(mix(.86,.92,warm),mix(.68,.86,warm),smoothstep(.07,.40,mirror));
+        reflected=mix(reflected,vec3(power)*mix(vec3(1.),vec3(1.05,1.,.93),warm),mix(.45,.8,warm)*vivid*day);
+        reflected=mix(reflected,power*(1.9-brightness(tint))*tint,vivid*mix(1.-.6*(1.-.6*warm)*smoothstep(.2,.7,power),dyed,day));
         reflected=mix(reflected,vec3(power),(.6*day+.5*(1.-day)*white)*(1.-vivid));
         vec3 shine=screenCurve(reflected)+screenCurve(gleam);
         // Wear fades the clear coat here. Dirt still takes the linear light from the panel below it.
@@ -177,7 +182,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
   const lampSpots=material.userData.lampSpots=Array.from({length:4},()=>new T.Vector4(0,0,0,0));
   const uniforms={
     decalSpots:{value:new T.Vector2(sideZ,rearZ)},doorCenter:{value:doorZ},
-    skyFill:fill, paintLight:fill.paint??{value:1}, lampSpots:{value:lampSpots},
+    metallic:{value:team.finish==='metallic'?1:0}, skyFill:fill, paintLight:fill.paint??{value:1}, lampSpots:{value:lampSpots},
     baseInk:{value:new T.Color(team.base)}, secondInk:{value:new T.Color(team.accent)},
     keyline:{value:new T.Color(team.trim)}, doorSize:{value:new T.Vector2(...doorSize)},
     stickerHeight:{value:stickerY}, design:{value:patterns.indexOf(team.pattern)}, placements:{value:new T.Vector4(doorY,hoodZ,roofZ,roofY)},
@@ -203,7 +208,7 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
       float decalCoverage=0.,kept=1.;
       uniform vec2 decalSpots; uniform float doorCenter;
       varying vec3 carPoint; varying vec3 carNormal;
-      uniform vec3 skyFill; uniform float paintLight; uniform vec4 lampSpots[4];
+      uniform vec3 skyFill; uniform float paintLight,metallic; uniform vec4 lampSpots[4];
       uniform vec3 baseInk,secondInk,keyline;
       uniform vec2 doorSize; uniform float stickerHeight; uniform int design; uniform vec4 placements;
       float edge(float distance) {
@@ -288,6 +293,6 @@ export function teamMaterial(team,{doorY,hoodZ,roofZ,roofY,stickerY,doorZ,sideZ=
     roadPaint(shader,room);
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb *= paintCar();');
   };
-  material.customProgramCacheKey=()=>'race-coupe-team-6'+(room?'|room':'')+(marks?'|marks':'');
+  material.customProgramCacheKey=()=>'race-coupe-team-7'+(room?'|room':'')+(marks?'|marks':'');
   return material;
 }

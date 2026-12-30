@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {STRAIGHT_PRIZES,normalizeStraight,winStraight} from '../dist/drag/straight-prizes.mjs?v=english-1';
 import {RIVALS} from '../dist/drag/drag-rules.mjs?v=english-1';
-import {normalizeSave} from '../dist/garage-core.mjs?v=english-1';
-import {packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs?v=english-1';
-import {createTransfer,parseTransfer,readSnapshot,SAVE_KEY,writeLiveSave} from '../dist/save-transfer.mjs?v=english-1';
+import {normalizeSave} from '../dist/garage-core.mjs?v=paint-1';
+import {packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs?v=paint-1';
+import {createTransfer,parseTransfer,readSnapshot,SAVE_KEY,writeLiveSave} from '../dist/save-transfer.mjs?v=paint-1';
 
 const fresh=()=>readCoupeGarage(normalizeSave({version:1,coins:270,races:7,owned:['engine-sprint']}));
 const disk=save=>JSON.parse(JSON.stringify(packCoupeGarage(save)));

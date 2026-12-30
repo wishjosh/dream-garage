@@ -1,16 +1,16 @@
-import {VEHICLES,DEFAULT_CAR} from './catalog.mjs?v=english-1';
+import {VEHICLES,DEFAULT_CAR} from './catalog.mjs?v=paint-1';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {rearWing} from './parts.mjs?v=nine-cars-1';
-import {teamMaterial,doorPlate} from './livery.mjs?v=english-1';
-import {markSheet} from './mark-art.mjs?v=english-1';
+import {teamMaterial,doorPlate} from './livery.mjs?v=paint-1';
+import {markSheet} from './mark-art.mjs?v=paint-1';
 import {markFit,markSpots} from './mark-spots.mjs?v=english-1';
-import {CAR_NAMES} from '../vehicle-presentation.mjs?v=english-1';
-import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=english-1';
-import {itemById} from '../garage-core.mjs?v=english-1';
-import {raceEntry} from './teams.mjs?v=english-1';
-import {createWearLook} from './wear-look.mjs?v=english-1';
-import {fittedStyle,releaseStyleMeshes} from './style-meshes.mjs?v=english-1';
+import {CAR_NAMES} from '../vehicle-presentation.mjs?v=paint-1';
+import {STOCK,WINGS,normalizeWing} from './customization.mjs?v=paint-1';
+import {itemById} from '../garage-core.mjs?v=paint-1';
+import {raceEntry} from './teams.mjs?v=paint-1';
+import {createWearLook} from './wear-look.mjs?v=paint-1';
+import {fittedStyle,releaseStyleMeshes} from './style-meshes.mjs?v=paint-1';
 import {DETAILS,DETAIL_TONE,DETAIL_TAIL,HeadGuide,LampCover,detailFinish,detailUniforms,spinUniform} from './detail-look.mjs?v=english-1';
 
 const cache=new Map(), parts=new Map(), plates=new Map();
@@ -77,7 +77,7 @@ export function tailLamp(brake,guide,step,detail=null){
   return mat;
 }
 // One finish pass per rigid part, including the complete wheel.
-function bodyFinish(bodyColor,wheelColor,brake,guide,step,recess=.10,detail=null){
+function bodyFinish(bodyColor,wheelColor,brake,guide,step,recess=.10,detail=null,ownInk=null){
   const mat=new T.MeshStandardMaterial({name:'Finish',vertexColors:true});
   mat.onBeforeCompile=shader=>{
     panelPosition(shader,guide,step);
@@ -88,11 +88,15 @@ function bodyFinish(bodyColor,wheelColor,brake,guide,step,recess=.10,detail=null
     if(.2126*edge.r+.7152*edge.g+.0722*edge.b<.025)edge.set('#bec5cd');
     shader.uniforms.bodyColor={value:edge};
     shader.uniforms.rimColor={value:new T.Color(wheelColor||0)};
+    shader.uniforms.ownInk={value:new T.Color(ownInk||0)};
     shader.vertexShader='attribute vec4 color_1; varying vec4 surface;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\nsurface=color_1;');
-    shader.fragmentShader=tailLine+'uniform float brake,recess; uniform vec2 rearHub; varying vec4 surface; uniform vec3 rimColor,bodyColor;\n'+shader.fragmentShader
+    shader.fragmentShader=tailLine+'uniform float brake,recess; uniform vec2 rearHub; varying vec4 surface; uniform vec3 rimColor,bodyColor,ownInk;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
+        // The parts that carry the car's own colour, unless the catalogue gives them another.
+        vec3 deepInk=dot(ownInk,ownInk)>0. ? ownInk : vColor.rgb;
+        if(surface.a>.10 && surface.a<.15)diffuseColor.rgb=deepInk;
         if(surface.a<-.5 && surface.a> -1.5)diffuseColor.rgb=bodyColor;
         if(surface.a>.5 && dot(rimColor,rimColor)>0.) diffuseColor.rgb=rimColor;
         diffuseColor.rgb*=surface.r;`)
@@ -129,7 +133,7 @@ function bodyFinish(bodyColor,wheelColor,brake,guide,step,recess=.10,detail=null
           #ifdef CAR_DETAIL
             if(abs(panel.x)>.70&&panel.y>.2)glow=partShape.z;
           #endif
-          gl_FragColor.rgb+=vColor.rgb*.10*surface.r*glow;
+          gl_FragColor.rgb+=deepInk*.10*surface.r*glow;
         }
         // Orange accents (112/255) remain visible in the wheel well and
         // behind the tinted glass even with custom wheels or body paint.
@@ -405,7 +409,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const tone=.2126*rgb.r+.7152*rgb.g+.0722*rgb.b;
     const player={...loadout,wing:normalizeWing(loadout.wing,car),number:loadout.number==null?'':String(loadout.number).padStart(2,'0'),stock:!color,base,
       trim:color ? (tone>.37?'#172937':'#edf1f4') : (row.keyline??'#222c32'),
-      darkInk:row.numberInk??'#222c32',name:CAR_NAMES[car]};
+      darkInk:row.numberInk??'#222c32',finish:(color?itemById(loadout.paint):row).finish,name:CAR_NAMES[car]};
     const {family,team}=raceEntry(row.file,index,player), spec=models.get(car).near.spec,pieces=parts.get(family);
     if(index && !plates.has(team.number)) plates.set(team.number,doorPlate(team));
     const sheet=!index&&loadout.marks ? markSheet(car,team,loadout.marks) : null;
@@ -437,7 +441,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const lamp=tailLamp(brakeLight,guide,row.tailStep,shapes);
     if(detail?.flanks)ink.defines.SHAPED_FLANKS=detail.flanks.toFixed(2);
     if(detail?.sash)ink.defines.SASH_RISE=detail.sash.toFixed(3);
-    const finish=bodyFinish(team.base,wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,shapes);
+    const finish=bodyFinish(team.base,wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,shapes,row.detailInk);
     const headGuide=detail&&new HeadGuide(detail),lampCover=detail&&new LampCover(detail);
     // The shape of the tail lamp and the close-up detail go together in one program.
     const tailKind={...detail&&{CAR_DETAIL:1},...row.tailFork&&{FORKED_TAIL:1},...row.verticalTail&&{VERTICAL_TAIL:1}};

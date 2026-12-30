@@ -1,25 +1,25 @@
-import {byCar,DEFAULT_CAR} from './race-coupes/catalog.mjs?v=english-1';
-import {COUPES} from './race-coupes/customization.mjs?v=english-1';
+import {byCar,DEFAULT_CAR} from './race-coupes/catalog.mjs?v=paint-1';
+import {COUPES} from './race-coupes/customization.mjs?v=paint-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
-import {CUPS, normalizeCups} from './race-cups.mjs?v=english-1';
-import {normalizeMedals} from './course-medals.mjs?v=english-1';
+import {CUPS, normalizeCups} from './race-cups.mjs?v=paint-1';
+import {normalizeMedals} from './course-medals.mjs?v=paint-1';
 
 export const CARS=['tavaculo','f2002','porsche','rally-hatch','muscle-coupe'];
 export const CATEGORIES={paint:'색',wheels:'휠',engine:'엔진',tires:'타이어',brakes:'브레이크'};
 export const CATALOG=[
  {id:'paint-stock',category:'paint',name:'원래 색',price:0,description:'처음 만난 모습 그대로',color:null},
- {id:'paint-mint',category:'paint',name:'아쿠아 민트',price:300,description:'수변 도시를 닮은 산뜻한 민트',color:'#42e6c5'},
- {id:'paint-sunset',category:'paint',name:'선셋 오렌지',price:400,description:'노을처럼 빛나는 나만의 색',color:'#ff8b3d'},
- {id:'paint-violet',category:'paint',name:'드림 바이올렛',price:500,description:'네온 야경과 어울리는 보랏빛',color:'#ae83ff'},
- {id:'paint-rookie-cup',category:'paint',name:'루키 레드',cup:'rookie',description:'루키 컵 우승으로 받는 체리빛 도색',color:'#e6335c'},
- {id:'paint-grand-prix',category:'paint',name:'트로피 골드',cup:'grand-prix',description:'그랑프리 우승으로 받는 금빛 도색',color:'#dca33d'},
- {id:'paint-master-cup',category:'paint',name:'마스터 플래티넘',cup:'master',earnedOnly:true,description:'마스터 컵 우승으로 받는 푸른 은빛 도색',color:'#a1c9d8'},
- {id:'paint-blue',category:'paint',name:'일렉트릭 블루',price:400,description:'도시를 가르는 선명한 파랑',color:'#339cff'},
- {id:'paint-lemon',category:'paint',name:'레몬 옐로',price:400,description:'멀리서도 눈에 띄는 밝은 노랑',color:'#ffd633'},
- {id:'paint-lime',category:'paint',name:'라임 그린',price:400,description:'풀빛처럼 싱그러운 연두',color:'#9fd62f'},
- {id:'paint-pink',category:'paint',name:'핫 핑크',price:500,description:'한눈에 알아보는 선명한 분홍',color:'#ff5c9d'},
- {id:'paint-black',category:'paint',name:'스텔스 블랙',price:600,description:'밤의 도로를 닮은 깊은 검정',color:'#1d2026'},
+ {id:'paint-mint',category:'paint',name:'아쿠아 민트',price:300,description:'수변 도시를 닮은 산뜻한 민트',color:'#58cbae'},
+ {id:'paint-sunset',category:'paint',name:'선셋 오렌지',price:400,description:'노을처럼 빛나는 나만의 색',color:'#dc7430',finish:'metallic'},
+ {id:'paint-violet',category:'paint',name:'드림 바이올렛',price:500,description:'네온 야경과 어울리는 보랏빛',color:'#8a70c8',finish:'metallic'},
+ {id:'paint-rookie-cup',category:'paint',name:'루키 레드',cup:'rookie',description:'루키 컵 우승으로 받는 체리빛 도색',color:'#c01f3c',finish:'metallic'},
+ {id:'paint-grand-prix',category:'paint',name:'트로피 골드',cup:'grand-prix',description:'그랑프리 우승으로 받는 금빛 도색',color:'#cb9638',finish:'metallic'},
+ {id:'paint-master-cup',category:'paint',name:'마스터 플래티넘',cup:'master',earnedOnly:true,description:'마스터 컵 우승으로 받는 푸른 은빛 도색',color:'#9fbbc8',finish:'metallic'},
+ {id:'paint-blue',category:'paint',name:'일렉트릭 블루',price:400,description:'도시를 가르는 선명한 파랑',color:'#1a84d0'},
+ {id:'paint-lemon',category:'paint',name:'레몬 옐로',price:400,description:'멀리서도 눈에 띄는 밝은 노랑',color:'#efcb1c'},
+ {id:'paint-lime',category:'paint',name:'라임 그린',price:400,description:'풀빛처럼 싱그러운 연두',color:'#98c62a'},
+ {id:'paint-pink',category:'paint',name:'핫 핑크',price:500,description:'한눈에 알아보는 선명한 분홍',color:'#db4580'},
+ {id:'paint-black',category:'paint',name:'스텔스 블랙',price:600,description:'밤의 도로를 닮은 깊은 검정',color:'#1d2026',finish:'metallic'},
  {id:'wheels-stock',category:'wheels',name:'원래 휠',price:0,description:'차량 고유의 휠 디자인'},
  {id:'wheels-gold',category:'wheels',name:'골드 스타',price:600,description:'골드 링과 다섯 갈래 스포크',color:'#ffce64',spokes:5},
  {id:'wheels-club-cup',category:'wheels',name:'클럽 챔피언 휠',cup:'club',description:'클럽 컵 우승으로 받는 은빛 휠',color:'#dadbed',spokes:8},

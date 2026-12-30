@@ -109,7 +109,7 @@ test('driver boxes hide in garage and hood, damp head movement within limits and
 
 test('a car purchase charges the catalogue price once, or reports the exact shortage',()=>{
   const id='hatch-b',row=VEHICLES[id];
-  assert.equal(row.ready,true);assert.equal(row.paint,'#0121D0');
+  assert.equal(row.ready,true);assert.equal(row.paint,'#0F42AC');
   let save={...fresh(),coins:999};
   const commit=next=>{save=next;};
   assert.deepEqual(purchaseCar(save,row,commit),{ok:false,reason:'funds',missing:1});

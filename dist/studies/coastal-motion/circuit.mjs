@@ -2,7 +2,7 @@ import * as T from '../../vendor/three.module.js';
 import {trackFrame,angleDelta} from '../../race-core.mjs';
 import {kerbStrip} from '../../fine-motion.mjs?v=english-1';
 import {flatCircuitTurns} from '../../track-turns.mjs';
-import {buildCoast,coastLand} from '../../roadside/coast.mjs?v=english-1';
+import {buildCoast,coastLand} from '../../roadside/coast.mjs?v=paint-1';
 import {addCoastalSky,sunDirection} from './sky.mjs';
 import {roadSheen} from '../../road-sheen.mjs?v=english-1';
 

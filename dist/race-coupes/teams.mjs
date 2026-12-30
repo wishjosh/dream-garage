@@ -1,4 +1,4 @@
-import {ACTIVE_CARS,tournamentOf} from './catalog.mjs?v=english-1';
+import {ACTIVE_CARS,tournamentOf} from './catalog.mjs?v=paint-1';
 
 // The seed changes between events, never between retries of the same event.
 export function raceGrid(player,count,seed,available=ACTIVE_CARS){
@@ -19,11 +19,11 @@ export function raceGrid(player,count,seed,available=ACTIVE_CARS){
 export const teams = [
   {number:'07', pattern:'twins', base:'#71dec0', accent:'#103d49', trim:'#faf2ce', wing:'high'},
   {number:'18', pattern:'slash', base:'#e95332', accent:'#fff1cc', trim:'#222b47', wing:'low'},
-  {number:'31', pattern:'twoTone', base:'#ecd64b', accent:'#332650', trim:'#fcf2dd', wing:'lip'},
-  {number:'46', pattern:'sash', base:'#265694', accent:'#f3ae39', trim:'#fff1ce', wing:'high'},
+  {number:'31', pattern:'twoTone', base:'#e6ca3c', accent:'#332650', trim:'#fcf2dd', wing:'lip'},
+  {number:'46', pattern:'sash', base:'#265694', finish:'metallic', accent:'#f3ae39', trim:'#fff1ce', wing:'high'},
   {number:'59', pattern:'checker', base:'#f1e9dc', accent:'#853659', trim:'#362442', wing:'low'},
-  {number:'82', pattern:'solid', base:'#90358e', accent:'#251c3a', trim:'#f4eada', wing:'lip'},
-  {number:'64', pattern:'chevron', base:'#2d5941', accent:'#d8ee64', trim:'#161f32', wing:'high'},
+  {number:'82', pattern:'solid', base:'#7a3a78', finish:'metallic', accent:'#251c3a', trim:'#f4eada', wing:'lip'},
+  {number:'64', pattern:'chevron', base:'#2d5941', finish:'metallic', accent:'#d8ee64', trim:'#161f32', wing:'high'},
   {number:'93', pattern:'offset', base:'#68b6df', accent:'#712845', trim:'#fff4ce', wing:'low'},
 ];
 const names=['민트','주홍','황금','남빛','체커','자주','숲','하늘'];

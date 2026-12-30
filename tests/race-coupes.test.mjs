@@ -204,7 +204,7 @@ test('the original Sprint Coupe replaces donor attribution in the public build',
  assert.doesNotMatch(notice+credits,/vinish\.dev|Track Day Coupe/);
  const car=VEHICLES['coupe-c'];
  assert.equal(car.price,0);
- assert.equal(car.paint,'#F16203');
+ assert.equal(car.paint,'#EC5F0E');
  assert.deepEqual(car.traits,{force:1,maxSpeed:1,grip:1,brake:1});
 });
 
