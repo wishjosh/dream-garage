@@ -12,7 +12,7 @@ import * as T from '../../vendor/three.module.js';
 import {roadSheen} from '../../road-sheen.mjs?v=english-1';
 import {trackFrame} from '../../race-core.mjs';
 import {canyonRocks} from './canyon-plan.mjs';
-import {buildCanyon} from '../../roadside/canyon.mjs?v=paint-1';
+import {buildCanyon} from '../../roadside/canyon.mjs?v=paint-wash-1';
 import {flatCircuitTurns} from '../../track-turns.mjs';
 import {kerbStrip} from '../../fine-motion.mjs?v=english-1';
 import {DATA} from './data.mjs';

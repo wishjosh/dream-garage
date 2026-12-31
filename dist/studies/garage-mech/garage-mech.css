@@ -3,7 +3,7 @@
 @import url("./garage-theme.css?v=deep-color-1");
 @import url("./part-presentation.css?v=english-1");
 @import url("./garage-marks.css?v=english-1");
-@import url("./garage-style.css?v=paint-1");
+@import url("./garage-style.css?v=paint-wash-1");
 :root, :host { color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--garage-deep); }

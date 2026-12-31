@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
 import {addClearcoat} from './clearcoat.mjs?v=english-1';
 
-import {drawNumber,drawSticker,MARK_SHADER} from './mark-art.mjs?v=paint-1';
+import {drawNumber,drawSticker,MARK_SHADER} from './mark-art.mjs?v=paint-wash-1';
 const stickerTextures=new Map();
 function stickerTexture(id,ink) {
   const key=id+ink;

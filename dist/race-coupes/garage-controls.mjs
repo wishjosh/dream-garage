@@ -1,10 +1,10 @@
-import {COLORS,PATTERNS,STICKERS,SWATCH,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=paint-1';
+import {COLORS,PATTERNS,STICKERS,SWATCH,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=paint-wash-1';
 import {drawing,patternPaths} from './graphics.mjs?v=garage-coupes-1';
-import {CATALOG} from '../garage-core.mjs?v=paint-1';
-import {CUPS} from '../race-cups.mjs?v=paint-1';
-import {markPanel} from '../studies/garage-mech/garage-marks.mjs?v=paint-1';
+import {CATALOG} from '../garage-core.mjs?v=paint-wash-1';
+import {CUPS} from '../race-cups.mjs?v=paint-wash-1';
+import {markPanel} from '../studies/garage-mech/garage-marks.mjs?v=paint-wash-1';
 import {icon} from '../studies/garage-mech/garage-icons.mjs?v=english-1';
-import {hasStyle, styleChoice, styleNames} from './style-options.mjs?v=paint-1';
+import {hasStyle, styleChoice, styleNames} from './style-options.mjs?v=paint-wash-1';
 
 // Everything that changes how the car looks, in one room. Paint and wheels are catalogue parts.
 export const LOOKS={paint:'색',pattern:'무늬',accent:'무늬 색',wheels:'휠',wheelShape:'휠',wing:'날개',number:'번호',sticker:'스티커',splitter:'앞',exhaust:'배기구',height:'높이',glass:'유리'};

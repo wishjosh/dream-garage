@@ -68,7 +68,7 @@ const WORDS = {
   '차고': 'Garage', '차 고르기': 'Choose a car', '차 보기': 'Car', '외관': 'Style', '성능': 'Tuning', '경주 설정': 'Race setup', '컵 대회': 'Cups', '기록': 'Records', '수리': 'Repair', '손 세차': 'Hand wash', '차': 'Cars', '컵': 'Cup', '차고 메뉴': 'Garage menu',
   '출전': 'Start race', '무료 세차': 'Free wash', '깨끗해요': 'Clean', '손상 없음': 'No damage', '보고 고치기': 'See and fix', '내 차 상태': 'Car condition',
   '망가진 곳을 누르면 차가 그쪽으로 돌아요': 'Tap a damaged spot to turn the car to it', '원래 빠르기로 달릴 수 있어요': 'The car runs at full speed', '망가진 곳': 'Damaged spots', '망가진 곳이 없어요': 'Nothing is damaged', '고치면 원래 빠르기로 돌아와요': 'Fix it to get full speed back',
-  '세차': 'Car wash', '닦은 만큼': 'Washed', '쓱쓱 닦아요': 'Rub the car clean', '차 돌리기': 'Turn the car', '한 번에 씻기': 'Wash it all', '저장이 안 됐어요': 'It was not saved', '깨끗해졌어요': 'All clean',
+  '세차': 'Car wash', '닦은 만큼': 'Washed', '흙 자국을 쓱 닦아요': 'Rub off the mud', '반대쪽도 닦아요': 'Wash the other side', '차 돌리기': 'Turn the car', '한 번에 씻기': 'Wash it all', '저장이 안 됐어요': 'It was not saved', '깨끗해졌어요': 'All clean',
   '뒤로 가기': 'Back', '설정': 'Settings', '다음 경주': 'Next race', '빠르기': 'Pace', '속도': 'Speed', '접지': 'Grip', '제동': 'Brakes', '작고 날쌘 차': 'Small and quick', '균형 잡힌 스포츠카': 'Balanced cars', '가장 빠른 차': 'The fastest cars',
   '타는 중': 'Driving', '이 차 타기': 'Drive this car', '구매': 'Buy', '구매 확정': 'Buy it', '색 미리 보기': 'Color preview', '좌우로 끌거나 화살표 키로 회전': 'drag or use the arrow keys to turn', '차 위를 문질러 닦기': 'rub the car to wash it', '바깥을 끌어 돌리기': 'drag outside the car to turn it',
   '장착 중': 'In use', '장착': 'Use', '선택': 'New', '미리 보는 중': 'Preview', '성능 항목': 'Tuning parts', '브레이크 고르기': 'Choose: brakes', '자세히': 'Details', '자세히 닫기': 'Close details', '장착 부품과 선택 부품의 주행 비교': 'Your part and the new part, side by side', '주행 비교를 불러오지 못했어요.': 'The comparison did not load.',
