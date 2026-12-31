@@ -94,7 +94,7 @@ export const chaseView=aspect=>aspect<1?portraitView:landscape;
 // Keep the lens inside the barriers, even with the back of a sliding car against a wall.
 // Preserve the existing look-ahead, including the lateral lead through a bend.
 const aimDirection=new T.Vector3();
-export function guardChase(camera,racer,track,groundHeight){
+function keepInsideRails(camera,racer,track){
   const p=camera.position;
   const frame=trackFrame(track,racer.s);
   const back=(p.x-racer.x)*frame.tx+(p.z-racer.z)*frame.tz;
@@ -117,6 +117,11 @@ export function guardChase(camera,racer,track,groundHeight){
     }
     camera.lookAt(aimDirection);
   }
+}
+
+export function guardChase(camera,racer,track,groundHeight,barriers=true){
+  if(barriers)keepInsideRails(camera,racer,track);
+  const p=camera.position;
   // Pitch with the local road instead of sinking into a downhill or hiding the horizon uphill.
   const rise=groundHeight(p.x,p.z)-groundHeight(racer.x,racer.z);
   if(rise){

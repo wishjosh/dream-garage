@@ -35,7 +35,7 @@ test('every course has bends for the guides, with a start and an end inside the 
  }
 });
 
-test('Speed Ring rocks leave the road, the pit lane and the buildings free, and near ones are solid',()=>{
+test('grounded Speed Ring rocks have solid footprints clear of roads and buildings',()=>{
  const track=raceCourse('circuit').create(),rocks=canyonRocks(track),lifted=rocks.filter(r=>r.lift);
  assert.ok(rocks.length>250);assert.equal(lifted.length,GATES.length);
  for(const r of lifted)assert.ok(r.lift>=7);
@@ -44,12 +44,12 @@ test('Speed Ring rocks leave the road, the pit lane and the buildings free, and 
   // The corners of the solid body, not only its middle.
   const c=Math.cos(r.yaw),n=Math.sin(r.yaw);
   for(const i of [-1,0,1])for(const j of [-1,0,1]){
-   const u=i*r.w*.44,v=j*r.d*.42,x=r.x+n*u+c*v,z=r.z+c*u-n*v;
+   const u=i*r.w/2,v=j*r.d/2,x=r.x+n*u+c*v,z=r.z+c*u-n*v;
    assert.ok(nearestTrack(track,x,z).distance>ROAD_CLEAR-1.2,r.name+' at '+r.s);
    assert.ok(nearestPit(x,z).distance>7,r.name+' in the pit lane at '+r.s);
    assert.ok(!houses.some(h=>x>h.x0&&x<h.x1&&z>h.z0&&z<h.z1),r.name+' in a building at '+r.s);
   }
-  if(r.distance<34)assert.ok(r.solid);
+  assert.ok(r.solid);
  }
 });
 

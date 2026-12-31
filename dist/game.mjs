@@ -329,20 +329,21 @@ async function boot(){
   // The chase rig interpolates from its previous position. Keep effects out of that state.
   baseCameraPosition.copy(camera.position);
   speedFeel?.applyCamera(camera,player,direction,view);
-  const canyonView=view==='chase'&&canyonPreview&&canyonChase?.follow(camera,player,{dt:lastDt,snap,reduce});
+  const canyonView=view==='chase'&&canyonPreview&&canyonChase;
+  if(view==='chase')guardChase(camera,player,track,groundHeight,!canyonView);
+  if(canyonView)canyonChase.follow(camera,player,{dt:lastDt,snap});
   const showCanyonGuide=Boolean(canyonView&&canyonChase.guide!==null);
   if(canyonGuide.hidden===showCanyonGuide)canyonGuide.hidden=!showCanyonGuide;
   if(showCanyonGuide){
    canyonGuide.style.setProperty('--return-angle',canyonChase.guide+'rad');
   }
-  if(view==='chase'&&!canyonView)guardChase(camera,player,track,groundHeight);
   if(view!=='chase')canyonChase?.reset();
   if(arcade){
    boostView+=((player.boosting?1:0)-boostView)*(snap?1:1-Math.exp(-lastDt*(player.boosting?7:2.5)));
    camera.fov+=boostView*(reducedRecoveryMotion.matches?2:11);
   }
   if(view==='hood')shakeHood();
-  if(!canyonView)applyCameraFeel(camera,feel);
+  applyCameraFeel(camera,feel);
   crashCamera.blend(camera,player,physics.time,view==='hood');
   camera.updateProjectionMatrix();const label=viewNames[nextRaceView(view)];$('camera').setAttribute('aria-label',label+' 시점으로 전환');
  }
@@ -374,7 +375,7 @@ async function boot(){
   $('pause-course-name').textContent=(cup?context+' · '+COURSE_NAME:context)+(cars>4?' · '+cars+'대':'');
   $('countdown').dataset.grid=cars>4?cars+'대 출발':'';
   mapOpen=false;$('course-map').hidden=true;
-  physics?.dispose();skidMarks.reset();crashCamera.reset();
+  physics?.dispose();skidMarks.reset();crashCamera.reset();canyonChase?.reset();
   disposeVisuals();
   const start=speedFeel?.startScene;
   carWear.end();

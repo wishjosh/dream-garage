@@ -4,15 +4,22 @@ import * as C from './vendor/cannon-es.js';
 // never move and only six cars that do. The original loop compares every wall with every wall after it in the
 // sorted list (and skips each pair only afterwards, because two walls never collide), which took about a third
 // of a phone's time on Marina City. Here a wall is compared only with the moving bodies after it.
-// The pairs found, and the order they are found in, are exactly the original's:
+// In the default sphere mode, keep the same pairs and order as the original:
 // - a moving body is scanned exactly as before;
 // - for a wall, the original skips every other wall without ever stopping, so its scan is the same as a scan of
 //   the moving bodies alone, stopping at the first one that is out of reach.
 const resting=body=>(body.type&C.Body.STATIC)!==0||body.sleepState===C.Body.SLEEPING;
+const axes=['x','y','z'];
 
 export class RaceBroadphase extends C.SAPBroadphase{
  collisionPairs(world,p1,p2){
   const bodies=this.axisList,N=bodies.length,axis=this.axisIndex;
+  const key=axes[axis];
+  // With differently sized rocks, projecting the bounding spheres does not
+  // match the AABB sort order. Only an AABB gap can end that sweep early.
+  const past=this.useBoundingBoxes
+   ? (a,b)=>b.aabb.lowerBound[key]>a.aabb.upperBound[key]
+   : (a,b)=>!C.SAPBroadphase.checkBounds(a,b,axis);
   if(this.dirty){this.sortList();this.dirty=false;}
   const moving=[];
   for(let i=0;i<N;i++)if(!resting(bodies[i]))moving.push(i);
@@ -24,7 +31,7 @@ export class RaceBroadphase extends C.SAPBroadphase{
     for(let k=next;k<moving.length;k++){
      const bj=bodies[moving[k]];
      if(!this.needBroadphaseCollision(bi,bj))continue;
-     if(!C.SAPBroadphase.checkBounds(bi,bj,axis))break;
+     if(past(bi,bj))break;
      this.intersectionTest(bi,bj,p1,p2);
     }
     continue;
@@ -32,7 +39,7 @@ export class RaceBroadphase extends C.SAPBroadphase{
    for(let j=i+1;j<N;j++){
     const bj=bodies[j];
     if(!this.needBroadphaseCollision(bi,bj))continue;
-    if(!C.SAPBroadphase.checkBounds(bi,bj,axis))break;
+    if(past(bi,bj))break;
     this.intersectionTest(bi,bj,p1,p2);
    }
   }

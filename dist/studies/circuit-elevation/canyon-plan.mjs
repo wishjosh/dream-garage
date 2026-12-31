@@ -5,7 +5,7 @@ import {STAND,PARKING} from './spectators.mjs';
 import {FACILITY_YARDS} from './facilities.mjs';
 
 // Where the canyon rocks of Speed Ring stand. The scene draws this list and the physics makes a solid body for
-// every rock near the road, so what looks like rock also stops a car.
+// every grounded rock, including rocks reached by driving across the runoff.
 //
 // Widths and depths of the models in rocks-canyon.glb, in metres.
 export const ROCKS=Object.freeze({blocks:{w:14,d:7.4,h:8.4},ledge:{w:30,d:9.8,h:10.7},boulder:{w:4,d:5.1,h:2.4},rubble:{w:6,d:2.9,h:2}});
@@ -28,7 +28,7 @@ export function canyonRocks(track){
   }
   const distance=Math.min(...near);
   if(!lift&&distance<clear)return false;
-  rocks.push({name,s:f.s,side,off,turn,wide,tall,deep,sink,lift,w,d,distance,x:x+vx*d/2,z:z+vz*d/2,yaw:Math.atan2(ux,uz),height:ROCKS[name].h*tall-sink*tall,solid:solid&&!lift&&distance<34});
+  rocks.push({name,s:f.s,side,off,turn,wide,tall,deep,sink,lift,w,d,distance,x:x+vx*d/2,z:z+vz*d/2,yaw:Math.atan2(ux,uz),height:ROCKS[name].h*tall-sink*tall,solid:solid&&!lift});
   return true;
  }
  // A wall of rock from s0 to s1.
