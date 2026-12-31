@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../dist/vendor/cannon-es.js';
-import {RaceBroadphase,RaceContacts} from '../dist/race-broadphase.mjs?v=course-tour-1';
+import {RaceBroadphase,RaceContacts} from '../dist/race-broadphase.mjs?v=canyon-impact-1';
 import {RacePhysics} from '../dist/course-race-physics.mjs';
 import {createMarinaCourse} from '../dist/marina-city/plan.mjs';
 import {finishRacer,makeRacer} from '../dist/race-core.mjs';
