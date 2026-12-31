@@ -1,6 +1,6 @@
-import {carSize} from '../race-coupes/catalog.mjs?v=paint-wash-1';
+import {carSize} from '../race-coupes/catalog.mjs?v=canyon-camera-1';
 import * as T from '../vendor/three.module.js';
-import {createTyreSpray} from './tyre-spray.mjs?v=paint-wash-1';
+import {createTyreSpray} from './tyre-spray.mjs?v=canyon-camera-1';
 import {lightTrial} from './light-trial.mjs?v=english-1';
 import {HAZE_FOG,waveVaryings,waveFragment,hazeFalloff,hazeFragment} from './night-light-looks.mjs?v=english-1';
 

@@ -1,8 +1,8 @@
 import {writeFile} from 'node:fs/promises';
-import {ACTIVE_CARS,tournamentOf} from '../dist/race-coupes/catalog.mjs?v=paint-wash-1';
-import {CATALOG,DEFAULT_LOADOUT,tuning} from '../dist/garage-core.mjs?v=paint-wash-1';
-import {RACE_COURSES} from '../dist/race-courses.mjs?v=paint-wash-1';
-import {vehicleConfig,steerGrip} from '../dist/race-handling.mjs?v=paint-wash-1';
+import {ACTIVE_CARS,tournamentOf} from '../dist/race-coupes/catalog.mjs?v=canyon-camera-1';
+import {CATALOG,DEFAULT_LOADOUT,tuning} from '../dist/garage-core.mjs?v=canyon-camera-1';
+import {RACE_COURSES} from '../dist/race-courses.mjs?v=canyon-camera-1';
+import {vehicleConfig,steerGrip} from '../dist/race-handling.mjs?v=canyon-camera-1';
 import {CORNER,createCar,stepCar,cornerPoint,nearestCorner,DT,clamp} from '../dist/handling-physics.mjs?v=shift-spark-1';
 import {trackFrame,angleDelta,mod} from '../dist/race-core.mjs';
 

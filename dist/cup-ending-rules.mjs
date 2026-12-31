@@ -1,4 +1,4 @@
-import {CUPS} from './race-cups.mjs?v=paint-wash-1';
+import {CUPS} from './race-cups.mjs?v=canyon-camera-1';
 
 export const ENDING_DURATION = 7200;
 export const ENDING_FINALE = 'master';

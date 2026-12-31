@@ -1,18 +1,18 @@
 // The drag race: two cars, one button, 475 m of the marina straight at night. Opened from the race page of the garage.
 // It draws the race that drag-rules.mjs works out and leaves the records and the wear of the car alone. `win` pays for a rival beaten.
 import * as T from '../vendor/three.module.js';
-import {loadRaceCoupes} from '../race-coupes/fleet.mjs?v=paint-wash-1';
-import {carSize} from '../race-coupes/catalog.mjs?v=paint-wash-1';
+import {loadRaceCoupes} from '../race-coupes/fleet.mjs?v=canyon-camera-1';
+import {carSize} from '../race-coupes/catalog.mjs?v=canyon-camera-1';
 import {roadRig} from '../race-coupes/rig.mjs?v=garage-coupes-1';
 import {prepareRaceVisual} from '../race-rendering.mjs?v=traffic-1';
-import {createDriftEffects} from '../drift-boost-visuals.mjs?v=paint-wash-1';
+import {createDriftEffects} from '../drift-boost-visuals.mjs?v=canyon-camera-1';
 import {createFrameClock} from '../frame-smoothing.mjs?v=car-weight-1';
 import {installRaceTouchGuard} from '../race-touch-guard.mjs?v=english-1';
 import {SOUND_GESTURES} from '../phone-audio.mjs?v=phone-sound-1';
 import {endingFanfare} from '../cup-ending-sound.mjs?v=english-1';
 import {createRace,makePlan,easier,powerOf,speedOf,dialAt,seeded,RIVALS,GEARS,ZONE,DIAL,LENGTH,FINISH_VIEW,PERFECT,GOOD} from './drag-rules.mjs?v=english-1';
-import {buildStrip,START,LANE,NOSE} from './drag-strip.mjs?v=paint-wash-1';
-import {createDragScreen} from './drag-screen.mjs?v=paint-wash-1';
+import {buildStrip,START,LANE,NOSE} from './drag-strip.mjs?v=canyon-camera-1';
+import {createDragScreen} from './drag-screen.mjs?v=canyon-camera-1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),deg=Math.PI/180;
 // The three rivals look faster one by one. The second name stands in when the player drives the first.

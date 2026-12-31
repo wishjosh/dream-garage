@@ -1,6 +1,6 @@
 import {measurements} from './part-measurements.mjs?v=english-1';
-import {RACE_COURSES} from '../../race-courses.mjs?v=paint-wash-1';
-import {VEHICLES} from '../../race-coupes/catalog.mjs?v=paint-wash-1';
+import {RACE_COURSES} from '../../race-courses.mjs?v=canyon-camera-1';
+import {VEHICLES} from '../../race-coupes/catalog.mjs?v=canyon-camera-1';
 
 const groups=['engine','tires','brakes'];
 const colors=['#c0cad8','#d4f56b'];

@@ -1,4 +1,4 @@
-export {buildCircuit,firstTurnCue} from './circuit.mjs?v=paint-wash-1';
+export {buildCircuit,firstTurnCue} from './circuit.mjs?v=canyon-camera-1';
 export {attachRoadShade,lightOnGround,createCameraRig,moveShell,prepareCar} from './motion.mjs?v=english-1';
 
 const newAsset=file=>new URL(file,import.meta.url).href;
