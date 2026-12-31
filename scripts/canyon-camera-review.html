@@ -34,6 +34,7 @@
   let current='side', preview=true;
   function show(scene=current,next=preview) {
     current=scene;preview=next;
+    if(qa().snapshot().mode==='paused')stage().querySelector('#resume').click();
     qa().reviewScene({progress:stations[scene].s/qa().snapshot().length,traffic:'far'});
     qa().canyonCamera(preview);
     qa().placeOffCourse(stations[scene]);
