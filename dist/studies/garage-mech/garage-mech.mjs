@@ -70,7 +70,7 @@ function washRoom() {
   return `<div class="wash-grid"><div data-stage-slot></div><section class="panel wash-panel" aria-label="세차">
     <div class="wash-reading"><strong>닦은 만큼</strong><span class="wash-percent">0%</span></div>
     <progress class="wash-progress" max="100" value="0" aria-label="닦은 만큼"></progress>
-    <p class="wash-instruction" role="status">쓱쓱 닦아요</p>
+    <p class="wash-instruction" role="status">흙 자국을 쓱 닦아요</p>
     <div class="wash-turn" aria-label="차 돌리기">
       <button data-action="wash-turn" data-value="-1">${icon('prev')} 왼쪽</button>
       <button data-action="wash-turn" data-value="1">오른쪽 ${icon('next')}</button>
@@ -280,10 +280,6 @@ function createStage() {
   section.className = 'stage';
   section.innerHTML = `<img class="stage-fallback" alt="">
     <div class="pins" aria-hidden="true"></div><i class="wash-suds" aria-hidden="true"></i>
-    <div class="wash-guide" aria-hidden="true"><svg viewBox="0 0 48 48">
-      <path d="M11 16c-4-5 1-11 6-10m-9 14C1 11 7 2 15 2" fill="none" stroke="#e5ffc1" stroke-width="2" stroke-linecap="round"/>
-      <path d="M21 41c-5-4-7-9-12-14a3 3 0 0 1 4-4l6 4V12a3.5 3.5 0 0 1 7 0v10a3.5 3.5 0 0 1 6 0 3.2 3.2 0 0 1 5 2 3 3 0 0 1 5 2v6c0 4-2 7-5 10v3H22z" fill="#f5f9ef" stroke="#1b2529" stroke-width="2.5" stroke-linejoin="round"/>
-    </svg></div>
     <div class="view-tools" role="group" aria-label="차 보기">
       <button data-action="view-whole" aria-label="차 전체 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><path d="M6 14v-2l2-.6L9.600 9h4.800l1.800 2.400 1.800.600v2z"/></svg><span>전체 보기</span></button>
       <button data-action="view-zoom" data-value="out" aria-label="작게 보기">−</button>
@@ -313,7 +309,7 @@ export function mountMechanicalGarage(root, state, {
   const stage = createStage();
   let screen = 'home', group = 'engine', itemId, view, notice = '';
   let lookGroup = 'paint', trying = null, chosen = null, markSpot = null;
-  let suspended = false, inspection, sample, confirming=false, washing, showedWashGuide=false;
+  let suspended = false, inspection, sample, confirming=false, washing;
   let pickerReturn='home', recordGroup=tournamentOf(state.state.save.car), carRequest=0, straight=straightRace ? false : undefined;
   root.innerHTML = `<canvas class="garage-canvas" aria-hidden="true" hidden></canvas><header class="topbar"></header><main id="study-body"></main>
     <p class="announcement visually-hidden" role="status"></p>`;
@@ -343,7 +339,8 @@ export function mountMechanicalGarage(root, state, {
   function hitAt(event) {
     const box = stage.getBoundingClientRect();
     const x = event.clientX - box.left, y = event.clientY - box.top;
-    return {point: view.washHit(x,y), x, y};
+    const hit = view.washHit(x,y);
+    return {onCar:Boolean(hit), point:hit?.painted ? hit.point : null, x, y};
   }
   function washStatus(message) {
     const status = main.querySelector('.wash-instruction');
@@ -366,18 +363,17 @@ export function mountMechanicalGarage(root, state, {
     if (!persistWash()) return;
     washing.done = true;
     stage.removeAttribute('data-scrubbing');
-    stage.removeAttribute('data-wash-guide');
     washReading();
     washStatus('깨끗해졌어요');
     view?.finishWash();
   }
   function scrub(strokes) {
     const last = strokes.at(-1);
-    stage.toggleAttribute('data-scrubbing', Boolean(last) && !washing.done);
     if (!last || washing.done) return;
-    suds.style.translate = `${last.x}px ${last.y}px`;
     const clean = view.washStrokes(strokes);
-    if (clean === washing.clean) return;
+    stage.toggleAttribute('data-scrubbing', clean > washing.clean);
+    if (clean <= washing.clean) return;
+    suds.style.translate = `${last.x}px ${last.y}px`;
     washing.clean = clean;
     if (clean >= WASH_FINISH) finishWash();
     else washReading();
@@ -411,23 +407,27 @@ export function mountMechanicalGarage(root, state, {
       if (stage.hasPointerCapture(pointer)) stage.releasePointerCapture(pointer);
     }
     if (!gesture.fingers.size) {
-      if (gesture.wipe) persistWash();
+      if (gesture.wipe) {
+        if (washing.clean >= WASH_FINISH) finishWash();
+        else persistWash();
+        if (!washing.done && washing.clean > gesture.initialClean && view.revealWashSpot()) {
+          washStatus('반대쪽도 닦아요');
+        }
+      }
       gesture = null;
       stage.removeAttribute('data-scrubbing');
     }
   }
   stage.addEventListener('pointerdown', event => {
     if (screen !== 'wash' || !view || event.button !== 0 || event.target.closest('button')) return;
-    const hit = hitAt(event), wipe = Boolean(hit.point) && !washing.done;
+    const hit = hitAt(event), wipe = hit.onCar && !washing.done;
     try { stage.setPointerCapture(event.pointerId); } catch { return; }
-    if (!gesture) gesture = {owner:event.pointerId, wipe:false, fingers:new Map()};
+    if (!gesture) gesture = {owner:event.pointerId, wipe:false, fingers:new Map(), initialClean:washing.clean};
     const finger = {x:event.clientX, wipe, previous:hit.point, pending:null};
     gesture.fingers.set(event.pointerId,finger);
-    if (hit.point) stage.removeAttribute('data-wash-guide');
     if (wipe) {
       gesture.wipe = true;
       view.stopTurn();
-      scrub([hit]);
     }
     event.preventDefault();
   });
@@ -574,7 +574,6 @@ export function mountMechanicalGarage(root, state, {
       stopWashGesture();
       persistWash();
       washing = undefined;
-      stage.removeAttribute('data-wash-guide');
     }
     suspended = false;
     screen = next;
@@ -588,10 +587,6 @@ export function mountMechanicalGarage(root, state, {
     if (next === 'performance') {
       group = 'engine';
       itemId = state.state.save.garage[state.state.save.car].engine;
-    }
-    if (next === 'wash' && !showedWashGuide) {
-      stage.setAttribute('data-wash-guide','');
-      showedWashGuide = true;
     }
     render();
     // The first number or sticker on a car needs a paint of its own.

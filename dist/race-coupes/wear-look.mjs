@@ -443,9 +443,8 @@ const washFragment=`
   uniform highp sampler3D washMap;
   uniform vec3 washMin,washSpan;
   uniform float washSweep;
-  float washedHere(){
-    vec3 point=vec3(washPoint.x,abs(washPoint.y),washPoint.z);
-    return texture(washMap,(point-washMin)/washSpan).r;
+  float mudHere(){
+    return texture(washMap,(washPoint-washMin)/washSpan).r;
   }
   float washLight(){
     float where=(washPoint.z+.32*washPoint.x-washMin.z)/washSpan.z;
@@ -458,9 +457,9 @@ const washFragment=`
   }
 `;
 const localWear = code => code.replace(/\bcarWear\b/g,'panelWear');
-const panelWear = 'float panelWear=carWear*(1.-washedHere());\n';
 
 function wrap(material,kind,uniforms,wash){
+  if(wash && kind==='paint')material.userData.washPaint=true;
   const {onBeforeCompile}=material,key=material.customProgramCacheKey();
   material.onBeforeCompile=function(shader,renderer){
     onBeforeCompile.call(this,shader,renderer);
@@ -481,6 +480,14 @@ function wrap(material,kind,uniforms,wash){
     // Worn lacquer mirrors less of the surroundings.
     if(kind==='paint')shader.fragmentShader=shader.fragmentShader.replace('vec3 decalLight=','if(carWear>0.)coated=mix(coated,base,.45*carWear);\n        vec3 decalLight=');
     if(wash){
+      const panelWear = kind==='paint'
+        ? 'float panelWear=mudHere()*mix(.73,1.,carWear);\n'
+        : 'float panelWear=0.;\n';
+      const visibleMud = kind==='paint'
+        ? `float grain = texture2D(wearMap, washPoint.yz*1.7+washPoint.x*.57).r;
+           vec3 mud = mix(vec3(.115,.054,.024),vec3(.40,.255,.121),smoothstep(.18,.8,grain));
+           gl_FragColor.rgb=mix(gl_FragColor.rgb,mud,panelWear*.91);\n`
+        : '';
       Object.assign(shader.uniforms,wash);
       shader.vertexShader=washVertex+shader.vertexShader.replace('wearPoint=position;',
         'washPoint=(washFrame*modelMatrix*vec4(position,1.)).xyz; wearPoint=position;');
@@ -489,9 +496,9 @@ function wrap(material,kind,uniforms,wash){
           localWear(code).replace('vec3 p=',panelWear+'vec3 p='))
         .replace(/  if\(carWear\+carHarm[\s\S]*?#include <colorspace_fragment>/,code=>
           panelWear+localWear(code).replace('#include <colorspace_fragment>',
-            'gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.),washLight());\n#include <colorspace_fragment>'))
+            visibleMud+'gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.),washLight());\n#include <colorspace_fragment>'))
         .replace('if(carWear>0.)coated=mix(coated,base,.45*carWear);',
-          'coated=mix(coated,base,.45*carWear*(1.-washedHere()));');
+          'coated=mix(coated,base,.45*mudHere());');
     }
   };
   material.customProgramCacheKey=()=>key+'|wear-'+kind+(wash?'|wash':'');

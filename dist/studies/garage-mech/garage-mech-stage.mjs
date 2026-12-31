@@ -408,6 +408,12 @@ export async function createGarageStage(canvas, {frame = canvas, fleet, renderFr
     turnWash(delta) {
       if (wash) moveView({...pose, angle: turntable.rotation.y + delta}, 280);
     },
+    revealWashSpot() {
+      const side = wash?.remainingSide;
+      if (!side || Math.sin(showroomYaw - turntable.rotation.y) * side > .55) return false;
+      moveView({...pose, angle: showroomYaw - side * 1.16}, reducedMotion() ? 0 : 435);
+      return true;
+    },
     stopTurn() { cancelAnimationFrame(turning); },
     washHit(x, y) {
       return wash && area ? wash.hit(2*(x+area.x)/area.width-1,1-2*(y+area.y)/area.height,camera) : null;

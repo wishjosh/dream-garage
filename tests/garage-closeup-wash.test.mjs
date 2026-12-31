@@ -4,7 +4,7 @@ import * as T from '../dist/vendor/three.module.js';
 import {saveWashedWear} from '../dist/car-service.mjs';
 import {createMainGarage} from '../dist/new-garage-main-state.mjs';
 import {closeupPose, easeView, measureFocus, safeCameraDistance, shortTurn, showroomYaw} from '../dist/studies/garage-mech/garage-focus.mjs';
-import {createWashBrush, exposedWashCells, washRemaining, WASH_FINISH} from '../dist/studies/garage-mech/garage-wash.mjs';
+import {createWashBrush, washRemaining, WASH_FINISH} from '../dist/studies/garage-mech/garage-wash.mjs';
 import {fitGarageViewport, garagePixels} from '../dist/studies/garage-mech/garage-viewport.mjs';
 
 const near = (actual, expected, margin=.00001) => assert.ok(Math.abs(actual-expected)<margin, `${actual} != ${expected}`);
@@ -33,34 +33,31 @@ test('partial wash reduces only the washed car’s saved dirt and retries withou
   assert.equal(saveWashedWear(save,'car-a',NaN,()=>{}).reason,'invalid');
 });
 
-test('the wash finish clears all dirt at 85 percent', () => {
+test('saved dirt only reaches zero when both spots are clear', () => {
   assert.equal(washRemaining(.82,0),.82);
   assert.ok(washRemaining(.82,WASH_FINISH-.001)>0);
   assert.equal(washRemaining(.82,WASH_FINISH),0);
 });
 
-test('wash progress counts exposed cells, does not count beneath the car, and cannot double-count a stroke', () => {
-  const occupied = new Uint8Array(27).fill(1);
-  const exposed = exposedWashCells([3,3,3],occupied);
-  assert.equal(exposed[10],0); // Bottom centre.
-  assert.equal(exposed[13],0); // Interior.
-  assert.equal(exposed[16],1); // Top centre.
-  assert.equal(exposed.reduce((a,b)=>a+b),25);
+test('only touching mud advances the wash, and each flank has to be cleaned', () => {
   const car = new T.Mesh(new T.BoxGeometry(2,1,4),new T.MeshBasicMaterial());
-  car.position.y=.5;
+  car.material.userData.washPaint = true;
+  car.geometry.translate(0,.5,0);
   car.updateMatrixWorld(true);
   const brush=createWashBrush();
   brush.fit(car,new T.Box3().setFromObject(car));
   assert.equal(brush.progress,0);
-  brush.stamp(new T.Vector3(-1,.6,0));
-  const first=brush.progress;
-  assert.ok(first>0&&first<.4);
-  brush.stamp(new T.Vector3(-1,.6,0));
-  assert.equal(brush.progress,first);
-  brush.stroke(new T.Vector3(1,.6,-.3),new T.Vector3(1,.6,.6));
-  assert.ok(brush.progress>first&&brush.progress<1);
-  brush.finish();
-  assert.ok(brush.uniforms.washMap.value.image.data.every(value=>value===255));
+  for (const z of [-1.8,-1.4,-1,-.75]) brush.stamp(new T.Vector3(-1,.47,z));
+  assert.equal(brush.progress,0);
+  for (const z of [.17,.29,.42,.54]) brush.stamp(new T.Vector3(-1,.47,z));
+  assert.equal(brush.progress,.5);
+  assert.equal(brush.remainingSide,1);
+  for (const z of [.17,.29,.42,.54]) brush.stamp(new T.Vector3(-1,.47,z));
+  assert.equal(brush.progress,.5);
+  for (const z of [-.17,-.29,-.42,-.54]) brush.stamp(new T.Vector3(1,.47,z));
+  assert.equal(brush.progress,1);
+  assert.equal(brush.remainingSide,null);
+  assert.ok(brush.uniforms.washMap.value.image.data.every(value=>value===0));
   brush.dispose(); car.geometry.dispose(); car.material.dispose();
 });
 
