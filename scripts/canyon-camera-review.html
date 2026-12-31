@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스피드 링 바위 옆·뒤 카메라</title>
+<style>
+  :root{color-scheme:dark;font:16px system-ui;background:#281b15;color:#fff3db}
+  body{margin:0;display:flex;flex-direction:column;height:100dvh}
+  header{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;padding:.55rem;background:#281b15}
+  button{font:inherit;min-height:44px;padding:.4rem .7rem;border:1px solid #ae8c62;border-radius:9px;color:inherit;background:#433025}
+  button[aria-pressed=true]{background:#ffdc94;color:#2a1e13}
+  #status{font-size:.88rem}
+  iframe{display:block;width:100%;flex:1;min-height:0;border:0}
+  body.capture header{display:none}
+</style>
+<header>
+  <button data-scene="side" disabled>바위 옆</button>
+  <button data-scene="behind" disabled>낮은 바위 뒤</button>
+  <button data-scene="blocked" disabled>큰 바위 뒤</button>
+  <button id="camera" aria-pressed="true" disabled>새 시점</button>
+  <span id="status" role="status">스피드 링 불러오는 중</span>
+</header>
+<iframe id="game" title="스피드 링 카메라 미리보기"></iframe>
+<script type="module">
+  const frame=document.querySelector('iframe'), status=document.querySelector('#status');
+  const toggle=document.querySelector('#camera'), buttons=[...document.querySelectorAll('[data-scene]')];
+  const view=()=>frame.contentWindow, qa=()=>view().__raceQA, stage=()=>frame.contentDocument;
+  const stations={
+    side:{s:1105,lateral:-15,turn:.85},
+    behind:{s:1105,lateral:-23.2,turn:1.24},
+    blocked:{s:355,lateral:-40,turn:1.23},
+    road:{s:1101.15,lateral:0,turn:0},
+  };
+  let current='side', preview=true;
+  function show(scene=current,next=preview) {
+    current=scene;preview=next;
+    qa().reviewScene({progress:stations[scene].s/qa().snapshot().length,traffic:'far'});
+    qa().canyonCamera(preview);
+    qa().placeOffCourse(stations[scene]);
+    const reading=qa().canyonCamera();
+    buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.scene===scene)));
+    toggle.setAttribute('aria-pressed',String(preview));
+    toggle.textContent=preview?'새 시점':'현재 공개판 시점';
+    status.textContent=preview?(reading.road===null?'기본 주행 시점':reading.road?'차와 도로':'도로 방향 안내'):'공개판과 같은 카메라';
+    return {reading,snapshot:qa().snapshot(),errors:view().__cockpitReviewErrors};
+  }
+  async function waitFor(check){
+    const stop=performance.now()+90000;
+    while(!check()){
+      if(performance.now()>stop)throw Error('게임을 여는 데 시간이 너무 오래 걸렸어요.');
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+  }
+  try{
+    frame.src='/?course=circuit&launch=garage&qa=1&review=1&cars=4';
+    await waitFor(()=>qa()?.canyonCamera&&stage().querySelector('#new-garage')?.shadowRoot?.querySelector('[data-action=start]:not([disabled])'));
+    stage().querySelector('#new-garage').shadowRoot.querySelector('[data-action=start]').click();
+    await waitFor(()=>qa().snapshot().mode==='countdown'||qa().snapshot().mode==='race');
+    view().__cockpitReviewSetFrozen(true);
+    qa().advance(3.5,null);
+    buttons.forEach(button=>{button.disabled=false;button.onclick=()=>show(button.dataset.scene);});
+    toggle.disabled=false;
+    toggle.onclick=()=>show(current,!preview);
+    window.canyonReview={
+      show,
+      capture(value){document.body.classList.toggle('capture',value);},
+    };
+    show();
+  }catch(error){
+    status.textContent=error.message;
+    window.canyonReviewError=String(error);
+  }
+</script>
+</html>

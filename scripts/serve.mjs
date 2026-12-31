@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=path.resolve(fileURLToPath(new URL('../dist',import.meta.url)));
 const reviewRoutes=new Set([
+ '/__qa__/canyon-camera-review.html',
  '/__qa__/console-review.html',
  '/__qa__/courses-main-review.html',
  '/__qa__/garage-review-controls.mjs',

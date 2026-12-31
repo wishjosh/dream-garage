@@ -46,7 +46,7 @@ const WORDS = {
   '순위': 'Place', '진행': 'Lap', '시간': 'Time', '주행': 'Lap', '경과 시간': 'TIME', '지도': 'Map', '일시정지': 'Pause', '중앙': 'Center',
   '전체 서킷 지도 보기 · 일시정지': 'Open the track map and pause', '전체 코스 지도 보기 · 일시정지': 'Open the track map and pause',
   '전체 코스와 차량 위치 · 민트 화살표가 내 차': 'Track and cars; the mint arrow is you', '전체 서킷과 내 차·상대 차량 위치': 'The whole track with your car and the rivals',
-  '옆 차량 접근': 'Car beside you', '◀ 옆 차': '◀ Car', '옆 차 ▶': 'Car ▶', '도로로 복귀했어요': 'Back on the road', '속도와 기어, 엔진 회전': 'Speed, gear and engine revs',
+  '옆 차량 접근': 'Car beside you', '◀ 옆 차': '◀ Car', '옆 차 ▶': 'Car ▶', '도로로 복귀했어요': 'Back on the road', '도로 방향': 'Direction to the track', '속도와 기어, 엔진 회전': 'Speed, gear and engine revs',
   '운전 조작': 'Driving controls', '좌우 드래그 조향': 'Slide left or right to steer', '조향': 'Steer', '놓으면 중앙으로': 'Let go to center', '왼쪽으로 조향': 'Steer left', '오른쪽으로 조향': 'Steer right', '왼쪽': 'Left', '오른쪽': 'Right',
   '부스터': 'Boost', '가속·브레이크': 'Gas and brake', '브레이크': 'Brake', '가속': 'Gas', '도로로 복귀': 'Reset to the road', '복귀': 'Reset', '후진 · 누르는 동안': 'Reverse, while held', '후진': 'Reverse',
   '코너 앞 · 브레이크': 'Corner ahead · Brake', '반대 방향 · 도로 복귀': 'Wrong way · Reset to the road', '지나친 구간이 있어요 · 도로로 복귀를 눌러 이어가세요': 'You missed part of the track · Tap Reset to go on', '멈춘 뒤 후진을 다시 눌러요': 'Stop, then press Reverse again',

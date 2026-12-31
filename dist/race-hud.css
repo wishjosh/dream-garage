@@ -73,3 +73,21 @@ body #hud #rescue{font-size:11px;}
  #hood-mirrors span{top:calc(var(--ui-top) + 208px);width:124px;height:54px;}
  #hood-mirrors #mirror-right{right:var(--ui-right);}
 }
+
+#canyon-return-guide {
+  position: fixed;
+  left: 50%;
+  top: 22%;
+  z-index: 3;
+  transform: translateX(-50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid #ffdb92;
+  background: #2a2119eb;
+  color: #fff0c3;
+  text-align: center;
+  font: 700 31px/40px system-ui;
+  pointer-events: none;
+}
+#canyon-return-guide span { display: block; transform: rotate(var(--return-angle, 0rad)); }

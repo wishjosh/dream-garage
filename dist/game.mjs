@@ -194,6 +194,12 @@ async function boot(){
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
  const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,night:drag||readPreference('mood')==='night'});
  const groundHeight=courseScene.groundHeight,breakables=courseScene.roadside?.breakables;
+ const canyonChase=COURSE_META.key==='circuit'&&courseScene.roadside?.group
+  ? (await import('./studies/circuit-elevation/canyon-chase.mjs')).createCanyonChase({
+   track,groundHeight,rockGroup:courseScene.roadside.group,
+  }) : null;
+ const canyonGuide=$('canyon-return-guide');
+ let canyonPreview=true;
  const carLight=createCourseLight({renderer,scene,track,course:COURSE_META.key,groundHeight,lamps:courseScene.mood?.lamps,night:()=>courseScene.mood?.on});
  const fineMotion=createFineMotion({track,kerbAt:courseScene.kerbAt}),fineTilt=new T.Quaternion(),fineAngles=new T.Euler();
  const rigs=Object.fromEntries(COUPES.map(id=>[id,roadRig]));
@@ -274,10 +280,12 @@ async function boot(){
   $('garage-story').textContent=storageOK?(save.races?'지금까지 '+save.races+'번 완주! 우리 차를 꾸미고 다음 경주에 도전해요.':'첫 번째 완주가 꿈의 시작! 경주에서 상금을 모아 봐요.'):'저장이 제한된 브라우저예요. 이 창을 닫으면 상금과 꾸미기가 사라질 수 있어요.';
  }
  function updateCamera(snap=false){
-  if(mode==='menu'||mode==='ending')return;
-  if(mode==='finish'||mode==='result'){if(snap)line.place();return;}
+  if(mode==='menu'||mode==='ending'){canyonGuide.hidden=true;return;}
+  if(mode==='finish'||mode==='result'){canyonGuide.hidden=true;if(snap)line.place();return;}
   camera.near=.12;
   if(player.crash){
+   canyonGuide.hidden=true;
+   canyonChase?.reset();
    crashCamera.follow(camera,player,view==='hood',reducedRecoveryMotion.matches||!bodyMotion);
    baseCameraPosition.copy(camera.position);
    return;
@@ -287,7 +295,7 @@ async function boot(){
   const course=view==='chase'&&!wheelInspection?arcade?.course():null;
   const seen=course==null?player:{...player,heading:player.heading-arcade.state.slide*.7};
   const direction=carDirection.set(Math.sin(seen.heading),0,Math.cos(seen.heading));
-  if(wheelInspection){const right=cameraRight.set(direction.z,0,-direction.x);camera.up.set(0,1,0);camera.position.set(player.x,(player.y||0)+1.55,player.z).addScaledVector(direction,2.4).addScaledVector(right,3.7);const target=cameraTarget.set(player.x,(player.y||0)+.48,player.z).addScaledVector(direction,.45);camera.lookAt(target);camera.fov=46;camera.updateProjectionMatrix();baseCameraPosition.copy(camera.position);return;}
+  if(wheelInspection){canyonGuide.hidden=true;const right=cameraRight.set(direction.z,0,-direction.x);camera.up.set(0,1,0);camera.position.set(player.x,(player.y||0)+1.55,player.z).addScaledVector(direction,2.4).addScaledVector(right,3.7);const target=cameraTarget.set(player.x,(player.y||0)+.48,player.z).addScaledVector(direction,.45);camera.lookAt(target);camera.fov=46;camera.updateProjectionMatrix();baseCameraPosition.copy(camera.position);return;}
 
   document.body.dataset.view=view;document.body.dataset.car=selected;
   const reduce=reducedRecoveryMotion.matches||!bodyMotion;
@@ -321,13 +329,20 @@ async function boot(){
   // The chase rig interpolates from its previous position. Keep effects out of that state.
   baseCameraPosition.copy(camera.position);
   speedFeel?.applyCamera(camera,player,direction,view);
-  if(view==='chase')guardChase(camera,player,track,groundHeight);
+  const canyonView=view==='chase'&&canyonPreview&&canyonChase?.follow(camera,player,{dt:lastDt,snap,reduce});
+  const showCanyonGuide=Boolean(canyonView&&canyonChase.guide!==null);
+  if(canyonGuide.hidden===showCanyonGuide)canyonGuide.hidden=!showCanyonGuide;
+  if(showCanyonGuide){
+   canyonGuide.style.setProperty('--return-angle',canyonChase.guide+'rad');
+  }
+  if(view==='chase'&&!canyonView)guardChase(camera,player,track,groundHeight);
+  if(view!=='chase')canyonChase?.reset();
   if(arcade){
    boostView+=((player.boosting?1:0)-boostView)*(snap?1:1-Math.exp(-lastDt*(player.boosting?7:2.5)));
    camera.fov+=boostView*(reducedRecoveryMotion.matches?2:11);
   }
   if(view==='hood')shakeHood();
-  applyCameraFeel(camera,feel);
+  if(!canyonView)applyCameraFeel(camera,feel);
   crashCamera.blend(camera,player,physics.time,view==='hood');
   camera.updateProjectionMatrix();const label=viewNames[nextRaceView(view)];$('camera').setAttribute('aria-label',label+' 시점으로 전환');
  }
@@ -903,6 +918,11 @@ async function boot(){
    if(closing!==null){physics.route=()=>({steer:0});for(let i=0;i<100&&!recentImpact;i++)step(1/120,{steer:0});for(let i=0;i<7;i++)step(1/120,{steer:0});}
    syncVisuals();updateCamera(true);updateHUD();renderScene();return recentImpact;
   }};
+ if(window.__raceQA&&canyonChase)window.__raceQA.canyonCamera=(preview)=>{
+  if(!window.__cockpitReviewStorageIsolated)throw Error('Local isolated review only');
+  if(preview!==undefined){canyonPreview=preview;canyonChase.reset();updateCamera(true);renderScene();}
+  return {preview:canyonPreview,road:canyonChase.routeVisible,arrow:!canyonGuide.hidden};
+ };
  const {installRaceHud}=await import('./race-interface.mjs?v=tournaments-1');
  raceHud=installRaceHud({exteriorOnly:true});
  // Asset loading can span a phone rotation before the resize listener exists.
