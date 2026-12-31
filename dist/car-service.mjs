@@ -1,4 +1,4 @@
-import {createCondition,SIDES,PIECES} from './car-condition.mjs?v=english-1';
+import {createCondition,SIDES,PIECES} from './car-condition.mjs?v=canyon-impact-1';
 
 export function readCondition(raw){
  const car=createCondition(raw);

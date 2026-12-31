@@ -1,4 +1,4 @@
-import {STICKERS,cosmeticPrice,hasCosmetic} from '../../race-coupes/customization.mjs?v=canyon-camera-1';
+import {STICKERS,cosmeticPrice,hasCosmetic} from '../../race-coupes/customization.mjs?v=canyon-impact-1';
 import {drawing,stickerPaths} from '../../race-coupes/graphics.mjs?v=garage-coupes-1';
 import {markFit,markSpots,marksForLook,markName} from '../../race-coupes/mark-spots.mjs?v=english-1';
 

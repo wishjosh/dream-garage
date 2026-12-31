@@ -1,10 +1,10 @@
-import {readCondition} from '../car-service.mjs?v=canyon-camera-1';
-import {normalizeMedals} from '../course-medals.mjs?v=canyon-camera-1';
+import {readCondition} from '../car-service.mjs?v=canyon-impact-1';
+import {normalizeMedals} from '../course-medals.mjs?v=canyon-impact-1';
 import {normalizeStraight} from '../drag/straight-prizes.mjs?v=english-1';
-import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=canyon-camera-1';
+import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=canyon-impact-1';
 import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS} from '../race-course-ids.mjs?v=course-tour-1';
-import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=canyon-camera-1';
-import {hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=canyon-camera-1';
+import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=canyon-impact-1';
+import {hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=canyon-impact-1';
 
 // Keep registered slots across builds even if their assets are temporarily disabled.
 const slots=Object.keys(VEHICLES);

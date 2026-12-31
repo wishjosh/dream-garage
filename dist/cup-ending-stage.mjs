@@ -1,10 +1,10 @@
 import * as T from './vendor/three.module.js';
-import {carSize} from './race-coupes/catalog.mjs?v=canyon-camera-1';
+import {carSize} from './race-coupes/catalog.mjs?v=canyon-impact-1';
 import {disposeDress} from './garage-visual.mjs?v=cleanup-six-1';
 import {parkCar} from './studies/coastal-motion/car-contact.mjs?v=english-1';
-import {createTurntable, floorMirror, garageRoom} from './studies/garage-mech/garage-mech-stage.mjs?v=canyon-camera-1';
+import {createTurntable, floorMirror, garageRoom} from './studies/garage-mech/garage-mech-stage.mjs?v=canyon-impact-1';
 import {showroomYaw} from './studies/garage-mech/garage-focus.mjs?v=english-1';
-import {ENDING_DURATION} from './cup-ending-rules.mjs?v=canyon-camera-1';
+import {ENDING_DURATION} from './cup-ending-rules.mjs?v=canyon-impact-1';
 
 const fade = T.MathUtils.smoothstep;
 const rad = T.MathUtils.degToRad;
