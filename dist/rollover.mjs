@@ -10,6 +10,7 @@ export const CRASH=Object.freeze({
  speed:43, closing:18, impulse:7, side:.34, rollAt:26, tripSpeed:39, slip:16, outwards:12,
  gravity:9.81, timeout:2.85, immune:1.4, bounce:.16, maxLift:7.4, maxSpin:5.6
 });
+const ROCK_ROLL={speed:32,closing:22,side:.58};
 const up=new C.Vec3(0,1,0),ahead=new C.Vec3(0,0,1);
 const flat=()=>0;
 const eligible=(p,e)=>!e.flight&&!e.r.finished&&!e.pit?.active&&!e.protectedUntil;
@@ -36,7 +37,9 @@ export function tryImpact(p,e,hit,previous,other){
  if(!eligible(p,e)||other?.flight?.age>0)return;
  const side=(hit.deltaX*Math.cos(e.s.heading)-hit.deltaZ*Math.sin(e.s.heading))/hit.impact;
  const speed=Math.hypot(previous.x,previous.z);
- const type=impactType(Math.max(speed,other?.r.speed||0),hit.closing,hit.impact,side);
+ const type=hit.rock
+  ? (speed>=ROCK_ROLL.speed&&hit.closing>=ROCK_ROLL.closing&&hit.impact>=CRASH.impulse&&Math.abs(side)>=ROCK_ROLL.side?'roll':null)
+  : impactType(Math.max(speed,other?.r.speed||0),hit.closing,hit.impact,side);
  if(type)takeOff(p,e,hit,type,side,previous);
 }
 export function tripWheel(p,e){
@@ -63,12 +66,12 @@ function floorAt(f){
 }
 function takeOff(p,e,hit,type,side,previous){
  const {body:b,s,r}=e,n=nearestTrack(p.track,s.x,s.z);
- if(n.distance>10)return;
+ if(n.distance>10&&!hit.rock)return;
  hit.crash=type;
  const group=4<<e.index;
  const floor=new C.Body({mass:0,shape:new C.Box(new C.Vec3(5,.5,5)),collisionFilterGroup:group,collisionFilterMask:2});
  const [width,height,length]=carSize(r.car),half=new C.Vec3(1.06*width,.745*height,2.31*length);
- const f=e.flight={body:b,floor,half,shape:b.shapes[0],height:p.terrain||flat,age:0,type,spin:r.wheelSpin,rest:0};
+ const f=e.flight={body:b,floor,half,shape:b.shapes[0],height:p.terrain||flat,age:0,type,rock:hit.rock,spin:r.wheelSpin,rest:0};
  p.world.addBody(floor);
  b.removeShape(f.shape);b.addShape(new C.Box(half));
  b.linearFactor.set(1,1,1);b.angularFactor.set(1,1,1);b.collisionFilterMask=3|group;
@@ -78,9 +81,16 @@ function takeOff(p,e,hit,type,side,previous){
  const direction=Math.sign(previous.x*n.tx+previous.z*n.tz)||1;
  const along=direction*Math.min(roll?21:28,speed*(roll?.40:.55));
  const across=clamp((hit.deltaX*n.rx+hit.deltaZ*n.rz)*.17,-5,5);
- const lift=Math.min(CRASH.maxLift,(roll?5.8:3.8)+hit.closing*.04);
+ const lift=f.rock?Math.min(4.55,3.15+hit.closing*.03):Math.min(CRASH.maxLift,(roll?5.8:3.8)+hit.closing*.04);
  b.velocity.set(n.tx*along+n.rx*across,lift,n.tz*along+n.rz*across);
- const turn=roll?Math.min(CRASH.maxSpin,3.8+hit.closing*.044):.42;
+ if(f.rock){
+  // Keep the grazing motion, but send the body away from the rock instead of along the road.
+  const magnitude=Math.hypot(hit.deltaX,hit.deltaZ),nx=hit.deltaX/magnitude,nz=hit.deltaZ/magnitude;
+  const into=previous.x*nx+previous.z*nz;
+  b.position.x+=nx*.55;b.position.z+=nz*.55;
+  b.velocity.set((previous.x-into*nx)*.42+nx*4,lift,(previous.z-into*nz)*.42+nz*4);
+ }
+ const turn=f.rock?Math.min(4.8,3.15+hit.closing*.04):roll?Math.min(CRASH.maxSpin,3.8+hit.closing*.044):.42;
  const spin=new C.Vec3(roll?.26:-.32,clamp(b.angularVelocity.y,-.7,.7),-Math.sign(side)*turn);
  b.quaternion.vmult(spin,b.angularVelocity);
  b.angularDamping=.13;b.linearDamping=.17;
@@ -171,7 +181,7 @@ export function syncFlight(p,e,advance,dt){
   const gapS=Math.abs(n.s-r.s);
   if(n.distance<=10&&!r.finished&&Math.min(gapS,p.track.length-gapS)<12)recordProgress(r,p.track,n.s);
   const wheels=touch&&upright>.965&&Math.abs(v.y)<2&&f.age>.45&&n.distance<7&&Math.abs(angleDelta(heading,road))<1.1;
-  if(wheels||f.age>=CRASH.timeout||f.rest>.28||n.distance>11){
+  if(wheels||f.age>=CRASH.timeout||f.rest>.28||(!f.rock&&n.distance>11)){
    flatten(p,e);
    const dest=trackFrame(p.track,r.s);
    const gap=l=>Math.min(...p.entries.filter(o=>o!==e).map(o=>Math.hypot(o.s.x-dest.x-l*dest.rx,o.s.z-dest.z-l*dest.rz)));
@@ -189,7 +199,7 @@ export function syncFlight(p,e,advance,dt){
  const origin=a.vsub(q.vmult(new C.Vec3(0,half.y,0)));
  Object.assign(r,{x:origin.x,y:origin.y,z:origin.z,heading,quaternion:q.toArray(),wheelSpin:f.spin,
   speed,forwardSpeed:speed,lateralSpeed:0,velocity:v.toArray(),grounded:0,steeringAngle:0,steer:0,
-  motion:{...e.motion,enabled:false},crash:{type:f.type,age:f.age,road,center:a.toArray(),floor:y}});
+  motion:{...e.motion,enabled:false},crash:{type:f.type,age:f.age,road,rock:f.rock,center:a.toArray(),floor:y}});
  r.wheels=e.rig.wheels.map(w=>{
   const position=origin.vadd(q.vmult(new C.Vec3(...w.position))).toArray(),pose=wheelVisualPose(q,0,f.spin);
   return {position,...pose,quaternion:pose.visualQuaternion,rotation:f.spin,suspension:0,contact:false};

@@ -7,6 +7,7 @@ import {makeRacer,trackFrame} from '../dist/race-core.mjs';
 import {canyonRocks} from '../dist/studies/circuit-elevation/canyon-plan.mjs';
 import {createCanyonChase} from '../dist/studies/circuit-elevation/canyon-chase.mjs';
 import {RacePhysics} from '../dist/studies/circuit-elevation/physics.mjs';
+import {createCarWear} from '../dist/car-wear.mjs';
 
 const track=createCircuitCourse();
 const rigs=JSON.parse(readFileSync(new URL('./fixtures/vehicle-rigs.json',import.meta.url),'utf8'));
@@ -66,4 +67,44 @@ test('the chase keeps its orientation near the edge and recovers normal distance
   for(let i=0;i<24;i++)render(pose(0));
   assert.equal(render(pose(0)),0,'normal distance must return without a reset');
   assert.equal(chase.guide,null);
+});
+
+test('rock impacts mark the struck side, while only a violent side impact rolls the car',()=>{
+  const rock=canyonRocks(track).find(r=>r.name==='boulder'&&r.s===1100.25);
+  const frame=trackFrame(track,rock.s);
+  const x=frame.rx*rock.side,z=frame.rz*rock.side;
+  function impact(speed,angle){
+    const physics=new RacePhysics(track,[makeRacer(track,{car:'tavaculo'})],rigs,{...CIRCUIT_LAYOUT,canyon:true,autoRecovery:false});
+    try{
+      const player=physics.entries[0],wear=createCarWear(),approach=rock.d/2+3;
+      Object.assign(player.s,{x:rock.x-x*approach,z:rock.z-z*approach,heading:Math.atan2(x,z)-angle,
+        u:speed*Math.cos(angle),v:speed*Math.sin(angle),yawRate:0});
+      physics.placeBody(player);
+      physics.sync(player,false);
+      wear.begin(player.r.car,player,null);
+      let contact,overturned=false,rockScrapes=0;
+      for(let i=0;i<220;i++){
+        const {hits}=physics.step(1/60,{},false);
+        wear.step(1/60,player.r,hits);
+        contact??=hits.find(hit=>hit.rock==='boulder');
+        rockScrapes+=hits.filter(hit=>hit.kind==='ground').length;
+        const {x:qX,z:qZ}=player.body.quaternion;
+        overturned||=Boolean(player.flight&&qX*qX+qZ*qZ>.5);
+      }
+      assert.ok(contact);
+      assert.ok(!player.flight,'the car must return to normal driving');
+      assert.equal(player.body.linearFactor.y,0);
+      return {damage:wear.of(player.r.car).damage,crash:contact.crash,overturned,rockScrapes};
+    }finally{physics.dispose();}
+  }
+
+  const slow=impact(8,0);
+  const frontal=impact(24,0);
+  const side=impact(36,.95);
+  assert.ok(slow.damage.front<.2);
+  assert.ok(frontal.damage.front>.5&&frontal.damage.rear===0);
+  assert.equal(slow.crash,undefined);
+  assert.equal(frontal.crash,undefined);
+  assert.equal(side.crash,'roll');
+  assert.ok(side.overturned&&side.rockScrapes>0);
 });

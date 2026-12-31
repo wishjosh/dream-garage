@@ -49,7 +49,8 @@ export function addHit(c,hit,heading){
   if(closing<.35)continue;
   const limit=worst(closing);
   if(hit.crash&&struck[side]>.55)c.damage[side]=Math.max(c.damage[side],.7);
-  if(limit>c.damage[side])c.damage[side]+=(limit-c.damage[side])*bite(closing);
+  const dent=hit.rock&&closing>=8?.33+.30*clamp((closing-8)/16):bite(closing);
+  if(limit>c.damage[side])c.damage[side]+=(limit-c.damage[side])*dent;
  }
  for(const [id,side] of Object.entries(PIECES))if(struck[side]>.3&&c.damage[side]>=LOOSE[id][1]&&!c.lost.includes(id)){c.lost.push(id);torn.push(id);}
  return torn;

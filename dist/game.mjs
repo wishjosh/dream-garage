@@ -285,8 +285,9 @@ async function boot(){
   camera.near=.12;
   if(player.crash){
    canyonGuide.hidden=true;
-   canyonChase?.reset();
    crashCamera.follow(camera,player,view==='hood',reducedRecoveryMotion.matches||!bodyMotion);
+   if(player.crash.rock&&canyonPreview)canyonChase?.follow(camera,player,{dt:lastDt,snap,showGuide:false});
+   else canyonChase?.reset();
    baseCameraPosition.copy(camera.position);
    return;
   }
@@ -331,12 +332,6 @@ async function boot(){
   speedFeel?.applyCamera(camera,player,direction,view);
   const canyonView=view==='chase'&&canyonPreview&&canyonChase;
   if(view==='chase')guardChase(camera,player,track,groundHeight,!canyonView);
-  if(canyonView)canyonChase.follow(camera,player,{dt:lastDt,snap});
-  const showCanyonGuide=Boolean(canyonView&&canyonChase.guide!==null);
-  if(canyonGuide.hidden===showCanyonGuide)canyonGuide.hidden=!showCanyonGuide;
-  if(showCanyonGuide){
-   canyonGuide.style.setProperty('--return-angle',canyonChase.guide+'rad');
-  }
   if(view!=='chase')canyonChase?.reset();
   if(arcade){
    boostView+=((player.boosting?1:0)-boostView)*(snap?1:1-Math.exp(-lastDt*(player.boosting?7:2.5)));
@@ -345,6 +340,10 @@ async function boot(){
   if(view==='hood')shakeHood();
   applyCameraFeel(camera,feel);
   crashCamera.blend(camera,player,physics.time,view==='hood');
+  if(canyonView)canyonChase.follow(camera,player,{dt:lastDt,snap});
+  const showCanyonGuide=Boolean(canyonView&&canyonChase.guide!==null);
+  if(canyonGuide.hidden===showCanyonGuide)canyonGuide.hidden=!showCanyonGuide;
+  if(showCanyonGuide)canyonGuide.style.setProperty('--return-angle',canyonChase.guide+'rad');
   camera.updateProjectionMatrix();const label=viewNames[nextRaceView(view)];$('camera').setAttribute('aria-label',label+' 시점으로 전환');
  }
  const skidMarks=createSkidMarks({groundHeight});scene.add(skidMarks.mesh);

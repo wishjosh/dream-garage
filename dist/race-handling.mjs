@@ -141,6 +141,7 @@ export class RacePhysics{
     e.collisionAt=this.time;
     const c=strongest.c,other=c.bi===b?c.bj:c.bi;
     const hit={id:e.r.id,kind:other.raceKind,impact:oldV,closing,level:impactLevel(closing),deltaX,deltaZ};
+    if(other.rock)hit.rock=other.rock;
     if(this.crashes)tryImpact(this,e,hit,previous,this.entries.find(o=>o.body===other));
     this.hits.push(hit);
    }

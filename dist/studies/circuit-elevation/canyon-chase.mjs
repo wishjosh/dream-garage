@@ -121,11 +121,13 @@ export function createCanyonChase({track,groundHeight,rockGroup}){
     }
   }
 
-  function follow(camera,racer,{dt,snap}){
-    car.set(racer.x,(racer.y||0)+1.08,racer.z);
+  function follow(camera,racer,{dt,snap,showGuide=true}){
+    if(racer.crash)car.fromArray(racer.crash.center);
+    else car.set(racer.x,(racer.y||0)+1.08,racer.z);
     rocks.update(car);
     clipCamera(camera,dt,snap);
-    updateGuide(camera,racer,dt);
+    if(showGuide)updateGuide(camera,racer,dt);
+    else {offSeconds=0;roadVisible=null;guide=null;road=null;sampleIn=0;}
   }
 
   return {follow,reset,get guide(){return guide;},get routeVisible(){return roadVisible;}};

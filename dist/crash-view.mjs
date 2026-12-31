@@ -7,15 +7,23 @@ const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export function crashView(){
  const offset=new T.Vector3(),direction=new T.Vector3(),eye=new T.Vector3(),aim=new T.Vector3();
  const from=new T.Vector3(),toward=new T.Vector3(),last=new T.Vector3();
- let active=false,returnAt=null,fov=65;
- function reset(){active=false;returnAt=null;offset.set(0,0,0);}
+ let active=false,returnAt=null,fov=65,rock=false;
+ function reset(){active=false;returnAt=null;rock=false;offset.set(0,0,0);}
  return {reset,get outside(){return active;},
   follow(camera,r,hood,reduce){
    const {center:[x,,z],floor,road,age}=r.crash;
    if(!active){
-    active=true;returnAt=null;
+    active=true;returnAt=null;rock=Boolean(r.crash.rock);
     if(offset.lengthSq()<.01)offset.set(-Math.sin(road)*7,2,-Math.cos(road)*7);
     from.copy(offset);camera.getWorldDirection(toward);fov=camera.fov;
+   }
+   if(rock){
+    // Keep the driver's existing horizon through a rock rollover.
+    camera.position.set(x,floor,z).add(from);
+    direction.copy(toward);
+    camera.up.set(0,1,0);camera.lookAt(aim.copy(camera.position).add(direction));
+    last.set(x,floor,z);
+    return;
    }
    const back=camera.aspect<1?10:8.3,fx=Math.sin(road),fz=Math.cos(road);
    const move=ease(age/(hood?(reduce?.53:.39):reduce?.92:.72));
@@ -33,9 +41,14 @@ export function crashView(){
   blend(camera,r,time,hood){
    if(active){
     if(returnAt===null){
-     returnAt=time;from.copy(offset);toward.copy(direction);fov=67;
+     returnAt=time;from.copy(offset);toward.copy(direction);if(!rock)fov=67;
      // On a road reset let the lens catch up instead of jumping across lanes.
      last.sub(aim.set(r.x,r.y,r.z));
+     if(rock&&last.length()>1.5){
+      reset();
+      offset.set(camera.position.x-r.x,camera.position.y-r.y,camera.position.z-r.z);
+      return;
+     }
      if(last.length()>1.5)from.add(last);
     }
     const move=ease((time-returnAt)/(hood?.65:.57));
