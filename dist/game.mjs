@@ -262,7 +262,7 @@ async function boot(){
   const hood=view==='hood'&&!crashCamera.outside&&!wheelInspection&&mode!=='finish'&&mode!=='result',mirrored=hood;
   for(let i=0;i<visuals.length;i++){
     const v=visuals[i],pose=v.detail==='simple'?v.simple.poseDriver:v.coupe.poseDriver;
-    pose?.(racers[i],mode==='paused'?0:lastDt,i===0&&hood,reducedRecoveryMotion.matches||!bodyMotion);
+    pose?.((line.picture??racers)[i],mode==='paused'?0:lastDt,i===0&&hood,reducedRecoveryMotion.matches||!bodyMotion);
   }
   hoodMirrors.refresh({show:mirrored,paused:mode==='paused',racer:player,mount:visuals[0]?.coupe?.hood,hide:visuals[0]?[visuals[0].root]:[],now:performance.now(),frameMs:avgFrame});
   renderer.render(scene,camera);
@@ -398,6 +398,7 @@ async function boot(){
    visuals.push({root,full,body,wheels,hubs:wheels.map(w=>w.position.clone()),radius:rigs[r.car].radius,calipers,shadow,rendering,lamps,simple,coupe,detail:'full'});
   }
   physics=courseRuntime.createPhysics(track,racers,rigs,{autoRecovery:true,playerTuning:tuning(save,selected),style:boostRace?'boost':'normal',difficulty:cup?.difficulty??difficulty});physics.presentationEnabled=bodyMotion;tyreLevel=0;
+  if(!qualifying)line.watch(physics);
   carWear.begin(selected,physics.entries[0],visuals[0].coupe.wear,look.wing!=='none');
   if(start){
    const entry=physics.entries[0];entry.s.u=start.speed;physics.placeBody(entry);physics.sync(entry,false);
@@ -449,7 +450,8 @@ async function boot(){
   camera.rotateX(-pitch*.5*lens);camera.rotateZ(-roll*.5*lens);
  }
  function syncVisuals(){
-  racers.forEach((r,i)=>{
+  const visible=line.picture??racers;
+  visible.forEach((r,i)=>{
    const v=visuals[i],detail=v.simple&&!r.crash?opponentDetail(v.detail,mode==='finish'?camera.position:player,r):'full';
    if(detail!==v.detail){
     v.root.remove(v.detail==='simple'?v.simple.root:v.full);
@@ -472,7 +474,7 @@ async function boot(){
    }else v.shadow.position.set(r.x,groundHeight(r.x,r.z)+.062,r.z);
    v.shadow.rotation.set(r.terrainPitch||0,r.heading,r.terrainRoll||0);
   });
-  carLight.follow(visuals,racers);
+  carLight.follow(visuals,visible);
  }
  function toMenu(screen='home'){
   carWear.end();
@@ -598,7 +600,10 @@ async function boot(){
   showCupResult(cup);showRaceOrder(Boolean(cup?.complete));showRepair();
   $('hud').hidden=$('course-map').hidden=true;
   toastTime=0;$('toast').classList.remove('visible');fineMotion.reset();driftEffects?.reset();speedFeel?.interrupt?.();
-  line.begin({physics,order,elapsed,place:rank,team:id=>visuals[resultIndex(id)].coupe,reduced:reducedRecoveryMotion.matches});
+  line.begin({physics,order,elapsed,place:rank,onLive:result=>{
+   const seconds=result.steps*FIXED_DT;
+   if(seconds)fineMotion.step(racers.filter((r,i)=>visuals[i]?.detail!=='simple'),seconds);
+  },team:id=>visuals[resultIndex(id)].coupe,reduced:reducedRecoveryMotion.matches});
  }
  function showRepair(){
   const c=save.conditions[selected],{fee,damage}=lastRace.service;
@@ -948,7 +953,7 @@ async function boot(){
  const frameClock=createFrameClock();
  function frame(now){const frameDt=frameClock(now);cameraDt=clamp(frameDt,0,.25);lastDt=clamp(cameraDt,0,.05);
   if(mode==='menu'||mode==='ending'){requestAnimationFrame(frame);return;}
-  step(mode==='finish'?frameDt:lastDt);physics?.present?.();syncVisuals();carWear.show(mode==='paused'?0:lastDt);if(frameCount%3===0)updateHUD();updateCamera();courseScene.tick(lastDt);if(mode==='finish'||mode==='result')breakables?.step(lastDt);courseScene.mood?.frame({dt:lastDt*(mode==='finish'?line.pace:1),camera,racers,player,driving:mode==='race'||mode==='finish',front:mode==='finish'});courseScene.update(physics?.merge,player);if(toastTime>0){toastTime-=lastDt;if(toastTime<=0)$('toast').classList.remove('visible');}renderScene();frameCount++;if(mode!=='finish')drivingSound.update({player,active:(mode==='race'||mode==='countdown')&&!document.hidden,throttle:mode==='race'&&(input.throttle||(save.auto&&!input.brake&&!input.reverse)),view,tyres:true,...boostSound(speedFeel?.sound(player))});driveMeasure.tick(now,{active:mode==='race',visible:!document.hidden,focused:document.hasFocus(),car:selected,view,width:innerWidth,height:innerHeight,ratio:renderer.getPixelRatio(),speed:player?.speed||0});
+  step(mode==='finish'?frameDt:lastDt);physics?.present?.();syncVisuals();carWear.show(mode==='paused'?0:lastDt);if(frameCount%3===0)updateHUD();updateCamera();courseScene.tick(lastDt);if(mode==='finish'||mode==='result')breakables?.step(lastDt);courseScene.mood?.frame({dt:lastDt*(mode==='finish'?line.pace:1),camera,racers:line.picture??racers,player:line.picture?.[0]??player,driving:mode==='race'||mode==='finish',front:mode==='finish'});courseScene.update(physics?.merge,player);if(toastTime>0){toastTime-=lastDt;if(toastTime<=0)$('toast').classList.remove('visible');}renderScene();frameCount++;if(mode!=='finish')drivingSound.update({player,active:(mode==='race'||mode==='countdown')&&!document.hidden,throttle:mode==='race'&&(input.throttle||(save.auto&&!input.brake&&!input.reverse)),view,tyres:true,...boostSound(speedFeel?.sound(player))});driveMeasure.tick(now,{active:mode==='race',visible:!document.hidden,focused:document.hasFocus(),car:selected,view,width:innerWidth,height:innerHeight,ratio:renderer.getPixelRatio(),speed:player?.speed||0});
   speedFeel?.measure?.(now,mode,player,renderer.getPixelRatio());
   avgFrame=avgFrame*.98+lastDt*1000*.02;
   quality.sample(avgFrame,mode==='race',now);

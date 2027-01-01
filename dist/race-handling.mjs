@@ -188,6 +188,7 @@ export class RacePhysics{
    if(this.crashes)for(const e of this.entries)if(!e.flight)tripWheel(this,e);
    this.time+=DT;this.entries.forEach(e=>this.sync(e));this.checkRecovery();this.accumulator-=DT;steps++;
    for(const e of this.entries){e.pose=poseOf(e.r);e.lastPose??=e.pose;}
+   this.onRaceStep?.();
   }
   return{steps,hits:this.hits,recoveries:this.recoveries};
  }

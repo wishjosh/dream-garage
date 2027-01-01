@@ -1,4 +1,4 @@
-import {createRunout,placeFinishCamera} from './finish-line.mjs?v=finish-line-1';
+import {watchFinish,createRunout,placeFinishCamera} from './finish-line.mjs?v=finish-line-1';
 import {finishSoundFor} from './finish-sound.mjs?v=finish-line-1';
 
 const colors=['#ffce6b','#f28a62','#f7e4b5','#93bad6','#e592a2','#cba2de'];
@@ -37,11 +37,17 @@ export function canSkip(age,event){
 }
 export function installFinish(root,{audio,sound,camera,track,groundHeight,done}){
  const arrivals=root.querySelector('ol'),skip=root.querySelector('button'),canvas=root.querySelector('canvas');
- let run=null,rank=0,resuming=false,skipKey=null;
+ let flagTime=null,history=[],run=null,rank=0,resuming=false,skipKey=null;
+ function showFlag(){
+  if(flagTime!==null||run.picture)return;
+  flagTime=run.age;
+  root.querySelector('.result-flash').hidden=false;
+  audio.play(finishSoundFor(rank));
+ }
  function place(){
   if(!run)return;
   placeFinishCamera(camera,track,groundHeight,run.lane);
-  if(!canvas.hidden)sprinkle(canvas,run.age,rank);
+  if(!canvas.hidden&&flagTime!==null)sprinkle(canvas,run.age-flagTime,rank);
  }
  function close(skipped){
   if(!run)return;
@@ -66,28 +72,31 @@ export function installFinish(root,{audio,sound,camera,track,groundHeight,done})
   if(document.hidden)audio.fade();
  });
  // The rain and the spray slow down with the cars.
- return {place,end:()=>close(true),get pace(){return run?Math.min(1,run.pace):1;},
-  begin({physics,order,elapsed,place:position,team,reduced}){
+ return {place,watch(physics){history=watchFinish(physics);},get picture(){return run?.picture;},end:()=>close(true),get pace(){return run?Math.min(1,run.pace):1;},
+  begin({physics,order,elapsed,place:position,team,reduced,onLive}){
    rank=position;resuming=false;
-   sound.fadeOut();audio.play(finishSoundFor(rank));
+   sound.fadeOut();flagTime=null;
+   root.querySelector('.result-flash').hidden=true;
+   canvas.getContext('2d')?.clearRect(0,0,canvas.width,canvas.height);
    arrivals.replaceChildren();
    skip.hidden=true;root.hidden=false;
    canvas.hidden=reduced||rank>3;
-   let next=rank;
-   run=createRunout({physics,order,rank,elapsed,onArrival(id){
+   run=createRunout({physics,order,rank,elapsed,history,reduced,onLive,onArrival(id,position){
     const {name,color}=team(id),row=document.createElement('li');
     const number=document.createElement('strong'),dot=document.createElement('i');
-    number.textContent=++next+'위';dot.style.setProperty('--car',color);
+    number.textContent=position+'위';dot.style.setProperty('--car',color);
     row.append(number,dot,name);arrivals.append(row);
    }});
-   place();
+   history=[];
+   showFlag();place();
   },
   step(dt){
    if(!run||document.hidden)return;
    if(resuming){resuming=false;return;}
    if(run.step(dt))return close(false);
+   showFlag();
    if(skip.hidden&&run.age>=1){skip.hidden=false;sound.stop();}
-   if(!canvas.hidden)sprinkle(canvas,run.age,rank);
+   if(!canvas.hidden&&flagTime!==null)sprinkle(canvas,run.age-flagTime,rank);
   },
  };
 }
