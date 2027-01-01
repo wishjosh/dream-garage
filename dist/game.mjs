@@ -48,7 +48,7 @@ import {createCameraRig,chaseView,guardChase} from './studies/coastal-motion/mot
 import {nextRaceView,normalizeRaceView,viewNames} from './race-views.mjs?v=exterior-views-1';
 import * as T from './vendor/three.module.js';
 import {CAR_NAMES} from './vehicle-presentation.mjs?v=canyon-impact-1';
-import {clamp,trackFrame,makeRacer,rankOf,finishRacer} from './race-core.mjs?v=economy-2';
+import {clamp,trackFrame,makeRacer,rankOf,finishRacer,raceDistance} from './race-core.mjs?v=economy-2';
 import {FIXED_DT} from './studies/mixed-city/physics.mjs?v=canyon-impact-1';
 import {loadRaceCoupes,retainCars} from './race-coupes/fleet.mjs?v=canyon-impact-1';
 import {COUPES} from './race-coupes/customization.mjs?v=canyon-impact-1';
@@ -675,11 +675,11 @@ async function boot(){
   $('reverse').dataset.state=escape.reverse;$('rescue').dataset.state=escape.rescue;
   $('drive-state').textContent=cue.text;$('drive-console').classList.toggle('brake-light',brakeLight(cue,elapsed));
   $('rank').innerHTML=rankOf(player,racers)+'<span>/ '+racers.length+'</span>';
-  $('progress').innerHTML=Math.floor(clamp(player.distance/length*100,0,100))+'<span>%</span>';
+  $('progress').innerHTML=Math.floor(clamp(raceDistance(player)/length*100,0,100))+'<span>%</span>';
   $('time').textContent=formatTime(elapsed);compactMap.draw(player,racers);if(mapOpen)fullMap.draw(player,racers);
   const telemetry={readout,elapsed,rank:rankOf(player,racers),player,racers,track,course:COURSE_NAME};
   raceHud?.update(telemetry);paintBoost();
-  $('race-progress').style.width=clamp(player.distance/length*100,0,100)+'%';
+  $('race-progress').style.width=clamp(raceDistance(player)/length*100,0,100)+'%';
   const near=nearbyCar(player,racers),indicator=$('near-car');indicator.hidden=!near;
   if(near){indicator.dataset.side=near.side;indicator.textContent=near.side==='left'?'◀ 옆 차':'옆 차 ▶';}
  }

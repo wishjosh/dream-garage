@@ -1,3 +1,4 @@
+import {raceDistance} from './race-core.mjs?v=economy-2';
 // A north-up schematic of the actual course. One scale for both axes preserves
 // corner proportions on compact and expanded maps; car heading alone rotates.
 export function mapProjection(bounds,width,height,padding=18){
@@ -40,7 +41,7 @@ export function createCircuitMap(canvas,track,{path='#8ff4d1',mine='#a2ffdc'}={}
  function draw(player,racers){
   context.clearRect(0,0,width,height);context.drawImage(base,0,0);
   if(!player)return;
-  const progress=Math.max(0,Math.min(1,player.distance/track.length));
+  const progress=Math.max(0,Math.min(1,raceDistance(player)/track.length));
   context.strokeStyle=path;context.lineWidth=5;context.lineJoin='round';context.beginPath();
   const count=Math.floor(progress*(points.length-1));for(let i=0;i<=count;i++)i?context.lineTo(...points[i]):context.moveTo(...points[i]);context.stroke();
   for(const r of racers){if(r===player)continue;const p=projection.point(r.x,r.z);context.fillStyle='#ffc0cd';context.strokeStyle='#102536';context.lineWidth=2;context.beginPath();context.arc(...p,4.2,0,Math.PI*2);context.fill();context.stroke();}

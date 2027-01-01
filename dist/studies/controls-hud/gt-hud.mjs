@@ -1,3 +1,4 @@
+import {raceDistance} from '../../race-core.mjs?v=economy-2';
 import {mapProjection} from '../../race-hud.mjs?v=tournaments-1';
 
 // Original vector instruments; all values come from the running game.
@@ -40,7 +41,7 @@ export function installGrandTouringHud({exteriorOnly = false} = {}) {
  function update({readout,elapsed,rank,player,racers,track,course}) {
   if(document.body.dataset.controlsDesign!=='gt')return;
   refs.rank.textContent=rank;refs.total.textContent='/ '+racers.length;
-  const progress=Math.max(0,Math.min(100,player.distance/track.length*100));
+  const progress=Math.max(0,Math.min(100,raceDistance(player)/track.length*100));
   refs.progress.innerHTML=Math.floor(progress)+'<span>%</span>';refs['progress-fill'].style.width=progress+'%';
   const minutes=Math.floor(elapsed/60),seconds=(elapsed%60).toFixed(2).padStart(5,'0');refs.time.textContent=minutes+':'+seconds;
   refs.speed.textContent=readout.kmh;refs.gear.textContent=readout.gear;

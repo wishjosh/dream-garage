@@ -6,8 +6,8 @@ import {pitLayout} from './layout.mjs';
 import {RacePhysics as FlatPhysics,FIXED_DT} from '../../course-race-physics.mjs?v=canyon-impact-1';
 import * as C from '../../vendor/cannon-es.js';
 import {wheelVisualPose} from '../../vehicle-physics.mjs';
-import {trackFrame,nearestTrack,clamp} from '../../race-core.mjs?v=economy-2';
-import {markRecovered} from '../../course-recovery.mjs';
+import {trackFrame,nearestTrack,clamp,courseDelta} from '../../race-core.mjs?v=economy-2';
+import {RECOVERY,markRecovered} from '../../course-recovery.mjs';
 import {terrainHeight,terrainGradient,inRunoff,inside,SITE,ROAD_Y,campusPoint} from './terrain.mjs';
 import {DATA} from './data.mjs';
 import {pitSignal,cornerApproachS} from './trackside.mjs?v=distance-extension-1';
@@ -18,6 +18,31 @@ const G=9.81,UP=new C.Vec3(0,1,0);
 // does nothing, it never bites like a brake, and it grows over the first metre and a half, so a wheel over the edge costs little.
 export const EARTH=Object.freeze({free:18,drag:.45,most:8,edge:8.2,full:9.7});
 export const earthDrag=(speed,distance)=>speed<=EARTH.free?0:Math.min(EARTH.most,EARTH.drag*(speed-EARTH.free))/speed*clamp((distance-EARTH.edge)/(EARTH.full-EARTH.edge),0,1);
+// Follow the same stretch of road through the sand. Keep the last credited
+// point for rescue until the car rejoins, and reject jumps to another bend.
+function followRunoff(track,e,near){
+ const {r,s}=e,back=near.distance<=RECOVERY.edge;
+ if(back&&!r.runoffProgress)return true;
+ const trail=r.runoffProgress??{s:r.s,distance:r.distance,travel:0};
+ const delta=courseDelta(track,trail.s,near.s);
+ trail.travel+=Math.hypot(s.x-r.x,s.z-r.z);
+ const along=trail.distance+delta-r.distance;
+ // On the tightest inside bend, 39 m driven 30 m off centre spans 60 m
+ // of centreline. Allow that curvature and 2 m for the segmented road.
+ if(Math.abs(delta)>=12||Math.abs(along)>trail.travel*1.6+2){
+  r.runoffProgress=null;
+  return back;
+ }
+ // Crossing in the sand requires returning before the line.
+ if(back&&trail.distance>=track.length&&trail.distance+delta>=track.length)r.missedRoute=true;
+ else if(back){
+  // The regular progress step records the last metres and any passed gates.
+  r.s=trail.s;r.distance=trail.distance;r.runoffProgress=null;
+  return true;
+ }
+ trail.s=near.s;trail.distance+=delta;r.runoffProgress=trail;
+ return false;
+}
 export class RacePhysics extends FlatPhysics{
  constructor(track,racers,rigs,options={}){
   super(track,racers,rigs,{...options,barriers:false,autoRecovery:false});
@@ -100,9 +125,10 @@ export class RacePhysics extends FlatPhysics{
  }
  collisions(){super.collisions();for(const e of this.entries)if(e.pit?.active&&!e.pit.released&&e.s.z>HOLD_Z){e.s.z=HOLD_Z;e.s.u=0;e.s.v=0;this.placeBody(e);}}
  sync(e,progress=true){
+  if(!progress||e.flight||e.pit?.active||e.r.finished)e.r.runoffProgress=null;
   if(e.flight)return super.sync(e,progress);
-  // Base constructor dispatches here before the subclass is initialized.
-  const record=progress&&!e.pit?.active&&nearestTrack(this.track,e.s.x,e.s.z).distance<=12;
+  const near=progress&&!e.pit?.active&&!e.r.finished&&nearestTrack(this.track,e.s.x,e.s.z);
+  const record=near&&(this.raceRecovery&&e.index===0?followRunoff(this.track,e,near):near.distance<=RECOVERY.edge);
   super.sync(e,record);
   const {s,r,rig}=e,g=terrainGradient(s.x,s.z),forward=g.x*Math.sin(s.heading)+g.z*Math.cos(s.heading),right=g.x*Math.cos(s.heading)-g.z*Math.sin(s.heading);
   const target=terrainHeight(s.x,s.z)+ROAD_Y,pitch=-Math.atan(forward),roll=Math.atan(right),yaw=new C.Quaternion();yaw.setFromAxisAngle(UP,s.heading);

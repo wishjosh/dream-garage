@@ -19,14 +19,20 @@ export function nearestTrack(track,x,z){
 export function makeRacer(track,{id='player',car='tavaculo',s=0,lane=0}={}){
  const f=trackFrame(track,s);return {id,car,x:f.x+f.rx*lane,z:f.z+f.rz*lane,heading:Math.atan2(f.tx,f.tz),speed:0,steer:0,s:mod(s,track.length),distance:s,gate:0,finished:false,finishTime:null,hitCooldown:0,lane};
 }
+export function courseDelta(track,s,nextS){
+ let d=nextS-s;if(d>track.length/2)d-=track.length;if(d< -track.length/2)d+=track.length;
+ return d;
+}
 export function recordProgress(r,track,nextS){
- let d=nextS-r.s;if(d>track.length/2)d-=track.length;if(d< -track.length/2)d+=track.length;
+ const d=courseDelta(track,r.s,nextS);
  // Recovery or a teleport must never count as racing distance.
  if(Math.abs(d)<12)r.distance+=d;
  r.s=nextS;
  while(r.gate<4 && r.distance>=(r.gate+1)*track.length/4)r.gate++;
 }
-export function rankOf(player,racers){return 1+racers.filter(r=>r!==player && (r.finished || r.distance>player.distance)).length;}
+// A continuous drive beside the road counts for live position, not for finishing or rescue.
+export const raceDistance=r=>r.runoffProgress?.distance??r.distance;
+export function rankOf(player,racers){return 1+racers.filter(r=>r!==player && (r.finished || raceDistance(r)>raceDistance(player))).length;}
 // Place prizes at the entry level. Harder opponents multiply them.
 export const PRIZES=[400,280,200,120,80,40,0,0];
 export const PRIZE_SCALE=Object.freeze({rookie:1,club:1.25,pro:1.5,master:2});
