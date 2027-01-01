@@ -193,6 +193,7 @@ export function performanceRoom(save, group, item, preview, notice = '') {
 }
 
 function medals(save, id, car=save.car) {
+  if(!Object.hasOwn(MEDAL_TARGETS,id))return '';
   const level = medalsFor(save, car)[id] ?? 0;
   return `<span class="medals">${MEDAL_LEVELS.map(({mark,name}, i) =>
     `<span class="${level>i?'earned':''}" role="img" aria-label="${name}메달 ${level>i?'획득':'미획득'}">${mark}</span>`).join('')}</span>`;
@@ -211,6 +212,7 @@ function earlierBest(save,id,time,car=save.car){
 }
 export function targetLine(save, id) {
   const time = best(save,id), level = medalsFor(save)[id] ?? 0;
+  if(!Object.hasOwn(MEDAL_TARGETS,id))return time===null?'단판 · 긴 직선 끝에서 감속해요':'내 기록 '+clock(time);
   const next = MEDAL_LEVELS[level], target = medalTargets(id,save.car)[level];
   const record = time === null ? '' : `내 기록 ${clock(time)}`;
   if (!next) return record || '금메달 획득';
@@ -286,6 +288,7 @@ function cupPage(save,storageOK,style,choice){
 function recordCourses(style){
  const list=courses(style);
  if(style==='boost')for(const c of RACE_STYLES.normal.courses){
+  if(c.key==='songdo')continue;
    if(!offersStyle(c.key,style))list.push({...c,record:recordIdOf(c,style)});
  }
  return list;

@@ -54,6 +54,7 @@ export function addGuides(kit,turns,{colour,off=10.6,before=32,every=9.5,early=t
 }
 
 const raceNames={
+ 'songdo-1':'SONGDO',
  'city-geometry-1':'CLUB CIRCUIT','geometry-rhythm-1':'RHYTHM LINK',
  'speed-ring-circuit-1':'SPEED RING','geometry-braking-1':'BRAKE LOOP','drift-park-1':'DRIFT PARK'
 };

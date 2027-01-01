@@ -15,9 +15,11 @@ import {applyImport, createTransfer, prepareImport, readSnapshot, SAVE_KEY} from
 
 const park = raceCourse('park').create();
 
-test('the boost race offers three circuits and the ordinary race keeps its five', () => {
+test('the boost race offers three circuits and single races also offer Songdo beyond the five tour courses', () => {
   assert.deepEqual(BOOST_COURSES.map(c => c.key), ['tour', 'rhythm', 'park']);
-  assert.deepEqual(RACE_STYLES.normal.courses, RACE_COURSES);
+  assert.deepEqual(RACE_STYLES.normal.courses, [...RACE_COURSES, raceCourse('songdo')]);
+  assert.equal(offersStyle('songdo','boost'),false);
+  assert.ok(CUPS.every(cup => !cup.courses.includes('songdo')));
   assert.equal(RACE_COURSES.length, 5);
   assert.deepEqual(BOOST_COURSES.map(c => recordIdOf(c, 'boost')), [...BOOST_RECORD_IDS]);
   assert.deepEqual(RACE_COURSES.map(c => recordIdOf(c, 'normal')), [...ACTIVE_COURSE_IDS]);

@@ -172,7 +172,7 @@ async function boot(){
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
  const scene=new T.Scene();scene.background=new T.Color('#101e34');scene.fog=new T.FogExp2('#1b2e47',.003);
  const crashCamera=crashView();
- const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.12,700);
+ const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.12,COURSE_META.key==='songdo'?1500:700);
  let parked,buildParked;
  async function prepareCar(car){
    if(parked===car)return;

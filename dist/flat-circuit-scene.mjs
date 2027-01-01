@@ -9,6 +9,7 @@ import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panoram
 
 // The roadside of each course: what stands beside the road all the way round.
 const ROADSIDES={
+ 'songdo-1':()=>import('./songdo/park.mjs').then(m=>m.buildPark),
  'city-geometry-1':()=>import('./roadside/country.mjs?v=world-tour-1').then(m=>m.buildCountry),
  'geometry-rhythm-1':()=>import('./roadside/alpine.mjs?v=world-tour-1').then(m=>m.buildAlpine),
  'drift-park-1':()=>import('./roadside/festival.mjs?v=world-tour-1').then(m=>m.buildFestival)
@@ -62,8 +63,10 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  const hemisphere=new T.HemisphereLight('#e6f1ff','#7b8a55',1.7),sun=new T.DirectionalLight('#fff0d6',2.7);
  scene.add(hemisphere,sun);
  // The photographed surroundings decide the haze colour and the side the sunlight comes from.
- const view=await addPanorama(scene,track,renderer,{sun,hemisphere,spec:PANORAMAS[track.id]??PANORAMAS['city-geometry-1']});
+ const city=track.id==='songdo-1';
+ const view=await addPanorama(scene,track,renderer,{sun,hemisphere,spec:city?{...PANORAMAS['city-geometry-1'],haze:'#c4d9e7',ground:[.42,.82,.45],ahead:.46}:PANORAMAS[track.id]??PANORAMAS['city-geometry-1']});
  scene.fog=new T.Fog(view.spec.haze,150,690);
+ if(city)scene.fog.far=1350;
  sun.position.copy(view.sunDirection).multiplyScalar(160);
 
  const mat=(color,options={})=>new T.MeshStandardMaterial({color,roughness:.88,...options});
@@ -131,6 +134,9 @@ export async function buildFlatCircuit(scene,track,{renderer}){
   trackside(5+row*7,side*2.3,.057,1.8,.011,.10,white);
  }
 
+ if(city){
+  for(let s=3;s<track.length-2;s+=10)for(const side of [-1,1])trackside(s,side*3.05,.056,.12,.009,3,white,'#e4ebee');
+ }
  const turns=flatCircuitTurns(track);
  const o=new T.Object3D();
  for(const [material,items] of batches){

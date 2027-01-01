@@ -2,7 +2,7 @@ import {readCondition} from '../car-service.mjs?v=canyon-impact-1';
 import {normalizeMedals} from '../course-medals.mjs?v=world-tour-1';
 import {normalizeStraight} from '../drag/straight-prizes.mjs?v=english-1';
 import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=world-tour-1';
-import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS, CUP_ONLY_BOOST_IDS} from '../race-course-ids.mjs?v=marina-cups-1';
+import {ACTIVE_COURSE_IDS, SINGLE_RACE_IDS, BOOST_RECORD_IDS, CUP_ONLY_BOOST_IDS} from '../race-course-ids.mjs?v=marina-cups-1';
 import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=world-tour-1';
 import {RING_ID, TRACKS_KEY, hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=world-tour-1';
 
@@ -62,7 +62,7 @@ export function readCoupeGarage(save) {
     livery[car]=readOutfit(ext,car,garage[car],ownedKeys);
   }
   const courses=new Set(Object.keys(save.courseBest??{}));
-  for(const course of [...ACTIVE_COURSE_IDS,...BOOST_RECORD_IDS,...CUP_ONLY_BOOST_IDS])if(ext?.courseBest?.[course])courses.add(course);
+  for(const course of [...ACTIVE_COURSE_IDS,...SINGLE_RACE_IDS,...BOOST_RECORD_IDS,...CUP_ONLY_BOOST_IDS])if(ext?.courseBest?.[course])courses.add(course);
   for(const course of courses){
     const times=save.courseBest?.[course]??{};
     const previous=compatible.map(id=>times[id]).filter(Number.isFinite);

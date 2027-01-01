@@ -51,6 +51,11 @@ const WORDS = {
   '게임을 열지 못했어요': 'The game did not open', '다시 열기': 'Open again', '닫기': 'Close', '취소': 'Cancel', '알겠어요': 'Got it', '알겠어요, 출발!': 'Got it, let’s go!',
 
   // Tracks and places. The names match the signs beside the road.
+  '센트럴파크':'Central Park', '시가지':'City streets', '시가지 · 고속형':'City streets · High speed',
+  '센트럴로에서 추월하고, 화살표 앞에서 속도를 줄여요.':'Overtake on Central-ro and slow down before the arrows.',
+  '긴 직선 끝에서 제동하기':'Braking at the end of a long straight', '1위 상금':'First prize',
+  '송도 서킷': 'Songdo Circuit', '인천 송도': 'Songdo, Incheon', '단판 · 긴 직선 끝에서 감속해요': 'Single race · Brake before the bend',
+  '센트럴로':'Central-ro', '타워 코너':'Tower Bend', '공원 남문':'South Gate', '테크노파크로':'Techno park-ro', '호수 다리':'Lake Bridge', '인천타워대로':'Incheon tower-daero', '아트센터대로':'Art center-daero',
   '클럽 서킷': 'Club Circuit', '리듬 링크': 'Rhythm Link', '브레이크 루프': 'Brake Loop', '스피드 링': 'Speed Ring', '마리나 시티': 'Marina City', '드리프트 파크': 'Drift Park', '시티 투어': 'City Tour',
   '네덜란드 들판': 'Dutch fields', '알프스 골짜기': 'Alpine valley', '남아프리카 사막': 'South African desert', '케이프 해안': 'Cape coast', '항구 도시': 'Harbor city', '드라켄즈버그 초원': 'Drakensberg grassland',
   '오전': 'Morning', '한낮': 'Midday', '오후': 'Afternoon', '해 질 녘': 'Dusk', '비 오는 밤': 'Rainy night', '노을': 'Sunset', '낮': 'Day', '번외': 'Bonus', '한 바퀴': 'One lap',
