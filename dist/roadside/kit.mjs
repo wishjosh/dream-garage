@@ -292,7 +292,7 @@ export function createKit({scene,track,renderer,groundHeight=()=>0,sheet=paintSh
   let plantCount=0;for(const list of bushes.values())plantCount+=list.length;
   return {group,solids,placed,stats:{rocks:placed.length,plants:plantCount,meshes:group.children.length}};
  }
- return {track,random,sheet,matte,spot,moved,at,fits,reach,quad,box,bar,gable,tower,strip,bed,rock,plant,grove,solid,shadeRoad,finish,solids,
+ return {scene,track,random,sheet,matte,spot,moved,at,fits,reach,quad,box,bar,gable,tower,strip,bed,rock,plant,grove,solid,shadeRoad,finish,solids,
   // What changes between day and night.
   light({fill,leaves,haze,windows=0,glow=1}){skyFill.value.set(...fill);leafLight.value.set(...leaves);leafHaze.value.set(haze);matte.emissiveIntensity=windows;glowing.color.setScalar(glow);}};
 }

@@ -102,6 +102,85 @@ export async function buildFestival({scene,track,renderer,turns,view}){
  for(const side of [1,-1]){flags(kit,2010,2112,side,11.2,[ACCENT,'#e8dabd','#7a3a68']);savanna(2000,2118,side,17,70);}
  for(const side of [1,-1])for(let s=70;s<2110;s+=150)bed(s,s+110,side,[10.2,13+random()*6],{tile:'dirt',wave:4,h:.025});
 
+ // A fairground wheel beside the paddock. Both rims, spokes and gondolas
+ // share the same roadside batches, including the lamps along the circumference.
+ {
+  const p=moved(spot(89,1,40),{turn:.32});
+  const steel='#433f45',ivory='#d5bea4',amber='#ffae59',rose='#ea557d';
+  const rim=(k,r,u)=>[u,18+r*Math.cos(k*Math.PI/24),r*Math.sin(k*Math.PI/24)];
+  if(fits(p,13,34,13)){
+   box(p,12,.9,22,{front:'long',colour:'#544646'});
+   for(const side of [-1,1]){
+    const u=side*1.35;
+    for(const v of [-8,8])bar(p,[side*4.5,.9,v],[u,18,0],.56,{colour:steel});
+    bar(p,[side*4,4,-6.6],[side*4,4,6.6],.3,{colour:steel});
+    for(let k=0;k<48;k++){
+     bar(p,rim(k,14,u),rim(k+1,14,u),.19,{colour:ivory});
+     bar(p,rim(k,13.55,u),rim(k+1,13.55,u),.1,{colour:k%12<6?amber:rose,glow:true});
+     if(k%3===0)bar(p,[u,18,0],rim(k,14,u),.075,{colour:ivory});
+    }
+   }
+   bar(p,[-2,18,0],[2,18,0],1.5,{colour:steel});
+   for(let k=0;k<48;k+=3){
+    const [,y,v]=rim(k,14,0);
+    bar(p,rim(k,14,-1.35),rim(k,14,1.35),.12,{colour:steel});
+    const q=moved(p,{h:y-2.34,v});
+    box(q,2.25,.84,1.85,{colour:k%2?'#a33b22':'#66314c'});
+    box(q,2.1,1.04,1.7,{y:.84,colour:'#261f27'});
+    box(q,2.36,.16,1.92,{y:1.88,glow:true,colour:k%2?amber:rose});
+    bar(q,[0,2,0],[0,2.36,0],.18,{colour:steel});
+   }
+  }
+ }
+
+ // Low, backlit fabric peaks over the paddock stands. Keep the trusses
+ // outside the spectator rows, with the front edge raised for a clear view.
+ for(let k=0;k<3;k++){
+  const p=spot(17+k*21,-1,18),colour=k%2?'#be5529':'#993863';
+  if(!fits(p,21,12,10.7))continue;
+  for(const u of [-10,10]){
+   bar(p,[u,0,5.2],[u,8.6,5.2],.25,{colour:'#312b30'});
+   bar(p,[u,6.9,5.2],[u,8.6,-5.2],.22,{colour:'#47383b'});
+   bar(p,[u,8.6,-5.2],[u,8.6,5.2],.14,{colour:'#47383b'});
+  }
+  const corner=n=>at(p,n<2?-10:10,8.6,n===0||n===3?-5.2:5.2);
+  const top=at(p,0,12.8,0);
+  for(let n=0;n<4;n++)quad(p,corner(n),corner((n+1)%4),top,top,{colour:n%2?colour:'#dfc398'});
+  bar(p,[-10,8.52,-5.2],[10,8.52,-5.2],.14,{glow:true,colour:'#ffd083'});
+ }
+
+ // Balloon envelopes seen against the horizon beyond the two long approaches.
+ // Their profile and the vertical gores are built from rings in world space.
+ function balloon(p,altitude,r,colour){
+  const q=moved(p,{h:altitude});
+  const profile=[[.14,.24],[.33,.51],[.8,1.09],[.98,1.55],[1,1.87],[.91,2.21],[.72,2.45],[.43,2.6],[0,2.65]];
+  const node=(i,k)=>{
+   const [radius,h]=profile[i],a=k*Math.PI/10;
+   return at(q,r*radius*Math.sin(a),r*h,r*radius*Math.cos(a));
+  };
+  for(let i=0;i<profile.length-1;i++)for(let k=0;k<20;k++){
+   quad(q,node(i,k),node(i,k+1),node(i+1,k+1),node(i+1,k),
+    {colour:i===3?'#e4b65e':k%4<2?colour:'#ebd4ae'});
+  }
+  box(q,r*.21,r*.15,r*.21,{y:-r*.15,colour:'#563523'});
+  for(const sign of [-1,1])bar(q,[0,0,sign*r*.095],[0,r*.25,sign*r*.14],.08,{colour:'#36242a'});
+ }
+ balloon(spot(157,1,78),26,8.5,'#b74328');
+ balloon(spot(202,-1,29),42,6.5,'#693450');
+ balloon(spot(1925,1,104),36,8,'#a9353e');
+
+ // Amber outlines on the overhead walkway and lighting truss of the outdoor stage.
+ for(const [s,side,off,span,y] of [[505,-1,34,8.9,10.3],[648,1,0,11.7,11.4]]){
+  const p=spot(s,side,off);
+  const pt=(x,h)=>s===505?[x,h,0]:[-2.54,h,x];
+  const steel='#423439';
+  for(const x of [-span,span])bar(p,pt(x,s===505?1.6:10.3),pt(x,y+.6),.2,{colour:steel});
+  for(const h of [y,y+.6])bar(p,pt(-span,h),pt(span,h),.105,{colour:steel});
+  for(let k=0;k<22;k++){
+   const x=(k/11-1)*span;
+   bar(p,pt(x,y+(k%2)*.6),pt(x+span/11,y+((k+1)%2)*.6),.06,{colour:'#c8aa84'});
+  }
+ }
  startGate(kit,{colour:ACCENT});
  const guides=addGuides(kit,turns,{colour:ACCENT,off:10.35,skip:s=>s>640&&s<656});
  const done=kit.finish();

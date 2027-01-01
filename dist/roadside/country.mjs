@@ -14,6 +14,16 @@ function farm(ink,w,h,seed,door){
  ink.fillStyle='#e8e0cc';ink.fillRect(0,h*.95,w,h*.05);weather(ink,w,h,{seed});
 }
 const tiles={
+ clock:[772,580,240,240,(i,w,h)=>{
+  bricks(i,w,h,'#94533b',{rows:29,seed:22});
+  i.translate(w/2,h/2);
+  for(const [r,colour] of [[104,'#382e23'],[96,'#aa8545'],[90,'#fcf1d7']]){
+   i.fillStyle=colour;i.beginPath();i.arc(0,0,r,0,Math.PI*2);i.fill();
+  }
+  i.fillStyle='#262f2a';
+  for(let j=0;j<12;j++){i.fillRect(-3,-86,6,16);i.rotate(Math.PI/6);}
+  for(const a of [1.05,-1.01]){i.save();i.rotate(a);i.fillRect(-4,a>0?-74:-54,8,a>0?82:62);i.restore();}
+ }],
  farmA:[0,16,384,176,(i,w,h)=>farm(i,w,h,1,1)],farmB:[384,16,384,176,(i,w,h)=>farm(i,w,h,3,2)],
  brick:[768,16,256,176,(i,w,h)=>{bricks(i,w,h,'#86523f',{rows:24,seed:5});weather(i,w,h,{seed:5});}],
  roof:[0,200,256,184,(i,w,h)=>{shingles(i,w,h,'#94543d',{rows:14,seed:2});weather(i,w,h,{seed:8,foot:.1});}],
@@ -58,9 +68,18 @@ export async function buildCountry({scene,track,renderer,turns,view}){
   const n=8,h=11*scale,lift=4*scale;
   for(let i=0;i<n;i++){const a=i/n*2*Math.PI,b=(i+1)/n*2*Math.PI,q=(w,r,y)=>at(p,Math.cos(w)*r*scale,y,Math.sin(w)*r*scale);quad(p,q(a,4,lift),q(b,4,lift),q(b,2.5,lift+h),q(a,2.5,lift+h),{tile:'mill'});}
   tower(p,5.6*scale,5.6*scale,.25,{y:lift,sides:16,colour:'#e8e2d2'});
+  // Timber braces and a pale guard rail under the sweep of the sails.
+  const ring=i=>[Math.cos(i*Math.PI/6)*5.32*scale,Math.sin(i*Math.PI/6)*5.32*scale];
+  for(let i=0;i<12;i++){
+   const [x,z]=ring(i),[nx,nz]=ring(i+1),top=lift+1.18;
+   bar(p,[x*.74,lift-1.7,z*.74],[x,lift,z],.14,{colour:'#493625'});
+   bar(p,[x,lift,z],[x,top,z],.09,{colour:'#e2d8c2'});
+   bar(p,[x,top,z],[nx,top,nz],.095,{colour:'#ede6d6'});
+  }
   tower(p,2.9*scale,.4,2.6*scale,{y:lift+h,sides:8,colour:'#3a3a34'});
   // The sails turn slowly toward the road.
-  mills.push({p:moved(p,{v:-3.4*scale,h:lift+h+.6*scale}),r:10.5*scale});
+  bar(p,[0,lift+h+.6*scale,-2*scale],[0,lift+h+.6*scale,-5.8*scale],.48*scale,{colour:'#433e30'});
+  mills.push({p:moved(p,{v:-5.8*scale,h:lift+h+.6*scale}),r:10.5*scale});
  }
  function tulips(s0,s1,side,[near,far]){
   let i=Math.floor(random()*6);
@@ -101,6 +120,16 @@ export async function buildCountry({scene,track,renderer,turns,view}){
   for(const u of [-4.5,4.5])for(let i=0;i<n;i++){const v=k=>-R+2*R*k/n,h=k=>H-1.9*(v(k)/R)**2;quad(p,at(p,u,h(i),v(i)),at(p,u,h(i+1),v(i+1)),at(p,u,H+2.4,v(i+1)),at(p,u,H+2.4,v(i)),{tile:'brick'});}
   for(let i=0;i<n;i++){const v=k=>-R+2*R*k/n,h=k=>H-1.9*(v(k)/R)**2;quad(p,at(p,-4.5,h(i),v(i)),at(p,4.5,h(i),v(i)),at(p,4.5,h(i+1),v(i+1)),at(p,-4.5,h(i+1),v(i+1)),{tile:'brick',colour:'#a89a90'});}
   box(p,9,.05,20,{y:H+2.35,colour:'#7d776a'});for(const u of [-4.5,4.5])box(p,.5,.28,20.2,{u,y:H+2.4,colour:'#d8cfb8'});
+  // Trapezoidal stone voussoirs trace the arch. The parapet catches the morning light.
+  for(let i=0;i<n;i++){
+   const edge=(k,outer)=>{
+    const v=(k*2/n-1)*(outer?10.46:10);
+    return at(p,-4.55,H-1.9*(v/10)**2+(outer?.68:.01),v);
+   };
+   quad(p,edge(i,false),edge(i+1,false),edge(i+1,true),edge(i,true),{colour:['#bcac8f','#cdbfa9','#afa082'][i%3]});
+  }
+  for(let v=-10;v<=10;v+=2)box(p,.14,1,.14,{u:-4.45,v,y:H+2.65,colour:'#3c493c'});
+  for(const h of [2.98,3.62])box(p,.13,.1,20.1,{u:-4.45,y:H+h,colour:'#3c493c'});
   kit.shadeRoad(s-6,s+6,{strength:.6});
  }
  for(const side of [1,-1]){grove(870,1010,side,[15,52],{every:9,rows:3,cells:[0,1,2,3],height:[8,14]});hedge(926,1010,side,{h:1.2});}
@@ -117,8 +146,35 @@ export async function buildCountry({scene,track,renderer,turns,view}){
  for(const side of [1,-1]){hedge(1452,1584,side,{h:.8});tulips(1456,1590,side,[15,43]);}
  mill(spot(1560,-1,52),1.1);house(spot(1500,1,48),{tile:'farmB'});grove(1450,1590,-1,[60,110],{every:9,rows:2,cells:LIME,height:[11,15]});
  avenue(1596,1730,{sides:[-1],height:16,shade:false});grove(1590,1740,1,[14,50],{every:9,rows:3,cells:[0,1,2,3],height:[8,13]});hedge(1596,1730,1,{h:1.1});
- for(const side of [1,-1]){hedge(1742,1900,side);grove(1736,1925,side,[24,60],{every:9,rows:2,cells:[0,1,2,3],height:[10,15]});}
+ for(const side of [1,-1]){
+  hedge(1742,1834,side);hedge(1834,1926,side,{h:.72});
+  grove(1736,1839,side,[30,60],{every:9,rows:2,cells:[0,1,2,3],height:[10,15]});
+  grove(1840,1925,side,[46,74],{every:9,rows:2,cells:LIME,height:[11,18]});
+ }
  house(spot(1790,1,15),{tile:'farmA'});barn(spot(1822,1,16));house(spot(1800,-1,15),{tile:'farmB'});flags(kit,1850,1920,1,11,['#ff8a2a','#f2efe6']);flags(kit,1850,1920,-1,11,['#ff8a2a','#f2efe6']);
+
+ // Across the flower fields the mill turns towards the last straight.
+ tulips(1840,1922,-1,[14,24]);
+ mill(moved(spot(-41,-1,34),{turn:-.91}),1.2);
+ // A brick timing house with a long shaded veranda and a copper spire.
+ const club=spot(-44,1,21);
+ if(fits(club,46,16,12)){
+  const cream='#e3dac4',copper='#396c61';
+  for(const u of [-10.7,10.7]){
+   const wing=moved(club,{u});
+   box(wing,16,5.4,9,{front:'farmA',ends:'brick'});
+   gable(wing,16,9,5.4,3.6,{tile:'slate',wallTile:'brick',colour:'#eee9de',eave:.54});
+   box(wing,16,.28,2.7,{v:-5.7,y:3.6,colour:copper});
+   box(wing,16,.26,.16,{v:-7.08,y:3.48,colour:cream});
+   for(let x=-7.5;x<=7.5;x+=3)box(wing,.19,3.5,.19,{u:x,v:-6.78,colour:cream});
+  }
+  box(club,6,10.6,11,{front:'brick',ends:'farmB'});
+  box(club,6,6,6,{y:10.6,v:-2.5,front:'clock',ends:'clock'});
+  for(const y of [4.7,10.25,16.36])box(club,6.55,.35,6.6,{v:-2.5,y,colour:cream});
+  const steeple=moved(club,{v:-2.5});
+  tower(steeple,4.18,.55,6,{y:16.7,sides:8,colour:copper});
+  tower(steeple,.16,.05,2.5,{y:22.7,sides:6,colour:'#dfb35f'});
+ }
 
  startGate(kit,{colour:ACCENT});
  const guides=addGuides(kit,turns,{colour:ACCENT,skip:s=>s>898&&s<912});

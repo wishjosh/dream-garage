@@ -47,6 +47,18 @@ export async function buildAlpine({scene,track,renderer,turns,view}){
  function house(p,{w=14,d=10,h=6,tile='chaletA',across=false}={}){
   const q=moved(p,{v:d/2});if(!fits(q,w+2,d+2,13))return false;
   box(q,w,h,d,{front:tile,ends:'side',roof:'#4c3a2e'});gable(q,w,d,h,across?w*.3:d*.36,{tile:'roof',colour:'#ffffff',wallTile:'plank',eave:1.5,across});
+  // Timber balconies project beyond the flat plaster. Flower boxes face the road.
+  const v=-d/2-.76,y=h*.56;
+  box(q,w*.97,.23,1.59,{v,y,colour:DARK});
+  box(q,w*.97,.13,.16,{v:v-.73,y:y+1,colour:WOOD});
+  for(let i=-4;i<=4;i++)box(q,.12,.9,.13,{v:v-.73,u:i*w*.117,y:y+.2,colour:WOOD});
+  for(const sign of [-1,1]){
+   const u=sign*w*.29;
+   box(q,w*.25,.36,.44,{u,v:v-.88,y:y+.32,front:'plank'});
+   box(q,w*.24,.16,.38,{u,v:v-.88,y:y+.68,colour:'#39521d'});
+   for(let i=-2;i<=2;i++)box(q,.42,.16,.23,{u:u+i*.5,v:v-1.02,y:y+.78,colour:i%2?'#c22529':'#df6451'});
+   bar(q,[u,y-1,-d/2],[u,y,v-.47],.14,{colour:DARK});
+  }
   box(moved(q,{u:w*.25,v:d*.1}),1,2.2,1,{y:h+d*.2,colour:'#8a857b',front:'stone'});return true;
  }
  // A wall of rock slabs along the road, firs standing on its top.
@@ -78,7 +90,43 @@ export async function buildAlpine({scene,track,renderer,turns,view}){
  }
  for(const [s,side,off] of [[98,1,14],[120,1,15],[143,1,14],[104,-1,15],[128,-1,14],[152,-1,16],[2262,1,15],[2240,-1,15],[2215,1,16],[2190,-1,15]])
   house(spot(s,side,off),{tile:random()<.5?'chaletA':'chaletB',w:13+random()*4,h:5.6+random()*1.6,across:random()<.4});
- for(const side of [1,-1]){forest(84,190,side,30);forest(2100,2284,side,31);grove(0,80,side,[27,48],{every:6,rows:2,cells:FIR,height:[14,22]});}
+ for(const side of [1,-1]){
+  forest(84,190,side,30);forest(2100,2284,side,31);
+  grove(0,80,side,[27,48],{every:6,rows:2,cells:FIR,height:[14,22]});
+  // An uneven second pine ridge leaves gaps to the mountains between the roofs.
+  grove(2115,2284,side,[59,88],{every:9,rows:2,cells:FIR,height:[19,31],shade:[.74,.89]});
+  strip(2120,2275,side,[[11.4,0],[11.4,.66],[11.92,.66],[11.92,0]],{tile:'stone',step:6,colours:['#cfc6b3','#fff2d9','#aa9c89']});
+ }
+ // A second span of the cable railway crosses the village on the way to the pass.
+ // Keep both cabins above the track clearance even at the lowest point of the rope.
+ {
+  const mid=spot(-34,1,0),steel='#6e7a7a',iron='#2b343a';
+  const rope=v=>13+6*(v/28)**2;
+  for(const sign of [-1,1]){
+   const t=spot(-34,sign,28);
+   if(!fits(t,7,4,13))continue;
+   for(const u of [-2,2]){
+    bar(t,[u,0,0],[u*.32,18.4,0],.46,{colour:steel});
+    for(let y=0;y<16;y+=4){
+     const a=u*(1-y*.037),b=u*(1-(y+4)*.037);
+     bar(t,[a,y,0],[-b,y+4,0],.14,{colour:iron});
+    }
+   }
+   box(t,7.3,.53,1.45,{y:18.4,colour:steel});
+  }
+  for(const u of [-2.8,2.8]){
+   for(let v=-28;v<28;v+=4)bar(mid,[u,rope(v),v],[u,rope(v+4),v+4],.09,{colour:iron});
+   const v=u<0?-4:12,top=rope(v),c=moved(mid,{u,v,h:top-4.25});
+   bar(c,[0,2.55,0],[0,4.25,0],.17,{colour:iron});
+   box(c,.32,.26,1.55,{y:4.15,colour:iron});
+   box(c,2.8,.24,3.5,{colour:iron});
+   box(c,3.1,.82,3.8,{y:.23,colour:'#c43524'});
+   box(c,3,1.3,3.7,{y:1.04,colour:'#223c49'});
+   for(const side of [-1,1])for(const offset of [-1.8,0,1.8])box(c,.12,1.32,.13,{u:side*1.5,v:offset,y:1.04,colour:'#f2ddba'});
+   box(c,3.16,.23,3.92,{y:2.34,colour:'#de4828'});
+   box(c,2.96,.14,3.7,{y:2.57,colour:'#dedacf'});
+  }
+ }
 
  // Forest bends.
  for(const side of [1,-1]){forest(196,500,side);strip(200,498,side,[[11.2,0],[11.2,.55],[11.7,.55],[11.7,0]],{colours:['#ffffff','#cfcac0'],tile:'stone',step:7});}
@@ -94,6 +142,11 @@ export async function buildAlpine({scene,track,renderer,turns,view}){
   for(let s=a;s<=b;s+=6){const p=spot(s,1,10.4);box(p,1,H,1,{front:'concrete',ends:'concrete',colour:'#a1a7aa'});}
   for(let s=a+3;s<b;s+=9)box(spot(s,-1,9.86),2.6,.16,.1,{y:4.6,colour:'#ffe2b0',glow:true});
   for(const s of [a-.6,b+.6]){const p=spot(s,1,0);box(p,.9,1.7,22.4,{y:H,front:'concrete',ends:'concrete',colour:'#b4babd'});}
+  for(let s=a;s<b-4;s+=6){
+   const p=spot(s,1,10.4);
+   bar(p,[0,H-1.9,0],[0,H,-2.55],.5,{colour:'#979a98'});
+   bar(p,[0,H-.21,0],[0,H-.21,-20.4],.38,{colour:'#7a8180'});
+  }
   kit.shadeRoad(a-2,b+2,{strength:.62});
   forest(500,590,1,24);
  }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {loadCourseRuntime} from '../dist/course-runtime.mjs';
 import {raceCourse} from '../dist/race-courses.mjs';
 import {makeRacer,finishRacer} from '../dist/race-core.mjs';
 import {RacePhysics} from '../dist/course-race-physics.mjs';
@@ -115,17 +116,18 @@ test('a close finish shows the actual two lanes, steering and wheel rotation wit
  }
 });
 
-test('Marina keeps the live cars at normal speed for 3.4 seconds in first and last place',()=>{
- const marina=raceCourse('marina').create();
+for(const key of ['tour','rhythm','circuit','braking','marina','park'])
+test(key+' keeps the live cars at normal speed for 3.4 seconds in first and last place',async()=>{
+ const course=raceCourse(key),route=course.create(),runtime=await loadCourseRuntime(course);
  for(const won of [true,false]){
-  const racers=['player','bot0'].map((id,i)=>makeRacer(marina,{id,car,lane:i?2:-2,s:marina.length-(i&&won?280:0)}));
-  const physics=new RacePhysics(marina,racers,{[car]:roadRig},{difficulty:'club',finishDriveThrough:true});
+  const racers=['player','bot0'].map((id,i)=>makeRacer(route,{id,car,lane:i?2:-2,s:route.length-(i&&won?280:0)}));
+  const physics=runtime.createPhysics(route,racers,{[car]:roadRig},{difficulty:'club',finishDriveThrough:true});
   try{
    for(const e of physics.entries){
-    e.s.u=45;physics.sync(e,false);
+    e.s.u=key==='braking'?24:45;physics.sync(e,false);
     if(!e.index||!won)Object.assign(e.r,{finished:true,finishTime:e.index?59:60});
    }
-   const start=racers[0].x;
+   const {x,z}=racers[0];
    const order=won?['player','bot0']:['bot0','player'];
    const run=createRunout({physics,order,rank:won?1:2,elapsed:60,chase:true,
      history:[{time:-.5,cars:[]}],reduced:!won});
@@ -135,7 +137,7 @@ test('Marina keeps the live cars at normal speed for 3.4 seconds in first and la
     assert.equal(run.step(1/60),tick===204);
     assert.ok(Math.abs(physics.time-tick/60)<1e-7);
    }
-   assert.ok(racers[0].x>start+90);
+   assert.ok(Math.hypot(racers[0].x-x,racers[0].z-z)>(key==='braking'?50:90));
    assert.equal(racers[0].finishTime,60);
    assert.equal(run.allIn,won?null:0);
   }finally{physics.dispose();}

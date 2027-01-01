@@ -1,3 +1,4 @@
+import {roadsideShadows} from './roadside/course-shadows.mjs';
 import * as T from './vendor/three.module.js';
 import {trackFrame} from './race-core.mjs?v=marina-cups-1';
 import {flatCircuitTurns} from './track-turns.mjs?v=marina-cups-1';
@@ -56,7 +57,8 @@ function rubberMaterial(){
 }
 
 export async function buildFlatCircuit(scene,track,{renderer}){
- scene.environmentIntensity=.6;
+ scene.environmentIntensity=.68;
+ renderer.toneMappingExposure=track.id==='drift-park-1'?.97:1.03;
  const hemisphere=new T.HemisphereLight('#e6f1ff','#7b8a55',1.7),sun=new T.DirectionalLight('#fff0d6',2.7);
  scene.add(hemisphere,sun);
  // The photographed surroundings decide the haze colour and the side the sunlight comes from.
@@ -72,7 +74,7 @@ export async function buildFlatCircuit(scene,track,{renderer}){
   map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
  }
  const {field:fieldMap}=await groundPictures(renderer);
- const ground=blendGround(mat('#ffffff',{roughness:1}),view,{texture:fieldMap}),shoulder=mat('#969183'),road=roadSheen(mat('#b7b9bb',{map:asphalt,normalMap:asphaltNormal,normalScale:new T.Vector2(.35,.35)}),{sunDirection:view.sunDirection,sunColor:view.spec.sunlight,skyColor:view.spec.skylight,whiten:view.spec.sun.height<20?.12:.55});
+ const ground=blendGround(mat('#ffffff',{roughness:1}),view,{texture:fieldMap}),shoulder=mat('#969183'),road=roadSheen(mat('#d5d5d1',{map:asphalt,normalMap:asphaltNormal,normalScale:new T.Vector2(.18,.18)}),{sunDirection:view.sunDirection,sunColor:view.spec.sunlight,skyColor:view.spec.skylight,whiten:view.spec.sun.height<20?.12:.55});
  const white=mat('#f2eee1'),steel=mat('#46545b'),rail=mat('#c9cfd1',{roughness:.5,metalness:.25});
  const unit=new T.BoxGeometry();
  const batches=new Map();
@@ -91,11 +93,11 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  const span=Math.max(xmax-xmin,zmax-zmin)+1500;
  ground.color.setRGB(...view.spec.ground);
  const field=new T.Mesh(new T.PlaneGeometry(span,span),ground);
- field.rotation.x=-Math.PI/2;
+ field.receiveShadow=true;field.rotation.x=-Math.PI/2;
  field.position.set((xmin+xmax)/2,0,(zmin+zmax)/2);
  scene.add(field);
  ribbon(scene,track,0,17.6,.024,shoulder);
- ribbon(scene,track,0,16.4,.045,road);
+ ribbon(scene,track,0,16.4,.045,road).receiveShadow=true;
  ribbon(scene,track,0,6.4,.047,rubberMaterial(),true).renderOrder=1;
  for(const side of [-1,1])ribbon(scene,track,side*7.95,.13,.052,white);
 
@@ -117,8 +119,13 @@ export async function buildFlatCircuit(scene,track,{renderer}){
    trackside(s,side*7.63,.064,.47,.038,spacing-.13,white,i%2===0?'#d7443b':'#ffffff');
   }
  }
- for(let row=0;row<2;row++)for(let col=0;col<16;col++){
-  trackside(row*.56,col-7.5,.058,.99,.018,.56,white,(row+col)%2?'#24282d':'#ffffff');
+ for(let row=0;row<3;row++)for(let col=0;col<16;col++){
+  trackside((row-1)*.73,col-7.5,.058,.99,.018,.72,white,(row+col)%2?'#24282d':'#ffffff');
+ }
+ for(let i=0;i<10;i++){
+  const at=-8-i*7,lane=i%2?2.35:-2.35;
+  trackside(at,lane,.062,2.55,.012,.14,white);
+  for(const side of [-1,1])trackside(at-.6,lane+side*1.23,.062,.1,.012,1.25,white);
  }
  for(let row=0;row<4;row++)for(const side of [-1,1]){
   trackside(5+row*7,side*2.3,.057,1.8,.011,.10,white);
@@ -142,5 +149,5 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  const sponsors=sponsorBoards(scene,track,{renderer,bottom:.45,skip:s=>s<64||s>120});
  const build=await (ROADSIDES[track.id]??ROADSIDES['city-geometry-1'])();
  const roadside=await build({scene,track,renderer,turns,view});
- return {groundHeight:()=>0,kerbAt:(s,lateral)=>kerbStrip(lateral,7.395,7.865,.038),tick:dt=>roadside.tick?.(dt),update(){},roadside,stats:()=>({kind:'flat-circuit',sponsors,...roadside.stats,...view.stats})};
+ return {groundHeight:()=>0,kerbAt:(s,lateral)=>kerbStrip(lateral,7.395,7.865,.038),tick:dt=>roadside.tick?.(dt),update:roadsideShadows({scene,renderer,roadside,sun,track}),roadside,stats:()=>({kind:'flat-circuit',sponsors,...roadside.stats,...view.stats})};
 }

@@ -21,6 +21,29 @@ export function closeRocks(rocks){
   rocks[name+'-far']={...rocks[name+'-far'],geometry:closeBack(rocks[name+'-far'].geometry,{...look,grain:(look.grain??1.15)*1.9})};
  }
 }
+// The observation balloons hang above the course. All their panels and rigging
+// share the existing scenery batches. No new random draws change the rock plan.
+function observationBalloons({spot,moved,quad,at,box,bar}){
+ function balloon(p,y,r,paint){
+  const sections=24;
+  const profile=[[0,.13],[.25,.28],[.64,.61],[1,.86],[1.31,.99],[1.56,1],[1.86,.88],[2.09,.64],[2.23,.34],[2.27,0]];
+  function pt(i,j){
+   const [h,w]=profile[j],a=i*2*Math.PI/sections;
+   return at(p,r*w*Math.cos(a),y+h*r,r*w*Math.sin(a));
+  }
+  for(let i=0;i<sections;i++)for(let j=1;j<profile.length;j++){
+   const colour=j===1?'#392e29':j===4||j===5?((i+j)%2?'#f3dfb6':paint[1]):paint[Math.floor(i/2)%paint.length];
+   quad(p,pt(i,j-1),pt(i+1,j-1),pt(i+1,j),pt(i,j),{colour,shade:i%2?.96:1});
+  }
+  box(p,r*.15,r*.11,r*.14,{colour:'#6f4726',y:y-r*.36});
+  for(const u of [-1,1])for(const v of [-1,1])
+   bar(p,[u*r*.06,y-r*.26,v*r*.06],[u*r*.09,y,v*r*.09],.075,{colour:'#302d29'});
+ }
+ balloon(moved(spot(0),{u:407,v:219}),86,15,['#af3922','#f1a02d','#fce8c1']);
+ balloon(moved(spot(0),{u:468,v:335}),122,12,['#235065','#e9d4ab','#ad4121']);
+ balloon(spot(2140,-1,100),48,11,['#cf7228','#fce8c1','#732e20']);
+}
+
 export async function buildCanyon({scene,track,renderer,turns,view,groundHeight,plan}){
  const [rocks,plants]=await Promise.all([loadRocks('rocks-canyon.glb'),loadPlants('trees-dry.webp')]);
  // A car can drive round these rocks and see their backs.
@@ -55,6 +78,31 @@ export async function buildCanyon({scene,track,renderer,turns,view,groundHeight,
  }
  startGate(kit,{colour:ACCENT,reach:10.4});
  const guides=addGuides(kit,turns,{colour:ACCENT,off:11.6,every:12,early:true});
+ // A weather station on the existing bridge, entirely above the clearance.
+ const bridge=spot(640,1,0);
+ for(const side of [-1,1]){
+  const v=side*12.9;
+  bar(bridge,[0,9.3,v],[0,13,v],.115,{colour:'#475058'});
+  for(let j=0;j<5;j++){
+   const rim=(k,a)=>at(bridge,.65*k,12.7-.13*k+Math.sin(a)*(.4-k*.049),v+Math.cos(a)*(.4-k*.049));
+   for(let k=0;k<8;k++){
+    const a=k*Math.PI/4,b=(k+1)*Math.PI/4;
+    quad(bridge,rim(j,a),rim(j,b),rim(j+1,b),rim(j+1,a),{colour:j%2?'#f1e4c8':'#d44b21'});
+   }
+  }
+ }
+ // New low scrub is placed last so it cannot perturb the seeded stand or
+ // flags. Only soft plants in the runoff, clustered against solid rock faces.
+ for(const r of plan){
+  if(r.name!=='blocks'||r.lift||r.off<14)continue;
+  for(let j=0;j<3;j++){
+   const p=spot(r.s+(random()-.5)*r.w,r.side,r.off-.8-random()*2.5);
+   if(p.x>-2&&p.x<215&&p.z>-280&&p.z<150)continue;
+   plant(j===1?ALOE[0]:BUSH[j/2],p.x,p.z,.52+random()*.74,
+    {s:p.s,margin:12.6,shadow:true,shade:1.05,sink:.03});
+  }
+ }
+ observationBalloons(kit);
  const done=kit.finish({lift:.075});
  const breakables=createBreakables({poles,blocks,groundHeight,material:kit.matte,plain:kit.sheet.places.plain});done.group.add(breakables.group);
  return {...done,breakables,stats:{...done.stats,...guides,face:'canyon',poles:poles.length,blocks:blocks.length}};

@@ -175,10 +175,21 @@ export async function buildCampus(scene,track,{realism=true,renderer,layoutId='c
   for(let i=0;i<18;i++){const f=trackFrame(track,215+i*6),lane=-1.1+(i%3)*.75;for(const axle of [-1,1])box(f.x+f.rx*(lane+axle*.78),.059,f.z+f.rz*(lane+axle*.78),.20,.005,3.8,marks,Math.atan2(f.tx,f.tz));}
  }
  if(!canyon){label('SPEED RING',0,15,7,18);for(const side of [-1,1])box(9*side,3.5,15,.35,7,.35,navy);}
- for(let row=0;row<2;row++)for(let i=0;i<16;i++)box(-7.5+i,.065,row*.7,.9,.02,.65,(row+i)%2?white:navy);
+ if(canyon){
+  renderer.toneMappingExposure=.99;
+  for(let i=0;i<10;i++){
+   const z=-8-7*i,x=i%2?2.35:-2.35;
+   box(x,.063,z,2.55,.012,.14,white);
+   for(const side of [-1,1])box(x+side*1.22,.063,z-.6,.1,.012,1.24,white);
+  }
+ }
+ for(let row=0;row<3;row++)for(let i=0;i<16;i++)box(-7.5+i,.065,(row-1)*.73,.99,.02,.72,(row+i)%2?white:navy);
  const lamp=new T.Mesh(new T.SphereGeometry(.28,10,8),new T.MeshBasicMaterial({color:'#a7b7bd'}));lamp.position.set(pitX+4,3.5,HOLD_Z+2.25);scene.add(lamp);let signal=pitSignal(null,null);
  for(const [material,matrices] of batches){const inst=new T.InstancedMesh(unit,material,matrices.length);matrices.forEach((matrix,i)=>inst.setMatrixAt(i,matrix));inst.instanceMatrix.needsUpdate=true;inst.castShadow=realism&&material!==runoff&&material!==white;inst.receiveShadow=realism;scene.add(inst);}
  const roadside=canyon?await buildCanyon({scene,track,renderer,turns:flatCircuitTurns(track),view:photographed,groundHeight:terrainHeight,plan:canyonRocks(track)}):null;
+ if(canyon&&realism)for(const part of roadside.group.children){
+  if(part.name.startsWith('Roadside matte'))part.castShadow=part.receiveShadow=true;
+ }
  const artStats=art?installCircuitProps(scene,art,layout):{source:'baseline'};if(realism)renderer.shadowMap.needsUpdate=true;
  return{roadside,kerbAt:(s,lateral)=>kerbStrip(lateral,7.375,7.925,.047),update:(merge,player)=>{signal=pitSignal(player,merge);lamp.material.color.set(signal.color);for(const [key,m] of Object.entries(signalMeshes))m.visible=key===signal.state;},stats:()=>({...(roadside?.stats??{}),look:lookStats,approach:{id:approach,boards},signage:signs,layout:layoutMeasurements(layout),facilities:facilityStats(facilityId),spectators:spectatorStats(spectatorId),art:artStats,markers,pitBays,standRows,surfaceChecks,signal})};
 }

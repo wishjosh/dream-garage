@@ -1,3 +1,4 @@
+import {roadsideShadows} from '../../roadside/course-shadows.mjs';
 import * as T from '../../vendor/three.module.js';
 import {trackFrame,angleDelta} from '../../race-core.mjs?v=marina-cups-1';
 import {kerbStrip} from '../../fine-motion.mjs?v=marina-cups-1';
@@ -80,9 +81,9 @@ export async function buildCircuit(scene,track,renderer){
     texture(here,horizonFile),
   ]);
   for(const tx of [asphalt,normal,rough,grassMap,concreteMap])tx.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  scene.background=new T.Color('#6f6a70');scene.fog=new T.Fog('#7d6a62',165,640);scene.environmentIntensity=.78;
+  scene.background=new T.Color('#6f6a70');scene.fog=new T.Fog('#7d6a62',165,640);scene.environmentIntensity=.78;renderer.toneMappingExposure=1.01;
   addCoastalSky(scene,coast,horizon);
-  scene.add(new T.HemisphereLight('#c3bfe6','#7a5a42',1.25));
+  scene.add(new T.HemisphereLight('#c3bfe6','#9a7e66',1.58));
   const sun=new T.DirectionalLight('#ffb871',3.2);sun.position.copy(sunDirection).multiplyScalar(70);scene.add(sun);
   const pavement=roadSheen(mat('#afa99f',{map:asphalt,normalMap:normal,normalScale:new T.Vector2(.21,.21),roughnessMap:rough,vertexColors:true}),{sunDirection,sunColor:'#ffbe6a',skyColor:'#c3bfe6',whiten:0,metres:5.5,edge:.74,lane:.58,glow:.3,grit:7.5});
   const gravel=mat('#c6b89a',{map:concreteMap,vertexColors:true}),concrete=mat('#c6beb1',{map:concreteMap});
@@ -120,8 +121,13 @@ export async function buildCircuit(scene,track,renderer){
       }
     }
   }
-  for(let col=0;col<32;col++)for(let row=0;row<2;row++){
-    if((col+row)%2===0)at(row*.48,col*.48-7.44,.054,.478,.012,.474,enamel);
+  for(let col=0;col<20;col++)for(let row=0;row<3;row++){
+    at((row-1)*.72,col*.78-7.41,.058,.778,.012,.71,(col+row)%2?dark:enamel);
+  }
+  for(let i=0;i<10;i++){
+    const s=-8-7*i,lane=i%2?2.35:-2.35;
+    at(s,lane,.06,2.54,.011,.14,enamel);
+    for(const side of [-1,1])at(s-.6,lane+side*1.22,.06,.1,.011,1.24,enamel);
   }
   for(const s of [6.8,13.6,20.4])for(const sign of [-1,1]){
     at(s,2.32*sign,.054,1.89,.011,.105,enamel);
@@ -162,5 +168,5 @@ export async function buildCircuit(scene,track,renderer){
     if(side===inside&&s>=turnIn&&s<kerbEnd)return kerbStrip(lateral,7.66-.78*Math.max(0,Math.min(1,(s-turnIn)/22,(kerbEnd-s)/28)),8.16,.055);
     return curve(track,s)*side>.0058?kerbStrip(lateral,7.78,8.18,.055):0;
   };
-  return {panorama:coast,groundHeight:()=>0,kerbAt,update(){},roadside,tick:dt=>roadside.tick(dt),stats:()=>({...roadside.stats,kind:'coastal-brake-loop',corners:corners.length,length:track.length,horizonWidth:horizon.image.width})};
+  return {panorama:coast,groundHeight:()=>0,kerbAt,update:roadsideShadows({scene,renderer,roadside,sun,track}),roadside,tick:dt=>roadside.tick(dt),stats:()=>({...roadside.stats,kind:'coastal-brake-loop',corners:corners.length,length:track.length,horizonWidth:horizon.image.width})};
 }

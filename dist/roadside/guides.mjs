@@ -1,3 +1,5 @@
+import * as T from '../vendor/three.module.js';
+
 // The one way every course tells of a bend: a pair of light pillars before it and arrow plates around its
 // outside. Only the colour differs from course to course.
 //
@@ -51,18 +53,52 @@ export function addGuides(kit,turns,{colour,off=10.6,before=32,every=9.5,early=t
  return {gates,arrows,counts};
 }
 
-// The same start gate on every course: a dark truss with a band of light and the row of start lamps.
+const raceNames={
+ 'city-geometry-1':'CLUB CIRCUIT','geometry-rhythm-1':'RHYTHM LINK',
+ 'speed-ring-circuit-1':'SPEED RING','geometry-braking-1':'BRAKE LOOP','drift-park-1':'DRIFT PARK'
+};
+// One sign per venue. Its uprights, shoulders and braces share the course's roadside batches.
+function finishBoard(kit,p,reach,h,colour,name){
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=128;
+ const ctx=canvas.getContext('2d'),bg=ctx.createLinearGradient(0,0,0,128);
+ bg.addColorStop(0,'#263647');bg.addColorStop(1,'#0c1928');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,1024,128);
+ ctx.fillStyle=colour;
+ for(const y of [0,121])ctx.fillRect(0,y,1024,7);
+ ctx.fillStyle='#fffcf1';ctx.textAlign='center';ctx.font='italic 900 84px Arial';
+ ctx.fillText(name,512,95,720);
+ for(const i of [26,886])for(let x=0;x<4;x++)for(let y=0;y<3;y++)
+  if((x+y)%2===0)ctx.fillRect(i+x*27+(2-y)*4,23+y*27,27,27);
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ const sign=new T.Mesh(new T.PlaneGeometry(14.4,1.8),new T.MeshBasicMaterial({map,toneMapped:false}));
+ sign.position.set(...kit.at(p,-.72,h+.84,0));sign.rotation.y=Math.atan2(-p.ux,-p.uz);
+ sign.name=name+' finish';kit.scene.add(sign);
+ kit.box(p,1.4,1.78,14.36,{y:h-.05,colour:PLATE});
+ for(const side of [-1,1]){
+  const v=reach*side;
+  kit.box(p,1.2,1.24,reach-7.16,{v:side*(reach+7.16)/2,y:h,colour:'#ccc8b7'});
+  kit.bar(p,[0,h-3.65,v],[0,h+.25,side*6.92],.42,{colour:'#eee9dc'});
+  kit.bar(p,[0,h-2.25,v],[0,h+.25,side*8.02],.14,{colour});
+  kit.box(p,1.45,.19,reach-7.12,{v:side*(reach+7.12)/2,y:h+.52,colour,glow:true});
+ }
+ kit.shadeRoad(-1.5,1.5,{strength:.32});
+}
+
 export function startGate(kit,{colour,s=1,reach=9.9,height=6.1,lamps=true}={}){
- const p=kit.spot(s,1,0);
+ const name=raceNames[kit.track.id];
+ const p=kit.spot(name?0:s,1,0);
+ if(name)finishBoard(kit,p,reach,height,colour,name);
  for(const side of [1,-1]){
-  const q=kit.spot(s,side,reach);
+  const q=kit.spot(name?0:s,side,reach);
   kit.box(q,1.1,height+.8,.55,{colour:PLATE});
   kit.box(q,1.14,height-.6,.09,{v:-.3,y:.6,colour,glow:true});
  }
  kit.box(p,1.1,1.15,reach*2,{y:height,colour:PLATE});
  for(const h of [.08,.98])kit.box(p,1.14,.09,reach*2-.4,{y:height+h,colour,glow:true});
+ if(!name){
  // Chequers across the face of the beam.
  const n=18,w=(reach*2-2)/n;
  for(let row=0;row<2;row++)for(let i=0;i<n;i++)if((i+row)%2)kit.quad(p,...[[0,0],[1,0],[1,1],[0,1]].map(([x,y])=>kit.at(p,-.57,height+.28+(row+y)*.3,-reach+1+(i+x)*w)),{colour:'#e9edf0',glow:true});
+ }
  if(lamps)for(let i=-2;i<=2;i++)kit.box(p,.3,.4,.4,{v:i*.8,u:-.5,y:height-.5,colour:'#c2241f',glow:true});
 }

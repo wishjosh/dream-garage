@@ -88,8 +88,24 @@ export async function buildCoast({scene,track,renderer,turns,sun}){
   const q=moved(p,{v:d/2});if(!fits(q,w+1,d+1,12.2))return false;
   if(base)box(q,w+1.6,base,d+1.6,{front:'stone',ends:'stone',roof:'#a8967c'});const r=moved(q,{h:base});
   box(r,w,h,d,{front:tile,ends:'plaster',roof:'#e2d6c2'});
+  if(!base&&h>4.5)terrace(r,w,h,d,tile);
   if(flat){box(r,w+.3,.5,d+.3,{y:h,colour:'#efe6d6'});if(random()<.5)tower(moved(r,{u:w*.2}),2,.2,1.9,{y:h+.4,colour:'#3f7f9e',sides:10});}
   else gable(r,w,d,h,d*.27,{tile:'roof',colour:'#ffffff',wall:'#e8decb',eave:.5,across:random()<.3});return true;
+ }
+ // Recessed terraces, iron rails and striped sun shades catch the low evening sun.
+ function terrace(p,w,h,d,tile){
+  const rail='#354850',colour=tile==='white'?'#346f88':'#aa482d';
+  const front=-d/2,deck=h*.48;
+  box(p,w*.88,.17,.94,{v:front-.44,y:deck-.15,colour:'#cbb79d'});
+  box(p,w*.88,.08,.07,{v:front-.89,y:deck+.84,colour:rail});
+  for(let k=-5;k<=5;k++)box(p,.046,.86,.046,{u:k*w*.084,v:front-.89,y:deck,colour:rail});
+  for(const side of [-1,1]){
+   const x=side*w*.255;
+   box(p,w*.22,.25,.29,{u:x,y:deck+.31,v:front-.73,colour:'#8f4a30'});
+   box(p,w*.23,.22,.33,{u:x,y:deck+.53,v:front-.73,colour:'#576531'});
+   const point=(i,edge)=>at(p,x+w*(i-3)*.057,deck-.22-edge*.32,front-.03-edge*1.15);
+   for(let i=0;i<6;i++)quad(p,point(i,1),point(i+1,1),point(i+1,0),point(i,0),{colour:i%2?colour:'#fbefd4'});
+  }
  }
  // Houses climbing in steps from the road.
  function village(s0,s1,side,rows=3){for(let row=0;row<rows;row++)for(let s=s0+row*5;s<s1;s+=14+random()*4)house(spot(s,side,13.4+row*12+random()*1.5),{w:10+random()*3.5,h:5+random()*2,tile:random()<.55?'white':'white2',flat:random()<.5,base:row*3.1});}
@@ -154,6 +170,54 @@ export async function buildCoast({scene,track,renderer,turns,sun}){
   box(q,8,1.1,2.4,{colour:'#efe6d6'});box(q,3.4,.8,1.7,{y:1.1,colour:'#b4402c'});bar(q,[0,1,0],[0,11,0],.16,{colour:'#d9cdb9'});quad(q,at(q,.3,2.2,0),at(q,4,2.2,.6),at(q,.3,10.6,0),at(q,.3,10.6,0),{colour:'#efe6d6'});quad(q,at(q,-.3,2.2,0),at(q,-3.4,2.2,.4),at(q,-.3,9.4,0),at(q,-.3,9.4,0),{colour:'#d8c7ae'});
  }
  for(let s=0;s<track.length;s+=9)for(const side of [1,-1]){const p=spot(s+random()*6,side,11.6+random()*5);if(random()<.55)plant(BUSH[Math.floor(random()*2)],p.x,p.z,1.1+random()*1.6,{s:p.s,margin:11.4,shadow:false});}
+ // The bell tower stands on the headland just before the line. The open lantern
+ // and the dome are visible above the villa roofs from the last turn.
+ {
+  const p=spot(track.length-34,1,24);
+  const chalk='#f0dfc3',limestone='#c6ad88',bronze='#79512c',blue='#306986';
+  if(fits(p,10,10,13)){
+   box(p,8,2.6,8,{front:'stone',ends:'stone',roof:limestone});
+   box(p,6.3,9.1,6.3,{y:2.6,front:'plaster',ends:'plaster',roof:chalk});
+   for(const y of [2.6,8.6,11.6,16.4])box(p,7.1,.33,7.1,{y,colour:chalk});
+   for(const u of [-2.6,2.6])for(const v of [-2.6,2.6]){
+    box(p,.94,4.6,.94,{u,v,y:11.9,colour:chalk});
+    box(p,1.28,.3,1.28,{u,v,y:15.9,colour:limestone});
+   }
+   tower(p,1.45,.8,1.8,{y:12.8,colour:bronze});
+   tower(p,.9,.5,.55,{y:14.6,colour:bronze});
+   bar(p,[0,15,0],[0,16.5,0],.21,{colour:bronze});
+   tower(p,3.16,3.16,1.1,{y:16.7,bands:[blue,chalk,chalk]});
+   for(let k=0;k<7;k++){
+    const radius=t=>3.13*Math.sqrt(1-(t/7)**2);
+    tower(p,radius(k),radius(k+1),.47,{y:17.8+.47*k,colour:blue,sides:16});
+   }
+   tower(p,.12,.08,1.4,{y:21,colour:bronze,cap:'#f6c66f',rise:.2});
+  }
+  for(const s of [-67,-52,-17]){
+   house(spot(track.length+s,1,15),{w:11,h:s===-52?7.1:5.7,tile:s===-17?'white2':'white'});
+  }
+  // The opposite road edge remains open between pairs of stone pines.
+  for(const s of [-48,-40,-22,-13]){
+   const pine=spot(track.length+s,-1,15);
+   plant(s%2?0:1,pine.x,pine.z,8+Math.abs(s%5),{s:pine.s});
+  }
+ }
+ // A thin guard rail and a second, lower balcony silhouette on the lighthouse.
+ {
+  const p=spot(1712,1,50),metal='#433e37';
+  const rim=(k,h)=>[Math.sin(k*Math.PI/8)*3.27,h,Math.cos(k*Math.PI/8)*3.27];
+  for(let k=0;k<16;k++){
+   bar(p,rim(k,23.65),rim(k,24.7),.085,{colour:metal});
+   bar(p,rim(k,24.7),rim(k+1,24.7),.11,{colour:metal});
+  }
+  tower(p,2.9,2.86,.24,{y:21.8,colour:metal});
+ }
+ // Porticoes and a walkable parapet along the stone bridge.
+ for(const sign of [-1,1]){
+  const p=spot(418,1,0),u=sign*2.2;
+  bar(p,[u,9.18,-10.35],[u,9.18,10.35],.1,{colour:'#354850'});
+  for(let i=-8;i<=8;i++)bar(p,[u,8.55,i*1.28],[u,9.18,i*1.28],.08,{colour:'#354850'});
+ }
  startGate(kit,{colour:ACCENT,s:3});
  const guides=addGuides(kit,turns,{colour:ACCENT,skip:s=>(s>1370&&s<1480)||(s>412&&s<424)});
  const done=kit.finish({lift:.07});
@@ -171,7 +235,7 @@ export function coastLand(scene,track,grass){
   }
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();
- const mesh=new T.Mesh(g,new T.MeshLambertMaterial({map:grass,color:'#b9a67c',side:T.DoubleSide}));mesh.name='Coast land';scene.add(mesh);
+ const mesh=new T.Mesh(g,new T.MeshLambertMaterial({map:grass,color:'#ece3c4',emissive:'#4d3928',side:T.DoubleSide}));mesh.name='Coast land';scene.add(mesh);
  // The middle of the lap, a little lower than the edges drawn above.
  const shape=new T.Shape(track.frames.filter((_,i)=>i%4===0).map(f=>new T.Vector2(f.x-f.rx*28,-(f.z-f.rz*28)))),inner=new T.ShapeGeometry(shape);inner.rotateX(-Math.PI/2);
  const at=inner.attributes.position,tex=[];for(let i=0;i<at.count;i++)tex.push(at.getX(i)/9,at.getZ(i)/9);inner.setAttribute('uv',new T.Float32BufferAttribute(tex,2));
