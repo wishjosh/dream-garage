@@ -3,24 +3,24 @@ import {garageRoom} from './garage-mech-stage.mjs?v=canyon-impact-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
 import {makePartModel} from './part-models.mjs?v=english-1';
 
-const ANGLE = .57;
+const ANGLE = .68;
 
 export function createPartViewer() {
   const scene = new T.Scene();
   scene.environment = garageRoom();
-  scene.environmentIntensity = .8;
-  const key = new T.DirectionalLight('#f4f8ff',2.3);
-  key.position.set(-4,5,3);
+  scene.environmentIntensity = 1.17;
+  const key = new T.DirectionalLight('#fff4e9',1.93);
+  key.position.set(-4,5,1);
   const fill = new T.DirectionalLight('#ffffff',.8);
   fill.position.set(5,3,-2);
-  scene.add(new T.HemisphereLight('#edf3fa','#6d747d',1.4),key,fill);
-  const rim = new T.DirectionalLight('#cfe5ff',1.2);
-  rim.position.set(1,3,-4);
+  scene.add(new T.HemisphereLight('#f4f8ff','#a5afbe',1.18),key,fill);
+  const rim = new T.DirectionalLight('#deecff',2.08);
+  rim.position.set(4,1,-3);
   scene.add(rim);
 
   const renderer = new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.03;
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden','true');
   const camera = new T.OrthographicCamera(-1,1,1,-1,.01,50);
@@ -44,7 +44,7 @@ export function createPartViewer() {
 
   function draw(model, width, height, angle, large) {
     if (!width || !height) return;
-    const scale=large?Math.min(devicePixelRatio,1.5):1;
+    const scale=large?Math.min(Math.max(1.5,devicePixelRatio),2):1;
     const w=Math.round(width*scale), h=Math.round(height*scale);
     if(canvas.width!==w || canvas.height!==h) renderer.setSize(w,h,false);
     const {root}=model;
@@ -62,9 +62,9 @@ export function createPartViewer() {
     if(model.category==='tires')size.max(new T.Vector3(1.46,1.46,.80));
     const axle=model.category!=='engine';
     const across=axle?Math.hypot(size.x,size.z*.88):Math.hypot(size.x,size.z);
-    const raised=axle?.31:.46;
+    const raised=axle?.24:.408;
     const tall=size.y*Math.sqrt(1-raised**2)+Math.hypot(size.z,size.x)*raised;
-    const half=Math.max(tall*.46,across/aspect*.52);
+    const half=Math.max(tall*(axle?.445:.429),across/aspect*(axle?.52:.50));
     camera.left=-half*aspect;camera.right=half*aspect;
     camera.top=half;camera.bottom=-half;
     camera.position.set(0,5*raised,5*Math.sqrt(1-raised**2));

@@ -97,30 +97,62 @@ function wheelFace(id,radius,axis,side) {
     .rotateZ(-Math.PI/2),alloy);
   add(ring([[lip-.016,0],[lip-.020,-.006],[lip-.033,-inset],[lip-.038,-inset-.008],[lip-.039,-inset-.019]],36)
     .rotateZ(-Math.PI/2),steel);
+  const turned=(points,finish)=>add(ring(points,48).rotateZ(-Math.PI/2),finish);
+  turned([[lip-.014,.005],[lip-.015,.006],[lip-.019,.004]],steel);
   if(disc){
-    // A shallow blanking plate protects the brake. The raised centre and slots still catch a rim light.
-    add(ring([[lip*.94,-.029],[lip*.90,-.020],[lip*.75,-.014],[lip*.30,-.012],[lip*.14,-.004],[0,-.006]],40)
-      .rotateZ(-Math.PI/2),tinted);
-    for(let i=0;i<9;i++){
-      const angle=i*tau/9;
-      add(plate([[lip*.67,-.017],[lip*.88,-.011],[lip*.91,.007],[lip*.72,.010]],.002,.002)
-        .translate(0,0,-.017).rotateY(Math.PI/2).rotateX(angle),dark);
+    // Recess the vent openings between the brushed centre and a bright rim.
+    turned([[lip*.94,-.029],[lip*.91,-.016],[lip*.83,-.013],[lip*.38,-.006],
+      [lip*.31,-.009],[lip*.25,-.014],[0,-.014]],tinted);
+    turned([[lip*.34,-.008],[lip*.35,-.005],[lip*.37,-.005],[lip*.38,-.007]],alloy);
+    for(let i=0;i<12;i++){
+      const angle=i*tau/12;
+      const vent=(h,d,finish)=>add(plate([[lip*.66,-h],[lip*.84,.012-h],[lip*.86,.020+h],
+        [lip*.70,.008+h]],.001,.001).translate(0,0,d).rotateY(Math.PI/2).rotateX(angle),finish);
+      vent(.014,-.012,steel);
+      vent(.01,-.010,hollow);
     }
   }else{
-    const count=deep?6:14, h=deep?.036:.012, hub=deep?.081:.062;
+    const count=deep?6:14, hub=deep?.079:.064;
     for(let i=0;i<count;i++){
-      const sweep=deep?.024:(i%2===0?.021:-.021);
-      add(plate([[hub,-h*.85],[lip-.026,sweep-h*.66],[lip-.026,sweep+h*.58],[hub,h]],deep?.011:.008,deep?.005:.003)
-        .translate(0,0,-inset-.008).rotateY(Math.PI/2).rotateX(i*tau/count),tinted);
+      const angle=i*tau/count, sign=i%2===0?1:-1;
+      // Flare the feet of each spoke into the barrel. Paired spokes branch
+      // from one root. The wide forged variant has a milled channel.
+      const spoke=(points,z,d,b,finish)=>{
+        const g=plate(points,d,b);
+        const p=g.attributes.position;
+        for(let k=0;k<p.count;k++){
+          const t=T.MathUtils.clamp((p.getX(k)-hub)/(lip-.026-hub),0,1);
+          const lift=(deep?.006:.003)*t;
+          p.setZ(k,p.getZ(k)+z-inset+lift);
+        }
+        g.computeVertexNormals();
+        add(g.rotateY(Math.PI/2).rotateX(angle),finish);
+      };
+      if(deep){
+        const end=lip-.026;
+        spoke([[hub-.012,-.033],[hub+.017,-.019],[end-.019,.001],[end,-.004],
+          [end+.003,.048],[end-.032,.038],[hub+.024,.031],[hub-.011,.038]],-.009,.012,.004,tinted);
+        spoke([[hub+.008,-.008],[end-.014,.016],[end-.011,.030],[hub+.015,.014]],.0075,.001,.001,steel);
+        spoke([[hub+.018,-.003],[end-.022,.018],[end-.021,.021],[hub+.021,.002]],.0095,.001,.0006,dark);
+      }else{
+        const end=lip-.027;
+        spoke([[hub-.012,sign*.009],[hub+.04,sign*.001],[end-.028,-sign*.013],
+          [end,-sign*.009],[end,-sign*.036],[hub+.049,-sign*.019],[hub-.006,-sign*.024]],-.007,.009,.002,tinted);
+      }
     }
-    add(ring([[.039,-inset-.010],[hub,-inset-.010],[hub+.002,-inset+.001],[hub-.006,-inset+.007],[.041,-inset+.008]],24)
-      .rotateZ(-Math.PI/2),tinted);
+    turned([[.031,-inset-.01],[hub,-inset-.010],[hub+.002,-inset+.001],[hub-.008,-inset+.008],[.038,-inset+.008]],tinted);
+    if(deep)for(let i=0;i<24;i++){
+      const a=tau*(i+.5)/24;
+      add(bolt(.0045,.006).rotateZ(-Math.PI/2).translate(-.004,(lip-.021)*Math.cos(a),(lip-.021)*Math.sin(a)),alloy);
+    }
   }
-  add(bolt(.030,.014).rotateZ(-Math.PI/2).translate(-inset+.012,0,0),steel);
+  turned([[.036,-inset],[.037,-inset+.009],[.031,-inset+.014],[0,-inset+.014]],steel);
+  turned([[.025,-inset+.014],[.024,-inset+.016],[.021,-inset+.016],[.020,-inset+.014]],alloy);
+  add(bolt(.019,.008).rotateZ(-Math.PI/2).translate(-inset+.015,0,0),dark);
   for(let i=0;i<5;i++){
-    const angle=(i+.5)*tau/5;
-    add(bolt(.009,.009).rotateZ(-Math.PI/2)
-      .translate(-inset+.011,.043*Math.cos(angle),.043*Math.sin(angle)),alloy);
+    const angle=(i+.5)*tau/5, y=.049*Math.cos(angle),z=.049*Math.sin(angle);
+    add(bolt(.012,.005).rotateZ(-Math.PI/2).translate(-inset+.009,y,z),dark);
+    add(bolt(.0075,.009).rotateZ(-Math.PI/2).translate(-inset+.013,y,z),alloy);
   }
   const face=join(parts).translate(axis,0,0);
   return side===1?face:face.rotateY(Math.PI);
@@ -153,12 +185,12 @@ function frontBlade({deck,back,half,rise:lift,pads=[],rollStart=.60,rollSpan=.40
     const at=(inset,down)=>[x+Math.sin(lean)*down,deck+rise-Math.cos(lean)*down,z-inset];
     const nose=(inset,down)=>at(inset,down-.014*(1-roll));
     return [at(depth,0),at(Math.min(depth*.85,.123),0),
-      nose(width,0),nose(.006,0),nose(0,.005),nose(0,thickness-.004),
-      nose(.005,thickness),nose(.008+.032*roll,thickness),at(depth,.011)];
+      nose(width,0),nose(.006,0),nose(0,.003),nose(0,thickness*.49),
+      nose(.0015,thickness),nose(.008+.032*roll,thickness),at(depth,.011)];
   });
   const full=[...rows.slice(1).reverse().map(row=>row.map(([x,y,z])=>[-x,y,z])),...rows];
   const strip=(a,b,finish)=>pack(skinnedRows(full.map(row=>row.slice(a,b+1)),false,true),finish,3);
-  const parts=[strip(0,2,carbon),strip(2,5,paintEdge),strip(5,7,paintEdge),strip(7,8,carbon),
+  const parts=[strip(0,2,carbon),strip(2,3,carbon),strip(3,5,paintEdge),strip(5,7,dark),strip(7,8,carbon),
     pack(skinnedRows(full.map(row=>[row[8],row[0]]),false,true),carbon,3)];
   for(const side of [-1,1]){
     const tip=side<0?full[0]:full.at(-1);
@@ -167,7 +199,7 @@ function frontBlade({deck,back,half,rise:lift,pads=[],rollStart=.60,rollSpan=.40
     const index=[0,1,8,1,2,8,2,3,6,3,4,5,3,5,6,2,6,7,2,7,8];
     cap.setIndex(side<0?index.reverse():index);
     cap.computeVertexNormals();
-    parts.push(pack(cap,paintEdge,3));
+    parts.push(pack(cap,carbon,3));
     for(const [x,z,width,length,top] of pads){
       if(!x&&side<0)continue;
       parts.push(pack(new T.BoxGeometry(width,top-deck,length).translate(side*x,(top+deck)/2,z),carbon,3));
@@ -195,9 +227,11 @@ function pipeMouth(center,outline,slope,rake) {
   const cross=(size,z)=>outline.map(([x,y])=>[x0+x*size,y0+(y-side*x*slope)*size,z0+z+side*rake*x*size]);
   return [
     pack(skinnedRows([cross(1,.034),cross(1,.007),cross(.98,.003)],true),pipeMetal,0),
-    pack(skinnedRows([cross(.98,.003),cross(.92,0),cross(.77,0)],true),pipeLip,0),
-    pack(skinnedRows([cross(.77,0),cross(.68,.005),cross(.66,.011)],true),pipeBevel,0),
-    pack(skinnedRows([cross(.66,.011),cross(.64,.026),cross(.57,.038),cross(0,.041)],true),hollow,0),
+    pack(skinnedRows([cross(.98,.003),cross(.947,0),cross(.896,0)],true),pipeLip,0),
+    pack(skinnedRows([cross(.896,0),cross(.852,.003),cross(.84,.006)],true),pipeBevel,0),
+    pack(skinnedRows([cross(.84,.006),cross(.82,.014),cross(.77,.018)],true),steel,0),
+    pack(skinnedRows([cross(.77,.018),cross(.74,.017),cross(.72,.019)],true),pipeMetal,0),
+    pack(skinnedRows([cross(.72,.019),cross(.71,.026),cross(.64,.038),cross(0,.041)],true),hollow,0),
   ];
 }
 

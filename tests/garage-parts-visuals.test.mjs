@@ -13,18 +13,28 @@ const save=(car,loadout={})=>({car,garage:{[car]:{...DEFAULT_LOADOUT,...loadout}
 test('each gallery part is a detailed bounded mesh, with body paint on the two metal groups',()=>{
   for(const item of bits){
     const color=VEHICLES['coupe-c'].paint, model=makePartModel(item.id,color);
-    let triangles=0, accents=0;
+    let triangles=0, accents=0, draws=0;
+    const maps=new Set();
     model.root.traverse(part=>{
       if(!part.isMesh)return;
+      draws++;
+      for(const attr of Object.values(part.geometry.attributes)){
+        assert.ok(attr.array.every(Number.isFinite),item.id+' geometry');
+      }
+      if(part.material.map)maps.add(part.material.map);
       triangles+=(part.geometry.index?.count??part.geometry.attributes.position.count)/3;
       if(part.material.isMeshPhysicalMaterial){
         accents++;
         assert.equal('#'+part.material.color.getHexString(),color.toLowerCase());
       }
     });
+    assert.ok(draws<=24,item.id+' draw calls '+draws);
     assert.ok(triangles>1000 && triangles<=20000,item.id+' '+triangles);
     assert.equal(accents>0,item.category!=='tires');
+    let disposed=0;
+    for(const map of maps)map.addEventListener('dispose',()=>disposed++);
     model.dispose();
+    assert.equal(disposed,maps.size,item.id+' texture disposal');
   }
 });
 
