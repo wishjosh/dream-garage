@@ -1,8 +1,8 @@
 // The drag race: two cars, one button, 475 m of the marina straight at night. Opened from the race page of the garage.
 // It draws the race that drag-rules.mjs works out and leaves the records and the wear of the car alone. `win` pays for a rival beaten.
 import * as T from '../vendor/three.module.js';
-import {loadRaceCoupes} from '../race-coupes/fleet.mjs?v=world-tour-1';
-import {carSize} from '../race-coupes/catalog.mjs?v=world-tour-1';
+import {loadRaceCoupes} from '../race-coupes/fleet.mjs?v=songdo-1';
+import {carSize} from '../race-coupes/catalog.mjs?v=songdo-1';
 import {roadRig} from '../race-coupes/rig.mjs?v=garage-coupes-1';
 import {prepareRaceVisual} from '../race-rendering.mjs?v=traffic-1';
 import {createDriftEffects} from '../drift-boost-visuals.mjs?v=canyon-impact-1';

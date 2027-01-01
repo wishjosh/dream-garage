@@ -1,9 +1,9 @@
-import {itemById,tuning} from '../../garage-core.mjs?v=world-tour-1';
-import {vehicleConfig,looseGrip} from '../../race-handling.mjs?v=world-tour-1';
+import {itemById,tuning} from '../../garage-core.mjs?v=songdo-1';
+import {vehicleConfig,looseGrip} from '../../race-handling.mjs?v=songdo-1';
 import {createCar,stepCar,DT} from '../../handling-physics.mjs?v=english-1';
 import {measurements} from './part-measurements.mjs?v=english-1';
-import {RACE_COURSES} from '../../race-courses.mjs?v=world-tour-1';
-import {VEHICLES} from '../../race-coupes/catalog.mjs?v=world-tour-1';
+import {RACE_COURSES} from '../../race-courses.mjs?v=songdo-1';
+import {VEHICLES} from '../../race-coupes/catalog.mjs?v=songdo-1';
 
 const groups=['engine','tires','brakes'];
 const colors=['#c0cad8','#d4f56b'];

@@ -1,11 +1,11 @@
-import {SONGDO} from './songdo/plan.mjs';
-import {ASSET_VERSION} from './race-coupes/catalog.mjs?v=world-tour-1';
+import {SONGDO} from './songdo/plan.mjs?v=songdo-1';
+import {ASSET_VERSION} from './race-coupes/catalog.mjs?v=songdo-1';
 import {MARINA_COURSE} from './marina-city/plan.mjs?v=overhaul-2';
 import {CIRCUIT_COURSE} from './circuit-course.mjs?v=marina-cups-1';
 import {createCourse as createTour,COURSES as TOUR} from './studies/city-geometry/courses.mjs?v=course-guide-1';
 import {COURSES,createCourse} from './studies/course-geometry/courses.mjs?v=course-guide-1';
 import {createDriftPark} from './drift-park.mjs?v=boost-circuits-1';
-import {raceRecordId} from './race-course-ids.mjs?v=marina-cups-1';
+import {raceRecordId} from './race-course-ids.mjs?v=songdo-1';
 const tour=TOUR[0];
 function flatCircuit(create,name){
  return ()=>({...create(),name,waterAt:()=>false});

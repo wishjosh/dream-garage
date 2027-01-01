@@ -1,5 +1,5 @@
 import {createKit,loadPlants,paintSheet} from './kit.mjs?v=world-tour-1';
-import {addGuides,startGate} from './guides.mjs?v=world-tour-1';
+import {addGuides,startGate} from './guides.mjs?v=songdo-1';
 import {bricks,garage,mix,opening,planks,shingles,stones,weather} from './paint.mjs?v=marina-cups-1';
 import {flags,hay,stand} from './props.mjs?v=english-1';
 

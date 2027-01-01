@@ -9,10 +9,10 @@ import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panoram
 
 // The roadside of each course: what stands beside the road all the way round.
 const ROADSIDES={
- 'songdo-1':()=>import('./songdo/park.mjs').then(m=>m.buildPark),
- 'city-geometry-1':()=>import('./roadside/country.mjs?v=world-tour-1').then(m=>m.buildCountry),
- 'geometry-rhythm-1':()=>import('./roadside/alpine.mjs?v=world-tour-1').then(m=>m.buildAlpine),
- 'drift-park-1':()=>import('./roadside/festival.mjs?v=world-tour-1').then(m=>m.buildFestival)
+ 'songdo-1':()=>import('./songdo/park.mjs?v=songdo-1').then(m=>m.buildPark),
+ 'city-geometry-1':()=>import('./roadside/country.mjs?v=songdo-1').then(m=>m.buildCountry),
+ 'geometry-rhythm-1':()=>import('./roadside/alpine.mjs?v=songdo-1').then(m=>m.buildAlpine),
+ 'drift-park-1':()=>import('./roadside/festival.mjs?v=songdo-1').then(m=>m.buildFestival)
 };
 const asphaltURL=new URL('./assets/materials/asphalt-color.jpg',import.meta.url).href;
 // The same surface as the other courses, at half the size: 40 KB instead of 2.1 MB.

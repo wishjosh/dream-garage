@@ -1,6 +1,6 @@
 // Only a violent side impact or a wheel tripping at the edge unlocks the
 // other three axes of the existing Cannon body. Distances in m, speeds in m/s.
-import {carSize} from './race-coupes/catalog.mjs?v=world-tour-1';
+import {carSize} from './race-coupes/catalog.mjs?v=songdo-1';
 import * as C from './vendor/cannon-es.js';
 import {nearestTrack,trackFrame,clamp,angleDelta,recordProgress} from './race-core.mjs?v=marina-cups-1';
 import {wheelVisualPose} from './vehicle-physics.mjs?v=marina-cups-1';

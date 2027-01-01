@@ -3,7 +3,7 @@ import * as T from '../../vendor/three.module.js';
 import {trackFrame,angleDelta} from '../../race-core.mjs?v=marina-cups-1';
 import {kerbStrip} from '../../fine-motion.mjs?v=marina-cups-1';
 import {flatCircuitTurns} from '../../track-turns.mjs?v=marina-cups-1';
-import {buildCoast,coastLand} from '../../roadside/coast.mjs?v=world-tour-1';
+import {buildCoast,coastLand} from '../../roadside/coast.mjs?v=songdo-1';
 import {addCoastalSky,sunDirection} from './sky.mjs';
 import {roadSheen} from '../../road-sheen.mjs?v=english-1';
 

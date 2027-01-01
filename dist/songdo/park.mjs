@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.module.js';
 import {createKit,loadPlants} from '../roadside/kit.mjs?v=world-tour-1';
-import {addGuides,startGate} from '../roadside/guides.mjs?v=world-tour-1';
+import {addGuides,startGate} from '../roadside/guides.mjs?v=songdo-1';
 import {flags} from '../roadside/props.mjs?v=english-1';
-import {addSkyline} from './skyline.mjs';
+import {addSkyline} from './skyline.mjs?v=songdo-1';
 
 const mint='#25d1c3',iron='#314554',silver='#a0b0ba',warm='#ffae42';
 function overhead(kit,s,title,latin,no){

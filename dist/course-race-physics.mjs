@@ -1,8 +1,8 @@
-import {tournamentOf} from './race-coupes/catalog.mjs?v=world-tour-1';
-import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=world-tour-1';
+import {tournamentOf} from './race-coupes/catalog.mjs?v=songdo-1';
+import {RacePhysics as CityPhysics,FIXED_DT} from './studies/mixed-city/physics.mjs?v=songdo-1';
 import {trackFrame,nearestTrack,angleDelta,clamp} from './race-core.mjs?v=marina-cups-1';
-import {vehicleConfig} from './race-handling.mjs?v=world-tour-1';
-import {itemById} from './garage-core.mjs?v=world-tour-1';
+import {vehicleConfig} from './race-handling.mjs?v=songdo-1';
+import {itemById} from './garage-core.mjs?v=songdo-1';
 import {LEVELS,BOOST_RIVALS,boostLevel} from './opponent-difficulty.mjs?v=pro-spread-1';
 import {raceGridPace} from './race-lab.mjs?v=cleanup-six-1';
 export {FIXED_DT};
