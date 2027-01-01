@@ -2,7 +2,7 @@ import {byCar,DEFAULT_CAR} from './race-coupes/catalog.mjs?v=canyon-impact-1';
 import {COUPES} from './race-coupes/customization.mjs?v=canyon-impact-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
-import {CUPS, normalizeCups} from './race-cups.mjs?v=canyon-impact-1';
+import {ALL_CUPS as CUPS, normalizeCups} from './race-cups.mjs?v=canyon-impact-1';
 import {normalizeMedals} from './course-medals.mjs?v=canyon-impact-1';
 
 export const CARS=['tavaculo','f2002','porsche','rally-hatch','muscle-coupe'];
@@ -15,6 +15,9 @@ export const CATALOG=[
  {id:'paint-rookie-cup',category:'paint',name:'루키 레드',cup:'rookie',description:'루키 컵 우승으로 받는 체리빛 도색',color:'#c01f3c',finish:'metallic'},
  {id:'paint-grand-prix',category:'paint',name:'트로피 골드',cup:'grand-prix',description:'그랑프리 우승으로 받는 금빛 도색',color:'#cb9638',finish:'metallic'},
  {id:'paint-master-cup',category:'paint',name:'마스터 플래티넘',cup:'master',earnedOnly:true,description:'마스터 컵 우승으로 받는 푸른 은빛 도색',color:'#9fbbc8',finish:'metallic'},
+ {id:'paint-drift-coral',category:'paint',name:'코랄 플레어',cup:'drift-rookie',description:'드리프트 루키 컵의 산호빛 도색',color:'#fa5548',finish:'metallic',trim:'#342333'},
+ {id:'paint-drift-jade',category:'paint',name:'제이드 펄',cup:'drift-grand-prix',description:'드리프트 그랑프리의 비취빛 도색',color:'#008e85',finish:'metallic',trim:'#cfd9c5'},
+ {id:'paint-drift-onyx',category:'paint',name:'오닉스 골드',cup:'drift-master',earnedOnly:true,description:'드리프트 마스터 컵의 검정과 금빛 도색',color:'#241f31',finish:'metallic',trim:'#edb852'},
  {id:'paint-blue',category:'paint',name:'일렉트릭 블루',price:400,description:'도시를 가르는 선명한 파랑',color:'#1a84d0'},
  {id:'paint-lemon',category:'paint',name:'레몬 옐로',price:400,description:'멀리서도 눈에 띄는 밝은 노랑',color:'#efcb1c'},
  {id:'paint-lime',category:'paint',name:'라임 그린',price:400,description:'풀빛처럼 싱그러운 연두',color:'#98c62a'},
@@ -23,6 +26,7 @@ export const CATALOG=[
  {id:'wheels-stock',category:'wheels',name:'원래 휠',price:0,description:'차량 고유의 휠 디자인'},
  {id:'wheels-gold',category:'wheels',name:'골드 스타',price:600,description:'골드 링과 다섯 갈래 스포크',color:'#ffce64',spokes:5},
  {id:'wheels-club-cup',category:'wheels',name:'클럽 챔피언 휠',cup:'club',description:'클럽 컵 우승으로 받는 은빛 휠',color:'#dadbed',spokes:8},
+ {id:'wheels-drift',category:'wheels',name:'드리프트 식스',cup:'drift-club',description:'청동빛 여섯 갈래 스포츠 휠',color:'#cd874a',spokes:6},
  {id:'wheels-neon',category:'wheels',name:'네온 터빈',price:800,description:'민트 링과 열 갈래 스포크',color:'#5ff5e9',spokes:10},
  {id:'engine-stock',category:'engine',name:'기본 엔진',price:0,description:'처음부터 편안하게 달리는 엔진',force:1,maxSpeed:1},
  {id:'engine-sprint',category:'engine',name:'스프린트 엔진',price:800,description:'출발과 코너 탈출이 더 힘차게',force:1.18,maxSpeed:1},

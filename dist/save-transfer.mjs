@@ -4,7 +4,7 @@ import {COURSE_IDS} from './race-course-ids.mjs?v=course-tour-1';
 import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=canyon-impact-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 
-import {CUPS, normalizeCups} from './race-cups.mjs?v=canyon-impact-1';
+import {ALL_CUPS as CUPS, normalizeCups} from './race-cups.mjs?v=canyon-impact-1';
 import {normalizeMedals} from './course-medals.mjs?v=canyon-impact-1';
 
 // v2 starts with the December 2026 prize and price tables. The v1 record stays in the browser untouched.

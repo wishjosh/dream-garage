@@ -128,6 +128,7 @@ export class RacePhysics extends FlatPhysics{
   if(!progress||e.flight||e.pit?.active||e.r.finished)e.r.runoffProgress=null;
   if(e.flight)return super.sync(e,progress);
   const near=progress&&!e.pit?.active&&!e.r.finished&&nearestTrack(this.track,e.s.x,e.s.z);
+  if(near)e.nearCourse=near;
   const record=near&&(this.raceRecovery&&e.index===0?followRunoff(this.track,e,near):near.distance<=RECOVERY.edge);
   super.sync(e,record);
   const {s,r,rig}=e,g=terrainGradient(s.x,s.z),forward=g.x*Math.sin(s.heading)+g.z*Math.cos(s.heading),right=g.x*Math.cos(s.heading)-g.z*Math.sin(s.heading);

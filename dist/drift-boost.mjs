@@ -1,6 +1,7 @@
 // Boost race driving: left/right buttons that hold a bend, a drift started by tapping the brake
 // while turning, and a boost filled by drifting. It wraps the player's car only. The ordinary
 // race, the rivals and the tyre model are untouched.
+import {DRIFT_PROFILES} from './drift-profiles.mjs';
 import {clamp,angleDelta,trackFrame,nearestTrack} from './race-core.mjs?v=economy-2';
 import {DT} from './handling-physics.mjs?v=english-1';
 import {steerGrip} from './race-handling.mjs?v=canyon-impact-1';
@@ -57,6 +58,7 @@ function thumbFor(angle,speed,c,grip){
 
 export function createArcade(physics){
  const track=physics.track,entry=physics.entries[0],ordinary=physics.drive.bind(physics);
+ const profile=DRIFT_PROFILES[entry.r.car]??{...DRIFT,entry:5.5,recover:6.5,push:1};
  const state={mode:'grip',dir:0,slide:0,course:0,gauge:0,stock:0,boost:0,drifts:0,boosts:0};
  let braking=0,tapAge=9,loose=0,coast=0,asked=false;
 
@@ -112,11 +114,11 @@ export function createArcade(physics){
   pull=clamp(pull,-limit,limit);
   const before=s.heading;
   state.course+=pull/v*DT;
-  state.slide+=((drifting?dir*DRIFT.angle:0)-state.slide)*(1-Math.exp(-DT*(drifting?5.5:6.5)));
-  const gas=Number(input.throttle)||0,bite=Math.abs(Math.sin(state.slide))/Math.sin(DRIFT.angle);
+  state.slide+=((drifting?dir*profile.angle:0)-state.slide)*(1-Math.exp(-DT*(drifting?profile.entry:profile.recover)));
+  const gas=Number(input.throttle)||0,bite=Math.abs(Math.sin(state.slide))/Math.sin(profile.angle);
   // The slide costs speed only down to what the bend allows, so a long bend is worth drifting through.
-  const held=into?Math.sqrt(DRIFT.grip*steerGrip(c,v)/Math.abs(place.bend))*DRIFT.hold:0,scrub=DRIFT.scrub*bite*clamp((v-held)/2+.5,0,1);
-  const push=gas*c.engine/c.mass*.5*clamp(1-(v/c.maxSpeed)**4,0,1);
+  const held=into?Math.sqrt(DRIFT.grip*steerGrip(c,v)/Math.abs(place.bend))*DRIFT.hold:0,scrub=profile.scrub*bite*clamp((v-held)/2+.5,0,1);
+  const push=profile.push*gas*c.engine/c.mass*.5*clamp(1-(v/c.maxSpeed)**4,0,1);
   const ax=push-(v*.018+.46*v*v/c.mass)-scrub-(gas?0:1.6)-(Number(input.brake)||0)*c.brake/c.mass*.7;
   const speed=Math.max(0,v+ax*DT);
   s.heading=state.course+state.slide;
@@ -144,11 +146,14 @@ export function createArcade(physics){
   if(input.brake)braking+=DT;
   else{if(braking>0&&braking<DRIFT.tap)tapAge=0;braking=0;}
   tapAge+=DT;
-  const place=placeOf(s),ready=place.speed>DRIFT.minSpeed&&!input.reverse&&!input.brake&&e.impactRecovery<HARD_KNOCK&&Math.abs(place.course)<1.2;
+  // Let the circuit tyres and sand resistance take over off the pavement.
+  const looseSurface=e.r.surface==='runoff'||e.r.surface==='grass'||e.r.surface==='pit';
+  if(looseSurface&&state.mode!=='grip')settle(s);
+  const place=placeOf(s),ready=!looseSurface&&place.speed>DRIFT.minSpeed&&!input.reverse&&!input.brake&&e.impactRecovery<HARD_KNOCK&&Math.abs(place.course)<1.2;
   if(state.mode!=='drift'&&turn&&tapAge<DRIFT.buffer&&ready)begin(s,turn);
   if(state.mode==='drift'){
    loose=turn===state.dir?0:loose+DT;coast=input.throttle?0:coast+DT;
-   if(loose>DRIFT.release||turn===-state.dir||coast>.7||braking>DRIFT.tap||place.speed<9)leave();
+   if(loose>profile.release||turn===-state.dir||coast>.7||braking>DRIFT.tap||place.speed<9)leave();
   }
   if(asked&&state.stock&&!state.boost){state.stock--;state.boost=BOOST.seconds;state.boosts++;}
   asked=false;
@@ -166,7 +171,7 @@ export function createArcade(physics){
    slideStep(s,input,turn,place);
    shakeOff(s,e.impactRecovery);e.impactRecovery=Math.max(0,e.impactRecovery-DT);
    stepBodyMotion(e.motion,{ax:s.push,ay:s.ay,speed:Math.hypot(s.u,s.v)},e.r.car,DT);
-   Object.assign(e.r,{rawSteer:turn,commandedSteer:0,stabilityAssist:!!assist,drifting:state.mode==='drift',driftLevel:Math.min(1,Math.abs(state.slide)/DRIFT.angle),reverseBlocked:false,driveMode:input.brake?'brake':input.throttle?'forward':'coast',braking:!!input.brake});
+   Object.assign(e.r,{rawSteer:turn,commandedSteer:0,stabilityAssist:!!assist,drifting:state.mode==='drift',driftLevel:Math.min(1,Math.abs(state.slide)/profile.angle),reverseBlocked:false,driveMode:input.brake?'brake':input.throttle?'forward':'coast',braking:!!input.brake});
   }
   if(state.boost){
    state.boost=Math.max(0,state.boost-DT);

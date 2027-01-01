@@ -1,4 +1,4 @@
-import {tournamentOf} from './race-coupes/catalog.mjs?v=canyon-impact-1';
+import {ACTIVE_CARS,tournamentOf} from './race-coupes/catalog.mjs?v=canyon-impact-1';
 // Each cup follows the world tour from morning to night (see WORLD_TOUR in race-courses.mjs).
 const shortCourses = ['tour', 'rhythm', 'braking'];
 const tourCourses = ['tour', 'rhythm', 'circuit', 'braking'];
@@ -11,6 +11,13 @@ export const CUPS = Object.freeze([
   {id: 'gt', name: 'GT 컵', tournament:'gt', courses: tourCourses, difficulty: 'club', bonus: 800},
   {id: 'hyper', name: '하이퍼 컵', tournament:'hyper', courses: tourCourses, difficulty: 'club', bonus: 800},
 ]);
+const driftPrizes = {rookie:'paint-drift-coral',club:'wheels-drift', 'grand-prix':'paint-drift-jade',master:'paint-drift-onyx'};
+export const DRIFT_CUPS = Object.freeze(CUPS.map(cup=>Object.freeze({
+  ...cup,id:'drift-'+cup.id,name:'드리프트 '+cup.name,style:'boost',reward:driftPrizes[cup.id]
+})));
+export const ALL_CUPS = Object.freeze([...CUPS,...DRIFT_CUPS]);
+const series = id=>id?.startsWith?.('drift-') ? DRIFT_CUPS : CUPS;
+
 export function canEnterCup(cup,car) {
   if (!cup) return false;
   const group = tournamentOf(car);
@@ -28,17 +35,18 @@ export function cupToken(random, count) {
 
 const entrants = count => Array.from({length:count}, (_,i) => i ? 'bot'+(i-1) : 'player');
 
-export const cupById = id => CUPS.find(cup => cup.id === id);
+export const cupById = id => ALL_CUPS.find(cup => cup.id === id);
 
 export function cupOpen(cups, id) {
+  const CUPS=series(id);
   const index = CUPS.findIndex(cup => cup.id === id);
   return !!CUPS[index]?.tournament || index === 0 || (index > 0 && Boolean(cups?.won?.includes(CUPS[index-1].id) || cups?.won?.includes(id)));
 }
 
 export function normalizeCups(raw) {
-  const won = CUPS.filter(cup => Array.isArray(raw?.won) && raw.won.includes(cup.id)).map(cup => cup.id);
+  const won = ALL_CUPS.filter(cup => Array.isArray(raw?.won) && raw.won.includes(cup.id)).map(cup => cup.id);
   const cups = {won, runs: {}};
-  for (const cup of CUPS) {
+  for (const cup of ALL_CUPS) {
     const run = raw?.runs?.[cup.id];
     if (!cupOpen(cups, cup.id) || !Array.isArray(run?.rounds) ||
         typeof run.token !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(run.token)) continue;
@@ -47,7 +55,13 @@ export function normalizeCups(raw) {
       if (!validOrder(order, run.token)) break;
       rounds.push([...order]);
     }
-    cups.runs[cup.id] = {token: run.token, rounds};
+    const saved=cups.runs[cup.id] = {token: run.token, rounds};
+    if(ACTIVE_CARS.includes(run.car)&&canEnterCup(cup,run.car))saved.car=run.car;
+    if(typeof run.number==='string'&&/^\d{0,2}$/.test(run.number))saved.number=run.number;
+    if(!rounds.length){
+      if(Number.isFinite(run.qualifyingTime)&&run.qualifyingTime>0)saved.qualifyingTime=run.qualifyingTime;
+      else if(run.qualifying===true)saved.qualifying=true;
+    }
   }
   return cups;
 }
@@ -87,6 +101,8 @@ export function settleCupRace(save, round, course, order) {
   if (!next?.token || !canEnterCup(next.cup,save.car) || next.token !== round.token || next.index !== round.index ||
       next.course !== course || !validOrder(order, next.token)) return null;
   const run = save.cups.runs[round.id];
+  if(run.qualifying)return null;
+  delete run.qualifyingTime;
   run.rounds.push([...order]);
   const {cup} = next;
   const standings = cupStandings(run.rounds,run.token);
@@ -96,10 +112,34 @@ export function settleCupRace(save, round, course, order) {
   if (complete) delete save.cups.runs[cup.id];
   let unlocked = null;
   if (firstWin) {
-    const following = CUPS[CUPS.indexOf(cup) + 1];
+    const list=series(cup.id),following=list[list.indexOf(cup)+1];
     if (following && !cupOpen(save.cups, following.id)) unlocked = following;
     save.cups.won.push(cup.id);
     if (cup.reward && !save.owned.includes(cup.reward)) save.owned.push(cup.reward);
   }
   return {cup, standings, place, complete, firstWin, unlocked, bonus: firstWin ? cup.bonus : 0};
+}
+
+// The opener is always Club Circuit. These are fixed qualifying benchmarks,
+// not simulated laps. Compare the same hundredths that the driver sees.
+export function qualifyingField(cup,run){
+  const pole={rookie:74,club:65,pro:60,master:57}[cup.difficulty];
+  const scale=tournamentOf(run.car).lapFactor/(cup.style==='boost'?1.04:1);
+  const cars=cupGridSize(run.token);
+  return entrants(cars).slice(1).reverse().map((id,i)=>({
+    id,time:Math.round(pole*scale*(1+.18*i/(cars-2))*100)/100
+  }));
+}
+export function cupGridOrder(cup,run){
+  if(run.rounds.length)return [...run.rounds.at(-1)];
+  const field=qualifyingField(cup,run);
+  const order=field.map(row=>row.id);
+  const time=run.qualifyingTime;
+  const start=time?field.filter(row=>row.time<Math.round(time*100)/100).length:order.length;
+  order.splice(start,0,'player');
+  return order;
+}
+export function gridSlot(order,id){
+  const slot=order.length-1-order.indexOf(id);
+  return {s:slot*7,lane:slot%2?2.3:-2.3};
 }

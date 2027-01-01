@@ -1,7 +1,7 @@
 import {prepareCrash} from './crash-review.mjs?v=english-1';
 import {ASSET_VERSION,carSize,VEHICLES} from './race-coupes/catalog.mjs?v=canyon-impact-1';
 import {crashView,airbornePose} from './crash-view.mjs?v=canyon-impact-1';
-import {raceGrid} from './race-coupes/teams.mjs?v=canyon-impact-1';
+import {raceGrid,teams,raceEntry} from './race-coupes/teams.mjs?v=canyon-impact-1';
 import {singleRaceCars,readRaceSetting,rememberRaceSetting,createChaseDistance,nearbyTraffic} from './race-lab.mjs?v=cleanup-six-1';
 import {opponentDetail} from './opponent-detail.mjs?v=cleanup-six-1';
 import {createQuality,topRatio} from './render-quality.mjs?v=course-tour-1';
@@ -10,7 +10,7 @@ import {loadCourseRuntime} from './course-runtime.mjs?v=canyon-impact-1';
 import {createArcade,BOOST,DRIFT} from './drift-boost.mjs?v=canyon-impact-1';
 import {createDriftEffects} from './drift-boost-visuals.mjs?v=canyon-impact-1';
 import {LEVELS,readDifficulty,rememberDifficulty} from './opponent-difficulty.mjs?v=pro-spread-1';
-import {canEnterCup,cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder, CUP_POINTS} from './race-cups.mjs?v=canyon-impact-1';
+import {cupGridOrder,qualifyingField,gridSlot,canEnterCup,cupById, nextCupRound, cupGridSize, cupToken, cupRaceOrder, CUP_POINTS} from './race-cups.mjs?v=canyon-impact-1';
 import {MEDAL_LEVELS,medalsFor} from './course-medals.mjs?v=canyon-impact-1';
 import {createRaceSettlement} from './race-settlement.mjs?v=canyon-impact-1';
 import {firstEnding} from './cup-ending-rules.mjs?v=canyon-impact-1';
@@ -354,9 +354,14 @@ async function boot(){
  let eventNumber;
  async function resetRace(){
   const cup=racingCup&&cupById(racingCup.id);
-  const cars=cup?cupGridSize(racingCup.token):singleRaceCars(params);
-  const seed=cup?racingCup.token+'-'+racingCup.index:[COURSE_META.key,difficulty,raceStyle,eventNumber].join('/');
-  const grid=raceGrid(selected,cars,seed);
+  const run=cup&&save.cups.runs[cup.id],qualifying=racingCup?.qualifying;
+  const cars=qualifying?1:cup?cupGridSize(racingCup.token):singleRaceCars(params);
+  // Keep the entrant index (and its team, number and pace) independent of its grid slot.
+  const seed=cup?racingCup.token+'-0':[COURSE_META.key,difficulty,raceStyle,eventNumber].join('/');
+  const grid=raceGrid(run?.car??selected,cars,seed);
+  grid[0]=selected;
+  const order=cup&&!qualifying?cupGridOrder(cup,run):null;
+  const pole=qualifying?qualifyingField(cup,run)[0].time:null;
   let buildCoupe;
   try{
    buildCoupe=await loadRaceCoupes({cars:grid,distant:opponentLod,course:COURSE_META.key,light:carLight,groundHeight});
@@ -370,19 +375,19 @@ async function boot(){
    return;
   }
   newGarage?.hide();lastRace=null;
-  const context=cup?cup.name+' · '+(racingCup.index+1)+'/'+cup.courses.length+'경기':COURSE_NAME+' · 한 바퀴';
+  const context=qualifying?cup.name+' · 예선':cup?cup.name+' · '+(racingCup.index+1)+'/'+cup.courses.length+'경기':COURSE_NAME+' · 한 바퀴';
   $('pause-course-name').textContent=(cup?context+' · '+COURSE_NAME:context)+(cars>4?' · '+cars+'대':'');
-  $('countdown').dataset.grid=cars>4?cars+'대 출발':'';
+  $('countdown').dataset.grid=qualifying?'예선 · 1위 목표 '+formatTime(pole):order?(order.indexOf('player')+1)+'위 출발 · '+cars+'대':cars>4?cars+'대 출발':'';
   mapOpen=false;$('course-map').hidden=true;
   physics?.dispose();skidMarks.reset();crashCamera.reset();canyonChase?.reset();
   disposeVisuals();
-  const start=speedFeel?.startScene;
+  const start=cup?null:speedFeel?.startScene;
   carWear.end();
   const look=carWear.dress(selected,{...save.garage[selected],...save.livery[selected]},COURSE_META.key);
-  player=makeRacer(track,{car:selected,s:start?.metres??0,lane:start?.lane??-2.3});
-  racers=[player,...Array.from({length:cars-1},(_,i)=>makeRacer(track,{id:'bot'+i,car:grid[i+1],s:7+i*7,lane:i%2?-2.3:2.3}))];
+  player=makeRacer(track,{car:selected,...(order?gridSlot(order,'player'):{s:start?.metres??0,lane:start?.lane??-2.3})});
+  racers=[player,...Array.from({length:cars-1},(_,i)=>makeRacer(track,{id:'bot'+i,car:grid[i+1],...(order?gridSlot(order,'bot'+i):{s:7+i*7,lane:i%2?-2.3:2.3})}))];
   for(const [index,r] of racers.entries()){
-   const coupe=buildCoupe(r.car,index,look,rigs[r.car],opponentLod&&r!==player);
+   const coupe=buildCoupe(r.car,index,index&&run?.number!=null?{...look,number:run.number}:look,rigs[r.car],opponentLod&&r!==player);
    const {full,body,wheels,calipers,lamps,simple}=coupe;
    const root=new T.Group();
    const shadow=carLight.shadow();
@@ -475,12 +480,16 @@ async function boot(){
    const url=new URL(newGarageCourseURL(location.href,returnCourse));
    url.searchParams.delete('cup-return');
    url.searchParams.delete('launch-cup');
-   if(screen==='cups')url.searchParams.set('screen','cups');
+   if(screen==='cups'){
+    url.searchParams.set('screen','cups');
+    url.searchParams.set('cup-style',boostRace?'boost':'normal');
+   }
    returnCourse=null;
    if(url.searchParams.get('course')!==COURSE_META.key&&!renderer.getContext().isContextLost()){progress.navigate(url,courseLoading(url.searchParams.get('course')));return true;}
    url.searchParams.set('course',COURSE_META.key);
-   url.searchParams.delete('screen');url.searchParams.delete('launch-cup');history.replaceState(null,'',url);
+   url.searchParams.delete('screen');url.searchParams.delete('launch-cup');url.searchParams.delete('cup-style');history.replaceState(null,'',url);
   }
+  const cupStyle=racingCup?(boostRace?'boost':'normal'):params.get('cup-style');
   racingCup=null;boostRace=false;arcade=null;driftEffects?.reset();applyBoostRace();
   mapOpen=false;$('course-map').hidden=true;clearInput();mode='menu';drivingSound.stop();
   physics?.dispose();physics=null;
@@ -493,7 +502,7 @@ async function boot(){
    if(persist())refundNotice='슈퍼카가 기본 차가 되어 4,800 C를 돌려받았어요';
    else save.hyperRefundPending=true;
   }
-  syncOptions();newGarage.open(screen,refundNotice);carLight.warm();
+  syncOptions();newGarage.open(screen,refundNotice,cupStyle);carLight.warm();
  }
  function setPause(feedback = false){
   if(!['race','countdown'].includes(mode))return;
@@ -535,7 +544,36 @@ async function boot(){
   button.setAttribute('aria-label','부스터 '+stock+'개'+(boost?' · 사용 중':''));
  }
  function fireBoost(){if(mode==='race'&&arcade?.boost())paintBoost();}
+ function finishQualifying(){
+  const {id,token}=racingCup,cup=cupById(id),run=save.cups.runs[id];
+  if(!run?.qualifying||run.token!==token||run.rounds.length)return toMenu('cups');
+  run.qualifyingTime=elapsed;
+  delete run.qualifying;
+  const order=cupGridOrder(cup,run),place=order.indexOf('player')+1;
+  const field=qualifyingField(cup,run);
+  const saved=persist();
+  if(!saved){delete run.qualifyingTime;run.qualifying=true;}
+  clearInput();drivingSound.stop();carWear.end();
+  $('hud').hidden=$('course-map').hidden=true;
+  $('medal-note').hidden=$('cup-reward').hidden=$('result-service').hidden=$('order-toggle').hidden=true;
+  $('result-title').textContent='예선 완료';
+  $('result-course-name').textContent=cup.name+' · '+COURSE_NAME;
+  $('result-rank').textContent=place+'위';
+  $('result-time').innerHTML='<small>예선 기록</small>'+formatTime(elapsed);
+  $('record-note').textContent=saved?'이 순서로 첫 경기를 시작해요.':'저장하지 못했어요';
+  $('order-title').textContent='첫 경기 출발 순서';
+  showOrder(order.map(id=>({id,time:id==='player'?elapsed:field.find(row=>row.id===id).time})));
+  $('prize-parts').textContent='첫 경기';
+  $('prize').textContent=place+'위 출발';
+  $('total-prize').textContent='다음부터는 도착 순서대로 출발해요.';
+  $('again').parentElement.removeAttribute('data-ending');
+  $('again').textContent='본선 출발';$('again').disabled=!saved;
+  $('result-course').textContent='컵 대회';
+  $('result-course').hidden=$('result-menu').hidden=false;
+  showResult();
+ }
  function finish(){
+  if(racingCup?.qualifying)return finishQualifying();
   const draft=racingCup?structuredClone(save):save;
   const result=settlement.finish(draft,player,racers,elapsed,carWear.of(selected));
   if(!result){if(racingCup)toMenu('cups');return;}
@@ -594,12 +632,12 @@ async function boot(){
  }
  // One list for both: the order of this race, or the cup standings with their points.
  function showOrder(entries){
-  $('race-order').replaceChildren(...entries.map(({id,points},index)=>{
+  $('race-order').replaceChildren(...entries.map(({id,points,time},index)=>{
    const row=document.createElement('li'),dot=document.createElement('i');
    row.dataset.player=String(id==='player');
-   dot.style.setProperty('--car',visuals[resultIndex(id)]?.coupe?.color??'#999');
+   dot.style.setProperty('--car',visuals[resultIndex(id)]?.coupe?.color??teams[resultIndex(id)]?.base??'#999');
    const cell=(text,name='')=>{const span=document.createElement('span');span.textContent=text;span.className=name;return span;};
-   row.append(cell((index+1)+'위'),dot,cell(resultName(id),'who'),cell(points===undefined?'':points+'점'));
+   row.append(cell((index+1)+'위'),dot,cell(resultName(id),'who'),cell(time?formatTime(time):points===undefined?'':points+'점'));
    return row;
   }));
  }
@@ -623,18 +661,19 @@ async function boot(){
  const resultIndex=id=>id==='player'?0:Number(id.slice(-1))+1;
  function resultName(id){
   const index=resultIndex(id);
-  const team=visuals[index]?.coupe;
+  const team=visuals[index]?.coupe??raceEntry('',index,{number:save.cups.runs[racingCup.id].number}).team;
   return team?(id==='player'?'내 차 · ':'')+(team.number?team.number+'번 · ':'')+team.name:(id==='player'?'내 차':'상대 '+index);
  }
  function showCupResult(result){
   $('again').disabled=Boolean(result&&!storageOK);
   $('again').parentElement.toggleAttribute('data-ending',Boolean(lastRace.ending));
   $('result-course').hidden=$('result-menu').hidden=Boolean(lastRace.ending);
-  $('again').textContent=lastRace.ending?'우승 장면 보기':result?(result.complete?'컵 다시 달리기':'다음 경기'):'한 번 더 달리기';
+  $('again').textContent=lastRace.ending?'우승 장면 보기':result?(result.complete?'대회 다시 고르기':'다음 경기'):'한 번 더 달리기';
   $('result-course').textContent=result?'컵 대회':'다른 코스';
   $('cup-reward').hidden=true;
   if(!result)return;
   const {cup,place,complete,firstWin,unlocked}=result;
+  if(!complete&&storageOK)$('again').textContent='다음 경기 · '+lastRace.rank+'위 출발';
   if(complete)$('result-rank').innerHTML='<small>최종</small>'+place+'위';
   if(complete)$('result-title').textContent=place===1?'컵 우승했어요!':place<=3?'시상대에 올랐어요!':'컵을 완주했어요!';
   lastRace.cupTitle=cup.name+' · '+(complete?'최종 '+place+'위':(racingCup.index+1)+'/'+cup.courses.length+'경기 종합 순위');
@@ -677,7 +716,7 @@ async function boot(){
   $('rank').innerHTML=rankOf(player,racers)+'<span>/ '+racers.length+'</span>';
   $('progress').innerHTML=Math.floor(clamp(raceDistance(player)/length*100,0,100))+'<span>%</span>';
   $('time').textContent=formatTime(elapsed);compactMap.draw(player,racers);if(mapOpen)fullMap.draw(player,racers);
-  const telemetry={readout,elapsed,rank:rankOf(player,racers),player,racers,track,course:COURSE_NAME};
+  const telemetry={readout,elapsed,qualifying:racingCup?.qualifying,rank:rankOf(player,racers),player,racers,track,course:COURSE_NAME};
   raceHud?.update(telemetry);paintBoost();
   $('race-progress').style.width=clamp(raceDistance(player)/length*100,0,100)+'%';
   const near=nearbyCar(player,racers),indicator=$('near-car');indicator.hidden=!near;
@@ -715,14 +754,22 @@ async function boot(){
   save.assist=$('assist').checked;save.auto=$('auto-throttle').checked;
   save.car=selected;save.view=view;return resetRace();
  }
- function launchCup(id){
+ function launchCup(id,choice){
   const round=nextCupRound(save.cups,id);
   if(!round||!canEnterCup(round.cup,selected)||!storageOK)return;
   if(!round.token){
    const random=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
    round.token=cupToken(random,6);
-   save.cups.runs[id]={token:round.token,rounds:[]};
+   save.cups.runs[id]={token:round.token,rounds:[],car:selected,number:String(save.livery[selected]?.number??''),...(choice==='qualify'?{qualifying:true}:{})};
    if(!persist()){delete save.cups.runs[id];toMenu('cups');return;}
+  }
+  const run=save.cups.runs[id];
+  // Older saves had no fixed field. Keep the current lineup from here on.
+  run.car??=selected;
+  run.number??=String(save.livery[selected]?.number??'');
+  if(choice==='skip'&&run.qualifying){
+   delete run.qualifying;
+   if(!persist()){run.qualifying=true;toMenu('cups');return;}
   }
   if(round.course!==COURSE_META.key){
    const url=new URL(newGarageCourseURL(location.href,round.course));
@@ -731,7 +778,7 @@ async function boot(){
    progress.navigate(url,courseLoading(round.course));
    return;
   }
-  boostRace=false;racingCup={id,index:round.index,token:round.token};
+  boostRace=round.cup.style==='boost';racingCup={id,index:round.index,token:round.token,qualifying:!!run.qualifying};
   return resetRace();
  }
  const menuLabel = () => returnCourse && returnCourse!==COURSE_META.key ? courseLoading(returnCourse) : '차고 불러오는 중';
@@ -749,6 +796,7 @@ async function boot(){
  onPress('restart',()=>'출발 준비 중',resetRace);
  onTap($('again'),()=>{
   if(lastRace?.ending){openCupEnding(lastRace.ending,true);return;}
+  if(lastRace?.cup?.complete){toMenu('cups');return;}
   progress.run(racingCup?cupLabel(racingCup.id):'출발 준비 중',()=>racingCup?launchCup(racingCup.id):resetRace(),{button:$('again')});
  });
  for(const id of ['back-menu','result-menu'])onPress(id,menuLabel,()=>toMenu());
@@ -945,7 +993,7 @@ async function boot(){
  if(linkedGarage||linkedScreen||linkedCup){
   const url=new URL(location.href);
   if(linkedGarage)url.searchParams.delete('garage');
-  url.searchParams.delete('screen');url.searchParams.delete('launch-cup');history.replaceState(null,'',url);
+  url.searchParams.delete('screen');url.searchParams.delete('launch-cup');url.searchParams.delete('cup-style');history.replaceState(null,'',url);
  }
  if(crashDemo){raceStyle=COURSE_META.key==='park'?'boost':'normal';await startRace();}
  else if(openGarageOnReady)refreshTransferredSave();
@@ -955,4 +1003,4 @@ async function boot(){
  }
  finishEntry();
 }
-function formatTime(seconds){const minutes=Math.floor(seconds/60);return minutes+':'+(seconds%60).toFixed(2).padStart(5,'0');}
+function formatTime(seconds){const ticks=Math.round(seconds*100);return Math.floor(ticks/6000)+':'+(ticks%6000/100).toFixed(2).padStart(5,'0');}

@@ -5,6 +5,8 @@ export const ACTIVE_COURSE_IDS=Object.freeze(['city-geometry-1','geometry-rhythm
 // The boost race keeps its own times and medals, so the ordinary ones stay as they were.
 export const raceRecordId=(courseId,style)=>style==='boost'?'boost:'+courseId:courseId;
 export const BOOST_RECORD_IDS=Object.freeze(['city-geometry-1','geometry-rhythm-1','drift-park-1'].map(id=>raceRecordId(id,'boost')));
+// Three more tracks have drift records only through the cup calendar.
+export const CUP_ONLY_BOOST_IDS=Object.freeze(ACTIVE_COURSE_IDS.map(id=>raceRecordId(id,'boost')).filter(id=>!BOOST_RECORD_IDS.includes(id)));
 // The flat Speed Ring is no longer selectable, but its lap times still round-trip.
 export const FLAT_SPEED_ID='geometry-speed-1';
 export const COURSE_IDS=Object.freeze([...RETIRED_COURSE_IDS,...ACTIVE_COURSE_IDS,FLAT_SPEED_ID]);

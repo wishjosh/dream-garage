@@ -61,7 +61,7 @@ async function activate(element) {
   if (!element || element.disabled) throw new Error('활성화된 검사 버튼을 찾지 못했어요.');
   element.scrollIntoView({block: 'nearest', inline: 'nearest'});
   const action = element.dataset.action;
-  const probe = ['start','launch-cup','course'].includes(action) && element.getAttribute('aria-pressed') !== 'true';
+  const probe = ['start','launch-cup','qualify','skip','course'].includes(action) && element.getAttribute('aria-pressed') !== 'true';
   let calls = 0;
   const count = () => { calls++; };
   if (probe) element.addEventListener('click', count);
@@ -402,11 +402,12 @@ async function shortage() {
     check('컵 보상 잠금',garage('[data-action=buy-look]').disabled && garage('[data-action=buy-look]').textContent.includes('클럽 컵'));
     await action('screen','home');
     await action('screen','records');
-    check('코스 기록 여덟 줄과 컵 네 개',garage('.record-groups').querySelectorAll('.record-row').length===8 && garage('.honours').children.length===4);
+    check('코스 기록 열한 줄과 두 방식의 컵 열 개',garage('.record-groups').querySelectorAll('.record-row').length===11 && garage('.honours').children.length===10);
     await action('screen','home');
     await action('screen','cups');
-    check('컵 네 개와 잠긴 컵',garage('.cup-cards').children.length===4 && garage('[data-value=club]').disabled);
-    await action('launch-cup','rookie');
+    check('컵 다섯 개와 잠긴 컵',garage('.cup-cards').children.length===5 && garage('[data-value=club]').disabled);
+    await action('cup-entry','rookie');
+    await action('skip','rookie');
     const token = read().cups.runs.rookie.token;
     check('루키 컵 첫 경기 시작',mode()==='countdown' && snapshot().cupRound.token===token);
     await click('#pause');

@@ -1,7 +1,7 @@
 import {COLORS,PATTERNS,STICKERS,SWATCH,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=canyon-impact-1';
 import {drawing,patternPaths} from './graphics.mjs?v=garage-coupes-1';
 import {CATALOG} from '../garage-core.mjs?v=canyon-impact-1';
-import {CUPS} from '../race-cups.mjs?v=canyon-impact-1';
+import {ALL_CUPS as CUPS} from '../race-cups.mjs?v=canyon-impact-1';
 import {markPanel} from '../studies/garage-mech/garage-marks.mjs?v=canyon-impact-1';
 import {icon} from '../studies/garage-mech/garage-icons.mjs?v=english-1';
 import {hasStyle, styleChoice, styleNames} from './style-options.mjs?v=canyon-impact-1';

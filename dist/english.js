@@ -7,6 +7,25 @@ const HANGUL = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
 
 // Whole texts. A key is the Korean text of one text node or label, without outer spaces.
 const WORDS = {
+  '첫 경기는 예선 한 바퀴로 출발 순서를 정하거나 맨 뒤에서 바로 시작해요. 두 번째 경기부터는 직전 경기의 도착 순서대로 출발해요. 승점 합계로 컵 우승자를 정해요.':'Set your starting place with one solo lap or start at the back. After that, start in the order you finished the last race. Most points wins the cup.',
+  '드리프트 루키 컵':'Drift Rookie Cup', '드리프트 클럽 컵':'Drift Club Cup', '드리프트 그랑프리':'Drift Grand Prix',
+  '드리프트 마스터 컵':'Drift Master Cup', '드리프트 해치 컵':'Drift Hatch Cup', '드리프트 GT 컵':'Drift GT Cup', '드리프트 하이퍼 컵':'Drift Hyper Cup',
+  '코랄 플레어':'Coral Flare','제이드 펄':'Jade Pearl','오닉스 골드':'Onyx Gold','드리프트 식스':'Drift Six',
+  '드리프트 루키 컵의 산호빛 도색':'Coral paint for winning the Drift Rookie Cup',
+  '드리프트 그랑프리의 비취빛 도색':'Jade paint for winning the Drift Grand Prix',
+  '드리프트 마스터 컵의 검정과 금빛 도색':'Black and gold paint for winning the Drift Master Cup',
+  '청동빛 여섯 갈래 스포츠 휠':'Bronze six-spoke sport wheels',
+  '첫 경기 예선은 선택이에요.':'Qualifying is optional.', '예선 한 바퀴':'Qualify in one lap', '예선':'Qualifying',
+  '혼자 달린 기록으로 출발 순서를 정해요.':'Your solo lap sets your grid position.', '맨 뒤 출발':'Start at the back',
+  '예선을 건너뛰고 바로 경주해요.':'Skip qualifying and race now.', '두 번째 경기부터는 도착 순서대로 출발해요.':'From race two, start in finishing order.',
+  '대회 다시 고르기':'Choose another cup', '예선 완료':'Qualifying complete', '예선 기록':'Lap time',
+  '이 순서로 첫 경기를 시작해요.':'Here is your starting grid.', '첫 경기 출발 순서':'Starting grid', '첫 경기':'First race',
+  '다음부터는 도착 순서대로 출발해요.':'Next time, start in finishing order.', '본선 출발':'Start race',
+  '짧게 돌고 금방 바로 서요':'Short slides, quick recovery', '코너를 힘차게 빠져나가요':'Strong corner exits',
+  '방향을 재빨리 바꿔요':'Quick changes of direction', '부드럽게 미끄러져요':'Gentle, smooth slides',
+  '깊고 길게 미끄러져요':'Long, deep slides', '긴 커브에서 속도를 지켜요':'Holds speed in long turns',
+  '빠른 커브에서도 안정적이에요':'Steady in fast turns', '빠르고 예민하게 돌아요':'Sharp turn-in',
+  '빠르게 자세를 잡고 가속해요':'Fast recovery and acceleration',
   '모래 발자국':'Sand tracks', '사막여우':'Fennec fox', '완주':'Finish', '스피드 링 완주':'Finish Speed Ring',
   '스피드 링을 완주하면 받아요.':'Finish Speed Ring to unlock.', '모래 발자국 획득! 외관에서 붙여 보세요.':'Sand tracks unlocked! Find them in Style.',
   '뒤쪽':'Rear', '뒤쪽 부품':'Rear parts', '디퓨저':'Diffuser', '리어 디퓨저':'Rear diffuser', '제동등':'Lights', '보조 브레이크등':'Extra brake lights',
@@ -142,7 +161,7 @@ const WORDS = {
   '브레이크 바로 위의 ‘R’을 누르고 있어요. 멈춘 상태에서는 천천히 뒤로 가요. 빠르게 달릴 때는 눌러도 반응하지 않아요. 아직 천천히 구르고 있으면 먼저 멈추고, 손을 뗐다가 다시 눌러야 후진해요. 후진 중에는 자동 가속도 멈춰요.': 'Hold the “R” just above the brake. When you have stopped, the car backs up slowly. It does nothing at speed. If you are still rolling, stop first, let go, then press again. Auto gas pauses while you reverse.',
   '경주 설정에서': 'In race setup, your', '대회': 'class', '를 고르면 내 차와 상대 차, 달리는 빠르기가 함께 바뀌어요. 해치백 투어링, GT 레이싱, 하이퍼 레이싱 순으로 빨라져요.': ' comes from the car you drive, and sets the rivals and the pace. Hatch Racing is the slowest, then GT Racing, then Hyper Racing.',
   '드리프트 경주': 'Drift races:',
-  '를 하려면 경주 설정에서 ‘드리프트’를 골라요. 클럽 서킷·리듬 링크·드리프트 파크를 달려요. 드리프트는 이 경주에서만 써요. 방향을 누른 채 브레이크를 톡 치면 차가 옆으로 미끄러지면서 부스터가 차고, 곧은 길에서 ‘부스터’ 버튼을 누르면 잠깐 더 빨라져요. 그림 안내는 경주 설정과 일시정지의 ‘드리프트 방법’에 있어요. 기록과 메달은 일반 경주와 따로 남고, 컵 대회는 일반 경주로 열려요. PC에서는 Shift가 부스터예요.': ' choose “Drift” in race setup to race at Club Circuit, Rhythm Link or Drift Park. Drifting works only in these races. Hold a direction and tap the brake: the car slides and your booster fills. On a straight, press “Boost” to go faster for a moment. “How to drift” in race setup and the pause menu has pictures. Times and medals are kept apart from Classic races, and cups are Classic races. On a PC, Shift is boost.',
+  '를 하려면 경주 설정에서 ‘드리프트’를 골라요. 단판에서는 클럽 서킷·리듬 링크·드리프트 파크를 달려요. 차마다 미끄러지는 각도와 자세를 되찾는 속도가 달라요. 방향을 누른 채 브레이크를 톡 치면 차가 옆으로 미끄러지면서 부스터가 차고, 곧은 길에서 ‘부스터’ 버튼을 누르면 잠깐 더 빨라져요. 그림 안내는 경주 설정과 일시정지의 ‘드리프트 방법’에 있어요. 컵 대회에서도 일반과 드리프트를 고를 수 있어요. 기록과 메달, 우승은 따로 남아요. PC에서는 Shift가 부스터예요.': ' choose “Drift” in race setup to race at Club Circuit, Rhythm Link or Drift Park. Each car has its own slide angle and recovery speed. Hold a direction and tap the brake: the car slides and your booster fills. On a straight, press “Boost” to go faster for a moment. “How to drift” in race setup and the pause menu has pictures. Cups offer Classic and Drift too. Each has its own records, medals and titles. On a PC, Shift is boost.',
   '운전 보조·자동 가속은 차고에서 골라요. 운전 보조는 고속 조향과 미끄러짐 회복을 돕고 자동으로 코스를 돌지는 않아요. 브레이크 페달 위에 주황색 등이 켜지면 곧 코너예요. 등이 꺼질 때까지 속도를 줄여 주세요. 물에 빠지거나 코스에서 크게 벗어나면 잠시 뒤 마지막 안전 지점으로 자동 복귀해요. 짧은 깜빡임이 복귀를 알려줘요. 다른 차와 겹치면 빈자리가 생길 때 복귀해요. 화면 오른쪽 끝의 주황색 ‘복귀’는 한 번 누르면 도로로 돌아가요. 차가 벽에 막히거나 반대로 서면 ‘R’과 ‘복귀’가 밝아져요. 차고나 일시정지에서 차체 움직임을 끄고 비교할 수 있어요. 차체는 가속·제동·코너 힘에 반응하고 바퀴는 도로를 붙잡아요.': 'Choose driving help and auto gas in the garage. Driving help steadies fast steering and slides; it does not drive for you. An orange light over the brake pedal means a corner is near: slow down until it goes out. If you fall in the water or leave the track, the car soon returns to the last safe spot with a short blink. If another car is there, it waits for room. Tap the orange “Reset” at the right edge to go back to the road. “R” and “Reset” light up when you are stuck or facing the wrong way. You can turn off body motion in the garage or the pause menu.',
   'PC: 방향키/WASD · 브레이크 ↓/S/Space · 후진 X · 부스터 Shift · 시점 C · 일시정지 P · 복귀 R': 'PC: arrows/WASD · brake ↓/S/Space · reverse X · boost Shift · camera C · pause P · reset R',
   '달리며 묻은 때는 차고에서 무료로 씻고, 부딪혀 조금 느려진 차는 완주 뒤나 차고에서 고칠 수 있어요. 이번 수리비는 순위 상금의 30%를 넘지 않고, 고치지 않아도 바로 달릴 수 있어요.': 'Wash off dirt for free in the garage. A crash slows the car a little; fix it after the race or in the garage. A repair never costs more than 30% of the prize for your place, and you can race without fixing it.',
@@ -190,6 +209,8 @@ const places = list => { const names = list.split('·').map(say).join(', ').toLo
 
 // Texts built around a value that holds " · " or " + " itself.
 const WHOLE = [
+  [/^(\d+)위 출발$/,m=>'Start '+nth(m[1])],
+  [/^1위 목표 (.+)$/,m=>'Pole time '+m[1]],
   [/^초기화하거나 바꾸기 전 기록\((.+)\)을 보관하고 있어요\.$/, m => 'A backup from before the change is kept (' + say(m[1]) + ').'],
   [/^(상금 .+)를 비롯해 산 부품, 꾸미기, 최고 기록과 컵 우승이 모두 지워져요\.$/, m => 'Parts, car looks, best times and cup wins will all be erased, along with this: ' + say(m[1]) + '.'],
   [/^장착 부품과 선택 부품의 주행 비교\. (.+)$/, m => 'Your part and the new part, side by side. ' + say(m[1])],

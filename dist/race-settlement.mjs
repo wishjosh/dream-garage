@@ -17,7 +17,7 @@ export function createRaceSettlement(courseId,{medals=false,cupRound=null,course
   save.coins=Math.min(1e9,save.coins+prize);save.races++;save.courseBest??={};save.courseBest[courseId]??={};
   const previousBest=save.courseBest[courseId][player.car],record=!Number.isFinite(previousBest)||elapsed<previousBest;
   if(record)save.courseBest[courseId][player.car]=elapsed;
-  const tracks=courseId===RING_ID && Array.isArray(save.unlocked) && !save.unlocked.includes(TRACKS_KEY);
+  const tracks=(courseId===RING_ID||courseId==='boost:'+RING_ID) && Array.isArray(save.unlocked) && !save.unlocked.includes(TRACKS_KEY);
   if(tracks)save.unlocked.push(TRACKS_KEY);
   const service=condition?settleCondition(save,player.car,condition,basePrize):null;
   return {rank,prize,basePrize,medal,cup,record,previousBest,elapsed,service,...(tracks?{tracks:true}:{})};

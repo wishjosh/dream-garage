@@ -2,7 +2,7 @@ import {readCondition} from '../car-service.mjs?v=canyon-impact-1';
 import {normalizeMedals} from '../course-medals.mjs?v=canyon-impact-1';
 import {normalizeStraight} from '../drag/straight-prizes.mjs?v=english-1';
 import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=canyon-impact-1';
-import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS} from '../race-course-ids.mjs?v=course-tour-1';
+import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS, CUP_ONLY_BOOST_IDS} from '../race-course-ids.mjs?v=course-tour-1';
 import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=canyon-impact-1';
 import {RING_ID, TRACKS_KEY, hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=canyon-impact-1';
 
@@ -62,7 +62,7 @@ export function readCoupeGarage(save) {
     livery[car]=readOutfit(ext,car,garage[car],ownedKeys);
   }
   const courses=new Set(Object.keys(save.courseBest??{}));
-  for(const course of [...ACTIVE_COURSE_IDS,...BOOST_RECORD_IDS])if(ext?.courseBest?.[course])courses.add(course);
+  for(const course of [...ACTIVE_COURSE_IDS,...BOOST_RECORD_IDS,...CUP_ONLY_BOOST_IDS])if(ext?.courseBest?.[course])courses.add(course);
   for(const course of courses){
     const times=save.courseBest?.[course]??{};
     const previous=compatible.map(id=>times[id]).filter(Number.isFinite);
@@ -75,7 +75,7 @@ export function readCoupeGarage(save) {
     courseBest[course]=best;
   }
   // Older finishes earn the same decal. Restore it before validating an attached mark.
-  if(!ownedKeys.includes(TRACKS_KEY) && Object.values(courseBest[RING_ID]??{}).some(time=>time>0)){
+  if(!ownedKeys.includes(TRACKS_KEY) && [RING_ID,'boost:'+RING_ID].some(id=>Object.values(courseBest[id]??{}).some(time=>time>0))){
     ownedKeys.push(TRACKS_KEY);
     for(const car of slots)livery[car]=readOutfit(ext,car,garage[car],ownedKeys);
   }

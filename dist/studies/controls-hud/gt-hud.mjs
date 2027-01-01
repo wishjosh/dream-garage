@@ -38,9 +38,9 @@ export function installGrandTouringHud({exteriorOnly = false} = {}) {
  const instrument=root.querySelector('.gt-instrument'),revCells=[...root.querySelectorAll('.gt-rev path')];
  let currentTrack=null,projection=null,markers=[];
  const svgNS='http://www.w3.org/2000/svg';
- function update({readout,elapsed,rank,player,racers,track,course}) {
+ function update({readout,elapsed,qualifying,rank,player,racers,track,course}) {
   if(document.body.dataset.controlsDesign!=='gt')return;
-  refs.rank.textContent=rank;refs.total.textContent='/ '+racers.length;
+  refs.rank.textContent=qualifying?'Q':rank;refs.total.textContent=qualifying?'예선':'/ '+racers.length;
   const progress=Math.max(0,Math.min(100,raceDistance(player)/track.length*100));
   refs.progress.innerHTML=Math.floor(progress)+'<span>%</span>';refs['progress-fill'].style.width=progress+'%';
   const minutes=Math.floor(elapsed/60),seconds=(elapsed%60).toFixed(2).padStart(5,'0');refs.time.textContent=minutes+':'+seconds;

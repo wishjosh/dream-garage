@@ -343,6 +343,8 @@ export function fittedStyle(car,loadout,player) {
   const fit=styleFit(car);
   if(!player||!fit)return null;
   const style=Object.fromEntries(Object.keys(STYLE_OPTIONS).map(group=>[group,styleChoice(group,loadout[group])]));
+  // The bronze prize supplies its forged six spokes on stock hubs. Keep an explicitly fitted shape.
+  if(loadout.wheels==='wheels-drift'&&style.wheelShape==='stock')style.wheelShape='deep';
   const {wheelShape,splitter,exhaust,glass}=style;
   if(Object.values(style).every(id=>id==='stock'))return null;
   const depth=fit.height[style.height]??0, range=fit.arch, relief=Math.max(0,depth-range.free);

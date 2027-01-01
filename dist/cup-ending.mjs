@@ -196,7 +196,7 @@ export function installCupEnding(root, {renderer, makeModel, rigAssets, returnTo
       const cups = endingCups(won,featured);
       if (!cups.length) return false;
       close();
-      const finale = featured===ENDING_FINALE && firstWin;
+      const finale = (featured===ENDING_FINALE||featured==='drift-master') && firstWin;
       const session = {cups,carName,date:localDate(new Date()),started:performance.now()};
       current = session;
       canvas.hidden = false;

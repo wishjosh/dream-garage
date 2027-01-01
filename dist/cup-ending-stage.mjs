@@ -16,7 +16,9 @@ const metals = {
 
 function makeCup(id, featured) {
   // The garage trophy pictogram in profile: a bowl, two handles, a stem and a foot.
-  const [color, width, rise] = metals[id];
+  const drift=id.startsWith('drift-');
+  const [tone, width, rise] = metals[id.replace(/^drift-/,'')];
+  const color=drift?'#ffc96a':tone;
   const group = new T.Group();
   const gold = new T.MeshStandardMaterial({
     color, roughness: .25, metalness: .58, emissive: color, emissiveIntensity: featured ? .16 : .06,
@@ -29,6 +31,13 @@ function makeCup(id, featured) {
     [.31*width,.79+rise],[.30*width,.81+rise],[.27*width,.81+rise],
     [.25*width,.70+rise],[.19,.60],[.12,.53],[.04,.49],[0,.49],
   ]));
+  if(drift){
+    group.children[0].material=new T.MeshStandardMaterial({color:'#20202c',roughness:.22,metalness:.7});
+    for(const [radius,y] of [[.24,.1],[.06,.34],[.299*width,.81+rise]]){
+      const band=new T.Mesh(new T.TorusGeometry(radius,.014,6,36),gold);
+      band.rotation.x=Math.PI/2;band.position.y=y;group.add(band);
+    }
+  }
   for (const sign of [-1,1]) {
     const curve = new T.CubicBezierCurve3(
       new T.Vector3(sign*.28*width,.73+rise,0), new T.Vector3(sign*.62,.83+rise,0),
@@ -245,8 +254,8 @@ export function createEndingStage(canvas, {renderer, model, rigAssets, car, cups
     deck.scale.set(radius/3.16,radius/3.16,1);
     earlier.forEach((trophy,index) => {
       // The left gap in landscape gives the rear wing its own silhouette.
-      const a = rad(!portrait && earlier.length>=5 ? rearAngles[index] : (index-(earlier.length-1)/2)*21);
-      trophy.scale.setScalar(portrait ? .65 : .57);
+      const a = earlier.length>6 ? rad(-73+index*146/(earlier.length-1)) : rad(!portrait && earlier.length>=5 ? rearAngles[index] : (index-(earlier.length-1)/2)*21);
+      trophy.scale.setScalar(earlier.length>6 ? .36 : portrait ? .65 : .57);
       trophy.position.set(centerX+Math.sin(a)*radius,stepY+.189,centerZ-Math.cos(a)*radius);
     });
   }
