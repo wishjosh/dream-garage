@@ -30,12 +30,12 @@ function recordedCars(history,time){
 
 // The replay never writes to the race. At the flag the same physics world
 // resumes, with the game's normal driving guide taking over from the player.
-export function createRunout({physics,order,rank,elapsed,onArrival,history=[],reduced=false,onLive}){
+export function createRunout({physics,order,rank,elapsed,onArrival,history=[],reduced=false,chase=false,onLive}){
  const {track,entries,lapFactor=1}=physics,mine=entries[0],player=mine.r;
  physics.onRaceStep=null;
  const lane=nearestTrack(track,player.x,player.z).lateral;
- const rate=reduced?1:clamp(14/Math.max(1,player.speed),.18,.65);
- const lead=Math.min(reduced?.24:.8*rate,(physics.time-(history[0]?.time??physics.time))*lapFactor);
+ const rate=chase||reduced?1:clamp(14/Math.max(1,player.speed),.18,.65);
+ const lead=chase?0:Math.min(reduced?.24:.8*rate,(physics.time-(history[0]?.time??physics.time))*lapFactor);
  const cut=physics.time;
  let age=0,clock=-lead,tempo=rate,allIn=rank===order.length?0:null;
  let picture=lead>0?recordedCars(history,cut+clock/lapFactor):null;
@@ -70,10 +70,12 @@ export function createRunout({physics,order,rank,elapsed,onArrival,history=[],re
     advance(clock-Math.max(0,previous));
    }
   }
+  // The waterfront finish stays at race speed and leaves the road visible behind the result.
+  if(chase)return age+1e-8>=3.4;
   const end=allIn===null?30:Math.min(30,Math.max(rank===1?4:2,allIn+1.2));
   return age+1e-8>=end;
  }
- return {step,lane,get picture(){return picture;},get age(){return age;},get pace(){return tempo;},get allIn(){return allIn;}};
+ return {step,lane,chase,get picture(){return picture;},get age(){return age;},get pace(){return tempo;},get allIn(){return allIn;}};
 }
 
 // Look up the home straight from just inside the rail. Reframe only on a resize.

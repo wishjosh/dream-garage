@@ -1,0 +1,65 @@
+/* Keep the horizon clear while the car drives under the result. */
+#finish-line.marina-chase {
+  background: linear-gradient(to bottom, #100f17a3, #12142063 42%, #110f171f 78%, #110f1745);
+  animation: marina-shade .27s ease-out both;
+}
+#finish-line.marina-chase .result-flash {
+  --unit: clamp(52px, 17vmin, 100px);
+  top: max(9vh, var(--ui-top));
+  left: 50%;
+  transform: translateX(-50%);
+  grid-template: 'rank title' auto 'rank time' auto / auto auto;
+  align-items: center;
+  gap: 0 calc(var(--unit) * .25);
+  width: max-content;
+  font-size: var(--unit);
+  text-shadow: 0 2px 7px #11132080;
+  animation: marina-shade .18s .06s ease-out both;
+}
+#finish-line.marina-chase #flash-rank {
+  grid-area: rank;
+  color: #ff8d3e;
+  font: 900 1em/.98 var(--garage-font);
+  letter-spacing: -.06em;
+}
+#finish-line.marina-chase #flash-rank sup {
+  font-size: .4em;
+  letter-spacing: -.045em;
+  vertical-align: top;
+  line-height: 1.48;
+  margin-left: .12em;
+}
+.marina-chase .marina-title {
+  grid-area: title;
+  font-size: .44em;
+  line-height: 1.25;
+  letter-spacing: -.04em;
+  font-weight: 850;
+  border-bottom: 2px solid #ff8d3e;
+  padding-bottom: .09em;
+}
+#finish-line.marina-chase #flash-time {
+  grid-area: time;
+  font-size: .29em;
+  font-weight: 650;
+  letter-spacing: .015em;
+  padding: .22em 0 0;
+  animation: marina-shade .2s .27s ease-out both;
+}
+#finish-line.marina-chase button {
+  background: #12131870;
+  border-color: #ffffff55;
+  text-shadow: 0 1px 3px #111420;
+}
+@media (orientation: portrait) {
+  #finish-line.marina-chase .result-flash {
+    --unit: clamp(58px, 20vmin, 104px);
+    top: max(15vh, var(--ui-top));
+  }
+}
+@keyframes marina-shade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #finish-line.marina-chase,
+  #finish-line.marina-chase .result-flash,
+  #finish-line.marina-chase #flash-time { animation: none; }
+}

@@ -18,7 +18,7 @@ export const PANORAMAS=Object.freeze({
   ahead:.56,sun:{longitude:.61,height:8},lift:.004,haze:'#8a6a5a',sunlight:'#ffc08a',skylight:'#a9b4ee',bounce:'#7a5232',sunPower:3,skyPower:.85,ground:[.98,.8,.52]},
  // The towers here reach 45 degrees above the horizon, so this photograph keeps a taller detailed band.
  'marina-city-1':{file:'downtown',title:'Portland Landing Pad',author:'Philip Modin',page:'https://polyhaven.com/a/portland_landing_pad',
-  ahead:.44,sun:{longitude:.599,height:48},lift:.004,haze:'#6d7a8c',sunlight:'#ffe0b0',skylight:'#a9c4f0',bounce:'#5a5750',sunPower:3.6,skyPower:1.35,band:[989,2171],
+  ahead:.44,sun:{longitude:.599,height:48},lift:.004,haze:'#c6deea',sunlight:'#ffe0b0',skylight:'#a9c4f0',bounce:'#5a5750',sunPower:3.6,skyPower:1.35,band:[989,2171],
   // The night has its own photograph, turned so the far bank stands at the end of the start straight.
   night:{file:'harbour-night',title:'Shanghai Bund',author:'Greg Zaal',page:'https://polyhaven.com/a/shanghai_bund',ahead:.64,haze:'#141229',horizon:'4k'}}
 });
@@ -52,6 +52,9 @@ export function panoramaMaterial({overview,horizon,gridLongitude,plain={value:0}
    }`,
   fragmentShader:`
    uniform sampler2D overview,horizon;
+   #ifdef NIGHT_PHOTO
+    uniform sampler2D clouds;
+   #endif
    uniform float gridLongitude,lift,low,span,night,plain;
    uniform vec3 tint;
    varying vec3 direction;
@@ -74,7 +77,14 @@ export function panoramaMaterial({overview,horizon,gridLongitude,plain={value:0}
     float weight=smoothstep(0.,.075,t)*(1.-smoothstep(.925,1.,t));
     vec3 colour=mix(sky,detail,weight);
     #ifdef NIGHT_PHOTO
-    colour=plain>0.?colour:deepSky(colour,d.y);
+    // Open coast in daylight. The night panorama keeps its photographed skyline.
+    if(plain<.5){
+     vec3 air=mix(vec3(.76,.875,.97),vec3(.09,.34,.76),smoothstep(-.06,.45,d.y));
+     vec2 p=d.xz/max(.09,d.y+.105);
+     float cloud=texture2D(clouds,p*.073).r;
+     float puff=smoothstep(.52,.645,cloud)*smoothstep(.015,.16,d.y);
+     colour=mix(air,vec3(.76,.8,.85)+smoothstep(.57,.78,cloud)*.24,puff);
+    }
     #else
     colour=deepSky(colour,d.y);
     #endif
@@ -97,6 +107,28 @@ export function panoramaMaterial({overview,horizon,gridLongitude,plain={value:0}
     #endif
    }`
  });
+}
+
+// Tileable cloud density. Generate once to keep the moving sky to one sample per pixel.
+function cloudLayer(){
+ const n=512,data=new Uint8Array(n*n);
+ let state=1509;
+ const grid=Float32Array.from({length:n*n},()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296));
+ const mix=(a,b,t)=>a+(b-a)*t*t*(3-2*t);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  let v=0,w=.49;
+  for(let s=32;s>=1;s/=2){
+   const i=x/s|0,j=y/s|0,mask=n/s-1,a=i+n*j,b=((i+1)&mask)+n*j,c=n*((j+1)&mask);
+   v+=w*mix(mix(grid[a],grid[b],x/s-i),mix(grid[c+i],grid[c+((i+1)&mask)],x/s-i),y/s-j);
+   w*=.53;
+  }
+  data[y*n+x]=Math.min(255,v*255);
+ }
+ const map=new T.DataTexture(data,n,n,T.RedFormat);
+ map.wrapS=map.wrapT=T.RepeatWrapping;
+ map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
+ map.generateMipmaps=true;map.needsUpdate=true;
+ return map;
 }
 
 const asset=file=>new URL('./assets/panoramas/'+file,import.meta.url).href;
@@ -141,6 +173,7 @@ export async function addPanorama(scene,track,renderer,{sun,hemisphere,night=fal
  // Shared by the sky and the ground that runs into it, so changing the photograph changes both.
  const pictures={overview:{value:null},horizon:{value:null},longitude:{value:view.gridLongitude},plain:{value:0}};
  const sky=new T.Mesh(new T.SphereGeometry(1,64,32),panoramaMaterial({overview:pictures.overview,horizon:pictures.horizon,gridLongitude:pictures.longitude,plain:pictures.plain,lift:spec.lift,band:spec.band,tint,nightPhoto:!!spec.night}));
+ if(spec.night)sky.material.uniforms.clouds={value:cloudLayer()};
  // With the hardware depth test, only uncovered pixels need the night photograph shader.
  sky.name='Course panorama';sky.renderOrder=spec.night?1000:-1000;sky.frustumCulled=false;
  scene.add(sky);

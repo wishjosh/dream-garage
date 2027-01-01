@@ -1,3 +1,4 @@
+import {addWaterfront} from './waterfront.mjs';
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs';
@@ -17,7 +18,12 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  const sun=new T.DirectionalLight('#ffe0b9',2.3);scene.add(sun);
  // A photographed downtown surrounds the city; the sun lights the streets from the same side.
  const view=await addPanorama(scene,track,renderer,{sun,hemisphere:sky,night});
- scene.fog=new T.FogExp2(view.spec.haze,.0005);sun.position.copy(view.sunDirection).multiplyScalar(300);
+ // Marine air separates the distant shoreline from the bright street.
+ scene.fog=new T.FogExp2(view.spec.haze,.0031);
+ renderer.toneMappingExposure=1.02;
+ sun.color.set('#fff0d4');sky.intensity=1.75;
+ view.sunDirection.set(-.44,.65,-1).normalize();
+ sun.position.copy(view.sunDirection).multiplyScalar(300);
  const texLoader=new T.TextureLoader(),gltf=new GLTFLoader();
  async function texture(url,color=false,repeat=1){const t=await texLoader.loadAsync(url);if(color)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
  const [asphalt,roadNormal,rough,wall,wallNormal,grass,facade,palm,leafTexture,leafAlpha]=await Promise.all([
@@ -37,7 +43,7 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
    items.forEach((p,i)=>{
     o.position.set(p.x,p.y,p.z);o.scale.set(p.w,p.h,p.d);o.rotation.set(0,p.angle,0);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
    });
-   mesh.computeBoundingSphere();mesh.name='Marina architecture and streets';
+   mesh.computeBoundingSphere();mesh.name='Marina architecture and streets';mesh.receiveShadow=true;
    if(flat.has(mat))mesh.renderOrder=GROUND_ORDER+(mat===mats.ground?4:mat===mats.pavement?2:0);
    if(items.length>90)localDetails.push({mesh,items,source:mesh.instanceMatrix.array.slice()});
    scene.add(mesh);
@@ -83,8 +89,9 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
    }
    gl_FragColor=vec4(c,1.);}`,side:T.DoubleSide});
  WATER.forEach(p=>polygon(p,-.1,water));
+ const quayStreets=STREETS.map(st=>st.a[1]<-298?{...st,a:[st.a[0],-291]}:st);
  const streetVertices=[],streetUV=[],streetIndices=[];
- for(const street of STREETS){const a=street.a,b=street.b,l=Math.hypot(b[0]-a[0],b[1]-a[1]),angle=Math.atan2(b[0]-a[0],b[1]-a[1]);box(street.width+7,.18,l,(a[0]+b[0])/2,-.06,(a[1]+b[1])/2,mats.pavement,angle);const nx=(b[1]-a[1])/l*street.width/2,nz=-(b[0]-a[0])/l*street.width/2;const i=streetVertices.length/3;
+ for(const street of quayStreets){const a=street.a,b=street.b,l=Math.hypot(b[0]-a[0],b[1]-a[1]),angle=Math.atan2(b[0]-a[0],b[1]-a[1]);box(street.width+7,.18,l,(a[0]+b[0])/2,-.06,(a[1]+b[1])/2,mats.pavement,angle);const nx=(b[1]-a[1])/l*street.width/2,nz=-(b[0]-a[0])/l*street.width/2;const i=streetVertices.length/3;
   for(const [x,z] of [[a[0]-nx,a[1]-nz],[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz]]){
    streetVertices.push(x,.044,z);streetUV.push(x/5,z/5);
   }
@@ -94,16 +101,20 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  streetGeo.setAttribute('position',new T.Float32BufferAttribute(streetVertices,3));
  streetGeo.setAttribute('uv',new T.Float32BufferAttribute(streetUV,2));streetGeo.setIndex(streetIndices);streetGeo.computeVertexNormals();
  const cityRoads=new T.Mesh(streetGeo,mats.road);cityRoads.renderOrder=GROUND_ORDER;scene.add(cityRoads);
- function ribbon(width,y,mat){const v=[],uv=[],idx=[],n=track.frames.length;for(let i=0;i<=n;i++){const f=track.frames[i%n];for(const side of [-1,1]){v.push(f.x+f.rx*width*side,y,f.z+f.rz*width*side);uv.push((side+1)*width/3,i/n*track.length/3);}if(i<n){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.renderOrder=GROUND_ORDER+(mat===raceRoad?-2:-1);scene.add(m);}
+ function ribbon(width,y,mat){const v=[],uv=[],idx=[],n=track.frames.length;for(let i=0;i<=n;i++){const f=track.frames[i%n];for(const side of [-1,1]){v.push(f.x+f.rx*width*side,y,f.z+f.rz*width*side);uv.push((side+1)*width/3,i/n*track.length/3);}if(i<n){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.receiveShadow=true;m.renderOrder=GROUND_ORDER+(mat===raceRoad?-2:-1);scene.add(m);}
  // The lap has its own road: it shines toward the sun by day and is smoothest along the middle when wet.
  const raceRoad=roadSheen(mats.road.clone(),{sunDirection:view.sunDirection,sunColor:view.spec.sunlight,skyColor:view.spec.skylight,metres:3,centre:8.2});
+ raceRoad.color.setRGB(1.32,1.34,1.31);raceRoad.normalScale.setScalar(.07);
  const flow=roadFlow(raceRoad,{metresPerU:3,metresPerV:3});
  ribbon(11.5,.046,mats.pavement);ribbon(8.2,.055,raceRoad);
  // Knee-high barriers leave the streets and the skyline in view; the collision boxes are unchanged.
+ mats.yellow=std('#dbaa53');
  const count=Math.floor(track.length/5),ds=track.length/count;
- for(let i=0;i<count;i++){const f=trackFrame(track,i*ds),a=Math.atan2(f.tx,f.tz);for(const side of [-1,1]){const x=f.x+f.rx*side*8.8,z=f.z+f.rz*side*8.8,prev=trackFrame(track,i*ds-ds/2),next=trackFrame(track,i*ds+ds/2),span=Math.hypot(next.x+next.rx*side*8.8-prev.x-prev.rx*side*8.8,next.z+next.rz*side*8.8-prev.z-prev.rz*side*8.8)+.05;box(.44,.6,span,x,.3,z,mats.concrete,a);if(i%3===0)box(.46,.14,span,x,.5,z,mats.red,a);if(i%2===0)box(.13,.012,4.5,f.x+f.rx*side*7.55,.067,f.z+f.rz*side*7.55,mats.paint,a);}if(i%3===0)box(.12,.012,3,f.x,.068,f.z,mats.paint,a);}
+ for(let i=0;i<count;i++){const f=trackFrame(track,i*ds),a=Math.atan2(f.tx,f.tz);for(const side of [-1,1]){const x=f.x+f.rx*side*8.8,z=f.z+f.rz*side*8.8,prev=trackFrame(track,i*ds-ds/2),next=trackFrame(track,i*ds+ds/2),span=Math.hypot(next.x+next.rx*side*8.8-prev.x-prev.rx*side*8.8,next.z+next.rz*side*8.8-prev.z-prev.rz*side*8.8)+.05;box(.44,.6,span,x,.3,z,mats.concrete,a);if(i%3===0)box(.46,.14,span,x,.5,z,mats.red,a);if(i%2===0)box(.13,.012,4.5,f.x+f.rx*side*7.55,.067,f.z+f.rz*side*7.55,mats.paint,a);}if(f.z<-279.9&&Math.abs(f.tz)<.001){
+   if(f.s>2&&f.s<track.length-1)for(const d of [-.13,.13])box(.115,.01,ds+.015,f.x,.067,f.z+d,mats.yellow,a);
+  }else if(i%3===0)box(.12,.012,3,f.x,.068,f.z,mats.paint,a);}
  // Streets remain visible beyond the barriers at ordinary city intersections.
- for(const street of STREETS){const dx=street.b[0]-street.a[0],dz=street.b[1]-street.a[1],len=Math.hypot(dx,dz),tx=dx/len,tz=dz/len;for(let s=20;s<len;s+=40){const x=street.a[0]+tx*s,z=street.a[1]+tz*s;if(nearestTrack(track,x,z).distance<13||inWater(x,z))continue;box(.15,.012,8,x,.052,z,mats.paint,Math.atan2(tx,tz));}}
+ for(const street of quayStreets){const dx=street.b[0]-street.a[0],dz=street.b[1]-street.a[1],len=Math.hypot(dx,dz),tx=dx/len,tz=dz/len;for(let s=20;s<len;s+=40){const x=street.a[0]+tx*s,z=street.a[1]+tz*s;if(nearestTrack(track,x,z).distance<13||inWater(x,z))continue;box(.15,.012,8,x,.052,z,mats.paint,Math.atan2(tx,tz));}}
  // Low, planted blocks form a civic district rather than a ring of buildings.
  for(const b of BLOCKS){box(b.w+7,.2,b.d+7,b.x,-.01,b.z,mats.pavement);if(b.kind==='park'){box(b.w,.08,b.d,b.x,.12,b.z,mats.grass);box(5,.1,b.d,b.x,.19,b.z,mats.stone);box(b.w,.1,4,b.x,.2,b.z,mats.stone);}}
  // Three tower styles, so the skyline is not one building repeated: blue glass in a grid, warm stone with
@@ -167,7 +178,12 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  function updateFacades(player){
   for(const {group,x,z} of facadeGroups)group.visible=!!player&&player.z<z+5&&Math.hypot(player.x-x,player.z-z)<112;
  }
- // The far skyline is the photographed downtown; only buildings beside the streets are modelled.
+ // Lower hotel across the boulevard marks the turn back into the city.
+ for(const [x,z,h,w] of [[262,-273,32,27],[288,-255,19,18]]){
+  box(w,h,30,x,h/2,z,towerMats[1]);
+  for(let y=3;y<h;y+=3.25)box(w+2,.39,32,x,y,z,mats.stone);
+  box(w+1.2,.7,31,x,h,z,mats.white);
+ }
  // Three terraced towers and an elevated garden are a fictional waterfront landmark.
  for(const x of [20,92,164]){box(32,91,43,x,45.5,610,towerMats[2]);for(let y=12;y<91;y+=12)box(33,.6,44,x,y,610,mats.stone);}box(207,5,52,92,93,610,mats.stone);box(198,.6,44,92,96,610,mats.grass);
  // Bridge rails and repeated steel frames expose the water channel below.
@@ -205,7 +221,7 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
   if((x/19)%2===0)box(.12,9+l*.4,.12,x,(9+l*.4)/2+.9,z,mats.metal);box(.5,.18,.6,x,2.1,z,mats.warm,angle);}
  // Lamps along the bay edge; at night their light lies on the water.
  const bayLamps=[];for(let x=-60;x<230;x+=32){box(.12,6,.12,x,3,277,mats.metal);box(.7,.18,.7,x,6,277,mats.warm);bayLamps.push({x,y:6,z:277,s:-1});}
- box(132,.05,14,-110,.04,-302,mats.pavement);
+ const waterfront=addWaterfront(scene,track,{night});
  // Tropical trees are reused CC0 Kenney models, normalized by their actual bounds.
  const trees=[];for(const b of BLOCKS.filter(b=>b.kind==='park'))for(let x=b.x-b.w/2+10;x<b.x+b.w/2;x+=24)for(const side of [-1,1])trees.push({x,z:b.z+side*(b.d/2-10),h:7.5+(Math.abs(x)%4)});
  for(let x=-60;x<220;x+=28)trees.push({x,z:283,h:8});
@@ -231,7 +247,13 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
    roadReflections.push({x:f.x+f.rx*side*8.62,z:f.z+f.rz*side*8.62,height:.73,width:2.3,length:5,color:kerbBlue,power:.17,s,dx:-f.rx*side*1.6,dz:-f.rz*side*1.6});
   }
  }
- for(let row=0;row<2;row++)for(let col=0;col<16;col++){const f=trackFrame(track,row*.75);box(.95,.016,.7,f.x+f.rx*(col-7.5),.076,f.z+f.rz*(col-7.5),(row+col)%2?mats.white:mats.dark,Math.atan2(f.tx,f.tz));}
+ // Grid boxes run up to the stripe and make the last metres legible.
+ for(let i=0;i<16;i++){
+  const f=trackFrame(track,-8-i*7),z=f.z+(i%2?-3:3);
+  box(.15,.015,2.75,f.x,.074,z,mats.paint);
+  for(const side of [-1,1])box(1.25,.015,.13,f.x-.55,.074,z+side*1.33,mats.paint);
+ }
+ for(let row=0;row<3;row++)for(let col=0;col<16;col++){const f=trackFrame(track,(row-1)*.75);box(.95,.016,.7,f.x+f.rx*(col-7.5),.076,f.z+f.rz*(col-7.5),(row+col)%2?mats.white:mats.dark,Math.atan2(f.tx,f.tz));}
  // A light observation wheel is readable from the channel, without branded geometry.
  const wheel=new T.Group();wheel.position.set(365,36,105);wheel.rotation.y=.6;scene.add(wheel);
  const rimGeo=new T.TorusGeometry(30,.28,5,64),rimMat=std('#dededc'),rimDark=new T.MeshBasicMaterial({vertexColors:true}),rim=new T.Mesh(rimGeo,rimMat);
@@ -248,7 +270,28 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
  for(const mat of [mats.road,mats.pavement,mats.ground,mats.grass,mats.paint])flat.add(mat);
  flush();
  showLightTrial();
- const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:roadside.glows,roadReflections,neon:[roadside,wheelLighting],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,roads:[mats.road,raceRoad],pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water}});
+ // Only static shoreline objects cast into this local map. Reuse it while driving.
+ renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
+ renderer.shadowMap.type=T.PCFShadowMap;
+ sun.castShadow=true;scene.add(sun.target);
+ const shadow=sun.shadow;
+ shadow.mapSize.set(1024,1024);
+ Object.assign(shadow.camera,{left:-59,right:59,top:59,bottom:-59,near:.5,far:240});
+ shadow.camera.updateProjectionMatrix();shadow.normalBias=.04;shadow.bias=-.0004;
+ let cx=Infinity,cz=Infinity;
+ function moveShadow(player){
+  if(!player)return;
+  const x=Math.round(player.x/24)*24,z=Math.round(player.z/24)*24;
+  if(x===cx&&z===cz)return;
+  cx=x;cz=z;sun.target.position.set(x,0,z);
+  sun.position.copy(sun.target.position).addScaledVector(view.sunDirection,125);
+  renderer.shadowMap.needsUpdate=true;
+ }
+ moveShadow(track.frames[0]);
+ roadside.group.traverse(m=>{
+  if(m.isMesh&&m.name.startsWith('Roadside matte'))m.castShadow=m.receiveShadow=true;
+ });
+ const mood=createNightRain({scene,track,renderer,night,lamps:[...lamps,...bayLamps],glows:roadside.glows,roadReflections,neon:[roadside,wheelLighting,waterfront],parts:{sun,hemisphere:sky,view,skyMaterial:view.skyMaterial,roads:[mats.road,raceRoad],pavement:mats.pavement,ground:mats.ground,towers:towerMats,warm:mats.warm,shops:[mats.shops,mats.shopsPink,mats.shopsBlue],water}});
  {
   let flowEnabled=false;
   lightTrial.watch('flow',on=>{flowEnabled=on;if(!on)flow.clear();});
@@ -265,5 +308,5 @@ export async function buildMarinaCity(scene,track,{renderer,night=true}){
    else flow.clear();
   };
  }
- return{mood,roadside,groundHeight:()=>0,update:(_,player)=>{updateFacades(player);updateDetails(player);},tick:dt=>{water.uniforms.time.value+=dt;roadside.tick(dt);},stats:()=>({...roadside.stats,kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadeCount,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
+ return{mood,roadside,groundHeight:()=>0,update:(_,player)=>{moveShadow(player);updateFacades(player);updateDetails(player);},tick:dt=>{water.uniforms.time.value+=dt;roadside.tick(dt);waterfront.tick(dt);},stats:()=>({...roadside.stats,kind:'marina-city',...view.stats,blocks:BLOCKS.length,streets:STREETS.length,waterBodies:WATER.length,sourceFacadeModules:facadeCount,trees:trees.length,boats:boats.length,towerStyles:towerMats.length,bridge:'flat playable deck over visual channel'})};
 }

@@ -51,10 +51,25 @@ tiles.bay=[1024,504,256,160,(a,w,h,l)=>{a.fillStyle='#262c33';a.fillRect(0,0,w,h
 tiles.train=[1024,680,512,64,(a,w,h,l)=>{a.fillStyle='#aeb8bf';a.fillRect(0,0,w,h);a.fillStyle='#1d8fb4';a.fillRect(0,h*.72,w,h*.1);for(let k=0;k<12;k++){a.fillStyle='#26343d';a.fillRect(w*(k+.12)/12,h*.2,w*.063,h*.4);l.fillStyle=k%5===4?'#ffd9a0':'#fff0d2';l.fillRect(w*(k+.12)/12,h*.2,w*.063,h*.4);}}];
 tiles.concrete=[1280,504,256,160,(a,w,h)=>{a.fillStyle='#4a4f55';a.fillRect(0,0,w,h);for(let k=1;k<4;k++){a.fillStyle='rgba(0,0,0,.35)';a.fillRect(k*w/4,0,2,h);a.fillRect(0,k*h/4,w,2);}for(let k=0;k<60;k++){a.fillStyle=`rgba(0,0,0,${.05+(k%5)*.03})`;a.fillRect((k*53)%w,(k*31)%h,3+k%9,20+k%30);}}];
 
+// One printed panel used on the gantry and on the pit wall.
+tiles.harbour=[32,900,1280,150,(c,w,h,l)=>{
+ const sea=c.createLinearGradient(0,0,w,h);sea.addColorStop(0,'#105472');sea.addColorStop(.6,'#073252');sea.addColorStop(1,'#0b7791');
+ c.fillStyle=sea;c.fillRect(0,0,w,h);
+ for(const pen of [c,l]){
+  pen.fillStyle=pen===l?'#778593':'#fff7e9';
+  pen.font='900 italic 106px Arial';pen.textAlign='center';
+  pen.fillText('MARINA  CITY',w*.5,113);
+  for(const d of [0,1])for(let x=0;x<4;x++)for(let y=0;y<3;y++){
+   if((x+y)%2===0)pen.fillRect(52+d*(w-246)+x*35+y*6,22+y*35,35,35);
+  }
+ }
+}];
+
 export async function buildCity({scene,track,renderer,turns}){
  const plants=await loadPlants('trees-country.webp'),sheet=paintSheet(1536,tiles,renderer,{lights:true});
  const kit=createKit({scene,track,renderer,plants,cells:4,leaves:DAY.leaves,haze:DAY.haze,range:[120,620],fill:DAY.fill,sheet});
- const {random,spot,moved,box,bar,strip,plant,quad,at,fits}=kit,glows=[],layout=cityLayout(track);
+ const {random,spot,moved,box,bar,strip,plant,quad,at,fits}=kit,glows=[],layout=cityLayout(track).filter(o=>
+  o.z>=-292 && !(o.z<-245&&o.x+o.w/2>-181&&o.x-o.w/2<-64));
  const glow=(p,u,h,v,color,size,width,{pool=true}={})=>{const [x,y,z]=at(p,u,h,v);glows.push({x,y,z,color,size,width,s:p.s,pool,dx:-p.vx,dz:-p.vz});};
  layout.forEach((o,i)=>{
   const p=spot(o.s,o.side,o.off),look=(i*7+o.group*3)%4,front=-o.d/2,H=o.h,foot=4.5,l=(i*5+o.group)%4;
@@ -68,6 +83,20 @@ export async function buildCity({scene,track,renderer,turns}){
   box(p,o.w,body,o.d,{y:foot+.5,front:'tower'+look,ends:'side'+look,roof:'#14181d'});
   if(H>42){box(p,o.w*step,H-foot-body,o.d*step,{y:foot+.5+body,front:'side'+look,ends:'side'+look,roof:'#14181d'});}
   box(p,o.w*step*.5,2.2,o.d*step*.5,{y:H+.5,colour:'#22282f'});
+  // Balconies and recessed sun screens along the hotels facing the bay.
+  if((o.group===0&&o.side<0)||i%5===2){
+   const stucco=['#ae9d85','#cdc3aa','#9aafaf'][i%3];
+   for(let k=0;k<4;k++){
+    const u=(k/3-.5)*(o.w-.48);
+    box(p,.45,body,1.2,{u,v:front-.44,y:foot+.5,colour:stucco});
+   }
+   for(let y=foot+.45;y<foot+body-.5;y+=3.25){
+    box(p,o.w,.26,1.6,{v:front-.76,y,colour:stucco});
+    box(p,o.w,.53,.09,{v:front-1.48,y:y+.24,colour:'#596d71'});
+    box(p,o.w,.07,.09,{v:front-1.48,y:y+.89,colour:'#ddd7ce'});
+   }
+   box(p,o.w,.32,3.6,{v:front-.92,y:3.66,colour:i%2?'#995938':'#1d4f60'});
+  }
   // One quiet line of light on some towers: an edge, a crown or the underside of the first floor.
   const kind=i%6,colour=i%4===1?'#ffb46a':i%4===3?'#7f9cff':ACCENT;
   if(kind===0||kind===3)for(const u of kind?[-1]:[-1,1])box(p,.16,body,.16,{u:u*(o.w/2+.02),v:front-.04,y:foot+.5,colour:mix(colour,.7),glow:true});
@@ -82,10 +111,10 @@ export async function buildCity({scene,track,renderer,turns}){
  for(const side of [1,-1])for(let s=0;s<lap;s+=6)strip(s,Math.min(lap,s+4.6),side,[[8.62,.66],[8.62,.75]],{colours:[mix(ACCENT,.72)],glow:true,step:4.6});
  // Street trees and benches on the pavement in front of the towers, and rows of trees by the parks and the bay.
  for(let s=18;s<lap;s+=16)for(const side of [1,-1]){
-  const f=spot(s,side,12.1);if(!fits(f,1,1,11.5)||Math.abs(f.x-300)<16&&f.z>170&&f.z<268)continue;
+  const f=spot(s,side,12.1);if(f.z<-289||!fits(f,1,1,11.5)||Math.abs(f.x-300)<16&&f.z>170&&f.z<268)continue;
   const near=layout.some(o=>o.side===side&&Math.abs(o.s-s)<12);
   if(s%32<16){box(f,2.3,.55,1,{colour:'#30363c'});box(f,2.32,.07,1.02,{y:.36,colour:'#ffb566',glow:true});plant(2+(s/16|0)%2,f.x,f.z,2.1,{s:f.s,margin:11,shadow:false,sink:-.45});}
-  else if(!near)plant((s/16|0)%2,f.x,f.z,9+random()*2,{s:f.s,margin:11.4,shadow:false});
+  else if(!near||f.z<-263)plant((s/16|0)%2,f.x,f.z,9+random()*2,{s:f.s,margin:11.4,shadow:false});
  }
  for(const [leg,sides] of [[3,[-1]],[6,[1]],[7,[1]],[8,[1]]])for(const side of sides)for(let s=legStart(track,leg)+8;s<track.turns[leg].s-6;s+=11){
   const p=spot(s,side,18+random()*3);plant(Math.floor(random()*2),p.x,p.z,11+random()*4,{s:p.s,margin:14,shadow:false});
@@ -97,9 +126,19 @@ export async function buildCity({scene,track,renderer,turns}){
 
  // The pits, open to the start line, with a gallery of guests above them.
  for(let i=0;i<14;i++){
-  const p=spot(-46+i*7.6,1,33.5);
-  box(p,7.6,4.6,6,{front:'bay',ends:'concrete'});box(p,7.6,.35,8,{y:4.6,colour:'#20262c'});box(p,7.6,.1,.12,{v:-4.05,y:4.72,colour:ACCENT,glow:true});
-  box(p,7.4,.95,.08,{v:-3.8,y:4.95,colour:'#46525c'});crowd(kit,p,{width:7,v:-2.8,y:4.95,full:.55});
+  const p=spot(-46+i*7.6,-1,19.5);
+  box(p,7.6,4.6,6,{front:'bay',ends:'concrete'});
+  for(const u of [-3.3,3.3])box(p,.23,4.6,.22,{u,v:-3.13,colour:'#aaa490'});
+  box(p,7.5,.68,.2,{v:-3.2,y:3.62,colour:i%3===0?'#9b3520':'#245575'});
+  box(p,7.5,.12,.2,{v:-3.2,y:3.46,colour:'#ddddce'});box(p,7.6,.35,8,{y:4.6,colour:'#20262c'});box(p,7.6,.1,.12,{v:-4.05,y:4.72,colour:ACCENT,glow:true});
+  box(p,7.55,.92,.08,{v:-3.8,y:4.95,front:'harbour',ends:'concrete'});
+  for(const u of [-3.6,3.6])box(p,.18,7.9,.24,{u,v:-3.12,colour:'#e5dac5'});
+  box(p,7.6,.25,8.8,{y:7.93,colour:'#c8c2af'});
+  box(p,7.6,.36,.1,{v:-4.4,y:7.9,colour:'#245675'});
+  crowd(kit,p,{width:7,v:-2.8,y:5.62,full:.8});
+  crowd(kit,p,{width:7,v:-1.75,y:5.85,full:.68});
+  box(p,7.6,.7,1.05,{y:4.94,v:-2.8,colour:'#444e4d'});
+  box(p,7.6,.86,1.15,{y:4.99,v:-1.7,colour:'#696864'});
   if(i%2)glow(p,0,2.2,-3.2,'#ffbf80',10,4.4);
  }
 
@@ -124,7 +163,15 @@ export async function buildCity({scene,track,renderer,turns}){
   box(p,4,3.4,28.4,{y:11,front:'lobby1',ends:'lobby1',colour:'#ffffff',roof:'#14181d'});box(p,4.3,.4,28.4,{y:10.7,colour:'#171c21'});box(p,4.3,.4,28.4,{y:14.4,colour:'#171c21'});box(p,.1,.1,28,{u:-2.2,y:10.6,colour:ACCENT,glow:true});
  }
 
- startGate(kit,{colour:ACCENT,s:2});
+ startGate(kit,{colour:ACCENT,s:0,height:5.85});
+ const gantry=spot(0,1,0);
+ for(const side of [-1,1]){
+  bar(gantry,[0,1.7,side*9.95],[0,5.95,side*6.6],.43,{colour:'#e4dec9'});
+  bar(gantry,[0,3.3,side*9.95],[0,5.95,side*8.35],.18,{colour:'#e4dec9'});
+  box(gantry,1.22,1.38,3.15,{y:5.84,v:side*8.54,colour:'#d7d9d6'});
+ }
+ box(gantry,1.32,1.85,13.95,{y:5.7,colour:'#193848'});
+ quad(gantry,...[[7,5.72],[-7,5.72],[-7,7.55],[7,7.55]].map(([v,h])=>at(gantry,-.68,h,v)),{tile:'harbour'});
  const guides=addGuides(kit,turns,{colour:ACCENT,off:10.35});
  const done=kit.finish({lift:.082});
  // Trains pass now and then; one mesh for both lines.

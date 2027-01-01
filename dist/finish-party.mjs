@@ -35,6 +35,17 @@ export function canSkip(age,event){
  return event.type==='pointerdown'?event.button===0:
   event.type==='keydown'&&!event.repeat&&skipKeys.has(event.code);
 }
+function showChaseResult(flash,rank){
+ // The elapsed time was already formatted from the official result in game.mjs.
+ const en=document.documentElement.lang==='en';
+ const place=flash.querySelector('#flash-rank'),suffix=document.createElement('sup');
+ suffix.textContent=en?(['','st','nd','rd'][rank]||'th'):'위';
+ place.replaceChildren(String(rank),suffix);
+ const title=document.createElement('b');
+ title.className='marina-title';
+ title.textContent=en?(rank===1?'Race won':'Finished'):(rank===1?'우승':'완주');
+ flash.append(title);
+}
 export function installFinish(root,{audio,sound,camera,track,groundHeight,done}){
  const arrivals=root.querySelector('ol'),skip=root.querySelector('button'),canvas=root.querySelector('canvas');
  let flagTime=null,history=[],run=null,rank=0,resuming=false,skipKey=null;
@@ -45,7 +56,7 @@ export function installFinish(root,{audio,sound,camera,track,groundHeight,done})
   audio.play(finishSoundFor(rank));
  }
  function place(){
-  if(!run)return;
+  if(!run||run.chase)return;
   placeFinishCamera(camera,track,groundHeight,run.lane);
   if(!canvas.hidden&&flagTime!==null)sprinkle(canvas,run.age-flagTime,rank);
  }
@@ -73,15 +84,19 @@ export function installFinish(root,{audio,sound,camera,track,groundHeight,done})
  });
  // The rain and the spray slow down with the cars.
  return {place,watch(physics){history=watchFinish(physics);},get picture(){return run?.picture;},end:()=>close(true),get pace(){return run?Math.min(1,run.pace):1;},
-  begin({physics,order,elapsed,place:position,team,reduced,onLive}){
+  begin({physics,order,elapsed,place:position,team,reduced,onLive,chase=false}){
    rank=position;resuming=false;
    sound.fadeOut();flagTime=null;
-   root.querySelector('.result-flash').hidden=true;
+   root.classList.toggle('marina-chase',chase);
+   const flash=root.querySelector('.result-flash');
+   flash.hidden=true;
+   flash.querySelector('.marina-title')?.remove();
+   if(chase)showChaseResult(flash,rank);
    canvas.getContext('2d')?.clearRect(0,0,canvas.width,canvas.height);
    arrivals.replaceChildren();
    skip.hidden=true;root.hidden=false;
-   canvas.hidden=reduced||rank>3;
-   run=createRunout({physics,order,rank,elapsed,history,reduced,onLive,onArrival(id,position){
+   canvas.hidden=chase||reduced||rank>3;
+   run=createRunout({physics,order,rank,elapsed,history,reduced,chase,onLive,onArrival:chase?null:(id,position)=>{
     const {name,color}=team(id),row=document.createElement('li');
     const number=document.createElement('strong'),dot=document.createElement('i');
     number.textContent=position+'위';dot.style.setProperty('--car',color);

@@ -115,6 +115,33 @@ test('a close finish shows the actual two lanes, steering and wheel rotation wit
  }
 });
 
+test('Marina keeps the live cars at normal speed for 3.4 seconds in first and last place',()=>{
+ const marina=raceCourse('marina').create();
+ for(const won of [true,false]){
+  const racers=['player','bot0'].map((id,i)=>makeRacer(marina,{id,car,lane:i?2:-2,s:marina.length-(i&&won?280:0)}));
+  const physics=new RacePhysics(marina,racers,{[car]:roadRig},{difficulty:'club',finishDriveThrough:true});
+  try{
+   for(const e of physics.entries){
+    e.s.u=45;physics.sync(e,false);
+    if(!e.index||!won)Object.assign(e.r,{finished:true,finishTime:e.index?59:60});
+   }
+   const start=racers[0].x;
+   const order=won?['player','bot0']:['bot0','player'];
+   const run=createRunout({physics,order,rank:won?1:2,elapsed:60,chase:true,
+     history:[{time:-.5,cars:[]}],reduced:!won});
+   for(let tick=1;tick<=204;tick++){
+    assert.equal(run.picture,null);
+    assert.equal(run.pace,1);
+    assert.equal(run.step(1/60),tick===204);
+    assert.ok(Math.abs(physics.time-tick/60)<1e-7);
+   }
+   assert.ok(racers[0].x>start+90);
+   assert.equal(racers[0].finishTime,60);
+   assert.equal(run.allIn,won?null:0);
+  }finally{physics.dispose();}
+ }
+});
+
 test('a car in flight keeps its exact crossing pose and physical state on the camera cut',()=>{
  const r=makeRacer(track,{car,s:track.length});
  const p=new RacePhysics(track,[r],{[car]:roadRig});
