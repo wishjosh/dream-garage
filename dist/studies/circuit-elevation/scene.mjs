@@ -12,7 +12,7 @@ import * as T from '../../vendor/three.module.js';
 import {roadSheen} from '../../road-sheen.mjs?v=english-1';
 import {trackFrame} from '../../race-core.mjs?v=marina-cups-1';
 import {canyonRocks} from './canyon-plan.mjs?v=marina-cups-1';
-import {buildCanyon} from '../../roadside/canyon.mjs?v=marina-cups-1';
+import {buildCanyon} from '../../roadside/canyon.mjs?v=world-tour-1';
 import {flatCircuitTurns} from '../../track-turns.mjs?v=marina-cups-1';
 import {kerbStrip} from '../../fine-motion.mjs?v=marina-cups-1';
 import {DATA} from './data.mjs';

@@ -4,7 +4,7 @@
 import {DRIFT_PROFILES} from './drift-profiles.mjs?v=marina-cups-1';
 import {clamp,angleDelta,trackFrame,nearestTrack} from './race-core.mjs?v=marina-cups-1';
 import {DT} from './handling-physics.mjs?v=english-1';
-import {steerGrip} from './race-handling.mjs?v=marina-cups-1';
+import {steerGrip} from './race-handling.mjs?v=world-tour-1';
 import {assistedSteer} from './driver-feel.mjs?v=shift-steer-1';
 import {stepBodyMotion} from './body-motion.mjs?v=deeper-squat-1';
 

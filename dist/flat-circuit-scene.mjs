@@ -1,4 +1,4 @@
-import {roadsideShadows} from './roadside/course-shadows.mjs';
+import {roadsideShadows} from './roadside/course-shadows.mjs?v=world-tour-1';
 import * as T from './vendor/three.module.js';
 import {trackFrame} from './race-core.mjs?v=marina-cups-1';
 import {flatCircuitTurns} from './track-turns.mjs?v=marina-cups-1';
@@ -9,9 +9,9 @@ import {PANORAMAS,addPanorama,blendGround,groundPictures} from './course-panoram
 
 // The roadside of each course: what stands beside the road all the way round.
 const ROADSIDES={
- 'city-geometry-1':()=>import('./roadside/country.mjs?v=marina-cups-1').then(m=>m.buildCountry),
- 'geometry-rhythm-1':()=>import('./roadside/alpine.mjs?v=marina-cups-1').then(m=>m.buildAlpine),
- 'drift-park-1':()=>import('./roadside/festival.mjs?v=marina-cups-1').then(m=>m.buildFestival)
+ 'city-geometry-1':()=>import('./roadside/country.mjs?v=world-tour-1').then(m=>m.buildCountry),
+ 'geometry-rhythm-1':()=>import('./roadside/alpine.mjs?v=world-tour-1').then(m=>m.buildAlpine),
+ 'drift-park-1':()=>import('./roadside/festival.mjs?v=world-tour-1').then(m=>m.buildFestival)
 };
 const asphaltURL=new URL('./assets/materials/asphalt-color.jpg',import.meta.url).href;
 // The same surface as the other courses, at half the size: 40 KB instead of 2.1 MB.

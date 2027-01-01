@@ -1,5 +1,5 @@
-import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=marina-cups-1';
-import {addGuides,startGate} from './guides.mjs';
+import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=world-tour-1';
+import {addGuides,startGate} from './guides.mjs?v=world-tour-1';
 import {mix,weather} from './paint.mjs?v=marina-cups-1';
 import {crowd,flags,floodlight,lights} from './props.mjs?v=english-1';
 

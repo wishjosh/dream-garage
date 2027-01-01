@@ -1,7 +1,7 @@
-import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=marina-cups-1';
+import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=world-tour-1';
 import {createBreakables} from './breakables.mjs?v=english-1';
 import {closeBack} from './rock-back.mjs?v=english-1';
-import {addGuides,startGate} from './guides.mjs';
+import {addGuides,startGate} from './guides.mjs?v=world-tour-1';
 import {metal,weather} from './paint.mjs?v=marina-cups-1';
 import {flags,stand} from './props.mjs?v=english-1';
 

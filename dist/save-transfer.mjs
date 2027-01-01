@@ -1,11 +1,11 @@
-import {HYPER_ORDER_KEY,HYPERCAR_KEY,SUPERCAR_KEY,normalizedExtension,readOutfit} from './race-coupes/save.mjs?v=marina-cups-1';
+import {HYPER_ORDER_KEY,HYPERCAR_KEY,SUPERCAR_KEY,normalizedExtension,readOutfit} from './race-coupes/save.mjs?v=world-tour-1';
 import {STYLE_OPTIONS,STYLE_PRICES} from './race-coupes/style-options.mjs?v=marina-cups-1';
 import {COURSE_IDS} from './race-course-ids.mjs?v=marina-cups-1';
-import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=marina-cups-1';
+import {CARS,CATEGORIES,CATALOG,DEFAULT_LOADOUT,normalizeSave,itemById} from './garage-core.mjs?v=world-tour-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
 
-import {ALL_CUPS as CUPS, normalizeCups} from './race-cups.mjs?v=marina-cups-1';
-import {normalizeMedals} from './course-medals.mjs?v=marina-cups-1';
+import {ALL_CUPS as CUPS, normalizeCups} from './race-cups.mjs?v=world-tour-1';
+import {normalizeMedals} from './course-medals.mjs?v=world-tour-1';
 
 // v2 starts with the December 2026 prize and price tables. The v1 record stays in the browser untouched.
 export const SAVE_KEY='hojin-city-gp:save:v2';

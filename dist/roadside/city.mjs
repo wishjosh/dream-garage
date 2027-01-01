@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.module.js';
 import {seeded} from '../course-scenery.mjs?v=marina-cups-1';
 import {cityLayout,legStart} from '../marina-city/city-plan.mjs?v=marina-cups-1';
-import {createKit,loadPlants,paintSheet} from './kit.mjs?v=marina-cups-1';
-import {addGuides,startGate} from './guides.mjs';
+import {createKit,loadPlants,paintSheet} from './kit.mjs?v=world-tour-1';
+import {addGuides,startGate} from './guides.mjs?v=world-tour-1';
 import {garage,mix} from './paint.mjs?v=marina-cups-1';
 import {crowd} from './props.mjs?v=english-1';
 

@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
 import {nearestTrack} from '../race-core.mjs?v=marina-cups-1';
-import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=marina-cups-1';
-import {addGuides,startGate} from './guides.mjs';
+import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=world-tour-1';
+import {addGuides,startGate} from './guides.mjs?v=world-tour-1';
 import {bricks,garage,mix,opening,shingles,stones,weather} from './paint.mjs?v=marina-cups-1';
 import {crowd,flags,mast,stand} from './props.mjs?v=english-1';
 import {deepSky} from '../deep-look.mjs?v=deep-color-1';
