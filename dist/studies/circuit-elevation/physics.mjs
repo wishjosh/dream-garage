@@ -1,3 +1,4 @@
+import {looseGrip} from '../../race-handling.mjs?v=canyon-impact-1';
 import {spectatorVariant,withinSpectatorPaving} from './spectators.mjs';
 import {canyonRocks} from './canyon-plan.mjs?v=canyon-impact-1';
 import {facilityVariant,facilityColliders,withinYard} from './facilities.mjs';
@@ -83,9 +84,10 @@ export class RacePhysics extends FlatPhysics{
   }
   const priorU=e.s.u;
   const gradient=terrainGradient(e.s.x,e.s.z),grade=gradient.x*Math.sin(e.s.heading)+gradient.z*Math.cos(e.s.heading),sideGrade=gradient.x*Math.cos(e.s.heading)-gradient.z*Math.sin(e.s.heading);
-  const surface=this.surface(e),factor=surface==='grass'?.58:surface==='runoff'?.88:1,original=e.config;
+  const surface=this.surface(e),original=e.config;
+  const factor=looseGrip(surface,this.canyon?original.sandGrip:1);
   const contacts=e.r.grounded??4,normal=clamp((G+(e.ground?.acceleration||0))/G,.75,1.15)*(contacts/4);
-  e.config={...original,frontMu:original.frontMu*factor*normal,rearMu:original.rearMu*factor*normal,engine:original.engine*(contacts/4),brake:original.brake*factor*(contacts/4)};
+  e.config={...original,frontMu:original.frontMu*factor*normal,rearMu:original.rearMu*factor*normal,engine:original.engine*(contacts/4),brake:original.brake*looseGrip(surface)*(contacts/4)};
   e.s.u-=G*grade*FIXED_DT;e.s.v-=G*sideGrade*FIXED_DT;
   super.drive(e,input,assist);e.config=original;
   if(surface==='grass'){const k=Math.exp(-FIXED_DT*.8);e.s.u*=k;e.s.v*=k;}

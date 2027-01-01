@@ -4,7 +4,7 @@ import {normalizeStraight} from '../drag/straight-prizes.mjs?v=english-1';
 import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=canyon-impact-1';
 import {ACTIVE_COURSE_IDS, BOOST_RECORD_IDS} from '../race-course-ids.mjs?v=course-tour-1';
 import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=canyon-impact-1';
-import {hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=canyon-impact-1';
+import {RING_ID, TRACKS_KEY, hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=canyon-impact-1';
 
 // Keep registered slots across builds even if their assets are temporarily disabled.
 const slots=Object.keys(VEHICLES);
@@ -73,6 +73,11 @@ export function readCoupeGarage(save) {
       else if(!ext && ['coupe-c','coupe-d'].includes(car) && previous.length) best[car]=Math.min(...previous);
     }
     courseBest[course]=best;
+  }
+  // Older finishes earn the same decal. Restore it before validating an attached mark.
+  if(!ownedKeys.includes(TRACKS_KEY) && Object.values(courseBest[RING_ID]??{}).some(time=>time>0)){
+    ownedKeys.push(TRACKS_KEY);
+    for(const car of slots)livery[car]=readOutfit(ext,car,garage[car],ownedKeys);
   }
   // b46703a rejects unknown top-level fields, but accepts and skips optional fields in cups.
   const {garageCoupes,...cups}=save.cups,straight=normalizeStraight(ext?.straight);

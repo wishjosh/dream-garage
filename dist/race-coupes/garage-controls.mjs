@@ -7,13 +7,14 @@ import {icon} from '../studies/garage-mech/garage-icons.mjs?v=english-1';
 import {hasStyle, styleChoice, styleNames} from './style-options.mjs?v=canyon-impact-1';
 
 // Everything that changes how the car looks, in one room. Paint and wheels are catalogue parts.
-export const LOOKS={paint:'색',pattern:'무늬',accent:'무늬 색',wheels:'휠',wheelShape:'휠',wing:'날개',number:'번호',sticker:'스티커',splitter:'앞',exhaust:'배기구',height:'높이',glass:'유리'};
+export const LOOKS={paint:'색',pattern:'무늬',accent:'무늬 색',wheels:'휠',wheelShape:'휠',wing:'날개',number:'번호',sticker:'스티커',splitter:'앞',exhaust:'뒤쪽',height:'높이',glass:'유리'};
 const lookIcons={paint:'paint',pattern:'pattern',accent:'palette',wheels:'wheel',wheelShape:'wheel',wing:'wing',number:'number',sticker:'sticker',
-  splitter:'splitter',exhaust:'exhaust',height:'height',glass:'glass'};
+  splitter:'splitter',exhaust:'exhaust',diffuser:'diffuser',stopLamp:'stopLamp',height:'height',glass:'glass'};
 const sections={paint:'색칠',marks:'붙이기',parts:'부품'};
 const sectionIcons={paint:'palette',marks:'sticker',parts:'tune'};
 const groups={paint:['paint','pattern','accent','glass'],marks:['number','sticker'],parts:['wheelShape','wing','splitter','exhaust','height']};
-const sectionOf=group=>Object.keys(groups).find(section=>groups[section].includes(group==='wheels'?'wheelShape':group));
+const rear={exhaust:'배기구',diffuser:'디퓨저',stopLamp:'제동등'};
+const sectionOf=group=>Object.hasOwn(rear,group)?'parts':Object.keys(groups).find(section=>groups[section].includes(group==='wheels'?'wheelShape':group));
 export const firstLook=(section,car)=>section==='parts'&&!hasStyle(car)?'wheels':groups[section]?.[0];
 export const fittedLook=group=>group==='wheels'||group==='wing'||Boolean(styleNames(group));
 export const isPart=group=>group==='paint'||group==='wheels';
@@ -72,7 +73,7 @@ export function exteriorRoom(save,group,trying=null,notice='',partImages=null,sp
   const entries=Object.fromEntries(keys.map(key=>[key,LOOKS[key]]));
   const vehicle=`<div class="tuning-vehicle"><div data-stage-slot></div><div class="look-navigation">
     ${categoryTabs('외관 묶음','look-section',sections,sectionIcons,section)}
-    ${categoryTabs('외관 항목','look-group',entries,lookIcons,group==='wheels'&&hasStyle(save.car)?'wheelShape':group)}
+    ${categoryTabs('외관 항목','look-group',entries,lookIcons,group==='wheels'&&hasStyle(save.car)?'wheelShape':Object.hasOwn(rear,group)?'exhaust':group)}
     </div></div>`;
   if(group==='number' || group==='sticker'){
     return `<div class="tuning-grid">${vehicle}${markPanel(save,group,spot,trying,notice,orderButton)}</div>`;
@@ -82,10 +83,11 @@ export function exteriorRoom(save,group,trying=null,notice='',partImages=null,sp
   const heading=`<h2>${shown.name}</h2>${shown.worn?'':'<small>미리 보는 중</small>'}`;
   const wheelTabs=(group==='wheelShape'||group==='wheels')&&hasStyle(save.car)
     ? categoryTabs('휠 모양과 색','wheel-view',{wheelShape:'모양',wheels:'색'},lookIcons,group) : '';
-  const body=`<div class="look-options" aria-label="${LOOKS[group]} 고르기">${options.map(option=>
+  const rearTabs=Object.hasOwn(rear,group)?categoryTabs('뒤쪽 부품','look-group',rear,lookIcons,group):'';
+  const body=`<div class="look-options" aria-label="${rear[group]??LOOKS[group]} 고르기">${options.map(option=>
     `<button class="look" data-action="look" data-value="${option.id}" aria-label="${optionName(option)}" aria-pressed="${option===shown}" title="${option.name}">${sample(save,group,option,partImages)}${fittedLook(group)?`<span class="fitted-name">${option.name.replace(/ 휠$/,'')}</span>`:''}${optionMark(option)}</button>`).join('')}</div>`;
   const footer=orderButton(shown,save.coins,{worn:'사용 중',wear:'사용',wearAction:'look',buyAction:'buy-look'});
   return `<div class="tuning-grid">${vehicle}
-    <section class="parts panel look-panel" data-group="${group}"${fittedLook(group)?' data-fitted':''}>${wheelTabs}<div class="look-heading">${heading}</div>${body}
+    <section class="parts panel look-panel" data-group="${group}"${fittedLook(group)?' data-fitted':''}>${wheelTabs}${rearTabs}<div class="look-heading">${heading}</div>${body}
     <div class="order-footer">${notice?`<small class="notice">${notice}</small>`:''}${footer}</div></section></div>`;
 }

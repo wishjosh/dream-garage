@@ -77,12 +77,13 @@ export function tailLamp(brake,guide,step,detail=null){
   return mat;
 }
 // One finish pass per rigid part, including the complete wheel.
-function bodyFinish(bodyColor,wheelColor,brake,guide,step,recess=.10,detail=null,ownInk=null){
+function bodyFinish(bodyColor,wheelColor,brake,stopSignal,guide,step,recess=.10,detail=null,ownInk=null){
   const mat=new T.MeshStandardMaterial({name:'Finish',vertexColors:true});
   mat.onBeforeCompile=shader=>{
     panelPosition(shader,guide,step);
     Object.assign(shader.uniforms,detail);
     shader.uniforms.brake=brake;
+    shader.uniforms.stopSignal=stopSignal;
     shader.uniforms.recess={value:recess};
     const edge=new T.Color(bodyColor);
     if(.2126*edge.r+.7152*edge.g+.0722*edge.b<.025)edge.set('#bec5cd');
@@ -91,7 +92,7 @@ function bodyFinish(bodyColor,wheelColor,brake,guide,step,recess=.10,detail=null
     shader.uniforms.ownInk={value:new T.Color(ownInk||0)};
     shader.vertexShader='attribute vec4 color_1; varying vec4 surface;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\nsurface=color_1;');
-    shader.fragmentShader=tailLine+'uniform float brake,recess; uniform vec2 rearHub; varying vec4 surface; uniform vec3 rimColor,bodyColor,ownInk;\n'+shader.fragmentShader
+    shader.fragmentShader=tailLine+'uniform float brake,recess,stopSignal; uniform vec2 rearHub; varying vec4 surface; uniform vec3 rimColor,bodyColor,ownInk;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         // The parts that carry the car's own colour, unless the catalogue gives them another.
@@ -105,7 +106,9 @@ function bodyFinish(bodyColor,wheelColor,brake,guide,step,recess=.10,detail=null
       // Bare metal mirrors the surroundings, but a small pipe must not turn as blue as the sky.
       .replace('#include <lights_fragment_end>','radiance=mix(vec3(dot(radiance,vec3(.2126,.7152,.0722))),radiance,.35);\n#include <lights_fragment_end>')
       .replace('#include <opaque_fragment>',`
-        if(surface.a< -1.5){
+        if(surface.a< -2.5){
+          outgoingLight=vec3(.095,.001,.002)+stopSignal*vec3(1.35,.001,.005);
+        }else if(surface.a< -1.5){
           // Polished lips pick up the light guides on their upward bevel.
           float facing=max(0.,dot(normal,normalize(mat3(viewMatrix)*vec3(0.,1.,0.))));
           float spill=exp(-4.*tailDistance())*facing*mix(.36,1.,brake);
@@ -441,7 +444,8 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
     const lamp=tailLamp(brakeLight,guide,row.tailStep,shapes);
     if(detail?.flanks)ink.defines.SHAPED_FLANKS=detail.flanks.toFixed(2);
     if(detail?.sash)ink.defines.SASH_RISE=detail.sash.toFixed(3);
-    const finish=bodyFinish(team.base,wheelColor,brakeLight,guide,row.tailStep,row.tailRecess,shapes,row.detailInk);
+    const stopSignal={value:course==='garage'?1:0};
+    const finish=bodyFinish(team.base,wheelColor,brakeLight,stopSignal,guide,row.tailStep,row.tailRecess,shapes,row.detailInk);
     const headGuide=detail&&new HeadGuide(detail),lampCover=detail&&new LampCover(detail);
     // The shape of the tail lamp and the close-up detail go together in one program.
     const tailKind={...detail&&{CAR_DETAIL:1},...row.tailFork&&{FORKED_TAIL:1},...row.verticalTail&&{VERTICAL_TAIL:1}};
@@ -525,6 +529,7 @@ export async function loadRaceCoupes({cars=[DEFAULT_CAR],keepParked,distant=fals
         });
         const brake=r.braking||r.driveMode==='reverse';
         brakeLight.value=brake?1:0;
+        stopSignal.value=r.braking&&!worn?.lampOut?1:0;
         tailAt[3]=worn?.lampOut?0:1;r.tailAt=tailAt;
       }
       function sync(r) {

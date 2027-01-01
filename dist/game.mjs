@@ -554,6 +554,7 @@ async function boot(){
   $('result-title').textContent=rank===1?'우승했어요!':'멋지게 완주했어요!';$('result-rank').textContent=rank+'위';$('result-course-name').textContent=COURSE_NAME+(boostRace?' · 드리프트 · ':' · 한 바퀴 · ')+LEVELS[racingCup?cupById(racingCup.id).difficulty:difficulty].name;$('result-time').innerHTML='<small>완주 기록</small>'+formatTime(elapsed);$('flash-rank').textContent=rank+'위';$('flash-time').textContent=formatTime(elapsed);
   $('prize').textContent='+'+prize.toLocaleString()+' C';$('prize-parts').textContent=prizeParts(result);$('total-prize').textContent='모은 상금 '+save.coins.toLocaleString()+' C';
   $('record-note').textContent=(storageOK?(Number.isFinite(previousBest)?record?'이 차의 최고 기록보다 '+(previousBest-elapsed).toFixed(2)+'초 빨랐어요.':'이 차의 최고 기록까지 '+Math.max(0,elapsed-previousBest).toFixed(2)+'초 남았어요.':'이 코스에서 이 차의 첫 기록을 남겼어요.'):(saveConflict?'다른 탭에서 기록이 바뀌었어요. 이 탭을 다시 열어 주세요.':'이 브라우저에서는 기록을 저장할 수 없어요.'))+(boostRace?' 드리프트 '+arcade.state.drifts+'번 · 부스터 '+arcade.state.boosts+'번':'');
+  if(result.tracks&&saved)$('record-note').textContent='모래 발자국 획득! 외관에서 붙여 보세요.';
   const order=cupRaceOrder(player,racers,rank);
   lastRace.order=order.map((id,i)=>({id,points:cup?CUP_POINTS[i]:undefined}));
   showCupResult(cup);showRaceOrder(Boolean(cup?.complete));showRepair();

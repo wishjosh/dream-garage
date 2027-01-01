@@ -84,6 +84,9 @@ export function styleThumbnails(group,options) {
       if(group==='splitter'){
         aim.set(center.x,box.min.y+size.y*.18,box.max.z-size.z*.024);
         camera.position.copy(aim).add(new T.Vector3(-.36,.19,3.75));
+      }else if(group==='diffuser'||group==='stopLamp'){
+        aim.set(center.x,box.min.y+size.y*(group==='diffuser'?.21:.48),box.min.z+size.z*.045);
+        camera.position.copy(aim).add(new T.Vector3(-.23,.15,-2.68));
       }else if(group==='exhaust'){
         aim.set(center.x,box.min.y+size.y*.37,box.min.z+size.z*.045);
         camera.position.copy(aim).add(new T.Vector3(-.32,.20,-3.75));

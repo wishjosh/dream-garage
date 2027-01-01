@@ -29,6 +29,7 @@ export const CATALOG=[
  {id:'engine-gt',category:'engine',name:'GT 엔진',price:2000,description:'속도가 붙을수록 힘차게 · 긴 직선에서 더 빨라요',force:1.17,maxSpeed:1.17,rollingForce:1.1},
  {id:'tires-stock',category:'tires',name:'기본 타이어',price:0,description:'도심 코스를 위한 기본 접지',grip:1},
  {id:'tires-grip',category:'tires',name:'그립 타이어',price:1200,description:'접지 +18% · 코너에서 더 든든하게',grip:1.18},
+ {id:'tires-dirt',category:'tires',name:'흙길 타이어',price:1000,description:'스피드 링 모래에서 방향을 잡기 쉬워요.',grip:1,sandGrip:1.32},
  {id:'brakes-stock',category:'brakes',name:'기본 브레이크',price:0,description:'속도를 줄이는 기본 제동 장치',brake:1},
  {id:'brakes-sport',category:'brakes',name:'스포츠 브레이크',price:900,description:'제동력 +20% · 코너 진입을 준비해요',brake:1.2}
 ];
@@ -56,8 +57,9 @@ export function transact(save,car,id){
 // Each car's character. Parts multiply these, and opponents keep the shared base car.
 export const CAR_TRAITS=byCar(row=>row.traits);
 export function tuning(save,car){
- const loadout=save.garage[car],trait=CAR_TRAITS[car]??CAR_TRAITS[DEFAULT_CAR],engine=itemById(loadout.engine);
- return {force:engine.force*trait.force,maxSpeed:engine.maxSpeed*trait.maxSpeed,grip:itemById(loadout.tires).grip*trait.grip,brake:itemById(loadout.brakes).brake*trait.brake,
+ const loadout=save.garage[car],trait=CAR_TRAITS[car]??CAR_TRAITS[DEFAULT_CAR],engine=itemById(loadout.engine), tires=itemById(loadout.tires);
+ return {force:engine.force*trait.force,maxSpeed:engine.maxSpeed*trait.maxSpeed,grip:tires.grip*trait.grip,brake:itemById(loadout.brakes).brake*trait.brake,
+  ...(tires.sandGrip?{sandGrip:tires.sandGrip}:{}),
   ...(engine.rollingForce?{rollingForce:engine.rollingForce}:{}),
  };
 }

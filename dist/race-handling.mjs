@@ -23,9 +23,13 @@ export const VEHICLES=Object.freeze({
  // Legacy open-wheel game configuration.
  f2002:Object.freeze({...CAR,mass:650,a:1.95,b:1.60,height:.28,inertia:1550,frontMu:1.16,rearMu:1.32,frontStiffness:47000,rearStiffness:80000,engine:6000,brake:7400,maxSpeed:53})
 });
+// Tyre grip on loose ground. Engine power, drag and brake force stay separate.
+export const looseGrip=(surface,sandGrip=1)=>
+  surface==='grass'?.58*sandGrip:surface==='runoff'?.88*sandGrip:1;
 export function vehicleConfig(car,tuning={}){
  const c={...(VEHICLES[car]||RACE_CAR)};
  c.engine*=tuning.force||1;c.maxSpeed*=tuning.maxSpeed||1;
+ if(tuning.sandGrip)c.sandGrip=tuning.sandGrip;
  if(tuning.rollingForce)c.rollingForce=tuning.rollingForce;
  c.frontMu*=tuning.grip||1;c.rearMu*=tuning.grip||1;c.brake*=tuning.brake||1;
  return c;

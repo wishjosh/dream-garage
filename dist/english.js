@@ -7,6 +7,15 @@ const HANGUL = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
 
 // Whole texts. A key is the Korean text of one text node or label, without outer spaces.
 const WORDS = {
+  '모래 발자국':'Sand tracks', '사막여우':'Fennec fox', '완주':'Finish', '스피드 링 완주':'Finish Speed Ring',
+  '스피드 링을 완주하면 받아요.':'Finish Speed Ring to unlock.', '모래 발자국 획득! 외관에서 붙여 보세요.':'Sand tracks unlocked! Find them in Style.',
+  '뒤쪽':'Rear', '뒤쪽 부품':'Rear parts', '디퓨저':'Diffuser', '리어 디퓨저':'Rear diffuser', '제동등':'Lights', '보조 브레이크등':'Extra brake lights',
+  '흙길':'Dirt', '흙길 타이어':'Dirt tires', '스피드 링 모래에서 방향을 잡기 쉬워요.':'Steer more easily on the sand at Speed Ring.',
+  '모래에서 더 잘 돌아요':'Turns better on sand', '모래에서 덜 돌아요':'Turns less on sand',
+  '모래에서 옆으로 간 거리':'Sideways travel on sand','포장도로 접지력':'Road grip',
+  '스피드 링의 평평한 모래에서 시속 60km로 시작해 1.4초 동안 같은 각도로 돌렸어요.':'On flat sand at Speed Ring, both cars start at 60 km/h and steer equally for 1.4 seconds.',
+  '모래에서는 여전히 느려져요. 포장도로에서는 그립 타이어가 더 잘 돌아요.':'Sand still slows you down. Grip tires turn better on pavement.',
+  '모래에서 방향을 잡을 때는 흙길 타이어가 더 좋아요.':'Dirt tires turn better on sand.',
   // Title, loading and trouble
   '꿈꾸던 차를 만들고, 도시를 달려라! 차고에서 차를 고르고 경주 상금으로 도색·휠·파츠를 꾸미는 스마트폰 레이싱.': 'Build your dream car and race the city! Pick a car in the garage and spend your prize money on paint, wheels and parts.',
   '드림 개러지: 스피드 그랑프리': 'Dream Garage: Speed Grand Prix', '드림 개러지': 'Dream Garage', '드림 개러지 경주 코스': 'Dream Garage race track',

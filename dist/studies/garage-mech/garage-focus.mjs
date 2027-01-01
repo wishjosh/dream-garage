@@ -83,6 +83,8 @@ export function closeupPose({box, wheels, wing, decals}, group, from) {
   }
   if (group === 'engine') return pose(rear, side * 2.98, .17, size.y * 1.44, size.x * 1.32);
   if (group === 'splitter') return pose(v(center.x,box.min.y+size.y*.18,box.max.z-size.z*.035),side*.20,.11,size.y*.80,size.x*1.18);
+  if (group === 'diffuser') return pose(v(center.x,box.min.y+size.y*.23,box.min.z+size.z*.045),side*2.87,.065,size.y*.62,size.x*1.06);
+  if (group === 'stopLamp') return pose(v(center.x,box.min.y+size.y*.48,box.min.z+size.z*.045),side*3.04,.12,size.y*.69,size.x*.87);
   if (group === 'exhaust') return pose(v(center.x,box.min.y+size.y*.40,box.min.z+size.z*.048),side*2.96,.098,size.y*.87,size.x*1.19);
   if (group === 'height') return pose(v(center.x,box.min.y+size.y*.45,center.z),flank,.024,size.y*1.20,size.z*1.13);
   if (group === 'glass') return pose(v(center.x,box.min.y+size.y*.76,center.z+size.z*.07),side*.63,.42,size.y*1.54,size.z*.69);

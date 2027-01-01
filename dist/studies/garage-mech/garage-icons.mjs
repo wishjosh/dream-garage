@@ -18,6 +18,8 @@ const paths = {
   "wing": "<path d=\"M3 7l9 2 9-2\"/><path d=\"M3 4.500v5\"/><path d=\"M21 4.500v5\"/><path d=\"M8 8.500l1.500 10\"/><path d=\"M16 8.500l-1.500 10\"/><path d=\"M4 19h16\"/>",
   "glass": "<path d=\"M3 17l3-10h12l3 10zM8 14l3-4m1 4 3-4\"/>",
   "splitter": "<path d=\"M3 9v6l4 2h10l4-2V9M3 13l5 1h8l5-1\"/>",
+  "diffuser": "<path d='M2 8h20l-2 7H4zM6 12v6m4-6v7m4-7v7m4-7v6'/>",
+  "stopLamp": "<path d='M3 9h18v6H3zM7 9v6m5-6v6m5-6v6M9 5l-1-2m7 2 1-2M9 19l-1 2m7-2 1 2'/>",
   "exhaust": "<path d=\"M3 9h18v4H3zM5 14h4v4H5zM15 14h4v4h-4z\"/>",
   "height": "<path d=\"m3 13 2-4h14l2 4v3H3zM6 17v2m12-2v2M3 22h18M10 4l2 2 2-2\"/>",
   "number": "<path d=\"M9 4L7 20\"/><path d=\"M17 4l-2 16\"/><path d=\"M4.500 9h16\"/><path d=\"M3.500 15h16\"/>",

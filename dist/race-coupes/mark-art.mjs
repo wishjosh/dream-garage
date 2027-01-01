@@ -21,7 +21,11 @@ export function drawSticker(ctx, id, ink) {
   ctx.scale(4.5,4.5);ctx.translate(2,2);
   const path=new Path2D(stickerPaths[id]);
   ctx.lineJoin='round';ctx.strokeStyle=ink;ctx.lineWidth=2.2;ctx.stroke(path);
-  ctx.fillStyle='#edf1f4';ctx.fill(path,'evenodd');
+  ctx.fillStyle=id==='tracks'?'#ffd598':'#edf1f4';ctx.fill(path,'evenodd');
+  if(id==='fennec'){
+    ctx.fillStyle='#f08a38';
+    ctx.fill(new Path2D('M2.5 3L9 9L15 9L21.5 3L19 11L21 14L14 12L12 18L10 12L3 14L5 11ZM4 5L5 11L8 9ZM20 5L16 9L19 11Z'),'evenodd');
+  }
 }
 
 function markTexture(number, ink) {

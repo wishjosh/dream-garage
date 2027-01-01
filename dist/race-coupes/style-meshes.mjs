@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js';
 import {mergeGeometries} from '../vendor/BufferGeometryUtils.js';
-import {styleFit, styleChoice} from './style-options.mjs?v=canyon-impact-1';
+import {styleFit, styleChoice, STYLE_OPTIONS} from './style-options.mjs?v=canyon-impact-1';
 import {findPieces} from './wear-look.mjs?v=canyon-impact-1';
 
 const assets = new WeakMap();
@@ -261,6 +261,59 @@ function pipeSet(id,fit) {
   return join(parts);
 }
 
+// Near-body coordinates, before catalogue scaling. Keep the two light bars
+// clear of the centre decal and the track fins below the lowest exhaust.
+const rearSeats={
+  //               lamp Y, face Z, diffuser Z, deck Y, half-span
+  'coupe-c':     [.564,-2.042,-2.100,.204,.548],
+  'coupe-d':     [.492,-2.192,-2.176,.201,.532],
+  'coupe-g':     [.622,-2.026,-2.119,.202,.516],
+  'coupe-r':     [.613,-2.047,-2.188,.201,.554],
+  'coupe-s':     [.573,-1.953,-2.192,.194,.510],
+  'coupe-p':     [.561,-2.096,-2.156,.199,.502],
+  'hatch-b':     [.553,-2.193,-2.162,.202,.496],
+  'hatch-r':     [.557,-2.043,-2.128,.193,.517],
+  'hatch-w':     [.542,-2.134,-2.108,.137,.359],
+};
+
+function rearDiffuser([,,z,deck,span]){
+  const parts=[];
+  const stations=[-1,-.87,-.42,0,.42,.87,1];
+  const rows=stations.map(t=>{
+    const x=t*span, y=deck-.02*t*t, back=z+.072*t*t;
+    return [[x,.104,z+.64],[x,y,back+.018],[x,y-.004,back],
+      [x,y-.025,back+.002],[x,y-.032,back+.022],[x,.089,z+.64]];
+  });
+  // Ramp from the undertray to the rear edge. Wrap underneath to close the trailing lip.
+  parts.push(pack(skinnedRows(rows,true),carbon,0));
+  for(const t of [-1,-.56,-.18,.18,.56,1]){
+    const x=span*t, y=deck-.02*t*t, back=z+.072*t*t;
+    const outline=[[back-.023,y+.016],[back+.04,y+.016],[z+.55,.1],[z+.46,.081],
+      [back+.019,.081],[back-.023,.102]];
+    parts.push(pack(plate(outline,.016,.004).translate(0,0,-.008).rotateY(-Math.PI/2).translate(x,0,0),dark,0));
+    const edge=plate([[-.005,.11],[.005,.109],[.006,y+.009],[-.006,y+.009]],.005,.001);
+    parts.push(pack(edge.translate(x,0,back-.031),Math.abs(t)===1?paintEdge:steel,0));
+  }
+  return join(parts);
+}
+
+function stopLamp([y,z]){
+  const parts=[];
+  for(const s of [-1,1]){
+    const x=.32*s;
+    const shell=plate([[-.118,-.019],[.099,-.022],[.116,.019],[-.099,.022]],.112,.006);
+    parts.push(pack(shell.rotateZ(s<0?Math.PI:0).translate(x,y,z),surround,0));
+    // Reflector, smoked lens and individually spaced LEDs. Mask -3 uses the
+    // brake signal separately from reverse and the normal tail lights.
+    parts.push(pack(new T.BoxGeometry(.193,.032,.009).translate(x,y,z-.006),['#76141a',1,.24,.18,0],0));
+    for(let i=-4;i<=4;i++){
+      const chip=new T.BoxGeometry(.017,.024,.006).translate(x+i*.021,y,z-.013);
+      parts.push(pack(chip,['#ec1924',1,.23,.12,-3],0));
+    }
+  }
+  return join(parts);
+}
+
 // Optional model-specific builders return the same packed geometry as the defaults.
 const builders={T,pack,join,skinnedRows,frontBlade,pipeSet,wheelFace,carbon,paintEdge,surround};
 
@@ -289,7 +342,7 @@ function withoutTriangles(source,omit) {
 export function fittedStyle(car,loadout,player) {
   const fit=styleFit(car);
   if(!player||!fit)return null;
-  const style=Object.fromEntries(['wheelShape','splitter','exhaust','height','glass'].map(group=>[group,styleChoice(group,loadout[group])]));
+  const style=Object.fromEntries(Object.keys(STYLE_OPTIONS).map(group=>[group,styleChoice(group,loadout[group])]));
   const {wheelShape,splitter,exhaust,glass}=style;
   if(Object.values(style).every(id=>id==='stock'))return null;
   const depth=fit.height[style.height]??0, range=fit.arch, relief=Math.max(0,depth-range.free);
@@ -328,6 +381,8 @@ export function fittedStyle(car,loadout,player) {
         });
       }
       for(const [name,id,make] of [
+        ['StyleDiffuser',style.diffuser,()=>rearDiffuser(rearSeats[car])],
+        ['StyleStopLamp',style.stopLamp,()=>stopLamp(rearSeats[car])],
         ['StyleSplitter',splitter,()=>fit.makeBlade?.(builders,master)??frontBlade(fit.blade)],
         ['StyleExhaust',exhaust,()=>fit.makePipes?.(builders,master,exhaust)??pipeSet(exhaust,fit)],
       ]){

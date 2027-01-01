@@ -38,6 +38,7 @@ function brake(sport) {
 const drawings = {
   'engine-stock': engine(3), 'engine-sprint': engine(4), 'engine-gt': engine(4,true),
   'tires-stock': tire(false), 'tires-grip': tire(true),
+  'tires-dirt': tire(false)+radial(16,'<path d="M52 16l6-7 7 7" stroke-width="4"/>'),
   'brakes-stock': brake(false), 'brakes-sport': brake(true),
 };
 

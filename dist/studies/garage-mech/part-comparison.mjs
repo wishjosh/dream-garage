@@ -1,3 +1,6 @@
+import {itemById,tuning} from '../../garage-core.mjs?v=canyon-impact-1';
+import {vehicleConfig,looseGrip} from '../../race-handling.mjs?v=canyon-impact-1';
+import {createCar,stepCar,DT} from '../../handling-physics.mjs?v=english-1';
 import {measurements} from './part-measurements.mjs?v=english-1';
 import {RACE_COURSES} from '../../race-courses.mjs?v=canyon-impact-1';
 import {VEHICLES} from '../../race-coupes/catalog.mjs?v=canyon-impact-1';
@@ -9,8 +12,25 @@ const XY=(x,y,angle=0)=>[x,y,angle];
 const duration=2800;
 
 function getResult(car,loadout) {
-  const key=groups.map(group=>loadout[group].split('-')[1]).join('/');
+  // The dirt compound uses the stock road settings. Only the sand test below
+  // can compare it on loose ground. Never predict a faster lap from that test.
+  const key=groups.map(group=>loadout[group]==='tires-dirt'?'stock':loadout[group].split('-')[1]).join('/');
   return measurements.cars[car][key];
+}
+
+// Flat patch of Speed Ring runoff. At 60 km/h with the throttle released the
+// car stays below the earth-drag threshold. Use the same steering for both runs.
+function sandTurn(car,loadout){
+  const c=vehicleConfig(car,tuning({garage:{[car]:loadout}},car));
+  const mu=looseGrip('runoff',c.sandGrip);
+  c.frontMu*=mu;c.rearMu*=mu;
+  const state=createCar(60),points=[];
+  state.z=0;
+  for(let i=0;i<=168;i++){
+    if(i%4===0)points.push([state.x,state.z,state.heading]);
+    if(i<168)stepCar(state,{steer:.45},DT,{walls:false,vehicle:c});
+  }
+  return points;
 }
 
 export function partComparison(save,item) {
@@ -36,6 +56,15 @@ export function partComparison(save,item) {
     } else {
       tradeoff='스프린트와 GT는 처음 출발할 때 더 빨라요.';
     }
+  } else if(item.category==='tires' && [item.id,fitted].includes('tires-dirt')){
+    const paths=[loadout,candidate].map(kit=>sandTurn(car,kit));
+    const [from,to]=paths.map(points=>points.at(-1)[0]);
+    const dirt=item.id==='tires-dirt';
+    caption=dirt?'모래에서 더 잘 돌아요':'모래에서 덜 돌아요';
+    metrics=[['모래에서 옆으로 간 거리',from,to,1,'m'],
+      ['포장도로 접지력',itemById(fitted).grip*100,item.grip*100,0,'%']];
+    tradeoff=dirt?'모래에서는 여전히 느려져요. 포장도로에서는 그립 타이어가 더 잘 돌아요.':'모래에서 방향을 잡을 때는 흙길 타이어가 더 좋아요.';
+    return {before,after,scores:[],caption:same?'바꿀 부품을 골라요':caption,metrics,tradeoff,same,long,group:item.category,car,paths};
   } else if(item.category==='tires'){
     caption=after.cornerError<before.cornerError?'코너에서 덜 밀려요':'코너에서 더 밀려요';
     metrics=[['선을 지키는 진입 속도',before.cornerSpeed,after.cornerSpeed,1,'km/h'],
@@ -111,9 +140,18 @@ function cornerDemo({before,after}) {
   return {road,frames,corner:true};
 }
 
+function sandDemo(paths){
+  const frames=paths.map((points,i)=>points.map(([x,z,a])=>XY(15+i*110+z*3.84,96-x*3.84,-a*180/Math.PI)));
+  const road=frames.map((row,i)=>`<rect x="${i*110+3}" y="5" width="106" height="104" rx="6" fill="#93603e"/>
+    <path d="M${i*110+3} 21h106" stroke="#283848" stroke-width="30"/>
+    <path d="M${i*110+3} 34h106" stroke="#eee4ce" stroke-dasharray="8 4"/>
+    <path d="${path(row)}" stroke="${colors[i]}" fill="none" stroke-width="2.2" stroke-dasharray="${i?'0':'4 3'}"/>`).join('');
+  return {road,frames,corner:true};
+}
+
 function showMotion(host,comparison,color) {
   const {group,caption,car,same}=comparison;
-  const {road,frames,corner}=group==='tires'?cornerDemo(comparison):straightDemo(comparison);
+  const {road,frames,corner}=comparison.paths?sandDemo(comparison.paths):group==='tires'?cornerDemo(comparison):straightDemo(comparison);
   host.innerHTML=`<div class="demo-legend"><span>장착</span><span>선택</span></div>
     <svg class="part-demo-road" viewBox="${corner?'0 0 224 113':'0 0 224 123'}" aria-hidden="true">
       ${road}${frames.map((row,i)=>`<g data-demo-car><g transform="scale(${corner?.56:1})">${vehicle(car,color,colors[i])}</g></g>`).join('')}
@@ -159,7 +197,7 @@ export function fillPartComparison(host, dialog, save, item, color, diagram) {
     <dl>${metrics.map(([label,from,to,d,unit])=>`<div><dt>${label}</dt>
       <dd>${numeric(from,d)===numeric(to,d)?'':`<span>${numeric(from,d)}</span><span aria-hidden="true">→</span>`}<b>${numeric(to,d)}</b><small>${unit}</small></dd></div>`).join('')}</dl></section>
     <section><h3>어디서 좋아요</h3>
-      ${scores.length?`<ul>${scores.map(({course,seconds})=>`<li><span class="map">${diagram(course)}</span>
+      ${comparison.paths?'<p>스피드 링의 평평한 모래에서 시속 60km로 시작해 1.4초 동안 같은 각도로 돌렸어요.</p>':scores.length?`<ul>${scores.map(({course,seconds})=>`<li><span class="map">${diagram(course)}</span>
         <span>${course.name}<small>시험 한 바퀴가 ${numeric(seconds,2)}초 빨라요</small></span></li>`).join('')}</ul>`:
         `<p>${same?'다른 부품을 고르면 서킷을 비교해요.':'이 시험에서는 앞선 기록이 없어요.'}</p>`}</section>
     <section><h3>아쉬운 점</h3><p>${tradeoff}</p></section>`;

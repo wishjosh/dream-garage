@@ -233,15 +233,16 @@ function buildEngine(root,m,grade) {
 
 // Build the lateral cuts as gaps between curved tread blocks. The shoulders
 // round down to the sidewalls instead of ending in square teeth.
-function buildTire(root,m,wide) {
+function buildTire(root,m,grade) {
+  const wide=grade==='grip', dirt=grade==='dirt';
   const {mesh,ring}=workshop(root,m);
-  const half=wide?.375:.268, edge=half-.048;
-  const grooves=wide?[.108]:[.052,.133];
+  const half=dirt?.32:wide?.375:.268, edge=half-.048;
+  const grooves=dirt?[.032,.149]:wide?[.108]:[.052,.133];
   const profile=[[.449,-half+.04],[.470,-half+.01],[.542,-half],[.619,-half+.006],
     [.676,-half+.026],[.70,-edge],[.70,edge],[.676,half-.026],[.619,half-.006],
     [.542,half],[.470,half-.01],[.449,half-.04],[.449,-half+.04]];
   mesh(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),80).rotateX(Math.PI/2),m.hose);
-  const count=wide?22:36, pitch=TAU/count;
+  const count=dirt?20:wide?22:36, pitch=TAU/count;
   for(const side of [-1,1]){
     ring(.459,.013,m.edge,0,0,side*(half-.021),'z',64);
     ring(.504,.005,m.dark,0,0,side*(half-.003),'z',64);
@@ -256,7 +257,8 @@ function buildTire(root,m,wide) {
         const base=(i+.48*lane+(side>0?.29:0))*pitch;
         const line=(z,r,cut)=>{
           const t=(z-from)/(to-from);
-          const a=base+pitch*((wide?.57:.33)*t*t+.14*t+cut);
+          const a=base+pitch*(dirt?(lane?.42:-.41)*t+cut*.84:(wide?.57:.33)*t*t+.14*t+cut);
+          if(dirt && r>.704)r+=.028;
           positions.push(r*Math.cos(a),r*Math.sin(a),side*z);
         };
         const k=positions.length/3;
@@ -280,12 +282,12 @@ function buildTire(root,m,wide) {
     for(let i=0;i<2;i++){
       const a=i*Math.PI+.22;
       for(const [r,w,arc] of [[.599,.009,2.35],[.612,.005,2.13]]){
-        mesh(new T.RingGeometry(r,r+w,40,1,a,arc),wide?m.gold:m.cast,0,0,side*(half-.002)).rotation.y=side<0?Math.PI:0;
+        mesh(new T.RingGeometry(r,r+w,40,1,a,arc),dirt?m.heat:wide?m.gold:m.cast,0,0,side*(half-.002)).rotation.y=side<0?Math.PI:0;
       }
       for(let j=0;j<4;j++){
         const g=new T.RingGeometry(.53,.60,3,1,a-.075*(j+1),.043);
         g.rotateZ(.13);
-        mesh(g,wide?(j===0?m.gold:m.alloy):m.cast,0,0,side*(half+.001)).rotation.y=side<0?Math.PI:0;
+        mesh(g,dirt?m.gold:wide?(j===0?m.gold:m.alloy):m.cast,0,0,side*(half+.001)).rotation.y=side<0?Math.PI:0;
       }
     }
   }
@@ -400,7 +402,7 @@ export function makePartModel(id,color) {
   const root = new T.Group(), m = finishes(color);
   const [kind,grade] = id.split('-');
   if (kind==='engine') buildEngine(root,m,grade);
-  if (kind==='tires') buildTire(root,m,grade==='grip');
+  if (kind==='tires') buildTire(root,m,grade);
   if (kind==='brakes') buildBrake(root,m,grade==='sport');
   const materials = Object.values(m);
   return {root, dispose() {
