@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js';
 import {mergeGeometries} from '../vendor/BufferGeometryUtils.js';
-import {styleFit, styleChoice, STYLE_OPTIONS} from './style-options.mjs?v=canyon-impact-1';
+import {styleFit, styleChoice, STYLE_OPTIONS} from './style-options.mjs?v=marina-cups-1';
 import {findPieces} from './wear-look.mjs?v=canyon-impact-1';
 
 const assets = new WeakMap();

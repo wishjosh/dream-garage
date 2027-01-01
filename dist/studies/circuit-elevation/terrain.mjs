@@ -1,5 +1,5 @@
 import {DATA} from './data.mjs';
-import {clamp} from '../../race-core.mjs';
+import {clamp} from '../../race-core.mjs?v=marina-cups-1';
 export const START_X=DATA.campus.start[0],ROAD_Y=.045;
 export const worldPoint=([x,y])=>({x:-y,z:x-START_X});
 export const campusPoint=(x,z)=>[z+START_X,-x];

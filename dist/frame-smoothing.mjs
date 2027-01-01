@@ -1,7 +1,7 @@
 // Even motion on screen. The driving is worked out in fixed steps of 1/120 s, but a screen frame
 // rarely holds a whole number of them, and phones report frame times rounded to a millisecond.
 // Drawn as is, a car at a steady speed advances unevenly and the whole view seems to stutter.
-import {angleDelta} from './race-core.mjs?v=economy-2';
+import {angleDelta} from './race-core.mjs?v=marina-cups-1';
 
 // Turns frame timestamps into even time steps that never drift away from the real clock.
 export function createFrameClock() {

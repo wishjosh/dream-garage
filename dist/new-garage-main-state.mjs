@@ -1,11 +1,11 @@
 import {serviceCar, fitWing, fitSplitter, saveWashedWear} from './car-service.mjs?v=canyon-impact-1';
-import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=canyon-impact-1';
-import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=canyon-impact-1';
+import {VEHICLES,tournamentOf} from './race-coupes/catalog.mjs?v=marina-cups-1';
+import {COUPES, PATTERNS, STICKERS, WINGS, cosmeticPrice, hasCar, hasCosmetic, normalizeLivery, unlockKey} from './race-coupes/customization.mjs?v=marina-cups-1';
 import {markFit,setMark} from './race-coupes/mark-spots.mjs?v=english-1';
-import {CARS, itemById, transact} from './garage-core.mjs?v=canyon-impact-1';
+import {CARS, itemById, transact} from './garage-core.mjs?v=marina-cups-1';
 import {LEVELS} from './opponent-difficulty.mjs?v=pro-spread-1';
-import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=canyon-impact-1';
-import {hasStyle, styleNames} from './race-coupes/style-options.mjs?v=canyon-impact-1';
+import {courseURL, offersStyle, RACE_STYLES} from './race-courses.mjs?v=marina-cups-1';
+import {hasStyle, styleNames} from './race-coupes/style-options.mjs?v=marina-cups-1';
 
 export function newGarageCourseURL(href, course, screen = 'garage') {
   const url = new URL(courseURL(href, course, {garage: false}));

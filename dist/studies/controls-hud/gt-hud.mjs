@@ -1,5 +1,5 @@
-import {raceDistance} from '../../race-core.mjs?v=economy-2';
-import {mapProjection} from '../../race-hud.mjs?v=tournaments-1';
+import {raceDistance} from '../../race-core.mjs?v=marina-cups-1';
+import {mapProjection} from '../../race-hud.mjs?v=marina-cups-1';
 
 // Original vector instruments; all values come from the running game.
 export function installGrandTouringHud({exteriorOnly = false} = {}) {

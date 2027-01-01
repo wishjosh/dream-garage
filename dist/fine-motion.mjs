@@ -1,6 +1,6 @@
 // Small movements on top of the sprung body pose: road texture, kerbs and the swing that
 // follows a change of lean. Drawing only. Tyres, collisions and lap times never read it.
-import {clamp,trackFrame} from './race-core.mjs?v=economy-2';
+import {clamp,trackFrame} from './race-core.mjs?v=marina-cups-1';
 
 // The drift race moves the body more than an ordinary race.
 export const FINE_AMOUNT=Object.freeze({

@@ -1,6 +1,6 @@
-import {trackFrame} from '../race-core.mjs';
+import {trackFrame} from '../race-core.mjs?v=marina-cups-1';
 import {BLOCKS,CORNER_RADIUS,STREETS,WATER,pointInPolygon} from './plan.mjs?v=overhaul-2';
-import {seeded} from '../course-scenery.mjs?v=overhaul-2';
+import {seeded} from '../course-scenery.mjs?v=marina-cups-1';
 
 const pad=.025;
 const widthAt=(o,u,v)=>[o.x+o.tx*u-o.tz*v,o.z+o.tz*u+o.tx*v];

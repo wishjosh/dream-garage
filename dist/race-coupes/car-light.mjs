@@ -2,7 +2,7 @@
 // height: sky, sun side, trees and road. That picture lights the shaded sides of every car and is mirrored in
 // the lacquer and the glass. The background, the exposure and the lights of the course stay as they were.
 import * as T from '../vendor/three.module.js';
-import {trackFrame} from '../race-core.mjs';
+import {trackFrame} from '../race-core.mjs?v=marina-cups-1';
 import {addClearcoat} from './clearcoat.mjs?v=english-1';
 
 const CUBE=128;

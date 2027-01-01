@@ -1,4 +1,4 @@
-import {angleDelta,trackFrame} from './race-core.mjs';
+import {angleDelta,trackFrame} from './race-core.mjs?v=marina-cups-1';
 // The bends of a course in metres along the lap; direction 1 is a left-hand bend.
 export function flatCircuitTurns(track){
  const turns=[];

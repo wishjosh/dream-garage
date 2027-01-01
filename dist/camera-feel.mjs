@@ -1,7 +1,7 @@
 // Direct race camera response: bend look-ahead, zero-lag car follow with slide angle,
 // gentle roll tilt in corners and decaying impact shake. Speeding up, shifting and
 // braking are shown by the car itself, so the camera has no answer of its own to them.
-import {angleDelta, clamp, mod} from './race-core.mjs?v=economy-2';
+import {angleDelta, clamp, mod} from './race-core.mjs?v=marina-cups-1';
 
 const deg = Math.PI / 180;
 const LOOK_STEPS = Object.freeze([12, 22, 34]);

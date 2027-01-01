@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {clamp} from './race-core.mjs';
+import {clamp} from './race-core.mjs?v=marina-cups-1';
 
 const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 // The chassis origin is at the tyre contact plane. The camera instead

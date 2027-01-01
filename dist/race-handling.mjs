@@ -1,9 +1,9 @@
-import {carSize} from './race-coupes/catalog.mjs?v=canyon-impact-1';
+import {carSize} from './race-coupes/catalog.mjs?v=marina-cups-1';
 import {RECOVERY,createRecovery,sampleRecovery,isCityWater,markRecovered} from './course-recovery.mjs?v=race-safety-1';
 import {contactClosing,impactLevel,recoverImpact,kickBody} from './collision-feel.mjs?v=phone-sound-1';
 import {ADVICE} from './race-advice.mjs?v=pedal-lamp-1';
 import {assistedSteer,stabilize} from './driver-feel.mjs?v=shift-steer-1';
-import {poseOf,poseBetween} from './frame-smoothing.mjs?v=car-weight-1';
+import {poseOf,poseBetween} from './frame-smoothing.mjs?v=marina-cups-1';
 import {createBodyMotion,stepBodyMotion} from './body-motion.mjs?v=deeper-squat-1';
 // Flat city adapter. Tyres/integration are shared with the measured study.
 // Cannon solves wall/car impulses only; it does not add a second tyre model.
@@ -11,9 +11,9 @@ import * as C from './vendor/cannon-es.js';
 import {RaceBroadphase,RaceContacts} from './race-broadphase.mjs?v=canyon-impact-1';
 import {CAR,DT,createCar,stepCar} from './handling-physics.mjs?v=english-1';
 import {GEARBOX} from './gearbox.mjs?v=shift-spark-1';
-import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=economy-2';
-import {wheelVisualPose} from './vehicle-physics.mjs?v=economy-2';
-import {beforeFlight,syncFlight,tryImpact,tripWheel,separated} from './rollover.mjs?v=canyon-impact-1';
+import {clamp,angleDelta,trackFrame,nearestTrack,recordProgress} from './race-core.mjs?v=marina-cups-1';
+import {wheelVisualPose} from './vehicle-physics.mjs?v=marina-cups-1';
+import {beforeFlight,syncFlight,tryImpact,tripWheel,separated} from './rollover.mjs?v=marina-cups-1';
 export const FIXED_DT=DT;
 // A GT race car: about 550 hp, 1.3 t, slick tyres and a wing.
 export const RACE_CAR=Object.freeze({...CAR,engine:11800,brake:21000,maxSpeed:80,speedCap:90,

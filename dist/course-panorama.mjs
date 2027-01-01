@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {trackFrame} from './race-core.mjs';
+import {trackFrame} from './race-core.mjs?v=marina-cups-1';
 import {deepSky} from './deep-look.mjs?v=deep-color-1';
 
 // Each course looks out on one photographed place. `ahead` is the part of the photograph

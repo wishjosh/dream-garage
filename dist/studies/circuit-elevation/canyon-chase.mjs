@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three.module.js';
-import {nearestTrack,trackFrame} from '../../race-core.mjs';
+import {nearestTrack,trackFrame} from '../../race-core.mjs?v=marina-cups-1';
 
 const ROAD_EDGE=7.4;
 const GUIDE_DISTANCE=13;

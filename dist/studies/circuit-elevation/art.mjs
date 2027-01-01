@@ -1,7 +1,7 @@
 import {pitLayout} from './layout.mjs';
 import * as T from '../../vendor/three.module.js';
 import {GLTFLoader} from '../../vendor/GLTFLoader.js';
-import {terrainHeight,START_X} from './terrain.mjs';
+import {terrainHeight,START_X} from './terrain.mjs?v=marina-cups-1';
 const base=new URL('./assets/',import.meta.url).href;
 let pendingArt;
 export function prepareCircuitArt(){return pendingArt??=loadArt();}

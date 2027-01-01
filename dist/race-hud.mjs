@@ -1,4 +1,4 @@
-import {raceDistance} from './race-core.mjs?v=economy-2';
+import {raceDistance} from './race-core.mjs?v=marina-cups-1';
 // A north-up schematic of the actual course. One scale for both axes preserves
 // corner proportions on compact and expanded maps; car heading alone rotates.
 export function mapProjection(bounds,width,height,padding=18){

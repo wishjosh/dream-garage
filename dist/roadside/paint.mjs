@@ -1,4 +1,4 @@
-import {seeded} from '../course-scenery.mjs?v=overhaul-2';
+import {seeded} from '../course-scenery.mjs?v=marina-cups-1';
 // Small painted surfaces for roadside buildings. Each fills a w x h picture whose bottom edge is the ground.
 const mix=(hex,k)=>{const n=parseInt(hex.slice(1),16),f=c=>Math.max(0,Math.min(255,Math.round(k<1?c*k:c+(255-c)*(k-1))));return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`;};
 export {mix};

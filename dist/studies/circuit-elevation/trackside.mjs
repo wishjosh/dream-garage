@@ -1,6 +1,6 @@
-import {trackFrame,mod} from '../../race-core.mjs';
+import {trackFrame,mod} from '../../race-core.mjs?v=marina-cups-1';
 import {DATA} from './data.mjs';
-import {HOLD_Z} from './pit.mjs';
+import {HOLD_Z} from './pit.mjs?v=marina-cups-1';
 // Display layers; keep access paving clear of independently triangulated grass.
 export const SURFACE={grass:.042,runoff:.0435,road:.045,pit:.044,access:.085,apron:.09,marking:.115};
 export function cornerMarkers(track){

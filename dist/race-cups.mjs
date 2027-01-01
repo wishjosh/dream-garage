@@ -1,4 +1,4 @@
-import {ACTIVE_CARS,tournamentOf} from './race-coupes/catalog.mjs?v=canyon-impact-1';
+import {ACTIVE_CARS,tournamentOf} from './race-coupes/catalog.mjs?v=marina-cups-1';
 // Each cup follows the world tour from morning to night (see WORLD_TOUR in race-courses.mjs).
 const shortCourses = ['tour', 'rhythm', 'braking'];
 const tourCourses = ['tour', 'rhythm', 'circuit', 'braking'];

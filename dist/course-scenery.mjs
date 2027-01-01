@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {trackFrame} from './race-core.mjs';
+import {trackFrame} from './race-core.mjs?v=marina-cups-1';
 
 // Repeatable chance for scenery, and the sponsor boards of the start straights.
 // The ground and the photographed surroundings come from course-panorama.mjs, the roadside from roadside/.

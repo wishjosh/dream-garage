@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {LEVELS, markerPass, passingCar, presetLevels, speedPresentation} from './speed-feel-effects.mjs?v=car-weight-1';
-import {createEdgeStreaks, createRoadsideMarkers} from './speed-feel-visuals.mjs?v=car-weight-1';
+import {LEVELS, markerPass, passingCar, presetLevels, speedPresentation} from './speed-feel-effects.mjs?v=marina-cups-1';
+import {createEdgeStreaks, createRoadsideMarkers} from './speed-feel-visuals.mjs?v=marina-cups-1';
 
 export function createSpeedFeel({scene, track, groundHeight, reducedMotion, level = 0}) {
   const localZ = new T.Vector3(0, 0, 1);

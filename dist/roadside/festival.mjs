@@ -1,6 +1,6 @@
-import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=english-1';
+import {createKit,loadPlants,loadRocks,paintSheet} from './kit.mjs?v=marina-cups-1';
 import {addGuides,startGate} from './guides.mjs';
-import {mix,weather} from './paint.mjs';
+import {mix,weather} from './paint.mjs?v=marina-cups-1';
 import {crowd,flags,floodlight,lights} from './props.mjs?v=english-1';
 
 // Drift Park: an evening festival on the savanna. Container walls hug the bends, rock hills and umbrella trees

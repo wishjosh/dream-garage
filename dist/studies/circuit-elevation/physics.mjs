@@ -1,17 +1,17 @@
-import {looseGrip} from '../../race-handling.mjs?v=canyon-impact-1';
+import {looseGrip} from '../../race-handling.mjs?v=marina-cups-1';
 import {spectatorVariant,withinSpectatorPaving} from './spectators.mjs';
-import {canyonRocks} from './canyon-plan.mjs?v=canyon-impact-1';
+import {canyonRocks} from './canyon-plan.mjs?v=marina-cups-1';
 import {facilityVariant,facilityColliders,withinYard} from './facilities.mjs';
 import {pitLayout} from './layout.mjs';
-import {RacePhysics as FlatPhysics,FIXED_DT} from '../../course-race-physics.mjs?v=canyon-impact-1';
+import {RacePhysics as FlatPhysics,FIXED_DT} from '../../course-race-physics.mjs?v=marina-cups-1';
 import * as C from '../../vendor/cannon-es.js';
-import {wheelVisualPose} from '../../vehicle-physics.mjs';
-import {trackFrame,nearestTrack,clamp,courseDelta} from '../../race-core.mjs?v=economy-2';
+import {wheelVisualPose} from '../../vehicle-physics.mjs?v=marina-cups-1';
+import {trackFrame,nearestTrack,clamp,courseDelta} from '../../race-core.mjs?v=marina-cups-1';
 import {RECOVERY,markRecovered} from '../../course-recovery.mjs';
-import {terrainHeight,terrainGradient,inRunoff,inside,SITE,ROAD_Y,campusPoint} from './terrain.mjs';
+import {terrainHeight,terrainGradient,inRunoff,inside,SITE,ROAD_Y,campusPoint} from './terrain.mjs?v=marina-cups-1';
 import {DATA} from './data.mjs';
-import {pitSignal,cornerApproachS} from './trackside.mjs?v=distance-extension-1';
-import {createPit,DEFAULT_PIT,PIT_SPEED,HOLD_Z,EXIT_Z} from './pit.mjs';
+import {pitSignal,cornerApproachS} from './trackside.mjs?v=marina-cups-1';
+import {createPit,DEFAULT_PIT,PIT_SPEED,HOLD_Z,EXIT_Z} from './pit.mjs?v=marina-cups-1';
 export {FIXED_DT};
 const G=9.81,UP=new C.Vec3(0,1,0);
 // Soft earth holds a fast car back, so the road is always the quicker way. Below about 65 km/h it

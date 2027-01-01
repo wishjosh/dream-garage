@@ -1,9 +1,9 @@
 import * as T from '../vendor/three.module.js';
-import {seeded} from '../course-scenery.mjs?v=overhaul-2';
-import {cityLayout,legStart} from '../marina-city/city-plan.mjs';
-import {createKit,loadPlants,paintSheet} from './kit.mjs?v=english-1';
+import {seeded} from '../course-scenery.mjs?v=marina-cups-1';
+import {cityLayout,legStart} from '../marina-city/city-plan.mjs?v=marina-cups-1';
+import {createKit,loadPlants,paintSheet} from './kit.mjs?v=marina-cups-1';
 import {addGuides,startGate} from './guides.mjs';
-import {garage,mix} from './paint.mjs';
+import {garage,mix} from './paint.mjs?v=marina-cups-1';
 import {crowd} from './props.mjs?v=english-1';
 
 // Marina City: a street cut through dark towers. A few windows are lit, the ground floors glow, orange lamps

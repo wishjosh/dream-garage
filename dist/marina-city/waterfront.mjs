@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {seeded} from '../course-scenery.mjs?v=overhaul-2';
+import {seeded} from '../course-scenery.mjs?v=marina-cups-1';
 
 // Feathered leaflets share a cutout texture. The central rib, bend and twist
 // belong to each individual frond so the silhouette changes as a car passes.

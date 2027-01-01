@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
-import {nearestTrack,trackFrame} from '../race-core.mjs';
-import {seeded,seedOf} from '../course-scenery.mjs?v=overhaul-2';
+import {nearestTrack,trackFrame} from '../race-core.mjs?v=marina-cups-1';
+import {seeded,seedOf} from '../course-scenery.mjs?v=marina-cups-1';
 import {deepSky} from '../deep-look.mjs?v=deep-color-1';
 
 // The building blocks every course's roadside is made of. A course only says what stands where; this file

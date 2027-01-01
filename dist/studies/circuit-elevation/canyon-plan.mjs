@@ -1,5 +1,5 @@
-import {nearestTrack,trackFrame} from '../../race-core.mjs';
-import {START_X} from './terrain.mjs';
+import {nearestTrack,trackFrame} from '../../race-core.mjs?v=marina-cups-1';
+import {START_X} from './terrain.mjs?v=marina-cups-1';
 import {PIT_LAYOUTS,campusFacilities} from './layout.mjs';
 import {STAND,PARKING} from './spectators.mjs';
 import {FACILITY_YARDS} from './facilities.mjs';

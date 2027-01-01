@@ -1,8 +1,8 @@
 import * as T from '../../vendor/three.module.js';
 import {HDRLoader} from '../vehicle-compare/HDRLoader.js';
-import {trackFrame} from '../../race-core.mjs';
+import {trackFrame} from '../../race-core.mjs?v=marina-cups-1';
 import {DATA} from './data.mjs';
-import {SITE,terrainHeight} from './terrain.mjs';
+import {SITE,terrainHeight} from './terrain.mjs?v=marina-cups-1';
 
 export const DAYLIGHT={id:'daylight',source:'Kloofendal 48d Partly Cloudy / Greg Zaal / Poly Haven CC0',bytes:1637206};
 export function artReviewPose(track,id='start'){

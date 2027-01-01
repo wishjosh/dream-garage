@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.module.js';
 import {sunDirection} from './sky.mjs';
-import {angleDelta,clamp,trackFrame} from '../../race-core.mjs';
+import {angleDelta,clamp,trackFrame} from '../../race-core.mjs?v=marina-cups-1';
 
 const deg=T.MathUtils.degToRad;
 const worldUp=new T.Vector3(0,1,0);

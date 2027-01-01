@@ -1,4 +1,4 @@
-import {terrainHeight} from './terrain.mjs';
+import {terrainHeight} from './terrain.mjs?v=marina-cups-1';
 // All overlapping surfaces share one piecewise-linear height profile.
 // Independently triangulated curved heights can otherwise intersect even
 // when their vertices have the correct layer offsets.

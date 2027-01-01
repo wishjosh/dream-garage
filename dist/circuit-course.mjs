@@ -1,5 +1,5 @@
 import {createCourse} from './studies/course-geometry/courses.mjs';
-import {terrainHeight} from './studies/circuit-elevation/terrain.mjs';
+import {terrainHeight} from './studies/circuit-elevation/terrain.mjs?v=marina-cups-1';
 export const CIRCUIT_ID='speed-ring-circuit-1';
 export const CIRCUIT_LAYOUT=Object.freeze({layout:'compact',facilities:'split',spectators:'scaled',signage:'scaled',approach:'circuit'});
 export function createCircuitCourse(){const track=createCourse('speed');track.id=CIRCUIT_ID;track.name='스피드 링';for(const f of track.frames)f.y=terrainHeight(f.x,f.z);return track;}

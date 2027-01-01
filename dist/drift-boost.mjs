@@ -1,10 +1,10 @@
 // Boost race driving: left/right buttons that hold a bend, a drift started by tapping the brake
 // while turning, and a boost filled by drifting. It wraps the player's car only. The ordinary
 // race, the rivals and the tyre model are untouched.
-import {DRIFT_PROFILES} from './drift-profiles.mjs';
-import {clamp,angleDelta,trackFrame,nearestTrack} from './race-core.mjs?v=economy-2';
+import {DRIFT_PROFILES} from './drift-profiles.mjs?v=marina-cups-1';
+import {clamp,angleDelta,trackFrame,nearestTrack} from './race-core.mjs?v=marina-cups-1';
 import {DT} from './handling-physics.mjs?v=english-1';
-import {steerGrip} from './race-handling.mjs?v=canyon-impact-1';
+import {steerGrip} from './race-handling.mjs?v=marina-cups-1';
 import {assistedSteer} from './driver-feel.mjs?v=shift-steer-1';
 import {stepBodyMotion} from './body-motion.mjs?v=deeper-squat-1';
 

@@ -1,7 +1,7 @@
-import {trackFrame} from '../../race-core.mjs';
-import {cornerMarkers} from './trackside.mjs';
-import {HOLD_Z} from './pit.mjs';
-import {START_X} from './terrain.mjs';
+import {trackFrame} from '../../race-core.mjs?v=marina-cups-1';
+import {cornerMarkers} from './trackside.mjs?v=marina-cups-1';
+import {HOLD_Z} from './pit.mjs?v=marina-cups-1';
+import {START_X} from './terrain.mjs?v=marina-cups-1';
 // Game presentation dimensions, not a real circuit signage standard.
 const before={corner:{width:3.8,aspect:2.5,height:1.65},entry:{width:6,aspect:2.5,height:2.5},exit:{width:8,aspect:6,height:5.65},signal:{width:7,aspect:4,height:3.5},merge:{width:5,aspect:3,height:1.8}};
 const scaled={corner:{width:2,aspect:2.5,height:1.4},entry:{width:1.8,aspect:2.25,height:1.8},exit:{width:4,aspect:6,height:5.65},signal:{width:3.2,aspect:4,height:3.5},merge:{width:2.4,aspect:3,height:1.8}};

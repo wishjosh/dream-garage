@@ -1,5 +1,5 @@
-import {clamp,finishRacer,nearestTrack,trackFrame} from './race-core.mjs?v=economy-2';
-import {poseBetween} from './frame-smoothing.mjs?v=car-weight-1';
+import {clamp,finishRacer,nearestTrack,trackFrame} from './race-core.mjs?v=marina-cups-1';
+import {poseBetween} from './frame-smoothing.mjs?v=marina-cups-1';
 
 // Only the last half-second by the flag is needed. The physics engine replaces
 // the wheel, orientation and body pose objects at each fixed step.

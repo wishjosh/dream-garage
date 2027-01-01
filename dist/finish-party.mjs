@@ -1,4 +1,4 @@
-import {watchFinish,createRunout,placeFinishCamera} from './finish-line.mjs?v=finish-line-1';
+import {watchFinish,createRunout,placeFinishCamera} from './finish-line.mjs?v=marina-cups-1';
 import {finishSoundFor} from './finish-sound.mjs?v=finish-line-1';
 
 const colors=['#ffce6b','#f28a62','#f7e4b5','#93bad6','#e592a2','#cba2de'];

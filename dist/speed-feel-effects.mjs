@@ -1,4 +1,4 @@
-import {clamp, mod, trackFrame} from './race-core.mjs';
+import {clamp, mod, trackFrame} from './race-core.mjs?v=marina-cups-1';
 
 export const EFFECTS = Object.freeze({
   fov: '시야 넓어짐', camera: '카메라', edges: '가장자리 효과', markers: '도로변 표식', sound: '주행음',

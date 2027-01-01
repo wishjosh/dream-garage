@@ -1,4 +1,4 @@
-import {drivingReadout} from './race-hud.mjs?v=tournaments-1';
+import {drivingReadout} from './race-hud.mjs?v=marina-cups-1';
 import {playInSilentMode} from './phone-audio.mjs?v=phone-sound-1';
 import {tyreSlip} from './tyre-feel.mjs?v=english-1';
 import {ENGINE_WORKLET_NAME,createEngineSynth} from './engine-sound.mjs?v=english-1';

@@ -1,7 +1,7 @@
 import {pitLayout} from './layout.mjs';
 import {DATA} from './data.mjs';
-import {worldPoint,START_X} from './terrain.mjs';
-import {clamp,nearestTrack,trackFrame,angleDelta} from '../../race-core.mjs';
+import {worldPoint,START_X} from './terrain.mjs?v=marina-cups-1';
+import {clamp,nearestTrack,trackFrame,angleDelta} from '../../race-core.mjs?v=marina-cups-1';
 export const PIT_SPEED=50/3.6,HORIZON=15,HOLD_Z=430-START_X-2.4,EXIT_Z=550-START_X;
 export function createPit(layout=pitLayout()){
 const PIT=DATA.campus.pit.map(worldPoint).map(p=>({...p,x:p.x*layout.centerX/38}));let length=0;

@@ -1,4 +1,4 @@
-import {trackFrame} from './race-core.mjs';
+import {trackFrame} from './race-core.mjs?v=marina-cups-1';
 // Recreate the approach, not the outcome. The ordinary collision solver
 // determines which car trips, the impulse and how each one lands.
 export function prepareCrash(physics,kind,at=45){
