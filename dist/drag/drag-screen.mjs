@@ -1,6 +1,6 @@
 // Everything on the glass in the drag race: the round dial, the lights, the thin line of the race, the finger and the result.
 import {onTap} from '../tap-feedback.mjs?v=pedal-lamp-1';
-import {GEARS,ZONE,DIAL,NONE,EARLY,LATE,GOOD,PERFECT,LENGTH,zoneOf,dialAt} from './drag-rules.mjs?v=english-1';
+import {HARBOR,ZONE,DIAL,NONE,EARLY,LATE,GOOD,PERFECT,zoneOf,dialAt} from './drag-rules.mjs?v=english-1';
 
 const HAND='<path d="M20 45V13a5.2 5.2 0 0 1 10.4 0v17.5l11.4 2.6a6.4 6.4 0 0 1 4.9 7l-1.6 11.4A8.6 8.6 0 0 1 36.6 59H26.9a9 9 0 0 1-6.7-3L10 44.6a4.1 4.1 0 0 1 5.7-5.9z"/>';
 const hand=extra=>'<svg viewBox="0 0 56 64" aria-hidden="true">'+HAND+(extra??'')+'</svg>';
@@ -10,7 +10,8 @@ const MISSED=.9; // seconds the mark of a miss stays
 // Straight up is the middle of the green zone, on every gear.
 const angle=at=>(-90+(at-DIAL.mid)*285)*Math.PI/180;
 
-export function createDragScreen({levels,onStart,onAgain,onNext,onLeave}){
+export function createDragScreen({strip=HARBOR,levels,onStart,onAgain,onNext,onLeave}){
+ const {gears:GEARS,length:LENGTH}=strip;
  const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./drag.css?v=english-1',import.meta.url).href;document.head.append(sheet);
  const box=document.createElement('div');box.id='drag';box.dataset.stage='loading';
  box.innerHTML='<div class="drag-pad-area" aria-label="화면 아무 곳이나 눌러요"></div>'+
@@ -47,7 +48,7 @@ export function createDragScreen({levels,onStart,onAgain,onNext,onLeave}){
   faceInk.lineWidth=1.5;faceInk.strokeStyle=bright?'#f1ffc0':'rgba(255,255,255,.22)';faceInk.stroke();
   arc(faceInk,r,.1,1,thick,bright?'rgba(20,26,2,.24)':'rgba(255,255,255,.13)');
   if(gear&&gear<=GEARS.length){
-   const [a,b]=zoneOf(gear,ZONE.good),[c,d]=zoneOf(gear,ZONE.perfect);
+   const [a,b]=zoneOf(gear,ZONE.good,GEARS),[c,d]=zoneOf(gear,ZONE.perfect,GEARS);
    arc(faceInk,r,Math.min(1,b),1,thick,bright?'rgba(20,26,2,.4)':'rgba(255,112,84,.42)');
    arc(faceInk,r,a,b,thick,bright?'#7f9e12':'rgba(200,245,42,.5)');arc(faceInk,r,c,d,thick*1.25,bright?'#ffffff':'#d9ff45');
   }else if(gear===0)arc(faceInk,r,DIAL.ready-.05,DIAL.ready+.05,thick,bright?'#7f9e12':'rgba(255,255,255,.3)');
@@ -62,7 +63,7 @@ export function createDragScreen({levels,onStart,onAgain,onNext,onLeave}){
   // After a miss the old needle stays for a moment, with a bar to where the green began or ended.
   const left=me.shifts?1-(now-me.changed)/MISSED:0,kind=left>0?me.marks[me.shifts-1]:NONE;
   if(kind===EARLY||kind===LATE){
-   const was=me.shifts,from=dialAt(was,GEARS[was-1]+me.errors[was-1]),edge=dialAt(was,GEARS[was-1]+(kind===EARLY?-1:1)*ZONE.good),b=angle(from);
+   const was=me.shifts,from=dialAt(was,GEARS[was-1]+me.errors[was-1],GEARS),edge=dialAt(was,GEARS[was-1]+(kind===EARLY?-1:1)*ZONE.good,GEARS),b=angle(from);
    ink.globalAlpha=Math.min(1,left*3);arc(ink,r,Math.min(from,edge),Math.max(from,edge,Math.min(from,edge)+.004),thick*.55,'#ff8a5c');
    ink.beginPath();ink.moveTo(R+Math.cos(b)*(r-thick*1.5),R+Math.sin(b)*(r-thick*1.5));ink.lineTo(R+Math.cos(b)*(r+thick*.62),R+Math.sin(b)*(r+thick*.62));
    ink.lineCap='round';ink.lineWidth=size*.034;ink.strokeStyle='#ff8a5c';ink.stroke();ink.lineCap='butt';ink.globalAlpha=1;

@@ -73,9 +73,10 @@ if(entry.href!==location.href)history.replaceState(null,'',entry);
 $('credits-content').href=pageURL($('credits-content').href).href;
 const params=new URLSearchParams(location.search),wearStart=readWearQuery(params);
 const coastalCourse=COURSE_META.key==='braking';
-// The drag race has a page of its own, on the marina straight at night. It writes nothing but its prizes to the save.
+// The two drag strips share a garage entry and the same first-win prizes. It writes nothing but its prizes to the save.
 // drag=hold was the other way to play at first; its address now opens the same race.
-const drag=COURSE_META.key==='marina'&&['hold','tap'].includes(params.get('drag'));
+const drag=COURSE_META.key==='marina'&&['hold','tap','runway'].includes(params.get('drag'));
+const runway=drag&&params.get('drag')==='runway';
 // On any other course the word must not travel along in the address.
 if(!drag&&params.has('drag')){const url=new URL(location.href);url.searchParams.delete('drag');history.replaceState(history.state,'',url);}
 const crashDemo=params.get('qa')==='1'&&['roll','launch','pair'].includes(params.get('crash'))?params.get('crash'):null;
@@ -167,7 +168,9 @@ async function boot(){
  const trafficOptimized=params.get('traffic')!=='original';
  const opponentLod=trafficOptimized;
  const reducedRecoveryMotion=matchMedia('(prefers-reduced-motion: reduce)');
- const quality=createQuality(topRatio(devicePixelRatio,innerWidth,innerHeight));
+ // Keep one drawing buffer through drag finishes and retries. WebKit can lose the image on a DPR change.
+ const ratio=topRatio(devicePixelRatio,innerWidth,innerHeight);
+ const quality=createQuality(drag?Math.min(1.25,ratio):ratio);
  renderer.setPixelRatio(quality.ratio);renderer.setSize(innerWidth,innerHeight);
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
  const scene=new T.Scene();scene.background=new T.Color('#101e34');scene.fog=new T.FogExp2('#1b2e47',.003);
@@ -192,7 +195,8 @@ async function boot(){
  const courseRuntime=await loadCourseRuntime(COURSE_META);
  const coast=coastalCourse?await import('./studies/coastal-motion/race.mjs?v=songdo-1'):null;
  const raceCamera=createCameraRig({tunedHood:true}),cameraFeel=createCameraFeel();
- const courseScene=coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,night:drag||readPreference('mood')==='night'});
+ const courseScene=runway?await (await import('./drag/runway.mjs')).buildRunway(scene,track,renderer)
+  :coast?await coast.buildCircuit(scene,track,renderer):await courseRuntime.buildScene(scene,track,{renderer,sectors:SECTORS,night:drag||readPreference('mood')==='night'});
  const groundHeight=courseScene.groundHeight,breakables=courseScene.roadside?.breakables;
  const canyonChase=COURSE_META.key==='circuit'&&courseScene.roadside?.group
   ? (await import('./studies/circuit-elevation/canyon-chase.mjs?v=marina-cups-1')).createCanyonChase({
@@ -881,7 +885,7 @@ async function boot(){
    const leave=()=>{const url=new URL(newGarageCourseURL(location.href,params.get('from')??COURSE_META.key));url.searchParams.delete('drag');url.searchParams.delete('from');progress.navigate(url,'차고 불러오는 중');};
    // A prize that could not be kept is not shown, and can be won again.
    const win=rival=>{const before=save,paid=winStraight(save,rival);if(!paid.prize)return 0;save=paid.save;if(persist(true))return paid.prize;save=before;return 0;};
-   await installDrag({renderer,scene,camera,track,courseScene,carLight,quality,drivingSound,warmScene,car:selected,look,tuning:tuning(save,selected),calm:()=>reducedRecoveryMotion.matches||!bodyMotion,leave,win,testing:params.get('qa')==='1'});
+   await installDrag({runway,renderer,scene,camera,track,courseScene,carLight,drivingSound,warmScene,car:selected,look,tuning:tuning(save,selected),calm:()=>reducedRecoveryMotion.matches||!bodyMotion,leave,win,testing:params.get('qa')==='1'});
    $('welcome').hidden=true;finishEntry();return;
   }
   const {installNewGarage}=await import('./new-garage-main.mjs?v=world-cups-1');
@@ -927,10 +931,10 @@ async function boot(){
     },
   });
   let endingCar=null;
-  function straightRace(){
+  function straightRace(long=false){
    persist();
    const url=new URL(newGarageCourseURL(location.href,'marina'));
-   url.searchParams.delete('screen');url.searchParams.set('drag','tap');url.searchParams.set('from',COURSE_META.key);
+   url.searchParams.delete('screen');url.searchParams.set('drag',long?'runway':'tap');url.searchParams.set('from',COURSE_META.key);
    progress.navigate(url,STRAIGHT_LOADING);
   }
   function openCupEnding(featured,firstWin=false){

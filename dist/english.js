@@ -104,6 +104,7 @@ const WORDS = {
   '네덜란드 들판': 'Dutch fields', '알프스 골짜기': 'Alpine valley', '남아프리카 사막': 'South African desert', '케이프 해안': 'Cape coast', '항구 도시': 'Harbor city', '드라켄즈버그 초원': 'Drakensberg grassland',
   '오전': 'Morning', '한낮': 'Midday', '오후': 'Afternoon', '해 질 녘': 'Dusk', '비 오는 밤': 'Rainy night', '노을': 'Sunset', '낮': 'Day', '번외': 'Bonus', '한 바퀴': 'One lap',
   '비 오는 밤 항구 도시': 'Rainy night, harbor city',
+  '공항 활주로': 'Airport Runway', '거리': 'Distance', '노을 · 1 km · 8단': 'Sunset · 1 km · 8 gears', '비 오는 밤 · 475 m · 6단': 'Rainy night · 475 m · 6 gears',
   '경주장': 'Race track', '입문': 'Rookie', '클럽': 'Club', '프로': 'Pro', '마스터': 'Master', '고저차': 'Hills', '속도형': 'Speed', '리듬형': 'Rhythm', '제동형': 'Braking', '드리프트형': 'Drift', '도심': 'City', '수변': 'Waterfront', '코너 연결': 'Linked corners',
   '긴 직선에서 가속하고, 언덕 위 S자 코너에 들어가기 전에 속도를 줄이세요.': 'Speed up on the long straight, then slow down before the S-bends on the hill.',
   '코너 전 감속': 'Slow before corners', '한 바퀴 경주': 'One-lap race', '여섯 코너에서 감속과 조향 연결': 'Brake and steer through six corners',

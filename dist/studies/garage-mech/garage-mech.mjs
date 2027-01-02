@@ -225,12 +225,12 @@ export function targetLine(save, id) {
   if (earlierBest(save,id,time)) return `이전 기록 ${clock(time)} · 다시 달려 메달에 도전해요`;
   return `${record} · ${next.name}메달까지 ${Math.max(0,time-target).toFixed(2).replace(/0$/,'')}초`;
 }
-// The straight race told in pictures: wait for the green light, tap five times, be first at the flag.
+// The straight race told in pictures: wait for the green light, shift on green, be first at the flag.
 const TAP='<svg class="icon" viewBox="0 0 56 64" aria-hidden="true" fill="currentColor"><path d="M20 45V13a5.2 5.2 0 0 1 10.4 0v17.5l11.4 2.6a6.4 6.4 0 0 1 4.9 7l-1.6 11.4A8.6 8.6 0 0 1 36.6 59H26.9a9 9 0 0 1-6.7-3L10 44.6a4.1 4.1 0 0 1 5.7-5.9z"/></svg>';
-function straightPage(directory, beaten = []) {
-  return `<section class="courses straight" aria-label="직선 경주">
-      <button class="course panel" data-action="straight-race"><img src="${directory}straight.webp?v=${ASSET_VERSION}" alt="">
-      <span class="straight-words"><strong>직선 경주</strong><small class="place">비 오는 밤 항구 도시 · 475 m</small>
+function straightPage(directory, beaten = [], long=false) {
+  return `<section class="courses straight${long?' runway':''}" aria-label="직선 경주">
+      <button class="course panel" data-action="straight-race"><img src="${directory}${long?'runway':'straight'}.webp?v=${ASSET_VERSION}" alt="">
+      <span class="straight-words"><strong>${long?'공항 활주로':'항구 도시'}</strong><small class="place">${long?'노을 · 1 km · 8단':'비 오는 밤 · 475 m · 6단'}</small>
         <span class="steps" role="img" aria-label="초록불이 켜지면 톡 눌러 출발하고, 톡톡 눌러 기어를 바꿔요"><i class="lamps"><b></b><b></b><b></b></i>${icon('next')}${TAP}<em>톡 톡 톡</em>${icon('next')}${icon('flag')}</span></span></button></section>
     <p class="target">${icon('flag')}<span>상대를 처음 이기면</span><span class="prize-hint purses">${STRAIGHT_PRIZES.map((prize,i)=>
       `<b ${beaten.includes(i) ? 'data-won' : ''} aria-label="${i+1}번째 상대 ${cash(prize)}${beaten.includes(i) ? ' 받음' : ''}">${icon(beaten.includes(i) ? 'check' : 'coin')}${prize}</b>`).join('')}</span></p>
@@ -266,7 +266,7 @@ function courseStatus(save,selected,difficulty,group) {
   const label=city && best(save,selected.record)===null ? selected.focus : targetLine(save,selected.record);
   return `<p class="target">${group?`<strong class="picked">${icon('flag')}${selected.shortName}</strong>`:icon('medal')}<span class="goal">${label}</span><span class="prize-hint">${icon('coin')}1위 상금 ${cash(placePrize(1,difficulty))}</span></p>`;
 }
-function setupPage({save, course, difficulty, style}, directory, straight, collection) {
+function setupPage({save, course, difficulty, style}, directory, straight, collection, long) {
   const options = courses(style), selected = options.find(c => c.key === course);
   const group=straight?null:collection??(PRACTICE[course]?'practice':'cities');
   const picked=group==='practice'?Boolean(PRACTICE[course]):cityCircuit(selected);
@@ -280,9 +280,11 @@ function setupPage({save, course, difficulty, style}, directory, straight, colle
     <div class="level-strip" role="group" aria-label="경주 방식">${Object.entries(RACE_STYLES).map(([key,{name}])=>
       `<button data-action="style" data-value="${key}" ${pressed(!straight && key===style)}>${!straight && key===style?icon('check'):''}${name}</button>`).join('')}${straight === undefined ? '' :
       `<button data-action="straight" ${pressed(straight)}>${straight?icon('check'):''}직선</button>`}</div>
-      ${group ? courseGroups(available,group) : ''}
+      ${straight ? `<div class="level-strip collections" role="group" aria-label="거리">
+        <button data-action="distance" data-value="harbor" ${pressed(!long)}>475 m</button>
+        <button data-action="distance" data-value="runway" ${pressed(long)}>1 km</button></div>` : group ? courseGroups(available,group) : ''}
       ${style === 'boost' && !straight ? '<button class="guide-link" data-action="drift-guide">드리프트 방법</button>' : ''}</div>
-    ${straight ? straightPage(directory, save.straight) : `    ${courseGrid(available,course,group,save,directory,style)}
+    ${straight ? straightPage(directory, save.straight, long) : `    ${courseGrid(available,course,group,save,directory,style)}
     ${picked?courseStatus(save,selected,difficulty,group):'<p class="target pick-hint">달릴 코스를 골라요.</p>'}
     <div class="race-actions"><div class="level-strip" role="group" aria-label="상대차 난이도">${Object.entries(LEVELS).map(([key,level])=>
       `<button data-action="difficulty" data-value="${key}" ${pressed(key===difficulty)}>${key===difficulty?icon('check'):''}${level.name}</button>`).join('')}</div>
@@ -389,7 +391,7 @@ export function mountMechanicalGarage(root, state, {
   let screen = 'home', group = 'engine', itemId, view, notice = '';
   let lookGroup = 'paint', trying = null, chosen = null, markSpot = null;
   let suspended = false, inspection, sample, confirming=false, washing;
-  let pickerReturn='home', recordGroup=tournamentOf(state.state.save.car), carRequest=0, straight=straightRace ? false : undefined;
+  let long=false, pickerReturn='home', recordGroup=tournamentOf(state.state.save.car), carRequest=0, straight=straightRace ? false : undefined;
   root.innerHTML = `<canvas class="garage-canvas" aria-hidden="true" hidden></canvas><header class="topbar"></header><main id="study-body"></main>
     <p class="announcement visually-hidden" role="status"></p>`;
   const canvas = root.querySelector('.garage-canvas');
@@ -621,7 +623,7 @@ export function mountMechanicalGarage(root, state, {
         dialog.showModal();
       }
     }
-    if (screen === 'setup') main.innerHTML = setupPage(state.state, assetDirectory, straight, collection);
+    if (screen === 'setup') main.innerHTML = setupPage(state.state, assetDirectory, straight, collection, long);
     if (screen === 'records') main.innerHTML = recordsPage(save, recordGroup, Boolean(replayCup));
     if (screen === 'cups') main.innerHTML = cupPage(save,state.state.storageOK,cupStyle,cupChoice);
     if (screen === 'repair') main.innerHTML = repairRoom(save, chosen, notice);
@@ -838,7 +840,8 @@ export function mountMechanicalGarage(root, state, {
       case 'collection':
         collection=value;render();break;
       case 'straight': straight = true; render(); announce('직선 경주'); break;
-      case 'straight-race': return straightRace();
+      case 'distance': long=value==='runway'; render(); break;
+      case 'straight-race': return straightRace(long);
       case 'settings': onSettings(); break;
       case 'cup-style': cupStyle=value;cupChoice=null;render();break;
       case 'cup-entry': cupChoice=value;render();break;

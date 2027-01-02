@@ -1,4 +1,4 @@
-// The drag race: two cars, one button, 475 m of the marina straight at night. Opened from the race page of the garage.
+// The drag race: two cars, one button, a rainy harbor or a sunset runway. Opened from the race page of the garage.
 // It draws the race that drag-rules.mjs works out and leaves the records and the wear of the car alone. `win` pays for a rival beaten.
 import * as T from '../vendor/three.module.js';
 import {loadRaceCoupes} from '../race-coupes/fleet.mjs?v=world-cups-1';
@@ -10,7 +10,7 @@ import {createFrameClock} from '../frame-smoothing.mjs?v=marina-cups-1';
 import {installRaceTouchGuard} from '../race-touch-guard.mjs?v=english-1';
 import {SOUND_GESTURES} from '../phone-audio.mjs?v=phone-sound-1';
 import {endingFanfare} from '../cup-ending-sound.mjs?v=english-1';
-import {createRace,makePlan,easier,powerOf,speedOf,dialAt,seeded,RIVALS,GEARS,ZONE,DIAL,LENGTH,FINISH_VIEW,PERFECT,GOOD} from './drag-rules.mjs?v=english-1';
+import {createRace,makePlan,easier,powerOf,speedOf,shiftFeel,seeded,RIVALS,HARBOR,RUNWAY,ZONE,DIAL,FINISH_VIEW,PERFECT,GOOD} from './drag-rules.mjs?v=english-1';
 import {buildStrip,START,LANE,NOSE} from './drag-strip.mjs?v=marina-cups-1';
 import {createDragScreen} from './drag-screen.mjs?v=canyon-impact-1';
 
@@ -30,8 +30,9 @@ function createRacer(id,car,side){
   turned:0,spun:0,pitchSpeed:0,last:0,push:0,flame:0,seen:0,dial:DIAL.idle};
 }
 
-export async function installDrag({renderer,scene,camera,track,courseScene,carLight,quality,drivingSound,warmScene,car,look,tuning,calm,leave,win=()=>0,testing=false}){
- const strip=buildStrip(scene,track),power=powerOf(tuning),level={now:0,best:0,lost:0},cars=CARS.map(pair=>pair.find(id=>id!==car));
+export async function installDrag({runway=false,renderer,scene,camera,track,courseScene,carLight,drivingSound,warmScene,car,look,tuning,calm,leave,win=()=>0,testing=false}){
+ const route=runway?RUNWAY:HARBOR,{length:LENGTH,gears:GEARS}=route;
+ const strip=buildStrip(scene,track,LENGTH),power=powerOf(tuning),level={now:0,best:0,lost:0},cars=CARS.map(pair=>pair.find(id=>id!==car));
  const sin=Math.sin(strip.heading),cos=Math.cos(strip.heading),yaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),strip.heading);
  const tilt=new T.Quaternion(),turn=new T.Quaternion(),angles=new T.Euler(),axle=new T.Vector3(1,0,0),aim=new T.Vector3();
  const player=createRacer('player',car,1),rival=createRacer('bot0',cars[0],-1),racers=[player,rival],visuals=[],effects=[createDriftEffects(scene),createDriftEffects(scene)];
@@ -67,13 +68,13 @@ export async function installDrag({renderer,scene,camera,track,courseScene,carLi
  }
 
  // Puts a racer d metres down the road and turns its wheels and body to match.
- function place(r,d,v,dt,shift=0){
+ function place(r,d,v,dt){
   const across=-r.side*LANE;
   r.x=strip.x+strip.tx*d+strip.tz*across;r.z=strip.z+strip.tz*d-strip.tx*across;r.heading=strip.heading;
   r.distance=d;r.s=(START+d+strip.length)%strip.length;r.speed=r.forwardSpeed=v;r.velocity[0]=sin*v;r.velocity[2]=cos*v;
   const quiet=calm(),gain=dt>0?clamp((v-r.last)/dt,-30,40):0;r.last=v;r.push+=(gain-r.push)*(1-Math.exp(-dt*26));
-  // The tail sits down under the push and comes up for a moment while the gear changes.
-  const want=-clamp(r.push*.17,-1.2,3.7)*deg*(shift>0?.25:1);
+  // Pitch follows acceleration continuously, without a second kick on each tap.
+  const want=-clamp(r.push*.17,-1.2,3.7)*deg;
   r.pitchSpeed+=(260*(want-r.motion.pitch)-17*r.pitchSpeed)*Math.min(dt,.033);r.motion.pitch+=r.pitchSpeed*Math.min(dt,.033);
   if(quiet)r.motion.pitch=r.pitchSpeed=0;
   r.motion.roll=quiet?0:Math.sin(wall*61+r.side)*.14*deg*r.spun;
@@ -96,9 +97,9 @@ export async function installDrag({renderer,scene,camera,track,courseScene,carLi
   const v=speedOf(c),spinning=race.lamp(time)===3&&!c.launched,since=time-c.changed;
   r.spin=spinning?16:c.launched&&!c.shifts?Math.max(0,11-since*16):0;
   const filling=!c.launched&&time>race.state.lit;
-  const want=c.launched?dialAt(c.gear,c.p+lead):spinning?.9:filling?DIAL.ready:DIAL.idle;
-  // The needle drops quickly at a change and otherwise stands exactly where the rules have it.
-  r.dial=c.launched&&(since>.13||r.dial<=want)?want:r.dial+(want-r.dial)*(1-Math.exp(-dt*(c.launched?30:filling?3.4:7)));
+  const feel=c.launched?shiftFeel(c,since,lead):null;
+  const want=feel?feel.dial:spinning?.9:filling?DIAL.ready:DIAL.idle;
+  r.dial=feel&&(c.shifts||since>.13||r.dial<=want)?want:r.dial+(want-r.dial)*(1-Math.exp(-dt*(feel?30:filling?3.4:7)));
   r.spun=c.launched?0:clamp((r.dial-DIAL.idle)/(DIAL.ready-DIAL.idle),0,1.4);
   const news=c.shifts+c.launched;
   if(news!==r.seen){
@@ -106,9 +107,10 @@ export async function installDrag({renderer,scene,camera,track,courseScene,carLi
    r.seen=news;
   }
   r.flame=Math.max(0,r.flame-dt);r.boosting=r.flame>0;
-  const box=r.gearbox;box.gear=c.gear;box.rpm=900+6750*r.dial;box.shifting=c.shifts>0&&since<.09;box.pull=box.shifting?.35:1;
+  const box=r.gearbox;box.gear=c.gear;box.rpm=c.shifts?feel.rpm:900+6750*r.dial;
+  box.shifting=feel?.shifting??false;box.pull=feel?.pull??1;
   box.surge=r.boosting?1:box.surge*Math.exp(-dt*4);
-  place(r,c.d+v*lead,v,dt,c.launched&&c.shifts?.1-since:0);
+  place(r,c.d+v*lead,v,dt);
  }
  function judged(grade,c){
   screen.grade(grade,c.row,c.shifts);
@@ -122,10 +124,10 @@ export async function installDrag({renderer,scene,camera,track,courseScene,carLi
   camera.lookAt(aim.set(strip.x+strip.tx*toD-strip.tz*toS,toUp,strip.z+strip.tz*toD+strip.tx*toS));camera.updateProjectionMatrix();
  }
  function chase(dt,snap){
-  const upright=clamp((1.25-camera.aspect)/.7,0,1),quiet=calm(),jump=quiet?0:Math.max(0,race.me.push2)/.28;
+  const upright=clamp((1.25-camera.aspect)/.7,0,1),quiet=calm(),pace=quiet?0:player.speed/74;
   const ease=rate=>snap?1:1-Math.exp(-dt*rate);
-  // A shove runs away from the view for a moment, and the view steps back when the rival drops behind.
-  pull+=(jump*.42+(quiet?0:player.speed*.012)-pull)*ease(9);wide+=(jump*1.15-wide)*ease(7);
+  // Open the view with sustained speed, never with the shift impulse.
+  pull+=(pace*.88-pull)*ease(3);wide+=(pace*2-wide)*ease(3);
   near+=(clamp(player.distance-rival.distance-1.5,0,5.5)*.8-near)*ease(1.8);
   const back=8.3+4*upright+pull+near,up=2.55+1.35*upright+near*.12,d=player.distance;
   // On its side the buttons and the dial stand at the right, so the cars keep to the left, more so on a short screen.
@@ -145,7 +147,7 @@ export async function installDrag({renderer,scene,camera,track,courseScene,carLi
   lookFrom(end+13+10-.2*upright,1.7+LANE*.6+.9*(1-upright),1.35+.35*upright,end+13,LANE-.1-(.1+clamp((2.15-camera.aspect)*1.3,0,.5))*(1-upright),.72-.5*upright,34+16*upright);
  }
 
- const screen=createDragScreen({levels:RIVALS.length,onStart:()=>{sound(true);begin();},onAgain:()=>begin(),onNext:()=>choose((level.now+1)%RIVALS.length),onLeave:()=>{drivingSound.stop();leave();}});
+ const screen=createDragScreen({strip:route,levels:RIVALS.length,onStart:()=>{sound(true);begin();},onAgain:()=>begin(),onNext:()=>choose((level.now+1)%RIVALS.length),onLeave:()=>{drivingSound.stop();leave();}});
  async function choose(next){
   level.lost=0;screen.busy(true);
   try{await load(next);screen.busy(false);begin();}
@@ -155,7 +157,7 @@ export async function installDrag({renderer,scene,camera,track,courseScene,carLi
  let guarded=false,stale=false;
  function setStage(next){stage=next;stageAt=wall;if(next==='result'){guarded=true;screen.ready(false);}screen.stage(next);}
  function reset(){
-  race=createRace({plan:makePlan(easier(RIVALS[level.now],level.lost),seeded(seed++)),power});
+  race=createRace({plan:makePlan(easier(RIVALS[level.now],level.lost),seeded(seed++),route),strip:route,power});
   time=0;cut=false;crossed=0;pull=wide=near=0;lampWas=0;pointers.clear();
   for(const r of racers){r.turned=r.spun=r.pitchSpeed=r.last=r.push=r.flame=r.seen=r.spin=0;r.boosting=false;r.motion.pitch=0;r.dial=DIAL.idle;r.gearbox.surge=0;for(const w of r.wheels)w.rotation=0;place(r,0,0,0);}
   effects[0].reset();effects[1].reset();
@@ -240,8 +242,6 @@ export async function installDrag({renderer,scene,camera,track,courseScene,carLi
   night.dt=dt;night.driving=stage==='run'||stage==='finish';night.front=cut;
   courseScene.tick(dt);courseScene.mood?.frame(night);
   courseScene.update(null,player);
-  // The sharpness only changes between races: a new canvas size in the middle of one would cost a frame or two.
-  if(stage!=='run'&&stage!=='finish'&&stage!=='lights'&&renderer.getPixelRatio()!==quality.ratio)renderer.setPixelRatio(quality.ratio);
   renderer.render(scene,camera);
  }
  function frame(now){
@@ -261,7 +261,7 @@ export async function installDrag({renderer,scene,camera,track,courseScene,carLi
    noise.active=stage!=='ready';noise.throttle=race.me.launched>0||player.dial>.2;noise.speedEffects.wind=player.speed*.0007+(player.boosting?.03:0);
    drivingSound.update(noise);
   }
-  avgFrame+=(step*1000-avgFrame)*.03;quality.sample(avgFrame,stage==='run',now);
+  avgFrame+=(step*1000-avgFrame)*.03;
  }
  await load(0);
  // The cars take a while to come, and the phone may have been turned meanwhile.
