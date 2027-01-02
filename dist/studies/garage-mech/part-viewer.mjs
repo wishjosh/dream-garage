@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three.module.js';
-import {garageRoom} from './garage-mech-stage.mjs?v=songdo-1';
+import {garageRoom} from './garage-mech-stage.mjs?v=queenstown-1';
 import {garageGlow} from '../../deep-look.mjs?v=deep-color-1';
 import {makePartModel} from './part-models.mjs?v=marina-cups-1';
 

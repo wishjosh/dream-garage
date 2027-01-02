@@ -1,4 +1,4 @@
-import survey from './survey.mjs';
+import survey from './survey.mjs?v=queenstown-1';
 const {length,points,land,mx,mz,cx,cy}=survey;
 const step=length/points.length;
 const mix=(x,y,t)=>x+(y-x)*t;

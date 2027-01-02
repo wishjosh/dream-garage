@@ -4,8 +4,8 @@ import {flatCircuitTurns} from '../track-turns.mjs?v=marina-cups-1';
 import {kerbStrip} from '../fine-motion.mjs?v=marina-cups-1';
 import {groundPictures} from '../course-panorama.mjs?v=marina-cups-1';
 import {roadsideShadows} from '../roadside/course-shadows.mjs?v=world-tour-1';
-import {town} from './town.mjs';
-import {horizon} from './horizon.mjs';
+import {town} from './town.mjs?v=queenstown-1';
+import {horizon} from './horizon.mjs?v=queenstown-1';
 function sky(scene){
  const mesh=new T.Mesh(new T.SphereGeometry(6250,40,20),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 ray;

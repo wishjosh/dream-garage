@@ -1,26 +1,26 @@
 import {damagedPlaces,PLACES} from '../../car-service.mjs?v=canyon-impact-1';
-import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=songdo-1';
+import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=queenstown-1';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById} from '../../garage-core.mjs?v=songdo-1';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById} from '../../garage-core.mjs?v=queenstown-1';
 import {DRIFT_PROFILES} from '../../drift-profiles.mjs?v=marina-cups-1';
-import {ALL_CUPS as CUPS,cupGridOrder,qualifyingField, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=songdo-1';
-import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=songdo-1';
+import {ALL_CUPS as CUPS,cupGridOrder,qualifyingField, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=queenstown-1';
+import {MEDAL_LEVELS, MEDAL_TARGETS, medalCount, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=queenstown-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
 import {STRAIGHT_PRIZES} from '../../drag/straight-prizes.mjs?v=english-1';
-import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=songdo-1';
+import {offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=queenstown-1';
 import {courseDiagram} from '../../race-hud.mjs?v=marina-cups-1';
 import {partDrawing} from './part-drawings.mjs?v=marina-cups-1';
 import {icon} from './garage-icons.mjs?v=marina-cups-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=songdo-1';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=songdo-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=queenstown-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=queenstown-1';
 import {bindPinch,STEP} from './garage-zoom.mjs?v=english-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 import {washRemaining, WASH_FINISH} from './garage-wash.mjs?v=canyon-impact-1';
 
-import {CAR_PRICES, COUPES, STOCK, SWATCH, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=songdo-1';
+import {CAR_PRICES, COUPES, STOCK, SWATCH, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=queenstown-1';
 import {placePrize} from '../../race-core.mjs?v=marina-cups-1';
 import {markFit, markName, marksForLook, setMark} from '../../race-coupes/mark-spots.mjs?v=english-1';
-import {categoryTabs, exteriorRoom, firstLook, fittedLook, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=songdo-1';
+import {categoryTabs, exteriorRoom, firstLook, fittedLook, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=queenstown-1';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
 const screens = {home: '차고', cars: '차 고르기', 'car-detail': '차 보기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록', repair: '수리', wash: '손 세차'};
@@ -333,7 +333,7 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = (canvas, frame) => import('./garage-mech-stage.mjs?v=songdo-1').then(module => module.createGarageStage(canvas, {frame})),
+  loadStage = (canvas, frame) => import('./garage-mech-stage.mjs?v=queenstown-1').then(module => module.createGarageStage(canvas, {frame})),
 } = {}) {
   bindPress(root, 'button');
   const fittedReady = new Set();
@@ -528,8 +528,8 @@ export function mountMechanicalGarage(root, state, {
     const color = itemById(save.garage[save.car].paint)?.color ?? STOCK[save.car];
     const item = itemById(itemId);
     const current = () => count === partRequest && !suspended && host.isConnected;
-    partImport ??= import('./part-viewer.mjs?v=songdo-1');
-    comparisonImport ??= import('./part-comparison.mjs?v=songdo-1');
+    partImport ??= import('./part-viewer.mjs?v=queenstown-1');
+    comparisonImport ??= import('./part-comparison.mjs?v=queenstown-1');
     await Promise.all([
       partImport.then(module=>{
         if (!current()) return;
