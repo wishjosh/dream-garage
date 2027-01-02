@@ -9,7 +9,7 @@ export const BOOST_RECORD_IDS=Object.freeze(['city-geometry-1','geometry-rhythm-
 export const CUP_ONLY_BOOST_IDS=Object.freeze(ACTIVE_COURSE_IDS.map(id=>raceRecordId(id,'boost')).filter(id=>!BOOST_RECORD_IDS.includes(id)));
 // The flat Speed Ring is no longer selectable, but its lap times still round-trip.
 export const FLAT_SPEED_ID='geometry-speed-1';
-export const SINGLE_RACE_IDS=Object.freeze(['songdo-1']);
+export const SINGLE_RACE_IDS=Object.freeze(['songdo-1','queenstown-1']);
 export const COURSE_IDS=Object.freeze([...RETIRED_COURSE_IDS,...ACTIVE_COURSE_IDS,...SINGLE_RACE_IDS,FLAT_SPEED_ID]);
 // The user authorized resetting old lap times, while retaining economy/settings.
 export function resetRetiredRecords(save){save.best={};for(const id of RETIRED_COURSE_IDS)delete save.courseBest?.[id];return save;}

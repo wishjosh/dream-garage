@@ -1,6 +1,10 @@
 import {CIRCUIT_LAYOUT} from './circuit-course.mjs?v=marina-cups-1';
 // The only runtime choice; all environments use the same garage, awards and save flow.
 export async function loadCourseRuntime(course){
+ if(course.key==='queenstown'){
+  const [{RacePhysics},{buildQueenstown}]=await Promise.all([import('./queenstown/physics.mjs'),import('./queenstown/scene.mjs')]);
+  return {description:'Queenstown lakeside hills',createPhysics:(track,racers,rigs,options)=>new RacePhysics(track,racers,rigs,{...options,raceRecovery:true,finishDriveThrough:true}),buildScene:buildQueenstown};
+ }
  if(course.key==='marina'){
   const [{RacePhysics},{buildMarinaCity}]=await Promise.all([import('./course-race-physics.mjs?v=songdo-1'),import('./marina-city/scene.mjs?v=songdo-1')]);
   return {description:'Marina-inspired city streets',createPhysics:(track,racers,rigs,options)=>new RacePhysics(track,racers,rigs,{...options,raceRecovery:true,finishDriveThrough:true}),buildScene:buildMarinaCity};

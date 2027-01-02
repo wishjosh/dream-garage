@@ -61,7 +61,7 @@
       const progress = document.getElementById('tap-progress');
       progress.hidden = false;
       progress.setAttribute('aria-busy','true');
-      const courseNames = {tour:'클럽 서킷', rhythm:'리듬 링크', braking:'브레이크 루프', circuit:'스피드 링', marina:'마리나 시티', park:'드리프트 파크'};
+      const courseNames = {tour:'클럽 서킷', rhythm:'리듬 링크', braking:'브레이크 루프', circuit:'스피드 링', marina:'마리나 시티', park:'드리프트 파크',queenstown:'퀸스타운'};
       const key = entryParams.get('course') || 'tour';
       if (Object.hasOwn(courseNames,key)) progress.querySelector('span').textContent += ' · ' + courseNames[key];
     }

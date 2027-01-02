@@ -1,3 +1,4 @@
+import {QUEENSTOWN} from './queenstown/plan.mjs';
 import {SONGDO} from './songdo/plan.mjs?v=songdo-1';
 import {ASSET_VERSION} from './race-coupes/catalog.mjs?v=songdo-1';
 import {MARINA_COURSE} from './marina-city/plan.mjs?v=overhaul-2';
@@ -13,6 +14,7 @@ function flatCircuit(create,name){
 // The courses are one world tour, raced from morning to night. `leg` is the order of the tour, `place` the
 // photographed place each course looks out on and `time` the light it is raced in. Drift Park is a side trip.
 export const WORLD_TOUR=Object.freeze({
+ queenstown:{leg:0,place:'뉴질랜드 퀸스타운',time:'오후'},
  songdo:{leg:0,place:'인천 송도',time:'오후'},
  tour:{leg:1,place:'네덜란드 들판',time:'오전'},
  rhythm:{leg:2,place:'알프스 골짜기',time:'한낮'},
@@ -36,13 +38,13 @@ const DRIFT_PARK={key:'park',id:'drift-park-1',name:'드리프트 파크',shortN
 export const BOOST_COURSES=Object.freeze([...RACE_COURSES.filter(c=>['tour','rhythm'].includes(c.key)),DRIFT_PARK]);
 // Two ways to race. Each course keeps separate records for each of them.
 export const RACE_STYLES=Object.freeze({
- normal:Object.freeze({name:'일반',courses:Object.freeze([...RACE_COURSES,SONGDO])}),
+ normal:Object.freeze({name:'일반',courses:Object.freeze([...RACE_COURSES,SONGDO,QUEENSTOWN])}),
  boost:Object.freeze({name:'드리프트',courses:BOOST_COURSES}),
 });
 export const offersStyle=(key,style)=>Boolean(RACE_STYLES[style]?.courses.some(c=>c.key===key));
 export const recordIdOf=(course,style)=>raceRecordId(course.id,style);
 const aliases={'bayfront-long-1':'tour','beginner-speed-1':'circuit',speed:'circuit','geometry-speed-1':'circuit','beginner-rhythm-1':'rhythm','beginner-braking-1':'braking'};
-export const raceCourse=key=>[...RACE_COURSES,DRIFT_PARK,SONGDO].find(c=>c.key===(aliases[key]||key)||c.id===key)||RACE_COURSES[0];
+export const raceCourse=key=>[...RACE_COURSES,DRIFT_PARK,SONGDO,QUEENSTOWN].find(c=>c.key===(aliases[key]||key)||c.id===key)||RACE_COURSES[0];
 // A cached entry document can boot the previous save writer, even if every
 // module it references was correctly versioned. Keep paths and deep links.
 export function pageURL(href){

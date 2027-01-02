@@ -172,7 +172,7 @@ async function boot(){
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
  const scene=new T.Scene();scene.background=new T.Color('#101e34');scene.fog=new T.FogExp2('#1b2e47',.003);
  const crashCamera=crashView();
- const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.12,COURSE_META.key==='songdo'?1500:700);
+ const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.12,COURSE_META.key==='queenstown'?8000:COURSE_META.key==='songdo'?1500:700);
  let parked,buildParked;
  async function prepareCar(car){
    if(parked===car)return;
@@ -316,14 +316,15 @@ async function boot(){
    // Low, centred pursuit. A fixed rear offset avoids zooming in when a rival passes.
    const portrait=camera.aspect<1,pace=reduce?0:Math.min(1,player.speed/56);
    const back=(portrait?8.7:7.82)+extra+pace*.18;
-   const height=(player.y||0)+(portrait?2.65:2.11)+lift;
+   const crest=COURSE_META.key==='queenstown' ? Math.min(1,Math.max(0,((player.y||0)-29)/12)) : 0;
+   const height=(player.y||0)+(portrait?2.65:2.11)+lift+crest*.92;
    const heading=seen.heading+(feel.active?feel.slideOffset*.55:0);
    const fx=Math.sin(heading),fz=Math.cos(heading),side=feel.active?feel.cameraSide*.45:0;
    const lead=feel.active?feel.aimSide*.58:0;
    camera.up.set(0,1,0);
    camera.fov=(portrait?64:45)+pace*3;
    camera.position.set(player.x-fx*back+fz*side,height,player.z-fz*back-fx*side);
-   cameraTarget.set(player.x+fx*7+fz*lead,(player.y||0)+(portrait?1.67:.63)+lift*.32,player.z+fz*7-fx*lead);
+   cameraTarget.set(player.x+fx*7+fz*lead,(player.y||0)+(portrait?1.67:.63)+lift*.32-crest*.44,player.z+fz*7-fx*lead);
    camera.lookAt(cameraTarget);
   }
   // The chase rig interpolates from its previous position. Keep effects out of that state.
