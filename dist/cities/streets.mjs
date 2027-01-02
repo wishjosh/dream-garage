@@ -1,6 +1,7 @@
 // Original street furniture, facades and planting. One generated atlas and one
 // opaque static batch per city. The rear of a building also faces another street.
 import {seeded,seedOf} from '../course-scenery.mjs?v=marina-cups-1';
+import {plantSongdo} from './songdo-trees.mjs?v=songdo-park-1';
 
 const districts={
  // skyline family, storeys, facade palette, roof palette, trees, street wall spacing
@@ -293,6 +294,7 @@ export function streets(T,scene,track,kit){
   if(index.length>3*61500)break;
  }
  // Broken lines of lamps and garden beds provide near-field motion even on flat sections.
+ const beds=[];
  const night=style==='resort'||style==='garden',green=style==='ribbon'||style==='garden';
  const standard=tint(0x586573),light=tint(night?0xffcf78:0xf4f6f4,night?3:1);
  for(let s=23;s<length;s+=green?36:51){
@@ -309,11 +311,13 @@ export function streets(T,scene,track,kit){
     // Local Z points towards the track. Keep the long planter parallel to the rail.
     if(city==='songdo')align(x,y+.22,z,f.tx,f.tz);
     box(0,-1,0,.94,1.07,7,tint(0x98988f));
-    box(0,.07,0,.89,.54,6.7,tint(pick([0x487145,0x628445,0x52734a])));
+    if(city==='songdo')beds.push([s,x,y+.29,z,f.tx,f.tz]);
+    else box(0,.07,0,.89,.54,6.7,tint(pick([0x487145,0x628445,0x52734a])));
    }
   }
  }
- for(let s=7;s<length;s+=range(6,12)){
+ if(city==='songdo')plantSongdo(T,scene,track,kit,beds);
+ else for(let s=7;s<length;s+=range(6,12)){
   for(const side of [-1,1]){
    const f=frame(s),kind=pick(trees);
    if(rnd()<(outlook(f,side)?.32:.07))continue;
@@ -325,7 +329,7 @@ export function streets(T,scene,track,kit){
   if(index.length>3*87400)break;
  }
  // Plant in clusters on the far side of the road cuts and on the park lawns.
- for(let s=8;s<length;s+=range(7,14)){
+ if(city!=='songdo')for(let s=8;s<length;s+=range(7,14)){
   const f=frame(s),side=rnd()<.5?-1:1;
   const off=side*range(35,78);
   if(rnd()<.33&&outlook(f,side))continue;
