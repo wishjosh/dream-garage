@@ -1,4 +1,4 @@
-import {cityCourses} from '../dist/cities/plan.mjs?v=world-cups-1';
+import {cityCourses} from '../dist/cities/plan.mjs?v=songdo-line-1';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {BOOST_COURSES, RACE_COURSES, RACE_STYLES, courseURL, offersStyle, raceCourse, recordIdOf} from '../dist/race-courses.mjs';

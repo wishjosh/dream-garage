@@ -1,6 +1,6 @@
 import {icon} from './garage-icons.mjs?v=marina-cups-1';
-import {raceCourse} from '../../race-courses.mjs?v=clear-hud-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=clear-hud-1';
+import {raceCourse} from '../../race-courses.mjs?v=songdo-line-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=songdo-line-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
 
 // Label anchors keep touch targets separate from the location dots.

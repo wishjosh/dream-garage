@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeSave} from '../dist/garage-core.mjs?v=clear-hud-1';
-import {hasCar} from '../dist/race-coupes/customization.mjs?v=clear-hud-1';
-import {packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs?v=clear-hud-1';
+import {normalizeSave} from '../dist/garage-core.mjs?v=songdo-line-1';
+import {hasCar} from '../dist/race-coupes/customization.mjs?v=songdo-line-1';
+import {packCoupeGarage,readCoupeGarage} from '../dist/race-coupes/save.mjs?v=songdo-line-1';
 import {applyImport,applyRestore,BACKUP_KEY,createTransfer,prepareImport,prepareReset,prepareRestore,
-  readSnapshot,SAVE_KEY,writeLiveSave} from '../dist/save-transfer.mjs?v=clear-hud-1';
+  readSnapshot,SAVE_KEY,writeLiveSave} from '../dist/save-transfer.mjs?v=songdo-line-1';
 
 const green='coupe-d',purple='coupe-p',track='city-geometry-1',date='2026-12-27T00:00:00.000Z';
 function oldSave(){

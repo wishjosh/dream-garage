@@ -1,4 +1,4 @@
-import {carSize} from '../race-coupes/catalog.mjs?v=clear-hud-1';
+import {carSize} from '../race-coupes/catalog.mjs?v=songdo-line-1';
 import * as T from '../vendor/three.module.js';
 import {createTyreSpray} from './tyre-spray.mjs?v=canyon-impact-1';
 import {lightTrial} from './light-trial.mjs?v=english-1';

@@ -4,7 +4,7 @@ import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {trackFrame,nearestTrack} from '../race-core.mjs?v=marina-cups-1';
 import {BLOCKS,STREETS,WATER,inWater,streetDistance} from './plan.mjs';
 import {addPanorama,blendGround} from '../course-panorama.mjs?v=marina-cups-1';
-import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=clear-hud-1';
+import {createNightRain,GROUND_ORDER} from './night-rain.mjs?v=songdo-line-1';
 import {buildCity} from '../roadside/city.mjs?v=songdo-1';
 import {flatCircuitTurns} from '../track-turns.mjs?v=marina-cups-1';
 import {roadSheen} from '../road-sheen.mjs?v=english-1';

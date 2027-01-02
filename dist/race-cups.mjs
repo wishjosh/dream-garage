@@ -1,4 +1,4 @@
-import {ACTIVE_CARS,tournamentOf} from './race-coupes/catalog.mjs?v=clear-hud-1';
+import {ACTIVE_CARS,tournamentOf} from './race-coupes/catalog.mjs?v=songdo-line-1';
 // The first three open cups visit all 12 cities. Class cups remix these by driving style.
 export const CUPS = Object.freeze([
   {id: 'rookie', name: '루키 컵', courses: Object.freeze(['songdoBay', 'singapore', 'sydney']), difficulty: 'rookie', reward: 'paint-rookie-cup', bonus: 500},

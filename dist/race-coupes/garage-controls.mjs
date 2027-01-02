@@ -1,8 +1,8 @@
-import {COLORS,PATTERNS,STICKERS,SWATCH,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=clear-hud-1';
+import {COLORS,PATTERNS,STICKERS,SWATCH,WINGS,cosmeticPrice,hasCosmetic} from './customization.mjs?v=songdo-line-1';
 import {drawing,patternPaths} from './graphics.mjs?v=marina-cups-1';
-import {CATALOG} from '../garage-core.mjs?v=clear-hud-1';
-import {ALL_CUPS as CUPS} from '../race-cups.mjs?v=clear-hud-1';
-import {markPanel} from '../studies/garage-mech/garage-marks.mjs?v=clear-hud-1';
+import {CATALOG} from '../garage-core.mjs?v=songdo-line-1';
+import {ALL_CUPS as CUPS} from '../race-cups.mjs?v=songdo-line-1';
+import {markPanel} from '../studies/garage-mech/garage-marks.mjs?v=songdo-line-1';
 import {icon} from '../studies/garage-mech/garage-icons.mjs?v=marina-cups-1';
 import {hasStyle, styleChoice, styleNames} from './style-options.mjs?v=marina-cups-1';
 
