@@ -58,7 +58,7 @@ function ground(T,scene,track,field,desert){
   const y=wet?-1.4:h-.74;
   pos.setY(i,y);
   const patch=Math.sin(x*.017+Math.sin(z*.031))*Math.cos(z*.015);
-  c.set(wet?'#82938e':desert?(patch>.4?'#bd986f':'#d6b386'):track.city==='songdo'?'#91b17c':track.city==='vancouver'?'#91a38d':built?'#b4b7ae':fertile?'#8bb174':'#c0cb90');
+  c.set(wet?'#82938e':desert?(patch>.4?'#bd986f':'#d6b386'):track.city==='songdo'?'#839e70':track.city==='vancouver'?'#91a38d':built?'#b4b7ae':fertile?'#8bb174':'#c0cb90');
   c.multiplyScalar(.78+.19*patch+.07*Math.cos(.3*x+.4*z));
   colors.push(c.r,c.g,c.b)
  }

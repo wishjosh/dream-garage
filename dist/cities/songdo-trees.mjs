@@ -186,7 +186,31 @@ export function plantSongdo(T,scene,track,kit,beds,texture=canopyMap(T)){
   }
  }
  songdoPlanting(track,kit,plant);
- for(const [s,x,y,z,tx,tz] of beds){
+ const gardenRnd=seeded(2858);
+ for(const [s,x,y,z,tx,tz,w,kind] of beds){
+  if(kind){
+   use(s);
+   if(kind==='avenue'){
+    shade=color.setHex(0x675a4e);
+    wood([x,y-1,z],[x,y+w*.77,z],.18,.06);
+    shade=color.setHex(0xe5edc8);
+    for(let i=0;i<3;i++){
+     spray(x,y+w*.69,z,w*.86,w*.86,i*2.094,i%2,1,.65);
+    }
+    continue;
+   }
+   const angle=Math.atan2(tz,tx),n=Math.max(3,Math.ceil(w/(kind==='base'?1.23:1.03)));
+   const pine=kind==='pine',patch=kind==='edge';
+   for(let k=0;k<n;k++){
+    const offset=((k+.5)/n-.5)*w,dx=x+offset*tx,dz=z+offset*tz;
+    const crown=(pine?.62:patch?.85:kind==='base'?1.47:1.04)*(.65+.48*gardenRnd()+.24*Math.cos(k*1.15));
+    const colorway=pine?0xb4dbbb:patch?0xebeeab:0xd5eda6;
+    shade=color.setHex(k%4===0?0xa5d8b9:colorway);
+    spray(dx,y+crown*.4,dz,1.78,crown,angle,3,1,.18);
+    if(k%2===0)spray(dx,y+crown*.32,dz,1.23,crown*.96,angle+1.6,3,.97,-.16);
+   }
+   continue;
+  }
   use(s);shade=color.setHex(rnd()<.6?0xe7f5dd:0xffe6b8);
   const axis=Math.atan2(tz,tx);
   for(let k=-3;k<=3;k++){

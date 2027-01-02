@@ -3,9 +3,11 @@
 import {seeded,seedOf} from '../course-scenery.mjs?v=marina-cups-1';
 import {plantSongdo} from './songdo-trees.mjs?v=songdo-park-1';
 
+import {glazing,songdoGardens} from './songdo-gardens.mjs';
+
 const districts={
  // skyline family, storeys, facade palette, roof palette, trees, street wall spacing
- songdo:['ribbon',6,19,[0xc0d3da,0xb1bfcc,0x9aaebd,0xe3e1dc],[0x758690,0xd5d6d1],['avenue','broad'],33],
+ songdo:['ribbon',6,19,[0xc6d0ca,0xb6c6c0,0xa6bdb9,0xd9d4c6],[0x758690,0xd5d6d1],['avenue','broad'],33],
  marina:['garden',5,16,[0x89aca5,0x75a4a7,0xdeccaf,0xb5cec0],[0x526960,0x539181],['palm','broad','palm'],34],
  tour:['dutch',2,4,[0x944637,0xa45136,0x793e34,0x8b6251,0xc68060,0x995742],[0x623b2e,0x634e45,0x54575c],['broad','avenue'],20],
  rhythm:['tyrol',3,5,[0xe8bc92,0xe8d9ad,0xb4cfc1,0xf2d9ca,0xe6a28c],[0x734d41,0x5a5554,0x4c515a],['pine','pine','avenue'],23],
@@ -81,6 +83,9 @@ function facades(T,rnd,city){
      rect(x,y+h*.56,w,h*.44,pane,f);
      if(rnd()<.5)rect(x,y+h*.78,w,h*.22,0xe1dfcf,.74);
     }
+    if(city==='songdo'){
+     glazing(rect,x,y,w,h,j,levels,k,i,lit,(i+k+j)%4===0);
+    }
     if(!glass){
      rect(x+w*.475,y,w*.055,h,style==='dutch'?trim:line);
      rect(x,y+h*.67,w,Math.max(1,h*.05),line);
@@ -132,7 +137,7 @@ export function streets(T,scene,track,kit){
  }
  function box(x,y,z,w,h,d,c,tile=-1,cap=c){
   const l=x-w/2,r=x+w/2,f=z+d/2,b=z-d/2,t=y+h;
-  const lo=tile<0?c:[.66,.7,.76];
+  const lo=tile<0?c:city==='songdo'?[.89,.96,.93]:[.66,.7,.76];
   quad([l,y,f],[r,y,f],[r,t,f],[l,t,f],lo,c,tile);
   quad([r,y,b],[l,y,b],[l,t,b],[r,t,b],lo,c,tile);
   quad([r,y,f],[r,y,b],[r,t,b],[r,t,f],lo,c,tile);
@@ -219,7 +224,7 @@ export function streets(T,scene,track,kit){
    const stone=style==='pacific'?tint(0x955c47):trim;
    for(let s of [-1,1])box(a*s*.69,-base,b+1.45,.33,base+2.9,.36,stone);
   }else if(rnd()<.65){
-   const c=tint(pick([0x1e7971,0xbd432e,0xb58234,0x315377,0x63416f]));
+   const c=tint(pick(city==='songdo'?[0x426b64,0x9a6552,0xa6875d,0x4c6672,0x626c62]:[0x1e7971,0xbd432e,0xb58234,0x315377,0x63416f]));
    const e=b+1.83;
    quad([-a,2.65,e],[a,2.65,e],[a,3.08,b],[ -a,3.08,b],c);
    front(0,2.37,e,w,.3,c);front(0,2.44,e+.03,w,.051,ecru);
@@ -263,6 +268,7 @@ export function streets(T,scene,track,kit){
    prev=ring;
   }
  }
+ const gardens=city==='songdo'?songdoGardens(track,{align,box,quad,tint}):null;
  const {frames,length,height,waterAt}=track;
  const frame=s=>frames[Math.floor(s/length*frames.length)%frames.length];
  const hill=style==='port'||style==='quay';
@@ -290,10 +296,12 @@ export function streets(T,scene,track,kit){
    const y=(high+center)/2;
    kit.reserve(x,z,r);align(x,y,z,-side*f.rx,-side*f.rz);
    building(p,w,d,y-low+1.4);
+   gardens?.terrace(s,side,f,offset,x,y,z,w,d);
   }
   if(index.length>3*61500)break;
  }
  // Broken lines of lamps and garden beds provide near-field motion even on flat sections.
+ gardens?.edges();
  const beds=[];
  const night=style==='resort'||style==='garden',green=style==='ribbon'||style==='garden';
  const standard=tint(0x586573),light=tint(night?0xffcf78:0xf4f6f4,night?3:1);
@@ -316,7 +324,7 @@ export function streets(T,scene,track,kit){
    }
   }
  }
- if(city==='songdo')plantSongdo(T,scene,track,kit,beds);
+ if(city==='songdo')plantSongdo(T,scene,track,kit,beds.concat(gardens.beds));
  else for(let s=7;s<length;s+=range(6,12)){
   for(const side of [-1,1]){
    const f=frame(s),kind=pick(trees);
@@ -347,7 +355,15 @@ export function streets(T,scene,track,kit){
  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  geo.setIndex(index);geo.computeVertexNormals();
- const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({map:texture,vertexColors:true,side:T.DoubleSide}));
+ const material=new T.MeshLambertMaterial({map:texture,vertexColors:true,side:T.DoubleSide});
+ if(gardens){
+  // A small amount of sky and green reflected light stays visible in the shade.
+  material.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+    '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*vec3(.095,.136,.129);');
+  };
+ }
+ const mesh=new T.Mesh(geo,material);
  mesh.name='City streets / '+city;
  mesh.castShadow=mesh.receiveShadow=true;
  scene.add(mesh);
