@@ -1,3 +1,4 @@
+import {rememberCity,regionFor} from './studies/garage-mech/world-lobby.mjs';
 import {prepareCrash} from './crash-review.mjs?v=marina-cups-1';
 import {ASSET_VERSION,carSize,VEHICLES} from './race-coupes/catalog.mjs?v=duel-1';
 import {crashView,airbornePose} from './crash-view.mjs?v=marina-cups-1';
@@ -380,6 +381,7 @@ async function boot(){
    document.body.append(alert);setTimeout(()=>alert.remove(),3200);
    return;
   }
+  if(!cup&&!solo&&regionFor(COURSE_META.key)&&params.get('qa')!=='1')rememberCity(COURSE_META.key,raceStyle);
   newGarage?.hide();lastRace=null;
   const context=solo?COURSE_NAME+' · 혼자 연습':qualifying?cup.name+' · 예선':cup?cup.name+' · '+(racingCup.index+1)+'/'+cup.courses.length+'경기':COURSE_NAME+' · 한 바퀴';
   $('pause-course-name').textContent=(cup?context+' · '+COURSE_NAME:context)+(cars>4?' · '+cars+'대':'');
@@ -482,10 +484,10 @@ async function boot(){
   });
   carLight.follow(visuals,visible);
  }
- function toMenu(screen='home'){
+ function toMenu(screen='lobby'){
   solo=false;carWear.end();
   if(returnCourse){
-   const url=new URL(newGarageCourseURL(location.href,returnCourse));
+   const url=new URL(newGarageCourseURL(location.href,returnCourse,screen==='home'?'garage':'lobby'));
    url.searchParams.delete('cup-return');
    url.searchParams.delete('launch-cup');
    if(screen==='cups'){
@@ -799,7 +801,7 @@ async function boot(){
   solo=false;boostRace=round.cup.style==='boost';racingCup={id,index:round.index,token:round.token,qualifying:!!run.qualifying};
   return resetRace();
  }
- const menuLabel = () => returnCourse && returnCourse!==COURSE_META.key ? courseLoading(returnCourse) : '차고 불러오는 중';
+ const menuLabel = () => returnCourse && returnCourse!==COURSE_META.key ? courseLoading(returnCourse) : '로비 준비 중';
  const cupLabel = id => {
   const round = nextCupRound(save.cups,id);
   return round && round.course!==COURSE_META.key ? courseLoading(round.course) : '출발 준비 중';
@@ -866,13 +868,13 @@ async function boot(){
  // A page kept from before the English edition has no such row.
  if(language)language.value=document.documentElement.lang==='en'?'en':'ko';
  if(language)language.onchange=()=>{
-  const url=new URL(newGarageCourseURL(location.href,returnCourse??COURSE_META.key));
+  const url=new URL(newGarageCourseURL(location.href,returnCourse??COURSE_META.key,'lobby'));
   // The address says it as well, for browsers that keep nothing.
   let kept=false;
   try{localStorage.setItem('dream-garage:language',language.value);kept=true;}catch{}
   if(language.value==='en'||!kept)url.searchParams.set('lang',language.value);else url.searchParams.delete('lang');
   persist();$('new-garage-settings').close();
-  progress.navigate(url,language.value==='en'?'Loading the garage':'차고 불러오는 중');
+  progress.navigate(url,language.value==='en'?'Opening the lobby':'로비 준비 중');
  };
  const refreshSettings=installSegments();
  $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('fullscreen-status').hidden=false;}};
@@ -931,12 +933,18 @@ async function boot(){
     fanfare:()=>finishAudio.play('winBright'),
     returnToGarage:()=>{
       if(renderer.getContext().isContextLost())return fail(LOST_VIEW);
-      if(endingCar===save.car)return toMenu();
+      if(endingCar===save.car)return toMenu('home');
       // Another car took the stage, so the garage car may have left memory.
-      progress.run('차량 불러오는 중',async()=>{await prepareCar(save.car);toMenu();});
+      progress.run('차량 불러오는 중',async()=>{await prepareCar(save.car);toMenu('home');});
     },
   });
   let endingCar=null;
+  function quickRace(key,style){
+   if(!regionFor(key))return;
+   raceStyle=style;rememberPreference('race',style);
+   if(key===COURSE_META.key)return startRace();
+   persist();progress.navigate(newGarageCourseURL(location.href,key,'quick'),courseLoading(key));
+  }
   function straightRace(long,options){
    persist();
    const url=new URL(newGarageCourseURL(location.href,'marina'));
@@ -955,7 +963,7 @@ async function boot(){
     $('hud').hidden=$('result').hidden=true;
     newGarage.hide();
   }
-  newGarage=await installNewGarage({renderer,fleet:stageFleet,state,start:startRace,straightRace,launchCup,replayCup:openCupEnding,cupLabel,progress,onTitle:showTitle,onDriftGuide:()=>showDriftGuide(),refreshSettings});
+  newGarage=await installNewGarage({renderer,fleet:stageFleet,state,start:startRace,quickRace,straightRace,launchCup,replayCup:openCupEnding,cupLabel,progress,onTitle:showTitle,onDriftGuide:()=>showDriftGuide(),refreshSettings});
   tapAssist.watch($('new-garage').shadowRoot);
  refreshTransferredSave=()=>{
   selected=save.car;view=save.view;lastRace=null;
@@ -1011,7 +1019,7 @@ async function boot(){
  onPress('result-course',menuLabel,()=>toMenu(racingCup?'cups':'setup'));
  const linkedGarage=params.get('garage')==='1';
  const screen=params.get('screen');
- const linkedScreen=screen==='garage'||screen==='cups'||screen==='setup';
+ const linkedScreen=['garage','cups','setup','lobby','atlas','quick'].includes(screen);
  const linkedCup=params.get('launch-cup');
  if(linkedGarage||linkedScreen||linkedCup){
   const url=new URL(location.href);
@@ -1019,10 +1027,11 @@ async function boot(){
   url.searchParams.delete('screen');url.searchParams.delete('launch-cup');url.searchParams.delete('cup-style');history.replaceState(null,'',url);
  }
  if(crashDemo){raceStyle=COURSE_META.key==='park'?'boost':'normal';await startRace();}
+ else if(screen==='quick'&&regionFor(COURSE_META.key))await startRace();
  else if(openGarageOnReady)refreshTransferredSave();
  else if(linkedCup&&canEnterCup(cupById(linkedCup),selected)&&nextCupRound(save.cups,linkedCup)?.course===COURSE_META.key&&storageOK)await launchCup(linkedCup);
  else if(returnCourse||linkedGarage||linkedScreen||params.get('launch')==='garage'){
-  if(toMenu(returnCourse||screen==='cups'?'cups':screen==='setup'?'setup':'home'))return;
+  if(toMenu(returnCourse?'cups':screen==='garage'||linkedGarage?'home':['cups','setup','atlas'].includes(screen)?screen:'lobby'))return;
  }
  finishEntry();
 }

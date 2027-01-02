@@ -1,3 +1,4 @@
+import {atlas,lobby,cityPage,regions,regionFor,toggleStar,recentCity} from './world-lobby.mjs';
 import {damagedPlaces,PLACES} from '../../car-service.mjs?v=canyon-impact-1';
 import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=duel-1';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
@@ -24,7 +25,7 @@ import {markFit, markName, marksForLook, setMark} from '../../race-coupes/mark-s
 import {categoryTabs, exteriorRoom, firstLook, fittedLook, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=duel-1';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
-const screens = {home: '차고', cars: '차 고르기', 'car-detail': '차 보기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록', repair: '수리', wash: '손 세차'};
+const screens = {lobby:'메인 로비',atlas:'세계 서킷',region:'세계 서킷',city:'경주 설정',home: '차고', cars: '차 고르기', 'car-detail': '차 보기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록', repair: '수리', wash: '손 세차'};
 const cash = value => value.toLocaleString('ko-KR') + ' C';
 const pressed = active => `aria-pressed="${active}"`;
 const badge = name => `<span class="badge">${icon(name)}</span>`;
@@ -86,14 +87,15 @@ function washRoom() {
   </section></div>`;
 }
 
-function topbar(screen, save, settings, washReturn, pickerReturn, recordGroup) {
+function topbar(screen, save, settings, washReturn, pickerReturn, recordGroup, area, parent) {
   const detail=screen==='cups' ? tournamentOf(save.car).name : screen==='records' ? recordGroup.name : '';
   const home = screen === 'home';
   const title = home
     ? go('cars', `<strong class="car-name">${CAR_NAMES[save.car]}</strong><small>${tournamentOf(save.car).name}</small>`, 'name-link', `aria-label="차량 목록, ${CAR_NAMES[save.car]}" data-car="${save.car}"`)
-    : screens[screen] + (detail ? `<small class="screen-detail">${detail}</small>` : '');
-  const back = {wash:washReturn,cups:'setup',cars:pickerReturn,'car-detail':'cars'}[screen] ?? 'home';
-  return `${home ? '' : go(back, icon('prev'), 'round', 'aria-label="뒤로 가기"')}
+    : screen==='lobby'?'<img class="wordmark" src="./assets/ui/dream-garage-skid.svg" alt="Dream Garage">'
+    : screen==='region'?area[1]:screens[screen] + (detail ? `<small class="screen-detail">${detail}</small>` : '');
+  const back = {home:'lobby',atlas:'lobby',region:'atlas',city:'region',setup:'lobby',records:parent,wash:washReturn,cups:parent,cars:pickerReturn,'car-detail':'cars'}[screen] ?? 'home';
+  return `${screen==='lobby' ? '' : go(back, icon('prev'), 'round', 'aria-label="뒤로 가기"')}
     <h1 tabindex="-1">${title}</h1>${home?serviceControls(save):''}<span class="head-balance" aria-label="잔액 ${cash(save.coins)}">${icon('coin')}<strong>${cash(save.coins)}</strong></span>
     ${settings ? `<button class="round" data-action="settings" aria-haspopup="dialog" aria-label="설정">${icon('menu',true)}</button>` : ''}`;
 }
@@ -391,7 +393,7 @@ function createStage() {
 
 export function mountMechanicalGarage(root, state, {
   assetDirectory = './assets/',
-  start, straightRace, prepareCar=async()=>{},
+  start, quickRace, straightRace, prepareCar=async()=>{},
   launchCup, replayCup,
   onDriftGuide = () => {},
   onSettings,
@@ -404,7 +406,7 @@ export function mountMechanicalGarage(root, state, {
   const fittedKey = (save,look) => JSON.stringify([look,save.car,save.garage[save.car],save.livery[save.car]]);
   const preview = createPreviewSession({categories: Object.keys(PERFORMANCE)});
   const stage = createStage();
-  let cupStyle='normal',cupChoice=null,collection;
+  let cupStyle='normal',cupChoice=null,collection,area=regionFor(state.state.course)??regions[0],parent='lobby';
   let screen = 'home', group = 'engine', itemId, view, notice = '';
   let lookGroup = 'paint', trying = null, chosen = null, markSpot = null;
   let suspended = false, inspection, sample, confirming=false, washing;
@@ -626,7 +628,12 @@ export function mountMechanicalGarage(root, state, {
     const focus = active?.dataset.action && root.contains(active) ? {...active.dataset} : null;
     const {save} = state.state;
     root.dataset.screen = screen;
-    header.innerHTML = topbar(screen, save, onSettings, washing?.from, pickerReturn, recordGroup);
+    header.innerHTML = topbar(screen, save, onSettings, washing?.from, pickerReturn, recordGroup,area,parent);
+    if(screen==='lobby')main.innerHTML=lobby(state.state,assetDirectory);
+    if(screen==='atlas'||screen==='region')main.innerHTML=atlas(assetDirectory,screen==='region'?area:null,courseCard);
+    if(screen==='city')main.innerHTML=cityPage(state.state,assetDirectory,courseCard,id=>{
+      const t=best(save,id);return t===null?'첫 기록에 도전하세요':'내 기록 '+clock(t);
+    });
     if (screen === 'home') main.innerHTML = home(state.state);
     if (screen === 'exterior') {
       const loadout = {...save.garage[save.car],...save.livery?.[save.car]};
@@ -650,7 +657,7 @@ export function mountMechanicalGarage(root, state, {
     if (screen === 'repair') main.innerHTML = repairRoom(save, chosen, notice);
     if (screen === 'wash') { main.innerHTML = washRoom(); washReading(); }
     if (screen === 'performance') main.innerHTML = performanceRoom(save, group, itemById(itemId), preview, notice);
-    const messages = [state.state.storageOK === false && '기록 저장 실패', screen === 'home' && state.state.notice].filter(Boolean);
+    const messages = [state.state.storageOK === false && '기록 저장 실패', ['home','lobby'].includes(screen) && state.state.notice].filter(Boolean);
     if (messages.length) {
       const alert = document.createElement('p');
       alert.className = 'race-notice';
@@ -669,9 +676,20 @@ export function mountMechanicalGarage(root, state, {
 
   function open(next, announcement='', car=state.state.save.car, series) {
     cupChoice=null;
+    if(next==='lobby'||next==='home'||next==='atlas'){
+      if(straight)straight=false;
+      collection=undefined;
+    }
+    if(next==='practice'||next==='drag'){
+      straight=next==='drag';collection=straight?undefined:'practice';next='setup';
+    }
+    if(next==='setup'&&!straight&&collection!=='practice'&&regionFor(state.state.course)){
+      area=regionFor(state.state.course);next='city';
+    }
+    if(next==='cups'||next==='records')parent=['setup','city','home'].includes(screen)?screen:'lobby';
     if(next==='cups')cupStyle=series||state.state.style||'normal';
     carRequest++;
-    if (next === 'cars' && screen !== 'car-detail') pickerReturn=screen==='setup' ? 'setup' : 'home';
+    if (next === 'cars' && screen !== 'car-detail') pickerReturn=['city','setup','lobby'].includes(screen)?screen:'home';
     if (next === 'home' && straight) straight = false;
     if (next === 'records') recordGroup=tournamentOf(state.state.save.car);
     if (screen === 'wash') {
@@ -808,13 +826,13 @@ export function mountMechanicalGarage(root, state, {
       case 'replay-cup':
         replayCup?.(value); break;
       case 'screen': {
-        if (value==='home') {
+        if (value==='home'||value==='lobby') {
           const request=++carRequest;
           if (!(await prepare(state.state.save.car)) || request!==carRequest) return;
         }
         const fromDetail=screen==='car-detail' && value==='cars';
         const car=inspection;
-        if(screen==='home' && value==='setup' && !collection)collection=state.state.course==='park'?'practice':'cities';
+        if(screen==='home'&&value==='setup')return open('atlas');
         open(value, '', undefined,button.dataset.series);
         if(fromDetail) main.querySelector(`[data-action=car][data-value=${car}]`)?.focus({preventScroll:true});
         break;
@@ -856,9 +874,23 @@ export function mountMechanicalGarage(root, state, {
         chosen=value;notice='';render();view?.face(value);
         announce(PLACES[value]);
         break;
+      case 'region':
+        area=regions.find(row=>row[0]===value)??regions[0];open('region');break;
+      case 'favorite':
+        if(toggleStar(value)){
+          const active=button.getAttribute('aria-pressed')!=='true';
+          button.setAttribute('aria-pressed',String(active));
+          button.textContent=active?'★':'☆';
+        }else announce('즐겨찾기를 저장할 수 없어요');
+        break;
+      case 'quick': {
+        const last=recentCity();
+        return quickRace(value,last?.style??'normal');
+      }
       case 'solo': return start(true);
       case 'start': return start();
       case 'collection':
+        if(value==='cities')return open('atlas');
         collection=value;render();break;
       case 'straight': straight = true; render(); announce('직선 경주'); break;
       case 'distance': long=value==='runway'; render(); break;
@@ -952,7 +984,15 @@ export function mountMechanicalGarage(root, state, {
       case 'difficulty': {
         const wasStraight = straight;
         if (straight) straight = false;
-        const before = state.state, next = {course: before.course, difficulty: before.difficulty, style: before.style, [action]: value};
+        const before = state.state;
+        if(action==='course'&&regionFor(value)&&value===before.course){
+          area=regionFor(value);open('city');break;
+        }
+        if(wasStraight&&action==='style'&&collection!=='practice'&&regionFor(before.course)){
+          state.applySetup(before.course,before.difficulty,value);
+          return open('atlas');
+        }
+        const next = {course: before.course, difficulty: before.difficulty, style: before.style, [action]: value};
         if(action==='course'&&value==='park')next.style='boost';
         if (next[action] !== before[action]) {
           state.applySetup(next.course, next.difficulty, next.style);
@@ -997,14 +1037,14 @@ export function mountMechanicalGarage(root, state, {
     const nextCourse = action === 'course' ? value : action === 'style' && !offersStyle(course, value) ? RACE_STYLES[value].courses[0].key : course;
     if (nextCourse !== course) label = '코스 불러오는 중 · ' + raceCourse(nextCourse).shortName;
     else if (['qualify','skip','launch-cup'].includes(action)) label = cupLabel?.(value);
-    else if (action === 'start'||action === 'solo') label = '출발 준비 중';
+    else if (action === 'start'||action === 'solo'||action==='quick') label = '출발 준비 중';
     else if (action === 'straight-race') label = '직선 경주 불러오는 중';
     const nextLook=action==='look-section'?firstLook(value,save.car):action==='look-group'||action==='wheel-view'?value:null;
     if (!label && nextLook && fittedLook(nextLook) && !fittedReady.has(fittedKey(save,nextLook))) {
       label = nextLook === 'wheels' || nextLook === 'wheelShape' ? '휠 불러오는 중' : '꾸밈 부품 불러오는 중';
       options.region = main.querySelector('.parts');
     } else if (action === 'car' || action === 'cycle' ||
-      action === 'screen' && ['home','exterior','performance'].includes(value) || action === 'look' && isPart(lookGroup)) {
+      action === 'screen' && ['home','lobby','exterior','performance'].includes(value) || action === 'look' && isPart(lookGroup)) {
       label = '차량 불러오는 중';
       options.region = main.contains(stage) ? stage : button;
     }

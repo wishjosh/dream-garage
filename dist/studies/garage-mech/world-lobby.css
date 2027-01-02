@@ -1,0 +1,110 @@
+/* Main lobby. The car stays on the shared, rotatable garage stage. */
+.wordmark{display:block;width:min(48vw,296px);height:auto}
+.lobby-layout{flex:1;display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);grid-template-rows:1fr auto;gap:12px 22px}
+.lobby-car{display:grid;grid-template-rows:minmax(146px,1fr) auto;min-width:0}
+.car-plinth{position:relative;min-height:0}
+.car-plinth [data-stage-slot]{position:absolute;inset:0}
+.car-choice,.quick-drive,.destination span,.city-text,.city-car,.shortcuts,.city-controls,.track-numbers,.record-time{display:flex;align-items:center}
+.car-choice{justify-content:center;gap:12px}
+.pick-car{font-size:clamp(15px,2vw,22px);border:0;background:none}
+.destinations{grid-area:1 / 2 / 3;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1.34fr 1fr minmax(66px,.75fr);gap:9px}
+.destination,.place-card,.city-photo{position:relative;isolation:isolate;border-radius:18px;overflow:hidden}
+.destination{grid-column:span 2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px;background:linear-gradient(145deg,#292e36e0,#0a0e14f5)}
+.destination span{flex-direction:column;gap:6px}
+.destination .icon{color:#ced9e7}
+.d-atlas,.d-cups,.d-drag{grid-column:span 3;align-items:start;justify-content:end;padding:10px 14px;text-shadow:0 1px 4px black}
+.d-atlas{grid-column:span 6;border-color:#cede8299}
+.d-atlas span,.d-cups span,.d-drag span{flex-direction:row;font-size:clamp(15px,2.1vw,24px)}
+.d-atlas span{font-size:clamp(20px,2.6vw,31px)}
+.d-atlas small{margin-left:30px;color:#f2f4f7}
+.d-atlas .icon,.d-drag .icon,.d-cups .icon{color:var(--garage-go)}
+.d-cups .icon{color:#ffd679}
+.destination img,.city-photo img,.place-card img,.destination:has(img)::before,.place-card::before,.city-photo::before{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.destination:has(img)::before,.place-card::before,.city-photo::before{content:"";z-index:-1;background:linear-gradient(5deg,#030509ed,transparent 85%)}
+.d-atlas img{object-position:center 58%}
+.quick-drive{justify-content:space-between;border-top:1px solid #fff3;padding-top:10px;gap:6px}
+.quick-drive div{display:grid;gap:3px}
+.quick-drive strong{font-size:clamp(14px,2.2vw,21px)}
+.quick-drive .primary,.city-controls .primary{padding-inline:20px;min-height:51px;font-size:17px;gap:12px}
+/* Coastlines are local vectors, so the zoom does not require a map service. */
+#garage-study:is([data-screen=atlas],[data-screen=region],[data-screen=city]){background:radial-gradient(ellipse at 48% 26%,#163340,#091420 55%,#040810 98%)}
+.atlas-layout,.area-view,.city-layout{display:grid;grid-template-columns:minmax(0,1fr);flex:1;gap:12px;min-height:0}
+.atlas-layout{grid-template-rows:minmax(208px,1fr) auto;gap:10px}
+.world-chart,.area-map{display:flex;align-items:center;justify-content:center;position:relative;isolation:isolate;overflow:hidden;border:1px solid #c8edff20;border-radius:20px;background-color:#081622;background-image:linear-gradient(90deg,#8ab9c710 1px,transparent 1px),linear-gradient(#8ab9c710 1px,transparent 1px),radial-gradient(ellipse,#183946,transparent 80%);background-size:42px 42px,42px 42px,100% 100%}
+.chart-window{position:relative;width:min(100%,(100dvh - 138px)*2.48);aspect-ratio:2.46}
+.land,.land img{position:absolute;inset:0;width:100%;height:100%}
+.land{transform:translate(var(--panX),var(--panY)) scale(var(--scale));pointer-events:none}
+.city-dot,.map-label,.city-number{position:absolute;translate:-50% -50%}
+.city-dot{width:7px;aspect-ratio:1;border-radius:50%;background:#d3fc4d;box-shadow:0 0 0 3px #cbff4426,0 0 9px #baff25}
+.map-label,.city-number{border-radius:99px;min-height:40px;padding:4px 15px;background:#071322e8;border:1px solid #9ec2cead;box-shadow:0 5px 12px #0006;font-size:clamp(14px,1.9vw,20px);white-space:nowrap}
+.map-label::before{content:'';display:inline-block;background:var(--garage-go);width:7px;height:7px;vertical-align:2px;margin-right:6px;border-radius:50%}
+.map-label:is(:hover,:focus-visible),.region-list button:hover{border-color:var(--garage-go)}
+.region-list{display:none}
+.shortcuts{gap:8px;overflow-x:auto;min-width:0;min-height:46px}
+.shortcuts small{margin:auto}
+.shortcut{border-radius:22px;flex:none}
+.shortcut em{color:var(--garage-go);margin-right:4px}
+.area-view{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
+.area-map{container-type:size}
+.area-map .chart-window{width:min(100%,177cqh);aspect-ratio:1.6}
+.area-map .city-dot{display:none}
+.city-number,.city-text b{background:var(--garage-go);color:var(--garage-on-go);border:0;display:grid;place-items:center;font-weight:850;border-radius:50%;width:44px;height:44px;padding:0}
+.city-number{box-shadow:0 0 0 6px #cbff4424,0 4px 18px #0009}
+.city-text b{width:26px;height:26px;font-size:15px}
+.city-choices{display:grid;grid-template-rows:1fr 1fr;gap:12px}
+.city-option{position:relative;display:flex;min-height:120px}
+.place-card{width:100%;display:flex;align-items:end;text-align:left;padding:12px}
+.city-text{width:100%;gap:8px;font-size:clamp(17px,2.35vw,26px);text-shadow:0 2px 6px #000b}
+.city-text small{margin-left:auto;color:white}
+.star-toggle{position:absolute;right:10px;top:10px;z-index:1;border-radius:50%;width:44px;height:44px;padding:0;background:#050b14c4;font-size:24px;line-height:1}
+.star-toggle[aria-pressed=true]{color:#ffe782;border-color:#ffe782}
+.place-card .map,.city-photo .map{position:absolute;left:12px;top:10px;width:26%;height:52%;filter:drop-shadow(0 1px 3px #000)}
+.place-card .map svg,.city-photo .map svg{stroke-width:4.2}
+.area-map .land{animation:zoom-world .55s cubic-bezier(.2,.75,.23,1)}
+@keyframes zoom-world{from{transform:none}}
+@media(prefers-reduced-motion:reduce){.area-map .land{animation:none}}
+.city-layout{grid-template-columns:1.4fr 1fr;grid-template-rows:1fr auto}
+.city-photo{display:flex;align-items:end;padding:16px;min-height:192px;border:1px solid #ffffff33}
+.city-photo .map{width:36%;height:47%}
+.city-photo h2{font-size:clamp(22px,3.6vw,38px);margin-bottom:6px}
+.city-photo div{font-size:14px;text-shadow:0 1px 4px black}
+.track-info{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:12px 14px;border:1px solid #ffffff26;border-radius:18px;background:#060d17a8}
+.track-numbers{justify-content:space-between;gap:6px}
+.track-numbers div{display:grid;gap:6px}
+.track-numbers strong{font-size:clamp(16px,2.1vw,23px)}
+.profile{width:100%;height:clamp(34px,10dvh,100px);border-bottom:1px solid #ffffff26}
+.profile polygon{fill:#b8f73626}
+.profile polyline{fill:none;stroke:var(--garage-go);stroke-width:2;vector-effect:non-scaling-stroke}
+.record-time{gap:8px;font-size:14px;color:#cfd8e2}
+.city-car{border-radius:25px;justify-content:space-between}
+.city-controls{grid-column:1/-1;gap:8px;justify-content:space-between}
+.city-controls .level-strip{flex:1 0 auto}
+.city-controls button{flex:1;padding-inline:6px;white-space:nowrap}
+.city-controls .primary{min-width:130px}
+@media(orientation:portrait),(max-width:680px){
+ .lobby-layout{grid-template-columns:1fr;grid-template-rows:minmax(180px,1fr) minmax(245px,41dvh) auto;gap:8px}
+ .destinations{grid-area:auto;gap:8px}
+ .destination span{font-size:14px}
+ .d-atlas span{font-size:21px}
+ .lobby-car{grid-template-rows:minmax(135px,1fr) auto}
+ .car-choice{justify-content:space-between}
+ .quick-drive{padding-top:8px}
+ .atlas-layout{grid-template-rows:minmax(180px,1fr) auto auto}
+ .world-chart .chart-window{width:100%}
+ .map-label{width:44px;height:44px;padding:0;min-height:0;background:transparent;border:0;box-shadow:none;font-size:0}
+ .map-label::before{width:15px;height:15px;margin:0;border:2px solid #efffb4;box-shadow:0 0 0 5px #d6ff5125,0 0 12px #060a14}
+ .world-chart .city-dot{width:4px}
+ .region-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .region-list button{display:grid;text-align:left;gap:4px;align-content:center;min-height:clamp(64px,10dvh,88px);padding:9px;background:#112330}
+ .region-list strong{font-size:16px}
+ .region-list small{font-size:11px}
+ .area-view{grid-template-columns:1fr;grid-template-rows:minmax(172px,1fr) 1.45fr}
+ .area-map .chart-window{aspect-ratio:1.85}
+ .city-layout{grid-template-columns:1fr;grid-template-rows:minmax(185px,1fr) auto auto;gap:10px}
+ .city-controls{flex-wrap:wrap}
+ .city-controls .level-strip{flex:1 0 100%}
+ .city-controls .primary{width:100%}
+ .track-info{gap:8px;padding:10px 14px}
+ .profile{height:clamp(32px,7dvh,90px)}
+ .city-controls button{min-height:40px}
+}

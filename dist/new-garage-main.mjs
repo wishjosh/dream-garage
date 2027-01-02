@@ -82,7 +82,7 @@ function sharedStageRenderer(renderer, canvas) {
   return draw;
 }
 
-export async function installNewGarage({renderer, fleet, state, start, straightRace, launchCup, replayCup, cupLabel, progress, onTitle, onDriftGuide, refreshSettings = () => {}}) {
+export async function installNewGarage({renderer, fleet, state, start, quickRace, straightRace, launchCup, replayCup, cupLabel, progress, onTitle, onDriftGuide, refreshSettings = () => {}}) {
   const host = document.createElement('div');
   host.id = 'new-garage';
   host.hidden = true;
@@ -105,7 +105,7 @@ export async function installNewGarage({renderer, fleet, state, start, straightR
   shadow.append(root);
   const ui = mountMechanicalGarage(root, state, {
     assetDirectory: new URL('./studies/garage-mech/assets/', import.meta.url).href,
-    start,straightRace,prepareCar:fleet.prepareCar,
+    start,quickRace,straightRace,prepareCar:fleet.prepareCar,
     launchCup, replayCup, cupLabel, progress, onDriftGuide,
     onSettings: () => {
       refreshSettings();
@@ -117,6 +117,7 @@ export async function installNewGarage({renderer, fleet, state, start, straightR
   await Promise.all([
     stylesheet('./new-garage-main.css?v=deep-color-1', document.head),
     stylesheet('./studies/garage-mech/garage-mech.css?v=duel-1', shadow),
+    stylesheet('./studies/garage-mech/world-lobby.css', shadow),
   ]);
 
   return {
