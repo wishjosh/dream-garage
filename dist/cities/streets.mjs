@@ -299,7 +299,7 @@ export function streets(T,scene,track,kit){
   const f=frame(s);
   for(const side of [-1,1]){
    const x=f.x+side*f.rx*11.65,z=f.z+side*f.rz*11.65;
-   if(waterAt(x,z))continue;
+   if((style==='ribbon'&&s>2080&&s<2420)||waterAt(x,z)||(style==='ribbon'&&((s>1310&&s<1430)||(s>2825&&s<2920))))continue;
    const y=height(x,z),h=night?8.4:6.6;
    align(x,y,z,-side*f.rx,-side*f.rz);
    box(0,-.98,0,.19,h+.98,.19,standard);

@@ -1,4 +1,4 @@
-﻿// Original stylised waterfront landmarks. Silhouettes and positions are composed
+// Original stylised waterfront landmarks. Silhouettes and positions are composed
 // for the racing sight lines, not reconstructions of actual structures.
 export function harbours(T,scene,track,kit){
  const key=track.city;
@@ -61,7 +61,7 @@ export function harbours(T,scene,track,kit){
   block(0,2,0,w+1,.7,d+1,0xd4cab5);
  }
  if(key==='songdo'){
-  if(site(-650,-35,84,.55)){
+  if(site(-466,-232,52,-.98)){
    platform(92,78);
    // Asymmetrical glazed prism and a diagonal sky lobby.
    for(let i=0;i<34;i++){
@@ -76,28 +76,84 @@ export function harbours(T,scene,track,kit){
    }
    block(17,109,0,24,30,45,0xcedbe1);block(17,118,0,24.5,15,45.8,glass);
    block(6,139,0,45,2.1,45,white);
-  }
-  if(site(-354,-74,73,.66,true)){
-   platform(110,72);block(0,2.7,0,104,.25,68,0x529099);
-   for(const [x,z,r] of [[-27,-4,21],[11,6,25],[32,-14,15]]){
-    let prev=ring(x,2.9,z,r*.27,r*.25);
-    for(let i=1;i<=9;i++){
-     const t=i/9,w=r*(.27+.73*Math.sqrt(t));
-     const next=ring(x,3+t*14,z,w,w*.81,32,a=>2*t*Math.sin(2*a));
-     loft(prev,next,i%2?0xcdd8dc:0xb0c2cc);prev=next;
-    }
-    loft(prev,ring(x,18,z,1,1),0xe3e8e7);
+   for(const s of [-1,1]){
+    beam([-24,3,21*s],[24,56,21*s],1.65,white);
+    beam([-24,3,21*s],[-18,69,21*s],1.55,white);
+    beam([-18,69,21*s],[25,126,21*s],2.35,white);
    }
   }
-  if(site(555,552,127,-.57)){
+  if(site(-410,-31,71,.90,true)){
+   platform(110,72);block(0,2.7,0,104,.25,68,0x529099);
+   for(const [x,z,r] of [[-33,0,20],[4,-9,23],[34,12,16]]){
+    let prev=ring(x,2.9,z,r*.27,r*.25);
+    for(let i=1;i<=9;i++){
+     const t=i/9,w=r*(.26+.74*Math.pow(t,.65));
+     const next=ring(x,3+t*18,z,w,w*.81,32,a=>2*t*Math.sin(2*a));
+     loft(prev,next,i%2?0xcdd8dc:0xb0c2cc);prev=next;
+    }
+    loft(prev,ring(x,21,z,1,1),0xe3e8e7);
+   }
+  }
+  if(site(614,550,126,3.44)){
    platform(196,107);block(0,2.5,0,182,18,94,glass);
    for(let i=-2;i<=2;i++){
     let last;
     for(let j=0;j<=8;j++){
-     const x=36*i+(j-4)*4.5,h=21+9*Math.sin(Math.PI*j/8);
+     const x=36*i+(j-4)*4.5,h=23+12*Math.sin(Math.PI*j/8);
      const edge=[[x,h,54],[x,h+4,-51]];
      if(j)quad(...last,edge[1],edge[0],white);
-     beam([x,3,48],[x,h,53],.38,steel);last=edge;
+     beam([x,3,48],[x,h,53],.65,steel);
+     if(j)quad([x-4.5,3,48],[x,3,48],edge[0],last[0],j%2?0x5395ab:0x337894);
+     if(j)beam(last[0],edge[0],.9,white);
+     last=edge;
+    }
+   }
+  }
+  // POSCO Tower, a faceted tapered shaft with a raked crown.
+  if(site(416,520,47,.24)){
+   platform(65,59);
+   function floor(t){
+    const w=32-15*t,d=26-10*t,x=9*t,y=3+t*245;
+    return [[x-w,y,-d],[x+w*.42,y,-d],[x+w,y,-d*.5],[x+w,y,d],[x-w*.47,y,d],[x-w,y,d*.44]].map(([x,y,z])=>[x,y+(.42*x+.21*z)*t**6,z]);
+   }
+   for(let i=0;i<58;i++){
+    const a=floor(i/58),b=floor((i+.91)/58),c=floor((i+1)/58);
+    loft(a,b,i%8?0x34738e:0x244765,0x639ea9);loft(b,c,0xc6d5da);
+    for(let j=0;j<6;j++)beam(a[j],c[j],.52,0xdce3df);
+   }
+   loft(floor(1),floor(1).map(()=>[8,249,0]),steel);
+  }
+  // Low courtyard houses with lifted eaves.
+  if(site(-24,367,57,-.55,true)){
+   platform(86,58);
+   for(const [x,z,w,H] of [[-24,-14,28,5],[13,-15,34,6],[-26,10,24,5],[5,12,23,8],[30,10,14,5]]){
+    block(x,2.65,z,w,H,11,0xe5ce9c);
+    for(const side of [-1,1]){
+     for(let dx=-w/2;dx<=w/2;dx+=3.2){
+      block(x+dx,2.7,z+side*5.6,.38,H,.55,0x84372a);
+      if(dx+3.2<=w/2)block(x+dx+1.6,3.2,z+side*5.58,2.7,H*.63,.15,0x544334);
+     }
+     block(x,H+1.9,z+side*5.6,w+1,.66,1,0x66372d);
+     for(let i=-8;i<8;i++){
+      const tip=(k,t)=>[x+k/8*(w/2+1+1.6*t),H+6-3.5*t+.95*t*(k/8)**6,z+side*t*8.1];
+      for(let j=0;j<3;j++)quad(tip(i,j/3),tip(i+1,j/3),tip(i+1,(j+1)/3),tip(i,(j+1)/3),i%2?0x304154:0x364857);
+      beam(tip(i,1),tip(i+1,1),.28,steel);
+      beam(tip(i,0),tip(i+1,0),.34,0x242b39);
+     }
+    }
+   }
+  }
+  // Two race-only spans over the actual mapped canal. All supports stay outside both rails.
+  for(const [from,to,high] of [[1320,1424,12],[2832,2912,8]]){
+   locate(0,0,0);
+   for(const side of [-1,1]){
+    const pt=(i,w,h)=>{const f=track.frames[Math.round((from+(to-from)*i/32)/track.length*track.frames.length)];return [f.x+side*w*f.rx,f.y+h,f.z+side*w*f.rz]};
+    const arch=i=>pt(i,10.35,.45+high*Math.sin(Math.PI*i/32));
+    for(let i=0;i<32;i++){
+     beam(arch(i),arch(i+1),.47,white);
+     beam(pt(i,9,-.52),pt(i+1,9,-.52),.66,0x2c6878);
+     if(i%2===0)beam(pt(i,10.35,-.33),arch(i),.1,steel);
+     if(i===1||i===30)beam(pt(i,9,-.55),pt(i,9,-12),1.12,metal);
     }
    }
   }
@@ -272,7 +328,9 @@ export function harbours(T,scene,track,kit){
  }
  // Set back smaller street frontages on approaches to the landmarks.
  const approaches={
-  songdo:[[1040,555,552],[2520,-650,-35]],
+  songdo:[[1020,614,550],[1070,610,550],[1110,620,550],[1140,416,520],[1210,416,520],
+   [1550,-24,367],[1640,-24,367],[1730,-24,367],[2070,-160,70],[2160,-410,-31],[2230,-410,-31],[2300,-410,-31],
+   [2360,-410,-31],[2460,-410,-31],[2230,-466,-232],[2280,-466,-232],[3050,-466,-232],[3130,-466,-232],[3200,-466,-232]],
   marina:[[3030,847,66],[3330,330,565]],
   sydney:[[560,-220,-1040],[2440,-393,265]],
   vancouver:[[80,374,-74],[3030,169,66]],

@@ -8,6 +8,12 @@ function reserveSpace(track){
  return {
   clear(x,z,r,overWater=false){
    if(!overWater&&track.waterAt(x,z))return false;
+   if(track.city==='songdo'&&r<36){
+    // Keep park views open and bridge shoulders clear of generated structures.
+    if(x>-465&&x<160&&z>-.58*Math.abs(x)-76&&z<315+x*.47&&z>x*.78-140)return false;
+    if(x>-420&&x<90&&z>0&&z<375+x*.55&&r>4)return false;
+    if(x<-530&&z>-135&&z<5&&r>4)return false;
+   }
    const limit=(12.5+r)**2;
    for(let i=0;i<points.length;i+=2)if((x-points[i].x)**2+(z-points[i].z)**2<limit)return false;
    for(const [a,b,d] of reservations)if((x-a)**2+(z-b)**2<(r+d)**2)return false;

@@ -1,1 +1,1 @@
-export const CITY_IDS=Object.freeze(["songdoBay-city-1","singapore-city-1","utrecht-city-1","innsbruck-city-1","vegas-city-1","vancouver-city-1","rio-city-1","valparaiso-city-1","capeTown-city-1","marrakech-city-1","sydney-city-1"]);
+export const CITY_IDS=Object.freeze(["songdo-sight-1","singapore-city-1","utrecht-city-1","innsbruck-city-1","vegas-city-1","vancouver-city-1","rio-city-1","valparaiso-city-1","capeTown-city-1","marrakech-city-1","sydney-city-1"]);

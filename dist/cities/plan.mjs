@@ -1,8 +1,9 @@
+import {circuit} from './songdo-line.mjs';
 import {routes} from './routes.mjs?v=world-cups-1';
 import {layers} from './layers.mjs?v=world-cups-1';
 import {createHillTrack} from '../queenstown/plan.mjs?v=world-cups-1';
 const names={
- songdo:['송도 센트럴파크','인천 송도','오후','공원을 끼고 연속 코너 돌기'],
+ songdo:['송도 센트럴파크','인천 송도','오후','G타워 앞에서 왼쪽으로 돌기'],
  marina:['싱가포르','마리나 베이','해 질 녘','항만을 돌아 도심에서 감속하기'],
  tour:['위트레흐트','네덜란드','오전','운하를 따라 좌우로 돌기'],
  rhythm:['인스브루크','오스트리아','한낮','강변의 짧은 코너 이어 달리기'],
@@ -16,10 +17,19 @@ const names={
 };
 const mix=(a,b,u)=>a+(b-a)*u;
 function create(city,id,name){
- const survey=routes[city],{points,length,sign,labels,colour}=survey;
+ const survey=city==='songdo'?circuit:routes[city],{points,length,sign,labels,colour}=survey;
  let layer;
  function waterAt(x,z){
   if(!layer)return false;
+  // Widen the park inlet on the spectator side of the fictional street course.
+  if(city==='songdo'&&z>-80&&z<280){
+   const bank=[[-80,-296],[-15,-268],[38,-249],[89,-212],[146,-140],[208,-89],[250,-69],[280,-45]];
+   let i=1;
+   while(bank[i][0]<z)i++;
+   const [a,u]=bank[i-1],[b,v]=bank[i];
+   const edge=mix(u,v,(z-a)/(b-a));
+   if(x>edge&&x<edge+72)return true;
+  }
   const row=layer.rows[Math.round(z/4)+320],col=Math.round(x/4)+320;
   if(row)for(let i=0;i<row.length;i+=2)if(col>=row[i]&&col<row[i+1])return true;
   return false;
@@ -38,7 +48,7 @@ function create(city,id,name){
  });
 }
 export const cityCourses=Object.entries(names).map(([city,[name,place,time,focus]])=>{
- const {key,sign}=routes[city],id=key+'-city-1';
+ const {key,sign}=routes[city],id=city==='songdo'?'songdo-sight-1':key+'-city-1';
  return {city,key,id,name,shortName:name,place,time,focus,type:'시가지',description:focus,
   sectors:[{at:0,name,sign}],create:()=>create(city,id,name)};
 });

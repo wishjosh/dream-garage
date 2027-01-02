@@ -17,7 +17,7 @@ test('cities run in both series and retain separate record slots',()=>{
   assert.ok(offersStyle(c.key,'normal')&&offersStyle(c.key,'boost'));
   assert.ok(CUPS.some(cup=>cup.courses.includes(c.key)));
  }
- const ids=['songdo-1','queenstown-1','boost:queenstown-1',...cityCourses.flatMap(c=>[c.id,'boost:'+c.id])];
+ const ids=['songdo-1','songdoBay-city-1','boost:songdoBay-city-1','queenstown-1','boost:queenstown-1',...cityCourses.flatMap(c=>[c.id,'boost:'+c.id])];
  garage.courseBest=Object.fromEntries(ids.map((id,i)=>[id,{'coupe-c':124+i}]));
  const raw=JSON.stringify(packCoupeGarage(garage));
  const restored=readCoupeGarage(readSnapshot({getItem:k=>k===SAVE_KEY?raw:null}).save);
