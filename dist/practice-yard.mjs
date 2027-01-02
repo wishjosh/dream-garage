@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {trackFrame} from './race-core.mjs?v=marina-cups-1';
-import {PRACTICE} from './race-courses.mjs?v=songdo-line-1';
-import {sky, boards, paintSign} from './queenstown/scene.mjs?v=songdo-line-1';
+import {PRACTICE} from './race-courses.mjs?v=songdo-park-1';
+import {sky, boards, paintSign} from './queenstown/scene.mjs?v=songdo-park-1';
 
 const types={'city-geometry-1':'tour','geometry-rhythm-1':'rhythm','drift-park-1':'park'};
 export const yardFor=track=>PRACTICE[types[track.id]];

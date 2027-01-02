@@ -3,7 +3,7 @@ import {mapProjection} from '../../race-hud.mjs?v=marina-cups-1';
 
 // Original vector instruments; all values come from the running game.
 export function installGrandTouringHud({exteriorOnly = false} = {}) {
- const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./gt-hud.css?v=songdo-line-1',import.meta.url).href;document.head.append(sheet);
+ const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./gt-hud.css?v=songdo-park-1',import.meta.url).href;document.head.append(sheet);
  const pedalsSheet = document.createElement('link');
  pedalsSheet.rel = 'stylesheet';
  pedalsSheet.href = new URL('../../race-pedals.css?v=race-hud-1', import.meta.url).href;

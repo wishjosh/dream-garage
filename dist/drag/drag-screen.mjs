@@ -1,6 +1,6 @@
 // Everything on the glass in the drag race: the round dial, the lights, the thin line of the race, the finger and the result.
 import {onTap} from '../tap-feedback.mjs?v=pedal-lamp-1';
-import {HARBOR,ZONE,DIAL,NONE,EARLY,LATE,GOOD,PERFECT,zoneOf,dialAt} from './drag-rules.mjs?v=songdo-line-1';
+import {HARBOR,ZONE,DIAL,NONE,EARLY,LATE,GOOD,PERFECT,zoneOf,dialAt} from './drag-rules.mjs?v=songdo-park-1';
 
 const HAND='<path d="M20 45V13a5.2 5.2 0 0 1 10.4 0v17.5l11.4 2.6a6.4 6.4 0 0 1 4.9 7l-1.6 11.4A8.6 8.6 0 0 1 36.6 59H26.9a9 9 0 0 1-6.7-3L10 44.6a4.1 4.1 0 0 1 5.7-5.9z"/>';
 const hand=extra=>'<svg viewBox="0 0 56 64" aria-hidden="true">'+HAND+(extra??'')+'</svg>';
@@ -12,7 +12,7 @@ const angle=at=>(-90+(at-DIAL.mid)*285)*Math.PI/180;
 
 export function createDragScreen({strip=HARBOR,duel=false,levels,onStart,onAgain,onNext,onLeave}){
  const {gears:GEARS,length:LENGTH}=strip;
- const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./drag.css?v=songdo-line-1',import.meta.url).href;document.head.append(sheet);
+ const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./drag.css?v=songdo-park-1',import.meta.url).href;document.head.append(sheet);
  const box=document.createElement('div');box.id='drag';box.dataset.stage='loading';
  box.innerHTML='<div class="drag-pad-area" aria-label="화면 아무 곳이나 눌러요"></div>'+
   '<div class="drag-line" aria-hidden="true"><i class="flag"></i><b class="rival"></b><b class="mine"></b></div>'+

@@ -1,7 +1,7 @@
-import {circuit} from './songdo-line.mjs?v=songdo-line-1';
-import {routes} from './routes.mjs?v=songdo-line-1';
-import {layers} from './layers.mjs?v=songdo-line-1';
-import {createHillTrack} from '../queenstown/plan.mjs?v=songdo-line-1';
+import {circuit} from './songdo-line.mjs?v=songdo-park-1';
+import {routes} from './routes.mjs?v=songdo-park-1';
+import {layers} from './layers.mjs?v=songdo-park-1';
+import {createHillTrack} from '../queenstown/plan.mjs?v=songdo-park-1';
 const names={
  songdo:['송도 센트럴파크','인천 송도','오후','G타워 앞에서 왼쪽으로 돌기'],
  marina:['싱가포르','마리나 베이','해 질 녘','항만을 돌아 도심에서 감속하기'],
