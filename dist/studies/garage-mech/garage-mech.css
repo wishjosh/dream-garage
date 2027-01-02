@@ -116,12 +116,12 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
 .course .map { display:block; width:100%; height:clamp(48px,15vh,130px); color:var(--garage-muted); }
 .course[aria-pressed=true] .map { color:var(--garage-pick); }
 .course-meta { display:flex; align-items:center; justify-content:space-between; width:100%; flex-wrap:wrap; }
-/* The straight race is one picture: the cars on one side, the words where the road is dark. */
+/* Keep the landmark visible alongside the race details. */
 .courses.straight { display:grid; grid-template-columns:minmax(0,1fr); flex:1; min-height:0; }
 .straight .course { position:relative; display:block; min-height:clamp(150px,38vh,250px); max-height:460px; padding:0; overflow:hidden; border-radius:18px; }
-.straight img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:20% 62%; }
-.straight-words { position:absolute; inset:0 0 0 auto; width:48%; display:flex; flex-direction:column; justify-content:center; gap:6px; padding:12px 20px 12px 44px; background:linear-gradient(to right,transparent,#07080dd9 32%); }
-.straight.runway img { object-position:27% 59%; }
+.straight img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:52% 51%; }
+.straight-words { position:absolute; inset:0 0 0 auto; width:41%; display:flex; flex-direction:column; justify-content:center; gap:6px; padding:12px 16px 12px 44px; background:linear-gradient(to right,transparent,#07080dd9 24%); }
+.straight.runway img { object-position:55% 48%; }
 .straight .course .straight-words strong { font-size:clamp(20px,3.2vw,30px); }
 .steps { display:flex; align-items:center; gap:7px; margin-top:4px; color:var(--garage-ink); }
 .steps .icon { width:22px; height:22px; }
@@ -193,7 +193,7 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
   .course strong,.course .place { grid-column:2; }
   .course .course-meta { grid-column:3; grid-row:1 / span 2; }
   .straight .course { display:block; min-height:300px; max-height:none; padding:0; }
-  .straight img { object-position:25% 50%; }
+  .straight img { object-position:64% 50%; }
   .straight-words { inset:auto 0 0; width:auto; justify-content:end; padding:60px 16px 16px; background:linear-gradient(transparent,#07080de6 45%); }
   .straight .course .straight-words strong { font-size:24px; }
   .race-actions { flex-wrap:wrap; }

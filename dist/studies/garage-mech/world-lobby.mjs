@@ -13,10 +13,19 @@ export const regions=[
  ['pacific','오세아니아',135,-19,['sydney',151.21,-33.86],['queenstown',168.66,-45.03]]
 ];
 export const regionFor=key=>regions.find(r=>r[4][0]===key||r[5][0]===key);
-const photo=(dir,k)=>dir+'circuits/'+k+'.webp';
+export const courseArt=(dir,key)=>dir+key+'.webp?v=course-art-1';
+const photo=(dir,k)=>courseArt(dir,'circuits/'+k);
+export const dragVenue=long=>long
+ ? {art:'runway',name:'공항 활주로',distance:'1 km',details:'노을 · 1 km · 8단'}
+ : {art:'straight',name:'항구 도시',distance:'475 m',details:'비 오는 밤 · 475 m · 6단'};
 const button=(a,v,body,cls='',attrs='')=>`<button type="button" class="${cls}" data-action="${a}" data-value="${v}" ${attrs}>${body}</button>`;
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('dream-garage:world:'+key))??fallback}catch{return fallback}};
 const write=(key,value)=>{try{localStorage.setItem('dream-garage:world:'+key,JSON.stringify(value));return true}catch{return false}};
+export function runwaySelected(strip){
+ if(strip==='harbor'||strip==='runway')return strip==='runway';
+ return read('strip','harbor')==='runway';
+}
+export function rememberStrip(long){write('strip',long?'runway':'harbor')}
 export function favorites(){
  const keys=read('stars',[]);
  return Array.isArray(keys)?[...new Set(keys.filter(k=>regionFor(k)))]:[];
@@ -55,10 +64,11 @@ export function cityStats(key){
  statCache.set(key,result);return result;
 }
 
-export function lobby({save,course},dir){
+export function lobby({save,course},dir,long=false){
+ const venue=dragVenue(long);
  const last=recentCity(),key=last?.key??(regionFor(course)?course:'queenstown');
  const tile=(value,name,symbol,src='',extra='')=>button('screen',value,
-  (src?`<img src="${dir+src}.webp" alt="">`:'')+`<span>${icon(symbol,true)}<strong>${name}</strong></span>${extra}`,'destination d-'+value);
+  (src?`<img src="${courseArt(dir,src)}" alt="">`:'')+`<span>${icon(symbol,true)}<strong>${name}</strong></span>${extra}`,'destination d-'+value);
  const cycle=dir=>button('cycle',dir,icon(dir),'round','aria-label="'+(dir==='prev'?'이전 차량':'다음 차량')+'"');
  return `<div class="lobby-layout">
  <section class="lobby-car">
@@ -68,7 +78,7 @@ export function lobby({save,course},dir){
  <nav class="destinations">
   ${tile('atlas','세계 서킷','flag','circuits/queenstown','<small>6개 대륙 · 12개 도시</small>')}
   ${tile('cups','컵 대회','trophy','circuits/singapore')}
-  ${tile('drag','직선 경주','next','runway')}
+  ${tile('drag','직선 경주','next',venue.art,`<small>${venue.distance}</small>`)}
   ${tile('practice','연습장','wheel')}
   ${tile('home','내 차고','car')}
   ${tile('records','기록실','chart')}

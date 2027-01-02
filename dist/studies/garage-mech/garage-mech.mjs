@@ -1,4 +1,4 @@
-import {atlas,lobby,cityPage,regions,regionFor,toggleStar,recentCity} from './world-lobby.mjs?v=lobby-1';
+import {courseArt,dragVenue,runwaySelected,rememberStrip,atlas,lobby,cityPage,regions,regionFor,toggleStar,recentCity} from './world-lobby.mjs?v=lobby-1';
 import {damagedPlaces,PLACES} from '../../car-service.mjs?v=canyon-impact-1';
 import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=lobby-1';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
@@ -242,11 +242,11 @@ function laneCard(directory,options,i){
 function straightPage(directory,save,long,options){
  const {duel,level,target,free}=options;
  const key=DRAG_LEVELS[level].key,won=save.straight?.includes(key);
- const details=long?'노을 · 1 km · 8단':'비 오는 밤 · 475 m · 6단';
- const image=`${directory}${long?'runway':'straight'}.webp?v=${ASSET_VERSION}`;
+ const {art,name,details}=dragVenue(long);
+ const image=courseArt(directory,art);
  const solo=`<section class="courses straight${long?' runway':''}" aria-label="직선 경주">
   <button class="course panel" data-action="straight-race"><img src="${image}" alt="">
-   <span class="straight-words"><strong>${long?'공항 활주로':'항구 도시'}</strong><small class="place">${details}</small>
+   <span class="straight-words"><strong>${name}</strong><small class="place">${details}</small>
    <span class="steps">${icon(won?'check':'coin')}<span>${won?'첫 승 보상 받음':'첫 승 보상'}</span> ${cash(STRAIGHT_PRIZES[key])}</span></span>
   </button></section>`;
  const pair=duel?`<div class="lane-cards">${[0,1].map(i=>laneCard(directory,options,i)).join('')}</div>
@@ -267,14 +267,14 @@ function courseGrid(options, course, group, save, directory, style) {
   const list=options.filter(c=>!group || cityCircuit(c)===cities);
   if(group==='practice')return `<section class="courses" data-group="practice" data-style="${style}" aria-label="연습장">${list.map(c=>
     `<button class="course panel" data-action="course" data-value="${c.key}" ${pressed(c.key===course)}>
-      <img alt="" src="${directory}circuits/${c.key}.webp?v=practice-1">
+      <img alt="" src="${courseArt(directory,'circuits/'+c.key)}">
       <span class="map">${c.diagram}</span><span class="lesson"><strong>${c.shortName}</strong>
       <small>${PRACTICE[c.key].focus}</small><small>${c.km} km ${medals(save,c.record)}</small></span>
       ${c.key===course?badge('check'):''}</button>`).join('')}</section>`;
   return `<section class="courses" data-style="${style}" data-group="${group||'boost'}" aria-label="경주 코스">${list.map(c=>{
     const active=c.key===course;
     const words=cities
-      ? `<img alt="" src="${directory}circuits/${c.key}.webp?v=cities-1"><span class="map">${c.diagram}</span>
+      ? `<img alt="" src="${courseArt(directory,'circuits/'+c.key)}"><span class="map">${c.diagram}</span>
         <strong>${c.key==='songdoBay'?'송도':c.key==='rio'?`<span class="full-name">${c.shortName}</span><span class="compact-name">리우</span>`:c.shortName}</strong><small>${c.km} km</small>`
       : `<span class="map">${c.diagram}</span><strong>${c.shortName}</strong><small class="place">${WORLD_TOUR[c.key].place} · ${WORLD_TOUR[c.key].time}</small><span class="course-meta"><small>${c.km} km</small>${medals(save,c.record)}</span>`;
     return `<button class="course panel" data-action="course" data-value="${c.key}" ${pressed(active)}>${words}${active?badge('check'):''}</button>`;
@@ -413,7 +413,7 @@ export function mountMechanicalGarage(root, state, {
   const address=new URL(location.href),query=address.searchParams;
   const dragSetup=dragOptions(state.state.save,query);
   const direct=['harbor','runway'].includes(query.get('strip'));
-  let long=query.get('strip')==='runway', pickerReturn='home', recordGroup=tournamentOf(state.state.save.car), carRequest=0, straight=straightRace ? direct : undefined;
+  let long=runwaySelected(query.get('strip')), pickerReturn='home', recordGroup=tournamentOf(state.state.save.car), carRequest=0, straight=straightRace ? direct : undefined;
   if(direct){for(const key of optionKeys)query.delete(key);history.replaceState(history.state,'',address);}
   root.innerHTML = `<canvas class="garage-canvas" aria-hidden="true" hidden></canvas><header class="topbar"></header><main id="study-body"></main>
     <p class="announcement visually-hidden" role="status"></p>`;
@@ -629,7 +629,7 @@ export function mountMechanicalGarage(root, state, {
     const {save} = state.state;
     root.dataset.screen = screen;
     header.innerHTML = topbar(screen, save, onSettings, washing?.from, pickerReturn, recordGroup,area,parent);
-    if(screen==='lobby')main.innerHTML=lobby(state.state,assetDirectory);
+    if(screen==='lobby')main.innerHTML=lobby(state.state,assetDirectory,long);
     if(screen==='atlas'||screen==='region')main.innerHTML=atlas(assetDirectory,screen==='region'?area:null,courseCard);
     if(screen==='city')main.innerHTML=cityPage(state.state,assetDirectory,courseCard,id=>{
       const t=best(save,id);return t===null?'첫 기록에 도전하세요':'내 기록 '+clock(t);
@@ -893,7 +893,7 @@ export function mountMechanicalGarage(root, state, {
         if(value==='cities')return open('atlas');
         collection=value;render();break;
       case 'straight': straight = true; render(); announce('직선 경주'); break;
-      case 'distance': long=value==='runway'; render(); break;
+      case 'distance': long=value==='runway'; rememberStrip(long); render(); break;
       case 'drag-mode': dragSetup.duel=value==='1';render();break;
       case 'drag-level': dragSetup.level=Number(value);render();break;
       case 'drag-power': dragSetup.free=value==='1';render();break;
