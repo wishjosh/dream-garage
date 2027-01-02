@@ -44,17 +44,17 @@ export function gradeOf(error){
  return off<=ZONE.perfect+1e-9?PERFECT:off<=ZONE.good+1e-9?GOOD:error<0?EARLY:LATE;
 }
 
-const NUMBERS=['d','v','push1','push2','run','gear','p','stuck','row','shifts','launched','launch','changed','done','power'];
-const newCar=(power,strip)=>({strip,d:0,v:0,push1:0,push2:0,run:0,gear:1,p:0,stuck:0,row:0,shifts:0,launched:0,launch:NONE,changed:0,done:0,power,
+const NUMBERS=['pending','d','v','push1','push2','run','gear','p','stuck','row','shifts','launched','launch','changed','done','power'];
+const newCar=(power,strip)=>({strip,pending:0,d:0,v:0,push1:0,push2:0,run:0,gear:1,p:0,stuck:0,row:0,shifts:0,launched:0,launch:NONE,changed:0,done:0,power,
  marks:new Uint8Array(strip.gears.length),errors:new Float64Array(strip.gears.length)});
 // The lights start by themselves.
-const newState=(power,strip)=>({n:0,e:0,lit:LIGHTS.wait,green:LIGHTS.wait+2*LIGHTS.beat,pending:0,me:newCar(power,strip),rival:newCar(1,strip)});
+const newState=(power,strip,other)=>({n:0,e:0,lit:LIGHTS.wait,green:LIGHTS.wait+2*LIGHTS.beat,me:newCar(power,strip),rival:newCar(other,strip)});
 function copyCar(to,from){
  for(let i=0;i<NUMBERS.length;i++)to[NUMBERS[i]]=from[NUMBERS[i]];
  for(let i=0;i<from.marks.length;i++){to.marks[i]=from.marks[i];to.errors[i]=from.errors[i];}
 }
 function copyState(to,from){
- to.n=from.n;to.e=from.e;to.lit=from.lit;to.green=from.green;to.pending=from.pending;
+ to.n=from.n;to.e=from.e;to.lit=from.lit;to.green=from.green;
  copyCar(to.me,from.me);copyCar(to.rival,from.rival);
 }
 // Speed on the road: the clean run plus the shove of the last change.
@@ -121,15 +121,14 @@ function run(c,t,dt,spinning){
  if(!c.done&&c.d>=c.strip.length)c.done=t-dt*(c.d-c.strip.length)/Math.max(1e-6,c.d-before);
 }
 
-function tap(s,t){
- const c=s.me;
+function tap(s,t,c){
  if(c.launched){if(canChange(c)&&!c.done)change(c,t);return;}
  // The first early tap settles it, so drumming at the lights cannot catch the green one.
- if(s.pending)return;
+ if(c.pending)return;
  // Just before green counts as green, any earlier starts a little late.
- if(t>=s.green)go(s,t);else s.pending=t>=s.green-LIGHTS.early?s.green:s.green+LIGHTS.hasty;
+ if(t>=s.green)go(s,t,c);else c.pending=t>=s.green-LIGHTS.early?s.green:s.green+LIGHTS.hasty;
 }
-function go(s,t){s.pending=0;launch(s.me,t,s.green);}
+function go(s,t,c){c.pending=0;launch(c,t,s.green);}
 
 // One fixed step, cut at the exact moment of every tap, light and change of the rival.
 function step(s,plan,taps){
@@ -137,9 +136,9 @@ function step(s,plan,taps){
  let t=s.n*STEP;
  for(;;){
   const {rival}=s,own=taps[s.e],i=rival.gear-1;
-  const input=own<end?own:Infinity;
-  const mine=s.me.launched?Infinity:s.pending||s.green+LIGHTS.spin;
-  const theirs=rival.done?Infinity:!rival.launched?s.green+plan.react:i<rival.strip.gears.length?rival.changed+rival.strip.gears[i]+plan.errors[i]:Infinity;
+  const input=own?.time<end?own.time:Infinity;
+  const mine=s.me.launched?Infinity:s.me.pending||s.green+LIGHTS.spin;
+  const theirs=rival.done?Infinity:!plan?(rival.launched?Infinity:rival.pending||s.green+LIGHTS.spin):!rival.launched?s.green+plan.react:i<rival.strip.gears.length?rival.changed+rival.strip.gears[i]+plan.errors[i]:Infinity;
   const next=Math.max(t,Math.min(input,mine,theirs)),stop=next<end?next:end;
   if(stop>t){
    // The wheels only spin once the light is green.
@@ -151,9 +150,9 @@ function step(s,plan,taps){
    t=stop;
   }
   if(stop===end)break;
-  if(next>=input&&input<=Math.min(mine,theirs)){s.e++;tap(s,t);}
-  else if(mine<=theirs)go(s,t);
-  else if(!rival.launched)launch(rival,t,s.green);
+  if(next>=input&&input<=Math.min(mine,theirs)){s.e++;tap(s,t,own.lane===2?rival:s.me);}
+  else if(mine<=theirs)go(s,t,s.me);
+  else if(!rival.launched)go(s,t,rival);
   else change(rival,t);
  }
  s.n++;
@@ -162,16 +161,17 @@ function step(s,plan,taps){
 // Taps arrive a little after the frame they belong to, and frames are 8 to 100 ms long. So a second copy of the
 // race waits a quarter of a second behind; a late tap goes back to it and the time since then is worked out again.
 const BEHIND=.25;
-export function createRace({plan,power=1,strip=HARBOR}){
- const base=newState(power,strip),live=newState(power,strip),taps=[];
+export function createRace({plan,power=1,strip=HARBOR,otherPower=1}){
+ const base=newState(power,strip,otherPower),live=newState(power,strip,otherPower),taps=[];
  let stale=false;
  const runTo=(s,time)=>{while((s.n+1)*STEP<=time+1e-9)step(s,plan,taps);};
  return {
   plan,state:live,me:live.me,rival:live.rival,
-  tap(time){
+  tap(time,lane=1){
+   if(lane!==1&&(lane!==2||plan))return;
    const t=Math.max(time,base.n*STEP);
-   let at=taps.length;while(at>base.e&&taps[at-1]>t)at--;
-   taps.splice(at,0,t);
+   let at=taps.length;while(at>base.e&&taps[at-1].time>t)at--;
+   taps.splice(at,0,{time:t,lane});
    if(t<live.n*STEP||at<live.e)stale=true;
   },
   advance(time){
@@ -191,9 +191,11 @@ export function createRace({plan,power=1,strip=HARBOR}){
 
 // Rivals follow the very same rules. They differ only in how quickly and how evenly they tap.
 export const RIVALS=Object.freeze([
+ {react:.74,reactSpread:.12,spread:.34},
  {react:.55,reactSpread:.1,spread:.25},
  {react:.45,reactSpread:.1,spread:.18},
  {react:.39,reactSpread:.05,spread:.12},
+ {react:.26,reactSpread:.035,spread:.071},
 ]);
 export function seeded(seed){let n=seed>>>0||1;return()=>{n=(n+0x6d2b79f5)>>>0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 // A child who loses twice in a row meets the same rival a little slower off the line and less even, until it is beaten.
@@ -204,3 +206,12 @@ export function makePlan({react,reactSpread,spread},random=Math.random,strip=HAR
 }
 // Better parts help a little: an engine is worth about half a car length, the best car with it a little over one.
 export const powerOf=({force=1,maxSpeed=1}={})=>1+.03*(force-1)+.01*(maxSpeed-1);
+
+// A dead heat awards no point. Use the same milliseconds as the result board.
+export function duelResult(race,score,target){
+ const elapsed=c=>Math.round((c.done-race.state.green)*1000);
+ const times=[elapsed(race.me),elapsed(race.rival)];
+ const winner=times[0]===times[1]?0:times[0]<times[1]?1:2;
+ const points=score.map((n,i)=>n+Number(winner===i+1));
+ return {times,winner,points,complete:points.includes(target)};
+}

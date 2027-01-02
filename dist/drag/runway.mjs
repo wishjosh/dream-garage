@@ -2,8 +2,8 @@
 import * as T from '../vendor/three.module.js';
 import {addPanorama,PANORAMAS} from '../course-panorama.mjs?v=marina-cups-1';
 import {trackFrame} from '../race-core.mjs?v=marina-cups-1';
-import {START} from './drag-strip.mjs';
-import {RUNWAY} from './drag-rules.mjs';
+import {START} from './drag-strip.mjs?v=duel-1';
+import {RUNWAY} from './drag-rules.mjs?v=duel-1';
 
 export async function buildRunway(scene,track,renderer){
  const sky=new T.HemisphereLight(),sun=new T.DirectionalLight();

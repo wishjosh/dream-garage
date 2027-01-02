@@ -49,7 +49,7 @@ test('every change fits on the road, even for hands that are late in every gear'
  }
 });
 test('30, 60 and 120 pictures a second give the very same race, even when a tap is heard late',()=>{
- const taps=hands({react:.31,errors:[.07,-.12,.3,-.27,.02]}),plan=makePlan(RIVALS[1],seeded(5));
+ const taps=hands({react:.31,errors:[.07,-.12,.3,-.27,.02]}),plan=makePlan(RIVALS[2],seeded(5));
  const runs=[30,60,120].flatMap(fps=>[0,.03].map(late=>drive({plan,fps,taps,late})));
  for(const race of runs){
   assert.deepEqual([...race.me.marks],[...runs[0].me.marks]);
@@ -79,8 +79,8 @@ test('the needle of the last gear climbs all the way and never reaches the end o
  for(let p=.1;p<6;p+=.1){const at=dialAt(6,p);assert.ok(at>last&&at<DIAL.mid);last=at;}
 });
 // The odds asked for: about 80, 50 and 25 of a hundred for a child on the first day, most of them close.
-test('a beginner beats the three rivals about 80, 50 and 25 times in a hundred',()=>{
- const rows=RIVALS.map(rival=>{
+test('a beginner beats the three middle rivals about 80, 50 and 25 times in a hundred',()=>{
+ const rows=RIVALS.slice(1,4).map(rival=>{
   let wins=0,close=0;const n=1000;
   for(let i=0;i<n;i++){
    const random=seeded(i*7+1),plan=makePlan(rival,random),race=drive({plan,fps:20,taps:hands(child(random))});
@@ -91,8 +91,8 @@ test('a beginner beats the three rivals about 80, 50 and 25 times in a hundred',
  [.8,.5,.25].forEach((want,i)=>assert.ok(Math.abs(rows[i].wins-want)<.07,'rival '+(i+1)+': '+rows[i].wins));
  for(const {close} of rows)assert.ok(close>.7,'close '+close);
 });
-test('all perfect beats even the best race of the third rival most of the time',()=>{
- let wins=0;for(let i=0;i<200;i++)if(drive({fps:20,plan:makePlan(RIVALS[2],seeded(i+1)),taps:hands()}).rank()===1)wins++;
+test('all perfect beats even the best race of the pro rival most of the time',()=>{
+ let wins=0;for(let i=0;i<200;i++)if(drive({fps:20,plan:makePlan(RIVALS[3],seeded(i+1)),taps:hands()}).rank()===1)wins++;
  assert.ok(wins>=190,'wins '+wins);
 });
 test('a tap before green starts the car a little late, once; a hair before green counts as green',()=>{
@@ -121,7 +121,7 @@ test('two losses in a row make the same rival a little slower, never more than .
 test('drumming on the glass never catches the green light and loses to watching the dial',()=>{
  const drum=hz=>Array.from({length:Math.round(20*hz)},(_,i)=>.13+i/hz);let won=0,drummed=0;
  for(let s=1;s<=60;s++){
-  const plan=makePlan(RIVALS[0],seeded(s)),wild=drive({plan,taps:drum(s%2?5:8)});
+  const plan=makePlan(RIVALS[1],seeded(s)),wild=drive({plan,taps:drum(s%2?5:8)});
   assert.notEqual(wild.me.launch,PERFECT);assert.ok([...wild.me.marks].every(mark=>mark===EARLY));
   drummed+=wild.rank()===1;won+=drive({plan,taps:hands(child(seeded(s*13)))}).rank()===1;
  }

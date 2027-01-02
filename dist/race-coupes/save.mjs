@@ -1,10 +1,10 @@
 import {readCondition} from '../car-service.mjs?v=canyon-impact-1';
-import {normalizeMedals} from '../course-medals.mjs?v=world-cups-1';
-import {normalizeStraight} from '../drag/straight-prizes.mjs?v=english-1';
-import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=world-cups-1';
+import {normalizeMedals} from '../course-medals.mjs?v=duel-1';
+import {normalizeStraight} from '../drag/straight-prizes.mjs?v=duel-1';
+import {VEHICLES,DEFAULT_CAR,TOURNAMENTS,tournamentOf} from './catalog.mjs?v=duel-1';
 import {ACTIVE_COURSE_IDS, SINGLE_RACE_IDS, BOOST_RECORD_IDS, CUP_ONLY_BOOST_IDS, CITY_BOOST_IDS} from '../race-course-ids.mjs?v=world-cups-1';
-import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=world-cups-1';
-import {RING_ID, TRACKS_KEY, hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=world-cups-1';
+import {CARS, CATEGORIES, DEFAULT_LOADOUT, itemById} from '../garage-core.mjs?v=duel-1';
+import {RING_ID, TRACKS_KEY, hasCar, normalizeLivery, normalizeUnlocked} from './customization.mjs?v=duel-1';
 
 // Keep registered slots across builds even if their assets are temporarily disabled.
 const slots=Object.keys(VEHICLES);

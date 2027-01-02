@@ -126,3 +126,44 @@
   .drag-open { left: auto; right: calc(var(--ui-right) + 14px); translate: none; width: 256px; }
 }
 @media (prefers-reduced-motion: reduce) { .drag-result .rank, .drag-result .prize, .drag-result .acts, .drag-pad .drag-finger { animation: none !important; } .drag-dial, .drag-pad, .drag-finger { transition: none; } }
+
+.drag-status {position:absolute;top:calc(var(--ui-top) + 35px);right:var(--ui-right);padding:6px 14px;background:#0b0e17b8;border-radius:50px;font-size:14px;white-space:pre;pointer-events:none}
+#drag:is([data-stage=paused],[data-stage=result],[data-stage=flash]) .drag-status {display:none}
+#drag.duel {--dial:min(37vw,21dvh,186px)}
+.duel .drag-thumb {bottom:calc(var(--ui-bottom) + 10px);gap:6px}
+.duel .left {left:calc(var(--ui-left) + 4px);right:auto;--side:#ffa950}
+.duel .right {right:calc(var(--ui-right) + 4px);left:auto;--side:#62e7db}
+.duel .drag-pad {width:var(--dial);height:48px;border-radius:40px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--side);border-color:var(--side);background:#09101ada;font-size:24px}
+.duel .drag-word {position:static;translate:none;font-size:20px}
+.duel .drag-pad[data-coach=tap] {background:var(--go);color:#161a12}
+.duel .drag-pad[data-coach=tap] .drag-word {color:#161a12;text-shadow:none}
+.duel .drag-grade {font-size:clamp(16px,3vw,25px);min-height:30px;line-height:30px}
+.duel .drag-line .mine {background:#ff9638}
+.duel .drag-line .rival {background:#50e9d8}
+#drag.duel[data-stage=ready] .drag-open {display:flex}
+#drag.duel[data-stage=finish] .drag-thumb {visibility:visible}
+.duel .drag-open {left:50%;right:auto;translate:-50% 0;flex-direction:column-reverse;align-items:center;width:min(94%,440px)}
+.duel .drag-open button {width:min(70%,245px);flex:auto}
+.lane-hint {display:flex;justify-content:space-between;width:100%;align-items:center;font-size:14px;background:#080c15cd;padding:8px 14px;border-radius:32px}
+.lane-hint b {font-size:19px;color:#ffa950}
+.lane-hint b:last-child {color:#62e7db}
+.duel .rank {font-size:clamp(32px,12vmin,64px);color:var(--go);white-space:nowrap}
+.duel .marks {font-size:28px;font-weight:850;justify-content:center}
+.duel .drag-result .time {font-size:14px;white-space:pre}
+.duel .drag-result .head {grid-template-columns:1fr}
+.duel .drag-result .next[hidden] {display:none!important}
+.duel .drag-lights {top:calc(var(--ui-top) + 38px)}
+.duel .drag-status {right:auto;left:50%;translate:-50% 0}
+.duel:is([data-stage=lights],[data-stage=line],[data-stage=run]) .drag-status {display:none}
+@media (orientation:landscape){
+ #drag.duel {--dial:min(20vw,38dvh,182px)}
+ .duel .drag-pad {height:42px}
+ .duel .drag-thumb {bottom:var(--ui-bottom)}
+ .duel .left {left:var(--ui-left)}
+ .duel .right {right:var(--ui-right)}
+ .duel .drag-grade {font-size:clamp(16px,2.6vw,24px)}
+ .duel .drag-result .head {max-width:34vw}
+ .duel .drag-result .time {font-size:clamp(11px,1.7vw,16px)}
+ .duel .drag-open {gap:6px;bottom:var(--ui-bottom)}
+ #drag.duel .drag-open button {min-height:48px}
+}

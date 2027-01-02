@@ -1,6 +1,6 @@
 // Everything on the glass in the drag race: the round dial, the lights, the thin line of the race, the finger and the result.
 import {onTap} from '../tap-feedback.mjs?v=pedal-lamp-1';
-import {HARBOR,ZONE,DIAL,NONE,EARLY,LATE,GOOD,PERFECT,zoneOf,dialAt} from './drag-rules.mjs?v=english-1';
+import {HARBOR,ZONE,DIAL,NONE,EARLY,LATE,GOOD,PERFECT,zoneOf,dialAt} from './drag-rules.mjs?v=duel-1';
 
 const HAND='<path d="M20 45V13a5.2 5.2 0 0 1 10.4 0v17.5l11.4 2.6a6.4 6.4 0 0 1 4.9 7l-1.6 11.4A8.6 8.6 0 0 1 36.6 59H26.9a9 9 0 0 1-6.7-3L10 44.6a4.1 4.1 0 0 1 5.7-5.9z"/>';
 const hand=extra=>'<svg viewBox="0 0 56 64" aria-hidden="true">'+HAND+(extra??'')+'</svg>';
@@ -10,9 +10,9 @@ const MISSED=.9; // seconds the mark of a miss stays
 // Straight up is the middle of the green zone, on every gear.
 const angle=at=>(-90+(at-DIAL.mid)*285)*Math.PI/180;
 
-export function createDragScreen({strip=HARBOR,levels,onStart,onAgain,onNext,onLeave}){
+export function createDragScreen({strip=HARBOR,duel=false,levels,onStart,onAgain,onNext,onLeave}){
  const {gears:GEARS,length:LENGTH}=strip;
- const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./drag.css?v=english-1',import.meta.url).href;document.head.append(sheet);
+ const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./drag.css?v=duel-1',import.meta.url).href;document.head.append(sheet);
  const box=document.createElement('div');box.id='drag';box.dataset.stage='loading';
  box.innerHTML='<div class="drag-pad-area" aria-label="화면 아무 곳이나 눌러요"></div>'+
   '<div class="drag-line" aria-hidden="true"><i class="flag"></i><b class="rival"></b><b class="mine"></b></div>'+
@@ -28,14 +28,27 @@ export function createDragScreen({strip=HARBOR,levels,onStart,onAgain,onNext,onL
   '<p class="drag-note" role="status"></p>';
  document.body.append(box);
  const $=q=>box.querySelector(q),all=q=>[...box.querySelectorAll(q)];
- const grade=$('.drag-grade'),ring=$('.ring'),dial=$('.drag-dial'),canvas=$('.drag-dial canvas'),ink=canvas.getContext('2d'),face=document.createElement('canvas'),faceInk=face.getContext('2d');
- const gearText=$('.mid b'),speedText=$('.mid span'),lamps=all('.drag-lights i'),mine=$('.mine'),theirs=$('.drag-line .rival'),line=$('.drag-line'),pad=$('.drag-pad'),word=$('.drag-word'),paper=$('.drag-paper');
+ const lamps=all('.drag-lights i'),mine=$('.mine'),theirs=$('.drag-line .rival'),line=$('.drag-line'),paper=$('.drag-paper');
+ if(duel){
+  box.classList.add('duel');
+  const left=$('.drag-thumb'),right=left.cloneNode(true);
+  left.classList.add('left');right.classList.add('right');left.after(right);
+  for(const [i,thumb] of [left,right].entries())thumb.querySelector('.drag-pad').innerHTML=`<b>${i+1}P</b><span class="drag-word"></span>`;
+  $('.drag-pad-area').setAttribute('aria-label','각자 화면을 반씩 나눠 눌러요');
+  $('.drag-open').insertAdjacentHTML('beforeend','<div class="lane-hint"><b>1P</b><span>각자 화면을 반씩 나눠 눌러요</span><b>2P</b></div>');
+ }
+ const status=document.createElement('div');status.className='drag-status';box.append(status);
+ let paperTimer=0;
  const doing={start:onStart,again:onAgain,next:onNext,leave:onLeave};
  for(const b of all('[data-do]'))onTap(b,()=>{if(!box.hasAttribute('data-busy'))doing[b.dataset.do]();});
  for(const b of all('button')){b.addEventListener('pointerdown',()=>b.setAttribute('data-pressed',''));for(const type of ['pointerup','pointercancel','pointerleave'])b.addEventListener(type,()=>b.removeAttribute('data-pressed'));}
 
+ function makeDial(thumb){
+ const $=q=>thumb.querySelector(q);
+ const grade=$('.drag-grade'),ring=$('.ring'),dial=$('.drag-dial'),canvas=$('.drag-dial canvas'),ink=canvas.getContext('2d'),face=document.createElement('canvas'),faceInk=face.getContext('2d');
+ const gearText=$('.mid b'),speedText=$('.mid span'),pad=$('.drag-pad'),word=$('.drag-word');
  // The still part of the dial is painted once per gear; only the needle and the light move after that.
- let size=0,ratio=1,faceGear=-1,lit=-1,lastGear=-1,lastSpeed=-1,width=0,paperTimer=0;
+ let size=0,ratio=1,faceGear=-1,lit=-1,lastGear=-1,lastSpeed=-1,width=0;
  function resize(){
   size=dial.clientWidth;ratio=Math.min(devicePixelRatio||1,2);width=line.clientWidth;
   canvas.width=canvas.height=face.width=face.height=Math.max(1,Math.round(size*ratio));faceGear=-1;
@@ -72,6 +85,7 @@ export function createDragScreen({strip=HARBOR,levels,onStart,onAgain,onNext,onL
   ink.lineCap='round';ink.lineWidth=size*.034;ink.strokeStyle=bright?'#141a02':'#ffffff';ink.stroke();ink.lineCap='butt';
   if(gear!==lastGear){lastGear=gear;gearText.textContent=gear||'N';}
   const kmh=Math.round(speed*3.6);if(kmh!==lastSpeed){lastSpeed=kmh;speedText.textContent=kmh;}
+  if(thumb.classList.contains('right'))return;
   mine.style.transform='translateX('+(Math.min(1,me.d/LENGTH)*(width-16)).toFixed(1)+'px)';theirs.style.transform='translateX('+(Math.min(1,rival.d/LENGTH)*(width-16)).toFixed(1)+'px)';
  }
  const replay=(el,frames,time)=>el.animate(frames,{duration:time,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'});
@@ -92,6 +106,13 @@ export function createDragScreen({strip=HARBOR,levels,onStart,onAgain,onNext,onL
  function coach(show){
   if(show===coached)return;coached=show;pad.dataset.coach=show;word.textContent=COACH[show]??'';
  }
+ return {draw,resize,coach,grade:showGrade,
+  pressed(on){pad.toggleAttribute('data-down',on);dial.toggleAttribute('data-down',on);},
+  reset(){grade.getAnimations().forEach(a=>a.cancel());grade.textContent='';dial.removeAttribute('data-lit');pad.removeAttribute('data-down');dial.removeAttribute('data-down');faceGear=-1;coach('');rehearse();}
+ };
+ }
+ const dials=all('.drag-thumb').map(makeDial);
+ const resize=()=>dials.forEach(d=>d.resize());
  // Paper strips for a win: written once, then only moved. The picture is small and the fall is short.
  const COUNT=64,bits=new Float32Array(COUNT*5),tones=['#ffce6b','#f28a62','#f7e4b5','#93bad6','#c8f52a','#f6f7f9'];
  function throwPaper(){
@@ -114,12 +135,27 @@ export function createDragScreen({strip=HARBOR,levels,onStart,onAgain,onNext,onL
   paperTimer=requestAnimationFrame(fall);
  }
  resize();
- return {pad:$('.drag-pad-area'),draw,resize,coach,grade:showGrade,
+ return {pad:$('.drag-pad-area'),resize,
+  draw(player,rival,race,green,now){
+   dials[0].draw(player.dial,race.me,race.rival,player.speed,green,now);
+   dials[1]?.draw(rival.dial,race.rival,race.me,rival.speed,green,now);
+  },
+  coach:(show,i=0)=>dials[i].coach(show),
+  grade:(kind,row,shifts,i)=>dials[i].grade(kind,row,shifts),
+  pressed:(on,i)=>dials[i].pressed(on),
   car(color){box.style.setProperty('--mine',color);},
+  status(text){status.textContent=text;},
   stage(next){box.dataset.stage=next;if(next==='line')resize();},
   lamp(now){lamps.forEach((l,i)=>{l.toggleAttribute('data-on',now===i+1);});},
-  pressed(on){pad.toggleAttribute('data-down',on);dial.toggleAttribute('data-down',on);},
-  race(level,first){box.toggleAttribute('data-first',first);grade.getAnimations().forEach(a=>a.cancel());grade.textContent='';lamps.forEach(l=>l.removeAttribute('data-on'));dial.removeAttribute('data-lit');pad.removeAttribute('data-down');dial.removeAttribute('data-down');faceGear=-1;$('.drag-note').textContent='';void level;rehearse();},
+  race(level,first){box.toggleAttribute('data-first',first);lamps.forEach(l=>l.removeAttribute('data-on'));$('.drag-note').textContent='';dials.forEach(d=>d.reset());},
+  versus({winner,times,points,complete},calm){
+   $('.prize').hidden=true;$('.next').hidden=true;
+   $('.rank').textContent=winner?winner+'P '+(complete?'우승':'승리'):'무승부';
+   $('.time').textContent='1P  '+(times[0]/1000).toFixed(3)+' s   ·   2P  '+(times[1]/1000).toFixed(3)+' s';
+   $('.marks').textContent=points.join('  –  ');
+   $('.acts .go').textContent=complete?'다시 대결':'다음 경기';
+   if(winner&&!calm)throwPaper();
+  },
   // One tap too many lands where the thumb was drumming: there stands the button that does no harm, and the way out is far off.
   ready(on){$('.acts').inert=$('.drag-leave').inert=!on;},
   busy(on){box.toggleAttribute('data-busy',on);},

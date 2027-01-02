@@ -590,3 +590,46 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
  .cup-card .itinerary {font-size:11px;}
  .cup-card {padding:6px;gap:4px;}
 }
+
+.drag-setup .race-style,.duel-rules,.drag-driver {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.drag-setup .race-style button,.duel-rules button,.drag-actions .drag-choice button{min-width:0;flex:auto;padding-inline:clamp(7px,2vw,20px);white-space:nowrap}
+.drag-setup .race-style .level-strip,.duel-rules .level-strip{flex:1 1 auto}
+.drag-setup .straight .course{min-height:110px}
+.drag-driver {justify-content:flex-start;gap:16px}
+.drag-driver button {padding:4px 14px;min-height:34px;border-radius:22px}
+.lane-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1}
+.lane-card {--lane:#ffb35e;display:flex;flex-direction:column;justify-content:center;min-width:0;border-radius:18px;background:linear-gradient(138deg,#66371990,#121319e8);border-color:#ffad515e}
+.lane-card + .lane-card{--lane:#67ede2;background:linear-gradient(222deg,#165a6090,#121319e8);border-color:#67ede25e}
+.lane-card button{background:none;border:none}
+.lane-card>button {position:relative;display:grid;justify-items:center;gap:2px;padding:4px;flex:1;align-content:center;min-height:80px}
+.lane-card img {height:clamp(45px,15dvh,118px);width:80%;object-fit:contain;mix-blend-mode:screen}
+.drag-actions .drag-choice {flex:1;max-width:520px}
+.drag-setup .level-strip button {font-size:14px}
+@media (orientation:portrait){.drag-actions .drag-choice {flex:1 0 100%}}
+.lane-card b {position:absolute;top:10px;left:14px;font-size:18px;color:var(--lane);font-style:italic}
+.lane-card strong {font-size:14px;color:var(--lane)}
+.lane-card strong span {color:white;margin-inline:4px}
+.duel-paints {display:flex;justify-content:center;padding-bottom:4px}
+.duel-paints button {display:grid;place-items:center;width:min(42px,10vw);min-height:38px;padding:0}
+.duel-paints i {border-radius:50%;width:22px;height:22px;border:1px solid #fff6}
+.duel-paints [aria-pressed=true] i {outline:2px solid white;outline-offset:3px}
+.drag-actions small {color:var(--garage-muted);font-size:14px}
+@media (max-width:700px) {
+ .drag-setup .race-style {flex-wrap:wrap}
+ .drag-setup .race-style .level-strip:nth-child(2){order:-1;flex-basis:100%}
+ .drag-setup .race-style button,.duel-rules button,.drag-actions .drag-choice button {padding-inline:6px;font-size:13px}
+ .drag-setup .drag-choice {flex:1}
+ .drag-actions .start {flex:1 0 100%;width:100%}
+ .drag-actions small {margin:auto}
+ .drag-driver {justify-content:space-between}
+ .lane-card img {height:clamp(78px,13dvh,135px);width:96%;margin-top:15px}
+ .lane-card strong {font-size:12px}
+ .duel-rules {flex-wrap:wrap}
+}
+@media (orientation:landscape) and (max-height:430px) {
+ .drag-setup {gap:6px}
+ .drag-setup .level-strip button {min-height:34px;padding-block:3px}
+ .drag-setup .race-actions .start{min-height:44px}
+ .drag-setup .race-style button,.drag-setup .drag-choice button {padding-inline:10px}
+ .drag-setup .lane-card img {height:clamp(38px,13vh,58px)}
+}

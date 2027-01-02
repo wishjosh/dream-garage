@@ -1,26 +1,27 @@
 import {damagedPlaces,PLACES} from '../../car-service.mjs?v=canyon-impact-1';
-import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=world-cups-1';
+import {ASSET_VERSION,VEHICLES,TOURNAMENTS,tournamentOf} from '../../race-coupes/catalog.mjs?v=duel-1';
 import {bindPress} from '../../tap-feedback.mjs?v=pedal-lamp-1';
-import {CAR_TRAITS, CATALOG, CATEGORIES, itemById} from '../../garage-core.mjs?v=world-cups-1';
+import {CAR_TRAITS, CATALOG, CATEGORIES, itemById} from '../../garage-core.mjs?v=duel-1';
 import {DRIFT_PROFILES} from '../../drift-profiles.mjs?v=marina-cups-1';
-import {ALL_CUPS as CUPS,calendarFor,cupGridOrder,qualifyingField, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=world-cups-1';
-import {MEDAL_LEVELS, MEDAL_TARGETS, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=world-cups-1';
+import {ALL_CUPS as CUPS,calendarFor,cupGridOrder,qualifyingField, nextCupRound,canEnterCup} from '../../race-cups.mjs?v=duel-1';
+import {MEDAL_LEVELS, MEDAL_TARGETS, medalTargets,medalsFor,medalLevel} from '../../course-medals.mjs?v=duel-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
-import {STRAIGHT_PRIZES} from '../../drag/straight-prizes.mjs?v=english-1';
-import {PRACTICE,offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=world-cups-1';
+import {colors,dragOptions,optionKeys} from '../../drag/drag-options.mjs?v=duel-1';
+import {STRAIGHT_PRIZES,DRAG_LEVELS,dragLabel} from '../../drag/straight-prizes.mjs?v=duel-1';
+import {PRACTICE,offersStyle, raceCourse, RACE_STYLES, recordIdOf, WORLD_TOUR} from '../../race-courses.mjs?v=duel-1';
 import {courseDiagram} from '../../race-hud.mjs?v=marina-cups-1';
 import {partDrawing} from './part-drawings.mjs?v=marina-cups-1';
 import {icon} from './garage-icons.mjs?v=marina-cups-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=world-cups-1';
-import {createPreviewSession} from '../../garage-preview-core.mjs?v=world-cups-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=duel-1';
+import {createPreviewSession} from '../../garage-preview-core.mjs?v=duel-1';
 import {bindPinch,STEP} from './garage-zoom.mjs?v=english-1';
 import {bindDragRotation} from '../garage-preview/drag-rotation.mjs';
 import {washRemaining, WASH_FINISH} from './garage-wash.mjs?v=canyon-impact-1';
 
-import {CAR_PRICES, COUPES, STOCK, SWATCH, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=world-cups-1';
+import {CAR_PRICES, COUPES, STOCK, SWATCH, hasCar, hasCosmetic} from '../../race-coupes/customization.mjs?v=duel-1';
 import {placePrize} from '../../race-core.mjs?v=marina-cups-1';
 import {markFit, markName, marksForLook, setMark} from '../../race-coupes/mark-spots.mjs?v=english-1';
-import {categoryTabs, exteriorRoom, firstLook, fittedLook, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=world-cups-1';
+import {categoryTabs, exteriorRoom, firstLook, fittedLook, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=duel-1';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
 const screens = {home: '차고', cars: '차 고르기', 'car-detail': '차 보기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록', repair: '수리', wash: '손 세차'};
@@ -225,16 +226,32 @@ export function targetLine(save, id) {
   if (earlierBest(save,id,time)) return `이전 기록 ${clock(time)} · 다시 달려 메달에 도전해요`;
   return `${record} · ${next.name}메달까지 ${Math.max(0,time-target).toFixed(2).replace(/0$/,'')}초`;
 }
-// The straight race told in pictures: wait for the green light, shift on green, be first at the flag.
-const TAP='<svg class="icon" viewBox="0 0 56 64" aria-hidden="true" fill="currentColor"><path d="M20 45V13a5.2 5.2 0 0 1 10.4 0v17.5l11.4 2.6a6.4 6.4 0 0 1 4.9 7l-1.6 11.4A8.6 8.6 0 0 1 36.6 59H26.9a9 9 0 0 1-6.7-3L10 44.6a4.1 4.1 0 0 1 5.7-5.9z"/></svg>';
-function straightPage(directory, beaten = [], long=false) {
-  return `<section class="courses straight${long?' runway':''}" aria-label="직선 경주">
-      <button class="course panel" data-action="straight-race"><img src="${directory}${long?'runway':'straight'}.webp?v=${ASSET_VERSION}" alt="">
-      <span class="straight-words"><strong>${long?'공항 활주로':'항구 도시'}</strong><small class="place">${long?'노을 · 1 km · 8단':'비 오는 밤 · 475 m · 6단'}</small>
-        <span class="steps" role="img" aria-label="초록불이 켜지면 톡 눌러 출발하고, 톡톡 눌러 기어를 바꿔요"><i class="lamps"><b></b><b></b><b></b></i>${icon('next')}${TAP}<em>톡 톡 톡</em>${icon('next')}${icon('flag')}</span></span></button></section>
-    <p class="target">${icon('flag')}<span>상대를 처음 이기면</span><span class="prize-hint purses">${STRAIGHT_PRIZES.map((prize,i)=>
-      `<b ${beaten.includes(i) ? 'data-won' : ''} aria-label="${i+1}번째 상대 ${cash(prize)}${beaten.includes(i) ? ' 받음' : ''}">${icon(beaten.includes(i) ? 'check' : 'coin')}${prize}</b>`).join('')}</span></p>
-    <div class="race-actions"><button type="button" class="primary start" data-action="straight-race">출전 ${icon('arrow', true)}</button></div></div>`;
+function switchRow(action,values,active){
+ return `<div class="level-strip drag-choice">${values.map((label,i)=>`<button data-action="${action}" data-value="${i}" ${pressed(i===active)}>${label}</button>`).join('')}</div>`;
+}
+function laneCard(directory,options,i){
+ const id=options.cars[i];
+ return `<div class="lane-card panel">
+  <button data-action="lane-car" data-value="${i}"><b>${i+1}P</b><img alt="" src="${directory}${vehicleImage(id)}">
+   <strong>‹ <span>${CAR_NAMES[id]}</span> ›</strong></button>
+  <div class="duel-paints">${colors.map((paint,n)=>`<button data-action="lane-paint" data-value="${i}-${n}" aria-label="${itemById(paint).name}" ${pressed(options.paint[i]===paint)}><i style="background:${itemById(paint).color??SWATCH[id]}"></i></button>`).join('')}</div>
+ </div>`;
+}
+function straightPage(directory,save,long,options){
+ const {duel,level,target,free}=options;
+ const key=DRAG_LEVELS[level].key,won=save.straight?.includes(key);
+ const details=long?'노을 · 1 km · 8단':'비 오는 밤 · 475 m · 6단';
+ const image=`${directory}${long?'runway':'straight'}.webp?v=${ASSET_VERSION}`;
+ const solo=`<section class="courses straight${long?' runway':''}" aria-label="직선 경주">
+  <button class="course panel" data-action="straight-race"><img src="${image}" alt="">
+   <span class="straight-words"><strong>${long?'공항 활주로':'항구 도시'}</strong><small class="place">${details}</small>
+   <span class="steps">${icon(won?'check':'coin')}<span>${won?'첫 승 보상 받음':'첫 승 보상'}</span> ${cash(STRAIGHT_PRIZES[key])}</span></span>
+  </button></section>`;
+ const pair=duel?`<div class="lane-cards">${[0,1].map(i=>laneCard(directory,options,i)).join('')}</div>
+ <div class="duel-rules">${switchRow('drag-power',['같은 성능','차량 성능'],Number(free))}${switchRow('drag-wins',['단판','2선승'],target-1)}</div>`:'';
+ return `${duel?pair:solo}${duel?'':`<div class="drag-driver"><span>${CAR_NAMES[save.car]}</span>${go('cars','차 바꾸기','change-car')}</div>`}<div class="race-actions drag-actions">
+ ${duel?'<small>각자 화면을 반씩 나눠 눌러요</small>':switchRow('drag-level',DRAG_LEVELS.map(dragLabel),level)}
+ <button type="button" class="primary start" data-action="straight-race">출전 ${icon('arrow',true)}</button></div></div>`;
 }
 const cityCircuit = c => Boolean(c.city || c.key === 'queenstown');
 function courseGroups(options, group) {
@@ -266,17 +283,17 @@ function courseStatus(save,selected,difficulty,group) {
   const label=city && best(save,selected.record)===null ? selected.focus : targetLine(save,selected.record);
   return `<p class="target">${group?`<strong class="picked">${icon('flag')}${selected.shortName}</strong>`:icon('medal')}<span class="goal">${label}</span><span class="prize-hint">${icon('coin')}1위 상금 ${cash(placePrize(1,difficulty))}</span></p>`;
 }
-function setupPage({save, course, difficulty, style}, directory, straight, collection, long) {
+function setupPage({save, course, difficulty, style}, directory, straight, collection, long, dragSetup) {
   const options = courses(style), selected = options.find(c => c.key === course);
   const group=straight?null:collection??(PRACTICE[course]?'practice':'cities');
   const picked=group==='practice'?Boolean(PRACTICE[course]):cityCircuit(selected);
   const available=options.filter(c=>cityCircuit(c)||PRACTICE[c.key]);
   // Drift Park always opens with drift controls, even from the normal tab.
   if(style==='normal')available.push(courseCard(raceCourse('park'),'boost'));
-  return `<div class="setup-grid${group?' browse':''}"><div class="race-style">
-    <div class="entry-car panel"><img src="${directory}${vehicleImage(save.car)}" alt="">
-      <div><strong>${straight ? '직선 경주' : tournamentOf(save.car).name}</strong><small>${CAR_NAMES[save.car]}로 나가요</small></div>
-      ${go('cars','차 바꾸기','change-car')}</div>
+  return `<div class="setup-grid${group?' browse':straight?' drag-setup':''}"><div class="race-style">
+    ${straight?switchRow('drag-mode',['혼자','2인 대결'],Number(dragSetup.duel)):`<div class="entry-car panel"><img src="${directory}${vehicleImage(save.car)}" alt="">
+      <div><strong>${tournamentOf(save.car).name}</strong><small>${CAR_NAMES[save.car]}로 나가요</small></div>
+      ${go('cars','차 바꾸기','change-car')}</div>`}
     <div class="level-strip" role="group" aria-label="경주 방식">${Object.entries(RACE_STYLES).map(([key,{name}])=>
       `<button data-action="style" data-value="${key}" ${pressed(!straight && key===style)}>${!straight && key===style?icon('check'):''}${name}</button>`).join('')}${straight === undefined ? '' :
       `<button data-action="straight" ${pressed(straight)}>${straight?icon('check'):''}직선</button>`}</div>
@@ -284,7 +301,7 @@ function setupPage({save, course, difficulty, style}, directory, straight, colle
         <button data-action="distance" data-value="harbor" ${pressed(!long)}>475 m</button>
         <button data-action="distance" data-value="runway" ${pressed(long)}>1 km</button></div>` : group ? courseGroups(available,group) : ''}
       ${style === 'boost' && !straight ? '<button class="guide-link" data-action="drift-guide">드리프트 방법</button>' : ''}</div>
-    ${straight ? straightPage(directory, save.straight, long) : `    ${courseGrid(available,course,group,save,directory,style)}
+    ${straight ? straightPage(directory,save,long,dragSetup) : `    ${courseGrid(available,course,group,save,directory,style)}
     ${picked?courseStatus(save,selected,difficulty,group):'<p class="target pick-hint">달릴 코스를 골라요.</p>'}
     <div class="race-actions"><div class="level-strip" role="group" aria-label="상대차 난이도">${Object.entries(LEVELS).map(([key,level])=>
       `<button data-action="difficulty" data-value="${key}" ${pressed(key===difficulty)}>${key===difficulty?icon('check'):''}${level.name}</button>`).join('')}</div>
@@ -379,7 +396,7 @@ export function mountMechanicalGarage(root, state, {
   onDriftGuide = () => {},
   onSettings,
   progress, cupLabel,
-  loadStage = (canvas, frame) => import('./garage-mech-stage.mjs?v=world-cups-1').then(module => module.createGarageStage(canvas, {frame})),
+  loadStage = (canvas, frame) => import('./garage-mech-stage.mjs?v=duel-1').then(module => module.createGarageStage(canvas, {frame})),
 } = {}) {
   bindPress(root, 'button');
   const fittedReady = new Set();
@@ -391,7 +408,11 @@ export function mountMechanicalGarage(root, state, {
   let screen = 'home', group = 'engine', itemId, view, notice = '';
   let lookGroup = 'paint', trying = null, chosen = null, markSpot = null;
   let suspended = false, inspection, sample, confirming=false, washing;
-  let long=false, pickerReturn='home', recordGroup=tournamentOf(state.state.save.car), carRequest=0, straight=straightRace ? false : undefined;
+  const address=new URL(location.href),query=address.searchParams;
+  const dragSetup=dragOptions(state.state.save,query);
+  const direct=['harbor','runway'].includes(query.get('strip'));
+  let long=query.get('strip')==='runway', pickerReturn='home', recordGroup=tournamentOf(state.state.save.car), carRequest=0, straight=straightRace ? direct : undefined;
+  if(direct){for(const key of optionKeys)query.delete(key);history.replaceState(history.state,'',address);}
   root.innerHTML = `<canvas class="garage-canvas" aria-hidden="true" hidden></canvas><header class="topbar"></header><main id="study-body"></main>
     <p class="announcement visually-hidden" role="status"></p>`;
   const canvas = root.querySelector('.garage-canvas');
@@ -574,8 +595,8 @@ export function mountMechanicalGarage(root, state, {
     const color = itemById(save.garage[save.car].paint)?.color ?? STOCK[save.car];
     const item = itemById(itemId);
     const current = () => count === partRequest && !suspended && host.isConnected;
-    partImport ??= import('./part-viewer.mjs?v=world-cups-1');
-    comparisonImport ??= import('./part-comparison.mjs?v=world-cups-1');
+    partImport ??= import('./part-viewer.mjs?v=duel-1');
+    comparisonImport ??= import('./part-comparison.mjs?v=duel-1');
     await Promise.all([
       partImport.then(module=>{
         if (!current()) return;
@@ -623,7 +644,7 @@ export function mountMechanicalGarage(root, state, {
         dialog.showModal();
       }
     }
-    if (screen === 'setup') main.innerHTML = setupPage(state.state, assetDirectory, straight, collection, long);
+    if (screen === 'setup') main.innerHTML = setupPage(state.state, assetDirectory, straight, collection, long, dragSetup);
     if (screen === 'records') main.innerHTML = recordsPage(save, recordGroup, Boolean(replayCup));
     if (screen === 'cups') main.innerHTML = cupPage(save,state.state.storageOK,cupStyle,cupChoice);
     if (screen === 'repair') main.innerHTML = repairRoom(save, chosen, notice);
@@ -841,7 +862,18 @@ export function mountMechanicalGarage(root, state, {
         collection=value;render();break;
       case 'straight': straight = true; render(); announce('직선 경주'); break;
       case 'distance': long=value==='runway'; render(); break;
-      case 'straight-race': return straightRace(long);
+      case 'drag-mode': dragSetup.duel=value==='1';render();break;
+      case 'drag-level': dragSetup.level=Number(value);render();break;
+      case 'drag-power': dragSetup.free=value==='1';render();break;
+      case 'drag-wins': dragSetup.target=Number(value)+1;render();break;
+      case 'lane-car': {
+        const list=COUPES.filter(id=>hasCar(state.state.save,id));
+        dragSetup.cars[value]=list[(list.indexOf(dragSetup.cars[value])+1)%list.length];render();break;
+      }
+      case 'lane-paint': {
+        const [i,n]=value.split('-');dragSetup.paint[i]=colors[n];render();break;
+      }
+      case 'straight-race': return straightRace(long,dragSetup);
       case 'settings': onSettings(); break;
       case 'cup-style': cupStyle=value;cupChoice=null;render();break;
       case 'cup-entry': cupChoice=value;render();break;
