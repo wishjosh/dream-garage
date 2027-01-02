@@ -1,4 +1,4 @@
-import {yardFor,landscape,equipment} from './practice-yard.mjs?v=race-type-1';
+import {yardFor,landscape,equipment} from './practice-yard.mjs?v=clear-hud-1';
 import {roadsideShadows} from './roadside/course-shadows.mjs?v=world-tour-1';
 import * as T from './vendor/three.module.js';
 import {trackFrame} from './race-core.mjs?v=marina-cups-1';

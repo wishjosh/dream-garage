@@ -1,4 +1,4 @@
-import {STICKERS,cosmeticPrice,hasCosmetic} from '../../race-coupes/customization.mjs?v=race-type-1';
+import {STICKERS,cosmeticPrice,hasCosmetic} from '../../race-coupes/customization.mjs?v=clear-hud-1';
 import {drawing,stickerPaths} from '../../race-coupes/graphics.mjs?v=marina-cups-1';
 import {markFit,markSpots,marksForLook,markName} from '../../race-coupes/mark-spots.mjs?v=english-1';
 

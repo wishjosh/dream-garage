@@ -1,4 +1,4 @@
-import {byCar,VEHICLES,ACTIVE_CARS} from './catalog.mjs?v=race-type-1';
+import {byCar,VEHICLES,ACTIVE_CARS} from './catalog.mjs?v=clear-hud-1';
 import {normalizeMarks} from './mark-spots.mjs?v=english-1';
 import {normalizeStyle,STYLE_PRICES} from './style-options.mjs?v=marina-cups-1';
 export const COUPES=ACTIVE_CARS;

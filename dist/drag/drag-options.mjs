@@ -1,5 +1,5 @@
-import {COUPES,hasCar} from '../race-coupes/customization.mjs?v=race-type-1';
-import {DRAG_LEVELS} from './straight-prizes.mjs?v=race-type-1';
+import {COUPES,hasCar} from '../race-coupes/customization.mjs?v=clear-hud-1';
+import {DRAG_LEVELS} from './straight-prizes.mjs?v=clear-hud-1';
 
 export const colors=['paint-sunset','paint-mint','paint-violet','paint-stock'];
 export function dragOptions(save,params){
