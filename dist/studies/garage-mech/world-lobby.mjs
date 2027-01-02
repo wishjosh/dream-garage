@@ -1,6 +1,6 @@
 import {icon} from './garage-icons.mjs?v=marina-cups-1';
-import {raceCourse} from '../../race-courses.mjs?v=lobby-1';
-import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=lobby-1';
+import {raceCourse} from '../../race-courses.mjs?v=race-type-1';
+import {CAR_NAMES} from '../../vehicle-presentation.mjs?v=race-type-1';
 import {LEVELS} from '../../opponent-difficulty.mjs?v=pro-spread-1';
 
 // Label anchors keep touch targets separate from the location dots.
@@ -86,7 +86,7 @@ export function lobby({save,course},dir,long=false){
   ${utility('records','기록실')}
  </nav>
  <div class="quick-drive"><div><small>${last?'최근 서킷':'추천 서킷'}</small><strong>${title(key)}</strong></div>
- ${button('quick',key,'바로 출전 '+icon('arrow',true),'primary')}</div></div>`;
+ ${button('quick',key,'<span>바로 출전</span> '+icon('arrow',true),'primary')}</div></div>`;
 }
 const point=(lon,lat)=>[(lon+180)/360*100,(84-lat)/146*100];
 const pos=(x,y)=>`style="left:${x}%;top:${y}%"`;

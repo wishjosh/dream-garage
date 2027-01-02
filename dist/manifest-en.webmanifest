@@ -3,7 +3,7 @@
   "name": "Dream Garage: Speed Grand Prix",
   "short_name": "Dream Garage",
   "lang": "en",
-  "start_url": "./?lang=en&launch=garage&v=lobby-1",
+  "start_url": "./?lang=en&launch=garage&v=race-type-1",
   "scope": "./",
   "display": "browser",
   "background_color": "#0a0b0f",

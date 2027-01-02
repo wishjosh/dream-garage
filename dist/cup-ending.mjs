@@ -1,4 +1,4 @@
-import {ENDING_DURATION, ENDING_FINALE, endingCups} from './cup-ending-rules.mjs?v=lobby-1';
+import {ENDING_DURATION, ENDING_FINALE, endingCups} from './cup-ending-rules.mjs?v=race-type-1';
 
 const photoName = 'dream-garage';
 // The button that opens the scene lies under Skip, so a double tap would end the first win at once.
@@ -17,14 +17,14 @@ function photoFile(source, carName, cupName, date) {
   ctx.fillRect(0,h,w,footer);
   const x = w/2;
   ctx.textAlign = 'center';
-  const text = (value,y,size,color,weight) => {
-    ctx.font = `${weight} ${Math.round(unit*size)}px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
+  const text = (value,y,size,color,face) => {
+    ctx.font = `${face==='Chakra Petch'?700:400} ${Math.round(unit*size)}px "${face}", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
     ctx.fillStyle = color;
     ctx.fillText(value,x,h+footer*y,w-unit*.12);
   };
-  text('드림 개러지',.27,.045,'#ffd19b',700);
-  text(carName+' · '+cupName+' 우승!',.60,.069,'#f6eee5',700);
-  text(date,.83,.036,'#c8b6aa',400);
+  text('드림 개러지',.27,.045,'#ffd19b','Black Han Sans');
+  text(carName+' · '+cupName+' 우승!',.60,.069,'#f6eee5','Do Hyeon');
+  text(date,.83,.036,'#c8b6aa','Chakra Petch');
   return new Promise(resolve=>picture.toBlob(resolve,'image/jpeg',.94));
 }
 
@@ -214,7 +214,7 @@ export function installCupEnding(root, {renderer, makeModel, rigAssets, returnTo
       catch { /* The stage is still usable if the device cannot play the fanfare. */ }
       timer = setTimeout(()=>finish(session),ENDING_DURATION);
       if (motion.matches) finish(session);
-      void import('./cup-ending-stage.mjs?v=lobby-1').then(async ({createEndingStage})=>{
+      void import('./cup-ending-stage.mjs?v=race-type-1').then(async ({createEndingStage})=>{
         const build = await makeModel(car,look);
         if (current!==session || session.failed) return;
         const model = build();

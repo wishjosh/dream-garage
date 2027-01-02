@@ -1,0 +1,49 @@
+/* Keep body copy and hints readable. Names stay upright; only race headings lean. */
+#garage-study :is(h2, .car-name, .car-caption strong, .card strong, .tabs button,
+  .course strong, .entry-car strong, .city-text strong, .city-car, .region-list strong,
+  .shortcut span, .record-row strong, .lane-card strong, .drag-driver > span, .picked,
+  .pick-car, .quick-drive strong, .utility strong, .level-strip button, .map-label,
+  .parts strong, .part-heading strong, .cup-link, .solo, .cup-card button, .topbar small,
+  [data-action=qualify] strong, [data-action=skip] strong) {
+  font-family:var(--race-name);
+  font-weight:400;
+}
+#garage-study :is(.topbar h1, .primary, .cup-title h2, .destination:not(.utility) strong) {
+  font-family:var(--race-title);
+  font-weight:400;
+  letter-spacing:0;
+}
+#garage-study :is(.topbar h1, .primary:not([data-action=quick]), .cup-title h2) {font-style:oblique 10deg}
+#garage-study :is(.topbar small, .topbar button) {font-style:normal}
+#garage-study :is(.head-balance strong, .track-numbers strong, .record-row > span:not(.medals),
+  .city-number, .city-text b, .city-text small, .record-time span, .d-drag small,
+  [data-action=distance], .lane-card b, .collections b) {
+  font-family:var(--race-digits);
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  font-synthesis-weight:none;
+}
+#garage-study .cup-card button:not(:disabled) {font-size:16px}
+#garage-study .record-row > :is(strong,span:not(.medals)) {font-size:14px}
+#garage-study .level-strip button {font-size:14px}
+#garage-study .topbar h1 {font-size:20px}
+#garage-study .city-photo h2 {line-height:1.1}
+#garage-study .map-label {letter-spacing:.01em}
+#garage-study .destination:not(.utility) strong {
+  display:block;
+  transform:skewX(-10deg);
+  text-shadow:0 2px 0 #000b,0 2px 6px #000b;
+  font-size:clamp(20px,2.5vw,25px);
+  line-height:1.1;
+  padding-top:3px;
+}
+#garage-study .destination.d-atlas:not(.utility) strong {font-size:clamp(26px,3.35vw,36px)}
+#garage-study .utility strong {font-size:16px;line-height:1.1}
+#garage-study .pick-car {font-size:21px;min-width:131px;padding-top:9px}
+#garage-study .quick-drive strong {font-size:21px;line-height:1.1}
+#garage-study .quick-drive .primary {font-size:19px;min-width:152px;padding-block:5px 2px}
+.quick-drive .primary span {transform:skewX(-10deg)}
+@media(max-width:365px) {
+  #garage-study .destination:not(.utility) strong {font-size:17px}
+  #garage-study :is(.pick-car, .quick-drive strong, .quick-drive .primary) {font-size:17px;min-width:0}
+}

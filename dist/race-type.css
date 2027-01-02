@@ -1,0 +1,53 @@
+/* The garage shadow tree inherits these roles. Instructions keep the system face. */
+@font-face {
+  font-family: "Black Han Sans";
+  src: url("./assets/fonts/BlackHanSans.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Do Hyeon";
+  src: url("./assets/fonts/DoHyeon.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("./assets/fonts/ChakraPetch-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  --race-title: "Black Han Sans", system-ui, sans-serif;
+  --race-name: "Do Hyeon", system-ui, sans-serif;
+  --race-digits: "Chakra Petch", "Do Hyeon", system-ui, sans-serif;
+}
+body :is(dialog, .overlay, #result, #cup-ending) h2, body #pause-menu .pause-title h2,
+body #enter-garage, body #result .primary, body #pause-menu .pause-actions .primary,
+body #drag button.go, body #drag .drag-grade, body #drag .drag-word {
+  font-family: var(--race-title);
+  font-weight: 400;
+  font-style: oblique 10deg;
+  letter-spacing: 0;
+}
+body #pause-menu .pause-actions .primary {font-size:17px}
+body #enter-garage {font-size:19px; padding-block:10px 6px}
+body :is(dialog, #pause-menu, #result, #cup-ending) :is(h3, button:not(.primary)),
+body #drag button, body #hud #gt-course,
+body :is(#result-course-name, #pause-course-name, #course-title, #order-title),
+body #race-order .who, body #drag .drag-status {
+  font-family: var(--race-name);
+  font-weight: 400;
+}
+body #hud :is(#gt-rank, #gt-total, #gt-progress, #gt-time, #gt-speed, #gt-gear,
+  #speed, #gear, #rank, #progress, #time),
+body #drag :is(.mid, .mid b, .mid span, .rank, .time, .marks, .prize b, .drag-pad b, .lane-hint b),
+body :is(#countdown, #flash-rank, #result-rank, #flash-time, #result-time, #prize, #total-prize),
+body #race-order li > :is(:first-child, :last-child) {
+  font-family: var(--race-digits);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-synthesis-weight:none;
+}
+body #hud #gt-time {letter-spacing:0; white-space:nowrap}
+body #hud #gt-speed {letter-spacing:-.025em}
