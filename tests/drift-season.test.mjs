@@ -15,7 +15,7 @@ import {createTransfer,parseTransfer,validateSave} from '../dist/save-transfer.m
 import {createRaceSettlement} from '../dist/race-settlement.mjs';
 import {endingCups} from '../dist/cup-ending-rules.mjs';
 
-const token='grid6-check',car='coupe-c',winner=['player','bot1','bot4','bot0','bot3','bot2'];
+const token='grid6-cities-check',car='coupe-c',winner=['player','bot1','bot4','bot0','bot3','bot2'];
 const newSave=()=>readCoupeGarage(normalizeSave(null));
 test('solo times seed any starting place and the latest round overrides qualifying and points',()=>{
  for(const cup of ALL_CUPS){
@@ -70,6 +70,7 @@ test('fourteen independent championships pay once and retain the correct open an
 
 test('qualifying pays nothing and transfer preserves qualifying, car, both modes and cup-only records',()=>{
  const save=newSave();
+ const token='grid6-check'; // A qualifying time saved on the previous Club Circuit opener.
  const run={token,car,number:'18',rounds:[],qualifying:true};
  save.cups.runs['drift-rookie']=run;
  const round={token,id:'drift-rookie',index:0};

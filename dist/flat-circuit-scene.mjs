@@ -1,3 +1,4 @@
+import {yardFor,landscape,equipment} from './practice-yard.mjs?v=world-cups-1';
 import {roadsideShadows} from './roadside/course-shadows.mjs?v=world-tour-1';
 import * as T from './vendor/three.module.js';
 import {trackFrame} from './race-core.mjs?v=marina-cups-1';
@@ -64,7 +65,8 @@ export async function buildFlatCircuit(scene,track,{renderer}){
  scene.add(hemisphere,sun);
  // The photographed surroundings decide the haze colour and the side the sunlight comes from.
  const city=track.id==='songdo-1';
- const view=await addPanorama(scene,track,renderer,{sun,hemisphere,spec:city?{...PANORAMAS['city-geometry-1'],haze:'#c4d9e7',ground:[.42,.82,.45],ahead:.46}:PANORAMAS[track.id]??PANORAMAS['city-geometry-1']});
+ const yard=yardFor(track);
+ const view=yard?landscape(scene,track):await addPanorama(scene,track,renderer,{sun,hemisphere,spec:city?{...PANORAMAS['city-geometry-1'],haze:'#c4d9e7',ground:[.42,.82,.45],ahead:.46}:PANORAMAS[track.id]??PANORAMAS['city-geometry-1']});
  scene.fog=new T.Fog(view.spec.haze,150,690);
  if(city)scene.fog.far=1350;
  sun.position.copy(view.sunDirection).multiplyScalar(160);
@@ -77,7 +79,8 @@ export async function buildFlatCircuit(scene,track,{renderer}){
   map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
  }
  const {field:fieldMap}=await groundPictures(renderer);
- const ground=blendGround(mat('#ffffff',{roughness:1}),view,{texture:fieldMap}),shoulder=mat('#969183'),road=roadSheen(mat('#d5d5d1',{map:asphalt,normalMap:asphaltNormal,normalScale:new T.Vector2(.18,.18)}),{sunDirection:view.sunDirection,sunColor:view.spec.sunlight,skyColor:view.spec.skylight,whiten:view.spec.sun.height<20?.12:.55});
+ if(yard){fieldMap.wrapS=T.RepeatWrapping;fieldMap.repeat.set(114,114)}
+ const ground=yard?mat('#fff',{map:fieldMap}):blendGround(mat('#ffffff',{roughness:1}),view,{texture:fieldMap}),shoulder=mat('#969183'),road=roadSheen(mat('#d5d5d1',{map:asphalt,normalMap:asphaltNormal,normalScale:new T.Vector2(.18,.18)}),{sunDirection:view.sunDirection,sunColor:view.spec.sunlight,skyColor:view.spec.skylight,whiten:view.spec.sun.height<20?.12:.55});
  const white=mat('#f2eee1'),steel=mat('#46545b'),rail=mat('#c9cfd1',{roughness:.5,metalness:.25});
  const unit=new T.BoxGeometry();
  const batches=new Map();
@@ -119,7 +122,7 @@ export async function buildFlatCircuit(scene,track,{renderer}){
    guardRail(s,side*8.68,.46,.05,.32);
    for(const y of [.37,.56])guardRail(s,side*8.63,y,.12,.1);
    trackside(s,side*8.78,.3,.12,.6,.12,steel);
-   trackside(s,side*7.63,.064,.47,.038,spacing-.13,white,i%2===0?'#d7443b':'#ffffff');
+   trackside(s,side*7.63,.064,.47,.038,spacing-.13,white,i%2===0?(yard?.ink??'#d7443b'):'#ffffff');
   }
  }
  for(let row=0;row<3;row++)for(let col=0;col<16;col++){
@@ -138,6 +141,7 @@ export async function buildFlatCircuit(scene,track,{renderer}){
   for(let s=3;s<track.length-2;s+=10)for(const side of [-1,1])trackside(s,side*3.05,.056,.12,.009,3,white,'#e4ebee');
  }
  const turns=flatCircuitTurns(track);
+ const practice=yard?equipment(scene,track,turns,trackside,white):null;
  const o=new T.Object3D();
  for(const [material,items] of batches){
   const mesh=new T.InstancedMesh(unit,material,items.length);
@@ -149,11 +153,12 @@ export async function buildFlatCircuit(scene,track,{renderer}){
    mesh.setMatrixAt(i,o.matrix);
    if(color)mesh.setColorAt(i,new T.Color(color));
   });
+  if(yard&&material===white)mesh.castShadow=true;
   scene.add(mesh);
  }
  // Three boards along the start straight are the only advertising on the lap.
- const sponsors=sponsorBoards(scene,track,{renderer,bottom:.45,skip:s=>s<64||s>120});
- const build=await (ROADSIDES[track.id]??ROADSIDES['city-geometry-1'])();
- const roadside=await build({scene,track,renderer,turns,view});
+ const sponsors=yard?0:sponsorBoards(scene,track,{renderer,bottom:.45,skip:s=>s<64||s>120});
+ const build=yard?null:await (ROADSIDES[track.id]??ROADSIDES['city-geometry-1'])();
+ const roadside=practice??await build({scene,track,renderer,turns,view});
  return {groundHeight:()=>0,kerbAt:(s,lateral)=>kerbStrip(lateral,7.395,7.865,.038),tick:dt=>roadside.tick?.(dt),update:roadsideShadows({scene,renderer,roadside,sun,track}),roadside,stats:()=>({kind:'flat-circuit',sponsors,...roadside.stats,...view.stats})};
 }

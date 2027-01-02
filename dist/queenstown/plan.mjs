@@ -1,6 +1,6 @@
 import survey from './survey.mjs?v=queenstown-1';
 const {length,points,land,mx,mz,cx,cy}=survey;
-const step=length/points.length;
+
 const mix=(x,y,t)=>x+(y-x)*t;
 function valley(x,z){
  const c=Math.min(land[0].length-1.001,Math.max(0,cx+x/mx)),r=Math.min(land.length-1.001,Math.max(0,cy+z/mz));
@@ -10,6 +10,10 @@ function valley(x,z){
  return h<1?-1.2:h*.73;
 }
 export function createQueenstown(){
+ return createHillTrack(points,length,valley,'queenstown-1','퀸스타운');
+}
+export function createHillTrack(points,length,valley,id,name){
+ const step=length/points.length;
  const n=points.length,grid=new Map(),cell=32;
  const frames=points.map(([x,z,y],i)=>{
   const a=points[(i+n-1)%n],b=points[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -40,7 +44,7 @@ export function createQueenstown(){
   return mix(y,valley(x,z),w*w*(3-2*w));
  }
  const xs=frames.map(f=>f.x),zs=frames.map(f=>f.z);
- return {id:'queenstown-1',name:'퀸스타운',length,frames,height,waterAt:(x,z)=>height(x,z)<0,
+ return {id,name,length,frames,height,waterAt:(x,z)=>height(x,z)<0,
   bounds:{xmin:Math.min(...xs),xmax:Math.max(...xs),zmin:Math.min(...zs),zmax:Math.max(...zs)}};
 }
 export const QUEENSTOWN={

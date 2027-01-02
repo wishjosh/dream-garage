@@ -169,6 +169,7 @@ function yachts(T){
  return mesh;
 }
 
+export function makeWater(T){return lake(T,grain(T))}
 export function horizon(T,scene,track){
  const noise=grain(T);
  const group=new T.Group();

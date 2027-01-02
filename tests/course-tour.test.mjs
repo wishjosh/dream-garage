@@ -14,11 +14,12 @@ test('the courses are one world tour, raced from morning to night',()=>{
  assert.deepEqual(RACE_COURSES.map(c=>WORLD_TOUR[c.key].time),ORDER);
  for(const c of [...RACE_COURSES,...BOOST_COURSES])assert.ok(WORLD_TOUR[c.key]?.place,c.key);
  assert.equal(tourLine('marina'),'투어 5 · 항구 도시 · 비 오는 밤');
- assert.equal(tourLine('park'),'번외 · 드라켄즈버그 초원 · 노을');
- // Every cup keeps the tour order, so the light only ever moves on towards night.
+ assert.equal(tourLine('park'),'연습장 · 드리프트 파크');
+ // New cup calendars visit all cities without repeating any in one event.
+ assert.equal(new Set(CUPS.slice(0,3).flatMap(c=>c.courses)).size,12);
  for(const cup of CUPS){
-  const legs=cup.courses.map(key=>WORLD_TOUR[key].leg);
-  assert.deepEqual(legs,[...legs].sort((a,b)=>a-b),cup.id);
+  assert.equal(new Set(cup.courses).size,cup.courses.length);
+  assert.ok(cup.courses.every(key=>WORLD_TOUR[key].place));
  }
 });
 

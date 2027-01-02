@@ -10,7 +10,7 @@ const win = ['player','bot0','bot1','bot2'];
 const second = ['bot0','player','bot1','bot2'];
 
 function lastRound(cup, order, won = []) {
-  const index = cup.courses.length-1, token = 'ending-test';
+  const index = cup.courses.length-1, token = 'cities-ending-test';
   const prerequisites = cup.tournament ? [] : CUPS.slice(0,CUPS.indexOf(cup)).map(row=>row.id);
   const save = normalizeSave({version:1,cups:{won:[...prerequisites,...won]}});
   // Tournament cups require an eligible car, as they do in the game.

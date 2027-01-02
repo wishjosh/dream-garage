@@ -428,3 +428,164 @@ em { display:inline-block; padding:1px 7px; color:var(--garage-muted); border:1p
  .cup-card h2 {font-size:15px}
  .qualify,.qualify-options button {gap:6px;padding:8px}
 }
+
+/* Normal singles: 12 city postcards, or three practice tracks. */
+.browse .collections b { font:700 12px/1.1 system-ui; opacity:.72; }
+.browse .picked { display:inline-flex; align-items:center; gap:6px; color:var(--garage-ink); font-size:14px; }
+.browse .target { min-height:26px; padding-inline:3px; }
+.browse .courses { flex:1 0 auto; gap:clamp(6px,1.25vmin,12px); grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:1fr; }
+[data-group=cities] .course { display:flex; flex-direction:column; align-items:start; justify-content:end; isolation:isolate; overflow:hidden; padding:10px 14px; gap:2px; min-height:88px; border:0; background:#18202a; border-radius:14px; }
+[data-group=cities] .course img, [data-group=cities] .course::before, [data-group=cities] .course::after { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+[data-group=cities] .course img { z-index:-2; object-fit:cover; object-position:50% 45%; }
+[data-group=cities] .course::before { content:''; z-index:-1; background:linear-gradient(0deg,#04070cf7,rgba(4,7,12,.68) 29%,transparent 72%),linear-gradient(220deg,#0609128c,transparent 38%); }
+[data-group=cities] .course::after { content:''; border-radius:inherit; border:1px solid #ffffff30; }
+[data-group=cities] .course[aria-pressed=true]::after { border:3px solid white; }
+[data-group=cities] .course .map { position:absolute; top:6px; right:6px; height:clamp(32px,6vh,68px); width:clamp(40px,7.5vh,85px); color:white; filter:drop-shadow(0 1px 2px #000); }
+[data-group=cities] .map svg { stroke-width:4.5; }
+[data-group=cities] .course strong { font-size:clamp(16px,2.3vmin,24px); line-height:1.14; text-shadow:0 1px 4px black; }
+[data-group=cities] .course small { font:600 12px/1.2 system-ui; color:#e3e7ef; }
+[data-group=cities] .course .badge { position:absolute; inset:8px auto auto 8px; background:white; color:#101218; width:23px; height:23px; }
+@media(hover:hover){[data-group=cities] .course:hover::after{border:2px solid white}}
+@media (orientation:portrait), (max-width:600px) {
+ .browse .courses { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .browse .race-style { gap:6px; justify-content:space-between; }
+ .browse .race-style .level-strip { flex:1 1 auto; }
+ .browse .race-style button { min-width:40px; padding-inline:4px; gap:3px; white-space:nowrap; }
+ .browse .race-style [data-action=style] .icon { display:none; }
+ .browse .race-style .change-car { padding-inline:10px; }
+ .browse .target { display:grid; grid-template-columns:1fr auto; gap:2px 6px; }
+ .browse .goal { grid-column:1/-1; grid-row:2; }
+ .browse .prize-hint { grid-column:2; grid-row:1; }
+}
+@media (max-width:600px),(max-height:520px) {
+ #garage-study:has(.browse) { --gap:6px; padding-inline:max(10px,var(--ui-left,env(safe-area-inset-left))) max(10px,var(--ui-right,env(safe-area-inset-right))); }
+ .browse .course { border-radius:11px; }
+ .browse .race-style { gap:5px; }
+ .browse .entry-car img { height:36px; }
+ .browse .entry-car { padding-block:1px; }
+ .browse [data-group=cities] .course { padding:6px 8px; min-height:63px; }
+ [data-group=cities] .course .map { top:3px; right:3px; width:37px; height:30px; }
+ [data-group=cities] .map svg { stroke-width:5.5; }
+ [data-group=cities] .course .badge { inset:5px auto auto 5px; width:19px; height:19px; }
+ [data-group=cities] .course strong { font-size:clamp(12px,3.45vw,15px); }
+ [data-group=cities] .course small { font-size:11px; }
+ .browse .level-strip { padding:2px; }
+ .browse .race-actions .start { min-height:46px; }
+}
+@media (orientation:landscape) and (max-height:520px) and (min-width:601px) {
+ .browse .courses { grid-template-columns:repeat(6,minmax(0,1fr)); }
+ .browse .race-style button { min-width:44px; padding-inline:7px; white-space:nowrap; }
+ .browse .entry-car { grid-template-columns:52px minmax(0,1fr) auto; }
+ .browse .race-style .entry-car small { display:none; }
+ .browse .race-actions .level-strip { flex:none; }
+ .browse .target { min-height:18px; }
+ .browse .race-style [data-action=style] .icon { display:none; }
+ [data-group=cities] .course strong { font-size:13px; }
+}
+
+/* Narrow layouts keep a full place name in the summary, with a short card caption. */
+.course .compact-name { display:none; }
+@media (max-width:380px), (orientation:landscape) and (max-width:780px) {
+ .browse .course .full-name { display:none; }
+ .browse .course .compact-name { display:inline; }
+}
+@media (max-width:380px) {
+ .browse .race-style button { font-size:11px; padding-inline:3px; min-width:36px; }
+ .browse .collections b { font-size:11px; }
+ .browse .race-style .change-car { font-size:13px; min-width:70px; }
+ .browse .picked { font-size:13px; }
+}
+@media (max-width:350px), (orientation:portrait) and (max-height:610px), (orientation:landscape) and (max-height:360px) {
+ #garage-study:has(.browse) {
+  --gap:4px;
+  padding:max(3px,var(--ui-top,env(safe-area-inset-top))) max(6px,var(--ui-right,env(safe-area-inset-right))) max(4px,var(--ui-bottom,env(safe-area-inset-bottom))) max(6px,var(--ui-left,env(safe-area-inset-left)));
+ }
+ #garage-study:has(.browse) .topbar { min-height:44px; }
+ .browse .entry-car small { display:none; }
+ .browse .race-style { gap:4px; }
+ .browse .level-strip { padding:1px; }
+ .browse .courses { gap:4px; }
+ .browse [data-group=cities] .course { min-height:53px; padding:4px 6px; }
+ .browse .course strong { font-size:12px; }
+ .browse .course .map { width:30px; height:24px; }
+ .browse .course .badge { width:16px; height:16px; }
+ .browse .course small { font-size:10px; }
+ .browse .target { min-height:17px; font-size:11px; }
+ .browse .picked { font-size:12px; }
+ .browse .race-actions .start { min-height:44px; }
+ .browse .race-actions button { padding-inline:6px; }
+ .browse .race-style .level-strip { flex:1 1 auto; }
+}
+@media (orientation:landscape) and (max-width:600px) {
+ .browse .race-style,.browse .race-actions { flex-wrap:nowrap; }
+ .browse .race-style .entry-car { display:flex; flex:1 0 auto; justify-content:space-between; gap:2px; }
+ .browse .entry-car div { display:none; }
+ .browse .entry-car img { width:46px; }
+ .browse .level-strip { flex:0 1 auto; }
+ .browse .race-style .level-strip { flex:1 1 auto; }
+ .browse .courses { grid-template-columns:repeat(6,minmax(0,1fr)); }
+ .browse .target { display:flex; }
+ .browse .race-actions .start { flex:0 0 29%; }
+}
+@media (orientation:landscape) and (max-height:360px) {
+ .browse .race-style .level-strip { flex:0 1 auto; }
+ .browse .race-style button { font-size:11px; }
+ .browse .race-style .change-car { font-size:13px; }
+ .browse .target .goal { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+ .browse .course .full-name { display:none; }
+ .browse .course .compact-name { display:inline; }
+}
+
+.browse [data-group=practice] {grid-template-columns:repeat(3,minmax(0,1fr));}
+[data-group=practice] .course {display:flex;flex-direction:column;align-items:stretch;padding:0;overflow:hidden;gap:0;justify-content:end;min-height:152px;background:#10161e;}
+[data-group=practice] img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+[data-group=practice] .course .map {position:absolute;top:7px;right:7px;height:60px;width:72px;color:white;filter:drop-shadow(0 1px 2px #05090e);}
+[data-group=practice] .lesson {position:relative;display:flex;flex-direction:column;gap:5px;background:linear-gradient(transparent,#06090ee6 36%,#06090efc);padding:56px 16px 16px;}
+[data-group=practice] .lesson strong {font-size:clamp(16px,2.3vw,26px);}
+[data-group=practice] .lesson small {color:#e3e9ee;}
+[data-group=practice] .course .badge {position:absolute;left:8px;top:8px;right:auto;}
+[data-group=practice] .course[aria-pressed=true]::after {content:'';position:absolute;inset:0;border:2px solid white;border-radius:inherit;}
+.browse .target.pick-hint {display:flex;align-items:center;color:#f6f7f9;}
+.browse .start:disabled {background:#2b3139;color:#a5afbc;border-color:transparent;}
+.solo {border-radius:36px;background:white;color:#10161e;}
+.itinerary {list-style:none;display:flex;flex-wrap:wrap;gap:4px 6px;padding:0;margin:0;font-size:12px;line-height:1.45;color:#dbe2eb;}
+.itinerary li:not(:last-child)::after {content:' ›';color:#99aabc;}
+.itinerary [aria-current] {color:var(--garage-go);font-weight:bold;}
+.qualify .itinerary {justify-content:center;font-size:14px;}
+.cup-card .itinerary {margin-bottom:auto;}
+.cup-card button {margin-top:auto;}
+@media (orientation:portrait) {
+ .browse [data-group=practice] {grid-template-columns:1fr;}
+ [data-group=practice] .course {min-height:90px;justify-content:center;}
+ [data-group=practice] .course .map {width:48px;height:40px;top:5px;right:5px;}
+ [data-group=practice] .lesson {height:100%;justify-content:center;gap:4px;padding:7px 60px 7px 14px;background:linear-gradient(90deg,#02060ced,#06090e9c 56%,#06090e29);}
+ [data-group=practice] .course .badge {inset:auto 9px 7px auto;}
+ .browse .solo,.browse .cup-link {font-size:13px;padding-inline:9px;}
+ .browse .race-style .guide-link {min-height:32px;margin:auto;}
+}
+@media (orientation:landscape) and (max-height:520px) {
+ [data-group=practice] .lesson {padding:24px 8px 7px;gap:2px;}
+ [data-group=practice] .course {min-height:106px;}
+ [data-group=practice] .course .map {width:43px;height:34px;top:4px;}
+ [data-group=practice] .lesson strong {font-size:15px;}
+ [data-group=practice] .lesson small {font-size:11px;}
+ .browse .race-style .guide-link {font-size:11px;}
+ .browse .race-actions .solo {font-size:12px;}
+ .cup-card .itinerary {font-size:11px;gap:1px 4px;}
+}
+
+.cup-card .cup-title {gap:5px;flex-wrap:wrap;}
+.cup-card .cup-title em {font-size:11px;}
+.cup-card .itinerary {align-content:start;gap:2px 5px;}
+@media (max-width:560px), (max-height:500px){
+ .cup-card {padding:8px;gap:5px;}
+ .cup-card .cup-title h2 {font-size:15px;}
+ .cup-card .cup-title em {padding:2px 5px;}
+ .cup-card .itinerary {font-size:12px;line-height:1.35;gap:2px 4px;}
+ .cup-card .reward {line-height:1.25;}
+ .cup-card button {padding:4px 5px;font-size:13px;}
+}
+@media (orientation:landscape) and (max-height:440px){
+ .cup-card .itinerary {font-size:11px;}
+ .cup-card {padding:6px;gap:4px;}
+}

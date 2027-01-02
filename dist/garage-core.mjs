@@ -1,9 +1,9 @@
-import {byCar,DEFAULT_CAR} from './race-coupes/catalog.mjs?v=queenstown-1';
-import {COUPES} from './race-coupes/customization.mjs?v=queenstown-1';
-import {COURSE_IDS} from './race-course-ids.mjs?v=queenstown-1';
+import {byCar,DEFAULT_CAR} from './race-coupes/catalog.mjs?v=world-cups-1';
+import {COUPES} from './race-coupes/customization.mjs?v=world-cups-1';
+import {COURSE_IDS} from './race-course-ids.mjs?v=world-cups-1';
 import {normalizeRaceView} from './race-views.mjs?v=exterior-views-1';
-import {ALL_CUPS as CUPS, normalizeCups} from './race-cups.mjs?v=queenstown-1';
-import {normalizeMedals} from './course-medals.mjs?v=queenstown-1';
+import {ALL_CUPS as CUPS, normalizeCups} from './race-cups.mjs?v=world-cups-1';
+import {normalizeMedals} from './course-medals.mjs?v=world-cups-1';
 
 export const CARS=['tavaculo','f2002','porsche','rally-hatch','muscle-coupe'];
 export const CATEGORIES={paint:'색',wheels:'휠',engine:'엔진',tires:'타이어',brakes:'브레이크'};

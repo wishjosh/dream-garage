@@ -5,18 +5,20 @@ import {kerbStrip} from '../fine-motion.mjs?v=marina-cups-1';
 import {groundPictures} from '../course-panorama.mjs?v=marina-cups-1';
 import {roadsideShadows} from '../roadside/course-shadows.mjs?v=world-tour-1';
 import {town} from './town.mjs?v=queenstown-1';
-import {horizon} from './horizon.mjs?v=queenstown-1';
-function sky(scene){
- const mesh=new T.Mesh(new T.SphereGeometry(6250,40,20),new T.ShaderMaterial({
+import {horizon} from './horizon.mjs?v=world-cups-1';
+export function sky(scene,track,radius=6250){
+ const mesh=new T.Mesh(new T.SphereGeometry(radius,40,20),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 ray;
  void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec3 ray;
+ uniforms:{warm:{value:['marina','circuit'].includes(track.city)?1:track.city==='marrakech'?.35:0}},
+ fragmentShader:`varying vec3 ray;uniform float warm;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float n(vec2 p){vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);return mix(mix(hash(i),hash(i+vec2(1,0)),a.x),mix(hash(i+vec2(0,1)),hash(i+1.),a.x),a.y);}
  void main(){
  vec3 r=normalize(ray);
  float h=max(.01,r.y);
  vec3 col=mix(vec3(.80,.90,.98),vec3(.22,.55,.83),smoothstep(.0,.68,pow(h,.74)));
+ col=mix(col,mix(vec3(1.,.69,.51),vec3(.21,.31,.57),smoothstep(.0,.54,pow(h,.74))),warm);
  vec2 p=r.xz/(h+.045)*vec2(1.8,2.7);
  float c=.55*n(p)+.25*n(p*2.23)+.13*n(p*5.7)+.07*n(p*12.);
  col=mix(col,vec3(1.,.99,.97),smoothstep(.53,.78,c)*smoothstep(.04,.25,h)*.85);
@@ -42,21 +44,21 @@ function land(scene,track,field){
  const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({map:field,vertexColors:true}));
  mesh.receiveShadow=true;scene.add(mesh);
 }
-function paintSign(w,h,painter){
+export function paintSign(w,h,painter){
  const c=document.createElement('canvas');c.width=w;c.height=h;painter(c.getContext('2d'),w,h);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  return new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false});
 }
-function boards(scene,track,box){
+export function boards(scene,track,box){
  function face(s,lat,y,w,h,m,angle=0){
   const f=trackFrame(track,s),p=new T.Mesh(new T.PlaneGeometry(w,h),m);
   p.position.set(f.x+lat*f.rx,track.height(f.x,f.z)+y,f.z+lat*f.rz);
   p.rotation.y=Math.atan2(-f.tx,-f.tz)+angle;scene.add(p)
  }
  const banner=paintSign(2048,192,(g,w,h)=>{
-  g.fillStyle='#103040';g.fillRect(0,0,w,h);g.fillStyle='#4be3ba';g.fillRect(0,h-12,w,12);
+  g.fillStyle='#103040';g.fillRect(0,0,w,h);g.fillStyle=track.colour||'#4be3ba';g.fillRect(0,h-12,w,12);
   for(let i=0;i<6;i++)for(let j=0;j<4;j++)for(let u of [0,w-270])if((i+j)%2)g.fillRect(u+45*i,j*45,45,45);
-  g.font='italic 900 132px Arial';g.textAlign='center';g.fillStyle='#fff';g.fillText('Q U E E N S T O W N',w*.5,139)
+  g.font='italic 900 132px Arial';g.textAlign='center';g.fillStyle='#fff';g.fillText(track.sign?track.sign.split('').join(' '):'Q U E E N S T O W N',w*.5,139,1400)
  });
  for(const side of [-1,1])box(0,side*9.35,3.6,.6,7.4,.64,'#243742');
  box(0,0,6.4,19.5,1.86,.54,'#203648');
@@ -74,17 +76,19 @@ function boards(scene,track,box){
  }
 }
 export async function buildQueenstown(scene,track,{renderer}){
- const sun=new T.DirectionalLight('#fff1d6',2.58);sun.position.set(-600,850,-320);
+ const dusk=['marina','circuit'].includes(track.city);
+ const sun=new T.DirectionalLight(dusk?'#ffc187':'#fff1d6',dusk?1.75:2.58);sun.position.set(-600,dusk?340:850,-320);
  scene.add(new T.HemisphereLight('#daeaff','#b7a485',1.56),sun);
- scene.fog=new T.Fog('#b5cfdf',130,1380);scene.background=new T.Color('#9fc4dd');
+ scene.fog=new T.Fog(dusk?'#f6c1ab':'#b5cfdf',130,1380);scene.background=new T.Color('#9fc4dd');
  scene.environmentIntensity=.6;renderer.toneMappingExposure=1.03;
- sky(scene);horizon(T,scene,track);
+ sky(scene,track);if(!track.city)horizon(T,scene,track);
  const [map,normalMap,{field}]=await Promise.all(['asphalt-color.jpg','asphalt-normal-512.jpg'].map(file=>new T.TextureLoader().loadAsync(new URL('../assets/materials/'+file,import.meta.url).href)).concat(groundPictures(renderer)));
  map.colorSpace=T.SRGBColorSpace;
  for(const t of [map,normalMap]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4}
- land(scene,track,field);
+ if(track.city){const {cityScene}=await import('../cities/terrain.mjs?v=world-cups-1');await cityScene(T,scene,track,field)}else land(scene,track,field);
  const material=(color,props={})=>new T.MeshStandardMaterial({color,roughness:.89,...props});
  const road=material('#c5c5c3',{map,normalMap,normalScale:new T.Vector2(.25,.25)});
+ const accent=track.colour?new T.Color(track.colour).toArray():[.015,.37,.33];
  function strip(u,y,v,h,mat,alt=false){
   const positions=[],uv=[],ids=[],color=[],n=track.frames.length;
   for(let i=0;i<=n;i++){
@@ -92,7 +96,7 @@ export async function buildQueenstown(scene,track,{renderer}){
    for(const [a,b] of [[u,y],[v,h]]){
     positions.push(f.x+a*f.rx,f.y+b,f.z+a*f.rz);
     uv.push(a/7,i/n*Math.round(track.length/7));
-    if(alt)color.push(...(Math.floor(i/2)%2?[.015,.37,.33]:[.94,.91,.85]));
+    if(alt)color.push(...(Math.floor(i/2)%2?accent:[.94,.91,.85]));
    }
    const j=2*i;if(i<n)ids.push(j,j+2,j+1,j+1,j+2,j+3);
   }
@@ -131,10 +135,10 @@ export async function buildQueenstown(scene,track,{renderer}){
  boards(scene,track,box);
  const fence=new T.InstancedMesh(new T.BoxGeometry(),material('white'),boxes.length);
  boxes.forEach(([m,c],i)=>{fence.setMatrixAt(i,m);fence.setColorAt(i,c)});
- scene.add(fence);town(T,scene,track,track.height);
+ scene.add(fence);if(!track.city)town(T,scene,track,track.height);
  const village=scene.getObjectByName('Queenstown · village and shelter belts');
  if(village)village.castShadow=true;
- const group=new T.Group();group.name='Lake Wakatipu';scene.add(group);
+ const group=new T.Group();group.name=track.sign||'Lake Wakatipu';scene.add(group);
  const roadside={group};
- return {roadside,groundHeight:track.height,kerbAt:(s,l)=>kerbStrip(l,7.29,8.01,.027),tick(){},update:roadsideShadows({scene,renderer,roadside,sun,track}),stats:()=>({kind:'queenstown'})};
+ return {roadside,groundHeight:track.height,kerbAt:(s,l)=>kerbStrip(l,7.29,8.01,.027),tick(){},update:roadsideShadows({scene,renderer,roadside,sun,track}),stats:()=>({kind:track.city||'queenstown'})};
 }

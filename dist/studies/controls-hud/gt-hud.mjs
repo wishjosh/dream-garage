@@ -35,12 +35,15 @@ export function installGrandTouringHud({exteriorOnly = false} = {}) {
  const byId=id=>root.querySelector('#'+id);
  const refs=Object.fromEntries(['rank','total','progress','progress-fill','time','course','speed','gear','map-cars'].map(id=>[id,byId('gt-'+id)]));
  byId('gt-map').onclick=()=>document.getElementById('map-open').click();
+ const positionLabel=root.querySelector('.gt-position .gt-eyebrow');
  const instrument=root.querySelector('.gt-instrument'),revCells=[...root.querySelectorAll('.gt-rev path')];
  let currentTrack=null,projection=null,markers=[];
  const svgNS='http://www.w3.org/2000/svg';
- function update({readout,elapsed,qualifying,rank,player,racers,track,course}) {
+ function update({readout,elapsed,soloLap,qualifying,rank,player,racers,track,course}) {
   if(document.body.dataset.controlsDesign!=='gt')return;
-  refs.rank.textContent=qualifying?'Q':rank;refs.total.textContent=qualifying?'예선':'/ '+racers.length;
+  const heading=soloLap?'LAP':'POSITION';
+  if(positionLabel.textContent!==heading)positionLabel.textContent=heading;
+  refs.rank.textContent=soloLap||(qualifying?'Q':rank);refs.total.textContent=soloLap?'':qualifying?'예선':'/ '+racers.length;
   const progress=Math.max(0,Math.min(100,raceDistance(player)/track.length*100));
   refs.progress.innerHTML=Math.floor(progress)+'<span>%</span>';refs['progress-fill'].style.width=progress+'%';
   const minutes=Math.floor(elapsed/60),seconds=(elapsed%60).toFixed(2).padStart(5,'0');refs.time.textContent=minutes+':'+seconds;

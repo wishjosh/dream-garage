@@ -1,3 +1,4 @@
+import {CITY_IDS} from './cities/ids.mjs?v=world-cups-1';
 // Retired identities remain accepted for older exports and exact backup recovery.
 export const LEGACY_COURSE_ID='bayfront-long-1';
 export const RETIRED_COURSE_IDS=Object.freeze([LEGACY_COURSE_ID,'beginner-speed-1','beginner-rhythm-1','beginner-braking-1']);
@@ -9,7 +10,8 @@ export const BOOST_RECORD_IDS=Object.freeze(['city-geometry-1','geometry-rhythm-
 export const CUP_ONLY_BOOST_IDS=Object.freeze(ACTIVE_COURSE_IDS.map(id=>raceRecordId(id,'boost')).filter(id=>!BOOST_RECORD_IDS.includes(id)));
 // The flat Speed Ring is no longer selectable, but its lap times still round-trip.
 export const FLAT_SPEED_ID='geometry-speed-1';
-export const SINGLE_RACE_IDS=Object.freeze(['songdo-1','queenstown-1']);
+export const SINGLE_RACE_IDS=Object.freeze(['songdo-1','queenstown-1',...CITY_IDS]);
+export const CITY_BOOST_IDS=Object.freeze(['queenstown-1',...CITY_IDS].map(id=>raceRecordId(id,'boost')));
 export const COURSE_IDS=Object.freeze([...RETIRED_COURSE_IDS,...ACTIVE_COURSE_IDS,...SINGLE_RACE_IDS,FLAT_SPEED_ID]);
 // The user authorized resetting old lap times, while retaining economy/settings.
 export function resetRetiredRecords(save){save.best={};for(const id of RETIRED_COURSE_IDS)delete save.courseBest?.[id];return save;}

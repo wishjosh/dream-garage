@@ -9,10 +9,10 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/app-icon/icon-192.png?v=cars-icon-1">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/app-icon/apple-touch-icon.png?v=cars-icon-1">
   <meta name="apple-mobile-web-app-title" content="드림 개러지">
-  <link rel="manifest" href="./manifest.webmanifest?v=queenstown-1">
+  <link rel="manifest" href="./manifest.webmanifest?v=world-cups-1">
   <script>
     // An installed game fills the whole screen on Android. iPhones keep the browser icon, because their home-screen apps cannot see the saves made in Safari.
-    if (/Android/.test(navigator.userAgent)) document.querySelector('link[rel=manifest]').href = './manifest-android.webmanifest?v=queenstown-1';
+    if (/Android/.test(navigator.userAgent)) document.querySelector('link[rel=manifest]').href = './manifest-android.webmanifest?v=world-cups-1';
   </script>
   <script>
     // English: the address asks for it (?lang=en), or it was chosen in the settings. The Korean game loads nothing more.
@@ -25,7 +25,7 @@
       document.documentElement.lang = 'en';
       const manifest = document.querySelector('link[rel=manifest]');
       manifest.href = manifest.getAttribute('href').replace('manifest', 'manifest-en');
-      document.write('<script src="./english.js?v=queenstown-1"><\/script>');
+      document.write('<script src="./english.js?v=world-cups-1"><\/script>');
     })();
   </script>
   <link rel="stylesheet" href="./studies/garage-mech/garage-theme.css?v=deep-color-1">
@@ -43,7 +43,7 @@
       document.documentElement.setAttribute('data-course-entry','');
     }
   </script>
-  <script type="module" src="./game.mjs?v=queenstown-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
+  <script type="module" src="./game.mjs?v=world-cups-1" onerror="document.documentElement.removeAttribute('data-course-entry');document.getElementById('tap-progress').hidden=true;document.getElementById('welcome').hidden=true;document.getElementById('fatal-message').textContent='연결을 확인한 뒤 다시 열어 주세요.';document.getElementById('fatal').hidden=false"></script>
   <link rel="stylesheet" href="./game-controls.css?v=touch-controls-1">
   <link rel="stylesheet" href="./control-rails.css?v=boost-guide-1">
   <link rel="stylesheet" href="./opening.css?v=deep-color-1">
@@ -61,7 +61,7 @@
       const progress = document.getElementById('tap-progress');
       progress.hidden = false;
       progress.setAttribute('aria-busy','true');
-      const courseNames = {tour:'클럽 서킷', rhythm:'리듬 링크', braking:'브레이크 루프', circuit:'스피드 링', marina:'마리나 시티', park:'드리프트 파크',queenstown:'퀸스타운'};
+      const courseNames = {tour:'기본 주행장', rhythm:'테크니컬 서킷', braking:'브레이크 루프', circuit:'스피드 링', marina:'마리나 시티', park:'드리프트 파크',queenstown:'퀸스타운',songdoBay:'송도 센트럴파크',singapore:'싱가포르',utrecht:'위트레흐트',innsbruck:'인스브루크',vegas:'라스베이거스',vancouver:'밴쿠버',rio:'리우데자네이루',valparaiso:'발파라이소',capeTown:'케이프타운',marrakech:'마라케시',sydney:'시드니'};
       const key = entryParams.get('course') || 'tour';
       if (Object.hasOwn(courseNames,key)) progress.querySelector('span').textContent += ' · ' + courseNames[key];
     }
@@ -167,7 +167,7 @@
     </section>
   </div>
   <div id="course-map" class="overlay" role="dialog" aria-modal="true" aria-labelledby="course-title" hidden>
-    <section class="panel course-panel"><div class="course-heading"><h2 id="course-title">클럽 서킷</h2><span>일시정지 · 전체 코스</span></div><canvas id="full-map" width="720" height="520" aria-label="전체 서킷과 내 차·상대 차량 위치"></canvas><div class="course-legend"><b>▲ 내 차 · 진행 방향</b><i>● 상대 차량</i><small>▣ 출발·결승선</small></div><button id="map-resume" class="primary">계속 달리기</button></section>
+    <section class="panel course-panel"><div class="course-heading"><h2 id="course-title">기본 주행장</h2><span>일시정지 · 전체 코스</span></div><canvas id="full-map" width="720" height="520" aria-label="전체 서킷과 내 차·상대 차량 위치"></canvas><div class="course-legend"><b>▲ 내 차 · 진행 방향</b><i>● 상대 차량</i><small>▣ 출발·결승선</small></div><button id="map-resume" class="primary">계속 달리기</button></section>
   </div>
   <div id="finish-line" hidden>
     <canvas aria-hidden="true"></canvas>
@@ -246,14 +246,15 @@
   <p>차고·일시정지에서 <b>좌우 버튼 / 엄지 슬라이드</b>를 고를 수 있어요. 슬라이드는 누른 자리에서 좌우로 밀고, 같은 위치에서 각도를 유지해요. 손을 떼면 중앙으로 돌아와요. 조향 선택은 현재 탭에서 유지돼요. 공정하게 비교하려면 같은 운전 보조 설정으로 처음부터 다시 달려 보세요.</p><p><b>가속:</b> 누르면 달리고, 떼면 관성으로 굴러가요. <b>브레이크:</b> 코너 전에 속도를 줄여요. 가속과 겹치면 브레이크가 우선이에요.</p>
   <p><b>후진:</b> 브레이크 바로 위의 ‘R’을 누르고 있어요. 멈춘 상태에서는 천천히 뒤로 가요. 빠르게 달릴 때는 눌러도 반응하지 않아요. 아직 천천히 구르고 있으면 먼저 멈추고, 손을 뗐다가 다시 눌러야 후진해요. 후진 중에는 자동 가속도 멈춰요.</p>
   <p>경주 설정에서 <b>대회</b>를 고르면 내 차와 상대 차, 달리는 빠르기가 함께 바뀌어요. 해치백 투어링, GT 레이싱, 하이퍼 레이싱 순으로 빨라져요.</p>
-  <p><b>드리프트 경주</b>를 하려면 경주 설정에서 ‘드리프트’를 골라요. 단판에서는 클럽 서킷·리듬 링크·드리프트 파크를 달려요. 차마다 미끄러지는 각도와 자세를 되찾는 속도가 달라요. 방향을 누른 채 브레이크를 톡 치면 차가 옆으로 미끄러지면서 부스터가 차고, 곧은 길에서 ‘부스터’ 버튼을 누르면 잠깐 더 빨라져요. 그림 안내는 경주 설정과 일시정지의 ‘드리프트 방법’에 있어요. 컵 대회에서도 일반과 드리프트를 고를 수 있어요. 기록과 메달, 우승은 따로 남아요. PC에서는 Shift가 부스터예요.</p>
+  <p><b>드리프트 경주</b>를 하려면 경주 설정에서 ‘드리프트’를 골라요. 세계 도시 12곳과 연습장 3곳에서 달려요. 차마다 미끄러지는 각도와 자세를 되찾는 속도가 달라요. 방향을 누른 채 브레이크를 톡 치면 차가 옆으로 미끄러지면서 부스터가 차고, 곧은 길에서 ‘부스터’ 버튼을 누르면 잠깐 더 빨라져요. 그림 안내는 경주 설정과 일시정지의 ‘드리프트 방법’에 있어요. 컵 대회에서도 일반과 드리프트를 고를 수 있어요. 기록과 메달, 우승은 따로 남아요. PC에서는 Shift가 부스터예요.</p>
+  <p>연습장을 고르고 ‘혼자 연습’을 누르면 결승선을 지날 때마다 시간이 새로 시작돼요. 상금과 공식 기록은 ‘출전’으로 달릴 때만 받아요.</p>
   <p><b>컵 대회</b> 첫 경기는 예선 한 바퀴로 출발 순서를 정하거나 맨 뒤에서 바로 시작해요. 두 번째 경기부터는 직전 경기의 도착 순서대로 출발해요. 승점 합계로 컵 우승자를 정해요.</p>
   <p>운전 보조·자동 가속은 차고에서 골라요. 운전 보조는 고속 조향과 미끄러짐 회복을 돕고 자동으로 코스를 돌지는 않아요. 브레이크 페달 위에 주황색 등이 켜지면 곧 코너예요. 등이 꺼질 때까지 속도를 줄여 주세요. 물에 빠지거나 코스에서 크게 벗어나면 잠시 뒤 마지막 안전 지점으로 자동 복귀해요. 짧은 깜빡임이 복귀를 알려줘요. 다른 차와 겹치면 빈자리가 생길 때 복귀해요. 화면 오른쪽 끝의 주황색 ‘복귀’는 한 번 누르면 도로로 돌아가요. 차가 벽에 막히거나 반대로 서면 ‘R’과 ‘복귀’가 밝아져요. 차고나 일시정지에서 차체 움직임을 끄고 비교할 수 있어요. 차체는 가속·제동·코너 힘에 반응하고 바퀴는 도로를 붙잡아요.</p>
   <p>PC: 방향키/WASD · 브레이크 ↓/S/Space · 후진 X · 부스터 Shift · 시점 C · 일시정지 P · 복귀 R</p>
   <p>달리며 묻은 때는 차고에서 무료로 씻고, 부딪혀 조금 느려진 차는 완주 뒤나 차고에서 고칠 수 있어요. 이번 수리비는 순위 상금의 30%를 넘지 않고, 고치지 않아도 바로 달릴 수 있어요.</p>
   <p>입문 난이도의 1~6위 상금은 400 / 280 / 200 / 120 / 80 / 40 C예요. 상대가 강할수록 상금이 커져요(클럽 1.25배 · 프로 1.5배 · 마스터 2배). 모은 상금으로 차고의 ‘외관’에서 색·휠·무늬·스티커·날개를, ‘성능’에서 엔진·타이어·브레이크를 사요. 새 차는 차고에서 차 이름을 눌러 사요. 진행은 이 브라우저에 저장돼요.</p>
   <button class="primary" data-close="help">알겠어요</button></dialog>
-  <dialog id="credits" aria-labelledby="credits-title"><h2 id="credits-title" tabindex="-1">함께 만든 게임</h2><a id="credits-content" href="./credits.html?v=queenstown-1" target="_blank" rel="noopener">자료 출처 열기</a><button class="primary" data-close="credits">닫기</button></dialog>
+  <dialog id="credits" aria-labelledby="credits-title"><h2 id="credits-title" tabindex="-1">함께 만든 게임</h2><a id="credits-content" href="./credits.html?v=world-cups-1" target="_blank" rel="noopener">자료 출처 열기</a><button class="primary" data-close="credits">닫기</button></dialog>
   <div id="fatal" class="overlay" hidden><section class="panel compact"><h2>게임을 열지 못했어요</h2><p id="fatal-message"></p><button class="save-transfer-entry" data-save-transfer-open>저장 기록 옮기기</button><button class="primary" onclick="location.reload()">다시 열기</button></section></div>
 </body>
 </html>

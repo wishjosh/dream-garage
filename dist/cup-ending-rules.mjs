@@ -1,4 +1,4 @@
-import {ALL_CUPS as CUPS} from './race-cups.mjs?v=queenstown-1';
+import {ALL_CUPS as CUPS} from './race-cups.mjs?v=world-cups-1';
 
 export const ENDING_DURATION = 7200;
 export const ENDING_FINALE = 'master';

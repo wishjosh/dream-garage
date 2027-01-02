@@ -1,15 +1,13 @@
-import {ACTIVE_CARS,tournamentOf} from './race-coupes/catalog.mjs?v=queenstown-1';
-// Each cup follows the world tour from morning to night (see WORLD_TOUR in race-courses.mjs).
-const shortCourses = ['tour', 'rhythm', 'braking'];
-const tourCourses = ['tour', 'rhythm', 'circuit', 'braking'];
+import {ACTIVE_CARS,tournamentOf} from './race-coupes/catalog.mjs?v=world-cups-1';
+// The first three open cups visit all 12 cities. Class cups remix these by driving style.
 export const CUPS = Object.freeze([
-  {id: 'rookie', name: '루키 컵', courses: shortCourses, difficulty: 'rookie', reward: 'paint-rookie-cup', bonus: 500},
-  {id: 'club', name: '클럽 컵', courses: tourCourses, difficulty: 'club', reward: 'wheels-club-cup', bonus: 800},
-  {id: 'grand-prix', name: '그랑프리', courses: [...tourCourses, 'marina'], difficulty: 'pro', reward: 'paint-grand-prix', bonus: 1200},
-  {id: 'master', name: '마스터 컵', courses: [...tourCourses, 'marina'], difficulty: 'master', reward: 'paint-master-cup', bonus: 2000},
-  {id: 'hatch', name: '해치 컵', tournament:'hatch', courses: shortCourses, difficulty: 'rookie', bonus: 500},
-  {id: 'gt', name: 'GT 컵', tournament:'gt', courses: tourCourses, difficulty: 'club', bonus: 800},
-  {id: 'hyper', name: '하이퍼 컵', tournament:'hyper', courses: tourCourses, difficulty: 'club', bonus: 800},
+  {id: 'rookie', name: '루키 컵', courses: Object.freeze(['songdoBay', 'singapore', 'sydney']), difficulty: 'rookie', reward: 'paint-rookie-cup', bonus: 500},
+  {id: 'club', name: '클럽 컵', courses: Object.freeze(['utrecht', 'innsbruck', 'marrakech', 'capeTown']), difficulty: 'club', reward: 'wheels-club-cup', bonus: 800},
+  {id: 'grand-prix', name: '그랑프리', courses: Object.freeze(['vegas', 'vancouver', 'rio', 'valparaiso', 'queenstown']), difficulty: 'pro', reward: 'paint-grand-prix', bonus: 1200},
+  {id: 'master', name: '마스터 컵', courses: Object.freeze(['vancouver', 'capeTown', 'singapore', 'valparaiso', 'queenstown']), difficulty: 'master', reward: 'paint-master-cup', bonus: 2000},
+  {id: 'hatch', name: '해치 컵', tournament:'hatch', courses: Object.freeze(['utrecht', 'marrakech', 'songdoBay']), difficulty: 'rookie', bonus: 500},
+  {id: 'gt', name: 'GT 컵', tournament:'gt', courses: Object.freeze(['rio', 'vancouver', 'capeTown', 'sydney']), difficulty: 'club', bonus: 800},
+  {id: 'hyper', name: '하이퍼 컵', tournament:'hyper', courses: Object.freeze(['vegas', 'songdoBay', 'singapore', 'queenstown']), difficulty: 'club', bonus: 800},
 ]);
 const driftPrizes = {rookie:'paint-drift-coral',club:'wheels-drift', 'grand-prix':'paint-drift-jade',master:'paint-drift-onyx'};
 export const DRIFT_CUPS = Object.freeze(CUPS.map(cup=>Object.freeze({
@@ -88,12 +86,20 @@ export function cupStandings(rounds, token) {
     .sort((a, b) => b.points - a.points || latest.indexOf(a.id) - latest.indexOf(b.id));
 }
 
+// Keep the exact old calendar for a cup already underway, including its qualifying benchmark.
+// New tokens retain the player-count prefix used by saved grids and old backups.
+export const cityCupToken=(random,count=6)=>cupToken('cities-'+random,count);
+const previous=['tour','rhythm','circuit','braking','marina'];
+export function calendarFor(cup,run) {
+  if(!run?.token || /^(?:grid[68]-)?cities-/.test(run.token))return cup.courses;
+  return cup.courses.length===3?['tour','rhythm','braking']:previous.slice(0,cup.courses.length);
+}
 export function nextCupRound(cups, id) {
   const cup = cupById(id);
   if (!cup || !cupOpen(cups, id)) return null;
   const run = cups?.runs?.[id];
   const index = run?.rounds.length ?? 0;
-  return {cup, index, course: cup.courses[index], token: run?.token};
+  return {cup, index, course: calendarFor(cup,run)[index], token: run?.token};
 }
 
 export function settleCupRace(save, round, course, order) {
@@ -120,10 +126,11 @@ export function settleCupRace(save, round, course, order) {
   return {cup, standings, place, complete, firstWin, unlocked, bonus: firstWin ? cup.bonus : 0};
 }
 
-// The opener is always Club Circuit. These are fixed qualifying benchmarks,
-// not simulated laps. Compare the same hundredths that the driver sees.
+// Reference laps in seconds for the stock GT. Compare the hundredths shown to the driver.
+const cityPole={rookie:139,club:82,'grand-prix':98,master:92,hatch:93,gt:96,hyper:106};
 export function qualifyingField(cup,run){
-  const pole={rookie:74,club:65,pro:60,master:57}[cup.difficulty];
+  const pole=calendarFor(cup,run)===cup.courses ? cityPole[cup.id.replace(/^drift-/,'')]
+    : {rookie:74,club:65,pro:60,master:57}[cup.difficulty];
   const scale=tournamentOf(run.car).lapFactor/(cup.style==='boost'?1.04:1);
   const cars=cupGridSize(run.token);
   return entrants(cars).slice(1).reverse().map((id,i)=>({

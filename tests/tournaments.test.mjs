@@ -132,9 +132,9 @@ test('open cups accept all cars, restricted cups reject wrong rounds and pay onc
       assert.equal(canEnterCup(cup,car),group.cars.includes(car));
     }
     for(let run=0;run<2;run++){
-      save.cups.runs[cup.id]={token:'grid',rounds:[]};
+      save.cups.runs[cup.id]={token:'cities-grid',rounds:[]};
       for(const [index,course] of cup.courses.entries()){
-        const round={id:cup.id,index,token:'grid'};
+        const round={id:cup.id,index,token:'cities-grid'};
         save.car=ACTIVE_CARS.find(car=>!group.cars.includes(car));
         assert.equal(settleCupRace(save,round,course,order),null);
         save.car=group.cars[0];
@@ -223,9 +223,9 @@ test('a public race or purchase keeps the better medal and restricted wins, neve
     assert.deepEqual(reopen(storage),next);
     next.car='coupe-d';
     assert.equal(settleMedal(next,track,50).bonus,0);
-    next.cups.runs.hyper={token:'again',rounds:[]};
+    next.cups.runs.hyper={token:'cities-again',rounds:[]};
     for(const [index,course] of cupById('hyper').courses.entries()){
-      assert.equal(settleCupRace(next,{id:'hyper',index,token:'again'},course,order).bonus,0);
+      assert.equal(settleCupRace(next,{id:'hyper',index,token:'cities-again'},course,order).bonus,0);
     }
   }
 });

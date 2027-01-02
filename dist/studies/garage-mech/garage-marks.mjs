@@ -1,4 +1,4 @@
-import {STICKERS,cosmeticPrice,hasCosmetic} from '../../race-coupes/customization.mjs?v=queenstown-1';
+import {STICKERS,cosmeticPrice,hasCosmetic} from '../../race-coupes/customization.mjs?v=world-cups-1';
 import {drawing,stickerPaths} from '../../race-coupes/graphics.mjs?v=marina-cups-1';
 import {markFit,markSpots,marksForLook,markName} from '../../race-coupes/mark-spots.mjs?v=english-1';
 
@@ -58,13 +58,13 @@ export function markPanel(save, group, spot, trying, notice, order) {
     const choices = markFit(car,spot) ? STICKERS : {none:STICKERS.none};
     const stickers = Object.entries(choices).map(([id,label])=>{
       const owned = hasCosmetic(save,'sticker',id), price = cosmeticPrice('sticker',id);
-      if(id==='tracks'&&!owned)return `<button class="mark-choice" data-action="look" data-value="tracks" aria-pressed="${trying==='tracks'}" aria-label="모래 발자국 · 스피드 링 완주">${drawing(stickerPaths.tracks)}<small>완주</small></button>`;
+      if(id==='tracks'&&!owned)return `<button class="mark-choice" data-action="look" data-value="tracks" aria-pressed="${trying==='tracks'}" aria-label="모래 발자국 · 라스베이거스 완주">${drawing(stickerPaths.tracks)}<small>완주</small></button>`;
       const pressed = id === 'none' ? !selected : id === selected;
       return `<button class="mark-choice" data-action="look" data-value="${id}" aria-pressed="${pressed}" aria-label="${id==='none'?'비우기':label}${owned?'':' · '+price+' C'}" title="${label}">${drawing(stickerPaths[id])}${id==='none'?'<small>비우기</small>':owned?'':`<small>${price} C</small>`}</button>`;
     }).join('');
     const price=trying && cosmeticPrice('sticker',trying);
     options = `<div class="mark-choices" aria-label="스티커 고르기">${stickers}</div><div class="mark-actions">${trying
-      ? trying==='tracks' ? '<small role="status">스피드 링을 완주하면 받아요.</small>' : order({owned:false,price},save.coins,{buyAction:'buy-look'})
+      ? trying==='tracks' ? '<small role="status">라스베이거스를 완주하면 받아요.</small>' : order({owned:false,price},save.coins,{buyAction:'buy-look'})
       : sizes(car,spot,mark?.kind==='number' ? null : mark)}${notice?`<small role="status">${notice}</small>`:''}</div>`;
   }
   return `<section class="parts panel look-panel mark-panel" data-group="${group}">${header}${places(save,marks,spot)}${options}</section>`;

@@ -1,3 +1,4 @@
+import {cityCourses} from '../dist/cities/plan.mjs?v=world-cups-1';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {BOOST_COURSES, RACE_COURSES, RACE_STYLES, courseURL, offersStyle, raceCourse, recordIdOf} from '../dist/race-courses.mjs';
@@ -15,11 +16,11 @@ import {applyImport, createTransfer, prepareImport, readSnapshot, SAVE_KEY} from
 
 const park = raceCourse('park').create();
 
-test('the boost race offers three circuits and single races also offer Songdo and Queenstown beyond the five tour courses', () => {
+test('the three practice tracks and world cities support drift while original links stay valid', () => {
   assert.deepEqual(BOOST_COURSES.map(c => c.key), ['tour', 'rhythm', 'park']);
-  assert.deepEqual(RACE_STYLES.normal.courses, [...RACE_COURSES, raceCourse('songdo'), raceCourse('queenstown')]);
-  assert.equal(offersStyle('queenstown','boost'),false);
-  assert.ok(CUPS.every(cup => !cup.courses.includes('queenstown')));
+  assert.deepEqual(RACE_STYLES.normal.courses, [...RACE_COURSES, raceCourse('songdo'), raceCourse('queenstown'), ...cityCourses]);
+  assert.equal(offersStyle('queenstown','boost'),true);
+  assert.ok(CUPS.some(cup => cup.courses.includes('queenstown')));
   assert.equal(offersStyle('songdo','boost'),false);
   assert.ok(CUPS.every(cup => !cup.courses.includes('songdo')));
   assert.equal(RACE_COURSES.length, 5);
