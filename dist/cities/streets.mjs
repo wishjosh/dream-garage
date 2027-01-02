@@ -1,9 +1,9 @@
 // Original street furniture, facades and planting. One generated atlas and one
 // opaque static batch per city. The rear of a building also faces another street.
 import {seeded,seedOf} from '../course-scenery.mjs?v=marina-cups-1';
-import {plantSongdo} from './songdo-trees.mjs?v=songdo-park-1';
+import {plantSongdo} from './songdo-trees.mjs?v=songdo-garden-1';
 
-import {glazing,songdoGardens} from './songdo-gardens.mjs';
+import {glazing,songdoGardens} from './songdo-gardens.mjs?v=songdo-garden-1';
 
 const districts={
  // skyline family, storeys, facade palette, roof palette, trees, street wall spacing

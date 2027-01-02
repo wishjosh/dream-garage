@@ -5,7 +5,7 @@ import {kerbStrip} from '../fine-motion.mjs?v=marina-cups-1';
 import {groundPictures} from '../course-panorama.mjs?v=marina-cups-1';
 import {roadsideShadows} from '../roadside/course-shadows.mjs?v=world-tour-1';
 import {town} from './town.mjs?v=queenstown-1';
-import {horizon} from './horizon.mjs?v=songdo-park-1';
+import {horizon} from './horizon.mjs?v=songdo-garden-1';
 export function sky(scene,track,radius=6250){
  const mesh=new T.Mesh(new T.SphereGeometry(radius,40,20),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 ray;
@@ -85,7 +85,7 @@ export async function buildQueenstown(scene,track,{renderer}){
  const [map,normalMap,{field}]=await Promise.all(['asphalt-color.jpg','asphalt-normal-512.jpg'].map(file=>new T.TextureLoader().loadAsync(new URL('../assets/materials/'+file,import.meta.url).href)).concat(groundPictures(renderer)));
  map.colorSpace=T.SRGBColorSpace;
  for(const t of [map,normalMap]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4}
- if(track.city){const {cityScene}=await import('../cities/terrain.mjs?v=songdo-park-1');await cityScene(T,scene,track,field)}else land(scene,track,field);
+ if(track.city){const {cityScene}=await import('../cities/terrain.mjs?v=songdo-garden-1');await cityScene(T,scene,track,field)}else land(scene,track,field);
  const material=(color,props={})=>new T.MeshStandardMaterial({color,roughness:.89,...props});
  const accent=track.colour?new T.Color(track.colour).toArray():[.015,.37,.33];
  function strip(u,y,v,h,mat,alt=false){
@@ -113,7 +113,7 @@ export async function buildQueenstown(scene,track,{renderer}){
   boxes.push([o.matrix.clone(),new T.Color(color)]);
  }
  if(track.city==='songdo'){
-  const {buildSongdoRoad}=await import('../cities/songdo-road.mjs?v=songdo-park-1');
+  const {buildSongdoRoad}=await import('../cities/songdo-road.mjs?v=songdo-garden-1');
   buildSongdoRoad(T,scene,track,map,normalMap,flatCircuitTurns(track),box);
  }else{
   const road=material('#c5c5c3',{map,normalMap,normalScale:new T.Vector2(.25,.25)});
