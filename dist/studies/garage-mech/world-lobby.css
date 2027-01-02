@@ -12,6 +12,10 @@
 .destination{grid-column:span 2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px;background:linear-gradient(145deg,#292e36e0,#0a0e14f5)}
 .destination span{flex-direction:column;gap:6px}
 .destination .icon{color:#ced9e7}
+.utility{background:radial-gradient(ellipse at 50% 20%,#2b3340,#121721 78%);padding:0}
+.utility span{position:absolute;inset:4px 3px 7px;gap:2px;justify-content:center}
+.utility img{min-height:0;height:100%;max-height:84px;width:92%;object-fit:contain;filter:drop-shadow(0 2px 3px #0009)}
+.utility strong{line-height:1.2}
 .d-atlas,.d-cups,.d-drag{grid-column:span 3;align-items:start;justify-content:end;padding:10px 14px;text-shadow:0 1px 4px black}
 .d-atlas{grid-column:span 6;border-color:#cede8299}
 .d-atlas span,.d-cups span,.d-drag span{flex-direction:row;font-size:clamp(15px,2.1vw,24px)}
@@ -21,8 +25,8 @@
 .d-cups .icon{color:#ffd679}
 .d-drag small{position:absolute;right:8px;top:8px;border-radius:20px;padding:3px 9px;background:#07101fd9;border:1px solid #ffffff42;color:white;font-size:12px;font-weight:700;line-height:1.2}
 .d-drag img{object-position:63% 50%}
-.destination img,.city-photo img,.place-card img,.destination:has(img)::before,.place-card::before,.city-photo::before{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
-.destination:has(img)::before,.place-card::before,.city-photo::before{content:"";z-index:-1;background:linear-gradient(5deg,#030509ed,transparent 85%)}
+.destination > img,.city-photo img,.place-card img,.destination:has(> img)::before,.place-card::before,.city-photo::before{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.destination:has(> img)::before,.place-card::before,.city-photo::before{content:"";z-index:-1;background:linear-gradient(5deg,#030509ed,transparent 85%)}
 .d-atlas img{object-position:center 35%}
 .place-card img{object-position:center 30%}
 .quick-drive{justify-content:space-between;border-top:1px solid #fff3;padding-top:10px;gap:6px}

@@ -69,6 +69,8 @@ export function lobby({save,course},dir,long=false){
  const last=recentCity(),key=last?.key??(regionFor(course)?course:'queenstown');
  const tile=(value,name,symbol,src='',extra='')=>button('screen',value,
   (src?`<img src="${courseArt(dir,src)}" alt="">`:'')+`<span>${icon(symbol,true)}<strong>${name}</strong></span>${extra}`,'destination d-'+value);
+ const utility=(key,label)=>button('screen',key,
+  `<span><img src="${dir}lobby-${key}.webp" alt=""><strong>${label}</strong></span>`,'destination utility d-'+key);
  const cycle=dir=>button('cycle',dir,icon(dir),'round','aria-label="'+(dir==='prev'?'이전 차량':'다음 차량')+'"');
  return `<div class="lobby-layout">
  <section class="lobby-car">
@@ -79,9 +81,9 @@ export function lobby({save,course},dir,long=false){
   ${tile('atlas','세계 서킷','flag','circuits/queenstown','<small>6개 대륙 · 12개 도시</small>')}
   ${tile('cups','컵 대회','trophy','circuits/singapore')}
   ${tile('drag','직선 경주','next',venue.art,`<small>${venue.distance}</small>`)}
-  ${tile('practice','연습장','wheel')}
-  ${tile('home','내 차고','car')}
-  ${tile('records','기록실','chart')}
+  ${utility('practice','연습장')}
+  ${utility('home','내 차고')}
+  ${utility('records','기록실')}
  </nav>
  <div class="quick-drive"><div><small>${last?'최근 서킷':'추천 서킷'}</small><strong>${title(key)}</strong></div>
  ${button('quick',key,'바로 출전 '+icon('arrow',true),'primary')}</div></div>`;
