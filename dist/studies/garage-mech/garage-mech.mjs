@@ -25,7 +25,7 @@ import {markFit, markName, marksForLook, setMark} from '../../race-coupes/mark-s
 import {categoryTabs, exteriorRoom, firstLook, fittedLook, isPart, optionMark, optionName, orderButton} from '../../race-coupes/garage-controls.mjs?v=race-type-1';
 
 const traitNames = {maxSpeed:'속도', force:'가속', grip:'접지',brake:'제동'};
-const screens = {lobby:'메인 로비',atlas:'세계 서킷',region:'세계 서킷',city:'경주 설정',home: '차고', cars: '차 고르기', 'car-detail': '차 보기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록', repair: '수리', wash: '손 세차'};
+const screens = {lobby:'메인 메뉴',atlas:'세계 서킷',region:'세계 서킷',city:'경주 설정',home: '차고', cars: '차 고르기', 'car-detail': '차 보기', exterior: '외관', performance: '성능', setup: '경주 설정', cups: '컵 대회', records: '기록', repair: '수리', wash: '손 세차'};
 const cash = value => value.toLocaleString('ko-KR') + ' C';
 const pressed = active => `aria-pressed="${active}"`;
 const badge = name => `<span class="badge">${icon(name)}</span>`;

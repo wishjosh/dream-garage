@@ -801,7 +801,7 @@ async function boot(){
   solo=false;boostRace=round.cup.style==='boost';racingCup={id,index:round.index,token:round.token,qualifying:!!run.qualifying};
   return resetRace();
  }
- const menuLabel = () => returnCourse && returnCourse!==COURSE_META.key ? courseLoading(returnCourse) : '로비 준비 중';
+ const menuLabel = () => returnCourse && returnCourse!==COURSE_META.key ? courseLoading(returnCourse) : '메뉴 준비 중';
  const cupLabel = id => {
   const round = nextCupRound(save.cups,id);
   return round && round.course!==COURSE_META.key ? courseLoading(round.course) : '출발 준비 중';
@@ -874,7 +874,7 @@ async function boot(){
   try{localStorage.setItem('dream-garage:language',language.value);kept=true;}catch{}
   if(language.value==='en'||!kept)url.searchParams.set('lang',language.value);else url.searchParams.delete('lang');
   persist();$('new-garage-settings').close();
-  progress.navigate(url,language.value==='en'?'Opening the lobby':'로비 준비 중');
+  progress.navigate(url,language.value==='en'?'Opening the main menu':'메뉴 준비 중');
  };
  const refreshSettings=installSegments();
  $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('fullscreen-status').hidden=false;}};
@@ -1003,7 +1003,7 @@ async function boot(){
   if(preview!==undefined){canyonPreview=preview;canyonChase.reset();updateCamera(true);renderScene();}
   return {preview:canyonPreview,road:canyonChase.routeVisible,arrow:!canyonGuide.hidden};
  };
- const {installRaceHud}=await import('./race-interface.mjs?v=world-cups-1');
+ const {installRaceHud}=await import('./race-interface.mjs?v=clear-hud-1');
  raceHud=installRaceHud({exteriorOnly:true});
  // Asset loading can span a phone rotation before the resize listener exists.
  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;

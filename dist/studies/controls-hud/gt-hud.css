@@ -5,12 +5,15 @@ body[data-controls-design=gt] #hud{--ui-left:max(20px,env(safe-area-inset-left))
 body[data-controls-design=gt] #hud:before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#03070e64,transparent 29%,transparent 65%,#03070e88);z-index:0}
 body[data-controls-design=gt] #hud .race-stats,body[data-controls-design=gt] #hud #speedometer,body[data-controls-design=gt] #hud #map-open,body[data-controls-design=gt] #hud #study-inputs{display:none!important}
 body[data-controls-design=gt] .gt-eyebrow{display:block;font-size:9px;letter-spacing:.12em;font-weight:500;color:#e3e9f0}
-body[data-controls-design=gt] .gt-position{position:absolute;top:var(--ui-top);left:var(--ui-left);width:154px;padding:0 0 7px}
-body[data-controls-design=gt] .gt-position>div:not(.gt-progress-rail){display:flex;align-items:baseline;gap:7px;height:45px}
-body[data-controls-design=gt] #gt-rank{font-size:39px;font-weight:500;line-height:1.1;letter-spacing:-.05em}
-body[data-controls-design=gt] #gt-total{font-size:15px;color:#cad2dc}
+body[data-controls-design=gt] .gt-position{position:absolute;top:var(--ui-top);left:var(--ui-left);width:154px;padding:0 0 7px;isolation:isolate}
+/* A soft local scrim stays behind the numbers even against bright sky. */
+body[data-controls-design=gt] .gt-position:before{content:'';position:absolute;inset:-22px -18px -10px -38px;z-index:-1;background:radial-gradient(ellipse at 32% 49%,#030914b8 0%,#03091485 30%,transparent 71%)}
+body[data-controls-design=gt] .gt-position .gt-eyebrow{font-size:11px;font-weight:700;color:#fff}
+body[data-controls-design=gt] .gt-position>div:not(.gt-progress-rail){display:flex;align-items:baseline;gap:6px;height:51px}
+body[data-controls-design=gt] #gt-rank{font-size:48px;font-weight:500;line-height:1;letter-spacing:-.035em}
+body[data-controls-design=gt] #gt-total{font-size:18px;color:#eff4fa;white-space:nowrap}
 body[data-controls-design=gt] .gt-position i{align-self:center;width:1px;height:25px;margin:0 6px;background:#ffffff40}
-body[data-controls-design=gt] .gt-distance{display:flex;align-items:baseline;gap:5px}
+body[data-controls-design=gt] .gt-distance{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
 body[data-controls-design=gt] .gt-distance small{font-size:9px;color:#d2d9e2}
 body[data-controls-design=gt] #gt-progress{font-size:19px;font-weight:500}
 body[data-controls-design=gt] #gt-progress span{font-size:10px;margin-left:2px}
@@ -27,12 +30,12 @@ body[data-controls-design=gt] .gt-map-rival{fill:white;stroke:#141d29;stroke-wid
 body[data-controls-design=gt] #gt-course{display:block;text-align:center;font-size:9px;letter-spacing:.025em;color:#e5eaf1;margin-top:0}
 /* Speed and gear sit beside the map, so nothing covers the player's car. */
 body[data-controls-design=gt] .gt-instrument{position:absolute;right:calc(var(--ui-right) + 55px + var(--gt-map-width) + 10px);top:var(--ui-top);width:140px;height:80px;transform:scale(var(--gt-gauge));transform-origin:top right;text-shadow:0 1px 3px #000c,0 0 10px #000a}
-body[data-controls-design=gt] .gt-instrument:before{content:'';position:absolute;inset:-26px -30px -20px;z-index:-1;background:radial-gradient(closest-side,#03060c73,#03060c40 55%,transparent)}
+body[data-controls-design=gt] .gt-instrument:before{content:'';position:absolute;inset:-26px -30px -20px;z-index:-1;background:radial-gradient(ellipse at 52% 53%,#030914b8 12%,#0309148c 44%,transparent 71%)}
 .gt-rev{position:absolute;left:0;top:0;width:140px;height:22px;overflow:visible;filter:drop-shadow(0 1px 2px #000b)}
 .gt-rev path{fill:#ffffff3d}.gt-rev .warm{fill:#ffc53d52}.gt-rev .red{fill:#ff3b3066}
 .gt-rev .on{fill:#fff}.gt-rev .warm.on{fill:#ffc53d}.gt-rev .red.on{fill:#ff3b30}
-body[data-controls-design=gt] #gt-speed{position:absolute;right:50px;top:27px;font-size:47px;line-height:1;font-weight:700;letter-spacing:-.045em}
-body[data-controls-design=gt] .gt-unit{position:absolute;right:3px;top:66px;width:38px;text-align:center;font-size:10px;line-height:1;color:#e3e9f0}
+body[data-controls-design=gt] #gt-speed{position:absolute;right:51px;top:23px;font-size:57px;line-height:1;font-weight:700;letter-spacing:-.045em}
+body[data-controls-design=gt] .gt-unit{position:absolute;right:3px;top:65px;width:38px;text-align:center;font-size:12px;line-height:1;color:white}
 body[data-controls-design=gt] #gt-gear{position:absolute;right:3px;top:29px;width:38px;height:33px;display:grid;place-items:center;border-radius:5px;background:#f6f7f9;color:#0b0c10;font-size:26px;line-height:1;font-weight:700;text-shadow:none;transform:skewX(-10deg)}
 body[data-controls-design=gt] .red-zone #gt-gear{background:#ff3b30;color:#fff}
 body[data-controls-design=gt] .backing #gt-gear{background:#ffc53d;color:#1a1200}
@@ -98,9 +101,14 @@ body[data-controls-design=gt] #hud #drive-console .gas-text{left:75%}
 body[data-controls-design=gt] #hud #drive-console .brake-text{left:24%}
 body[data-controls-design=gt] #hud #drive-console[data-throttle=true] .gas-face{background:linear-gradient(90deg,#ffffff21,#0b142212);box-shadow:inset 0 -1px #fff6;filter:none}
 body[data-controls-design=gt] #hud #drive-console[data-brake=true] .brake-face{background:linear-gradient(90deg,#f46d622d,#0b142212);box-shadow:inset 0 -1px #f46d6299;filter:none}
+@media(orientation:portrait),(orientation:landscape) and (max-width:740px){
+ body[data-controls-design=gt] .gt-position>div:not(.gt-progress-rail){gap:3px}
+ body[data-controls-design=gt] .gt-distance{gap:3px}
+ body[data-controls-design=gt] #gt-progress{font-size:17px}
+}
 @media(orientation:landscape) and (max-width:740px){
  body[data-controls-design=gt] #hud{--ui-left:max(12px,env(safe-area-inset-left));--ui-right:max(12px,env(safe-area-inset-right));--ui-top:max(10px,env(safe-area-inset-top));--gt-bottom:max(23px,env(safe-area-inset-bottom));--gt-map-width:98px;--gt-gauge:.82;--gt-clock:calc(50% - 74px + (var(--ui-left) - var(--ui-right))/2)}
- body[data-controls-design=gt] .gt-position{width:128px}body[data-controls-design=gt] .gt-progress-rail{width:128px}body[data-controls-design=gt] #gt-rank{font-size:32px}body[data-controls-design=gt] .gt-position i{margin:0 2px}
+ body[data-controls-design=gt] .gt-position{width:128px}body[data-controls-design=gt] .gt-progress-rail{width:128px}body[data-controls-design=gt] #gt-rank{font-size:40px}body[data-controls-design=gt] .gt-position i{margin:0 2px}
  body[data-controls-design=gt] #gt-map{height:82px}body[data-controls-design=gt] #gt-map svg{height:64px}
  body[data-controls-design=gt] .gt-timing{width:120px}body[data-controls-design=gt] #gt-time{font-size:20px}
  body[data-controls-design=gt] #hud #thumb-steering{width:23vw;height:55px!important}
@@ -120,7 +128,7 @@ body[data-controls-design=gt] #hud #drive-console[data-brake=true] .brake-face{b
  body[data-controls-design=gt] #hud #drive-state,body[data-controls-design=gt] #hud #toast{left:var(--ui-left);transform:none;max-width:calc(100% - var(--ui-left) - var(--ui-right) - 124px);text-align:left}
  body[data-controls-design=gt] #hud #drive-state:not(:empty)+#toast{top:calc(var(--gt-notice-top) + 44px)}
  body[data-controls-design=gt] #hud{--ui-left:max(14px,env(safe-area-inset-left));--ui-right:max(14px,env(safe-area-inset-right));--ui-top:max(18px,env(safe-area-inset-top));--gt-bottom:max(38px,env(safe-area-inset-bottom))}
- body[data-controls-design=gt] .gt-position{width:130px}body[data-controls-design=gt] .gt-progress-rail{width:130px}body[data-controls-design=gt] #gt-rank{font-size:36px}body[data-controls-design=gt] .gt-position i{margin:0 3px}
+ body[data-controls-design=gt] .gt-position{width:130px}body[data-controls-design=gt] .gt-progress-rail{width:130px}body[data-controls-design=gt] #gt-rank{font-size:44px}body[data-controls-design=gt] .gt-position i{margin:0 3px}
  body[data-controls-design=gt] .gt-timing{left:var(--ui-left);top:calc(var(--ui-top) + 79px);transform:none;text-align:left;width:126px;padding:0;background:none}
  body[data-controls-design=gt] #gt-time{font-size:22px}
  body[data-controls-design=gt] #gt-map{right:var(--ui-right);top:calc(var(--ui-top) + 53px);height:90px}
@@ -137,7 +145,7 @@ body[data-controls-design=gt] #hud #drive-console[data-brake=true] .brake-face{b
  body[data-controls-design=gt] #hud{--gt-gauge:.72;--reverse-right:calc(var(--ui-right) + 54px + var(--gas-width) + 8px)}
 }
 @media(orientation:portrait) and (max-width:350px){
- body[data-controls-design=gt] #hud{--ui-left:10px;--ui-right:10px;--gt-bottom:30px;--gt-gauge:.6;--reverse-bottom:calc(var(--gt-bottom) + 155px)}
+ body[data-controls-design=gt] #hud{--ui-left:10px;--ui-right:10px;--gt-bottom:30px;--gt-gauge:.6;--gt-map-width:96px;--reverse-bottom:calc(var(--gt-bottom) + 155px)}
  body[data-controls-design=gt] #hud #controls .drive-console{width:172px;height:135px}
  body[data-controls-design=gt] #hud #thumb-steering{width:110px}
 }

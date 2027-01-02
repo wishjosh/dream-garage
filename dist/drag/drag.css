@@ -35,7 +35,7 @@
 .drag-dial .ring[data-kind=perfect] { border: 9px solid var(--go); }
 .drag-dial .mid { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; line-height: 1; }
 .mid b { font-size: calc(var(--dial) * .30); font-weight: 850; font-style: italic; letter-spacing: -.04em; padding-right: .06em; }
-.mid span { margin-top: calc(var(--dial) * .035); font-size: calc(var(--dial) * .115); font-weight: 750; }
+.mid span { margin-top: calc(var(--dial) * .035); font-size: calc(var(--dial) * .14); font-weight: 750; }
 .mid small { margin-top: 2px; font-size: max(10px, calc(var(--dial) * .052)); font-weight: 600; opacity: .72; }
 .drag-dial[data-lit] .mid { color: var(--on-go); }
 

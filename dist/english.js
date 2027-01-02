@@ -38,7 +38,7 @@ const WORDS = {
   // Title, loading and trouble
   '꿈꾸던 차를 만들고, 도시를 달려라! 차고에서 차를 고르고 경주 상금으로 도색·휠·파츠를 꾸미는 스마트폰 레이싱.': 'Build your dream car and race the city! Pick a car in the garage and spend your prize money on paint, wheels and parts.',
   '드림 개러지: 스피드 그랑프리': 'Dream Garage: Speed Grand Prix', '드림 개러지': 'Dream Garage', '드림 개러지 경주 코스': 'Dream Garage race track',
-  '로비 준비 중':'Opening the lobby','시작하기':'Start','로비로 돌아가기':'Back to lobby','로비로':'Lobby','메인 로비':'Lobby','세계 서킷':'World Circuits',
+  '메뉴 준비 중':'Opening the main menu','시작하기':'Start','메인 메뉴로':'Main menu','메인 메뉴':'Main menu','세계 서킷':'World Circuits',
   '첫 기록에 도전하세요':'Set your first time','즐겨찾기를 저장할 수 없어요':'Could not save favorites',
   '아시아':'Asia','유럽':'Europe','북미':'North America','남미':'South America','아프리카':'Africa','오세아니아':'Oceania',
   '6개 대륙 · 12개 도시':'6 continents · 12 cities','내 차고':'Garage','기록실':'Records','최근 서킷':'Last circuit','추천 서킷':'Featured circuit',
