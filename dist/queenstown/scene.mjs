@@ -87,7 +87,6 @@ export async function buildQueenstown(scene,track,{renderer}){
  for(const t of [map,normalMap]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4}
  if(track.city){const {cityScene}=await import('../cities/terrain.mjs?v=songdo-line-1');await cityScene(T,scene,track,field)}else land(scene,track,field);
  const material=(color,props={})=>new T.MeshStandardMaterial({color,roughness:.89,...props});
- const road=material('#c5c5c3',{map,normalMap,normalScale:new T.Vector2(.25,.25)});
  const accent=track.colour?new T.Color(track.colour).toArray():[.015,.37,.33];
  function strip(u,y,v,h,mat,alt=false){
   const positions=[],uv=[],ids=[],color=[],n=track.frames.length;
@@ -106,9 +105,6 @@ export async function buildQueenstown(scene,track,{renderer}){
   geo.setIndex(ids);geo.computeVertexNormals();
   const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;scene.add(mesh)
  }
- strip(-8.9,.01,8.9,.01,material('#978e7c'));
- strip(-8.2,.045,8.2,.045,road);
- const paint=material('#fffbed'),curb=material('white',{vertexColors:true}),al=material('#a7bec5',{side:T.DoubleSide,metalness:.34}),dark=material('#43545d',{side:T.DoubleSide});
  const boxes=[],o=new T.Object3D();
  function box(s,lat,y,w,h,d,color){
   const f=trackFrame(track,s),x=f.x+f.rx*lat,z=f.z+f.rz*lat;
@@ -116,15 +112,24 @@ export async function buildQueenstown(scene,track,{renderer}){
   o.position.set(x,track.height(x,z)+y,z);o.rotation.set(-Math.atan(grade),Math.atan2(f.tx,f.tz),0,'YXZ');o.scale.set(w,h,d);o.updateMatrix();
   boxes.push([o.matrix.clone(),new T.Color(color)]);
  }
- for(const a of [-1,1]){
-  strip(a*7.18-.075,.057,a*7.18+.075,.057,paint);
-  strip(a*7.65-.36,.072,a*7.65+.36,.072,curb,true);
-  strip(a*8.72,.34,a*8.72,.94,dark);
-  for(let y of [.39,.64,.89])strip(a*8.62,y-.075,a*8.62,y+.075,al);
-  strip(a*8.6,.97,a*8.86,.97,al);
-  strip(a*8.85,.02,a*10.5,-.88,material('#847e70',{side:T.DoubleSide}));
-  for(let s=0;s<track.length;s+=5)box(s,a*8.84,.5,.16,1.06,.17,'#556571');
-  for(let s=60;s<track.length-85;s+=12)box(s,a*3.38,.059,.115,.01,3,'#e4e1d1');
+ if(track.city==='songdo'){
+  const {buildSongdoRoad}=await import('../cities/songdo-road.mjs');
+  buildSongdoRoad(T,scene,track,map,normalMap,flatCircuitTurns(track),box);
+ }else{
+  const road=material('#c5c5c3',{map,normalMap,normalScale:new T.Vector2(.25,.25)});
+  strip(-8.9,.01,8.9,.01,material('#978e7c'));
+  strip(-8.2,.045,8.2,.045,road);
+  const paint=material('#fffbed'),curb=material('white',{vertexColors:true}),al=material('#a7bec5',{side:T.DoubleSide,metalness:.34}),dark=material('#43545d',{side:T.DoubleSide});
+  for(const a of [-1,1]){
+   strip(a*7.18-.075,.057,a*7.18+.075,.057,paint);
+   strip(a*7.65-.36,.072,a*7.65+.36,.072,curb,true);
+   strip(a*8.72,.34,a*8.72,.94,dark);
+   for(let y of [.39,.64,.89])strip(a*8.62,y-.075,a*8.62,y+.075,al);
+   strip(a*8.6,.97,a*8.86,.97,al);
+   strip(a*8.85,.02,a*10.5,-.88,material('#847e70',{side:T.DoubleSide}));
+   for(let s=0;s<track.length;s+=5)box(s,a*8.84,.5,.16,1.06,.17,'#556571');
+   for(let s=60;s<track.length-85;s+=12)box(s,a*3.38,.059,.115,.01,3,'#e4e1d1');
+  }
  }
  for(let row=-1;row<=1;row++)for(let j=0;j<16;j++)box(row*.75,j-7.5,.06,.998,.015,.747,(j+row)%2?'#fff':'#18222a');
  for(let i=0;i<10;i++){

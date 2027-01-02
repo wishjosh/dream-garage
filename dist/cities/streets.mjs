@@ -306,6 +306,8 @@ export function streets(T,scene,track,kit){
    box(0,h-.08,.98,.15,.15,2.1,standard);
    box(0,h-.17,1.8,.4,.14,1.3,light);
    if(green||style==='dutch'||style==='quay'||style==='ocean'){
+    // Local Z points towards the track. Keep the long planter parallel to the rail.
+    if(city==='songdo')align(x,y+.22,z,f.tx,f.tz);
     box(0,-1,0,.94,1.07,7,tint(0x98988f));
     box(0,.07,0,.89,.54,6.7,tint(pick([0x487145,0x628445,0x52734a])));
    }

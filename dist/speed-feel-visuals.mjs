@@ -1,13 +1,35 @@
 import * as T from './vendor/three.module.js';
 import {EDGE_WIDTH, LEVELS, roadsideStations} from './speed-feel-effects.mjs?v=marina-cups-1';
 
+// The small front and rear lenses share the instance draw with the housing.
+function reflector(){
+  const g=new T.BoxGeometry(.17,1,.22);
+  const pos=Array.from(g.attributes.position.array),idx=Array.from(g.index.array);
+  const tones=pos.map(()=>.045);
+  for(const sign of [-1,1]){
+    const k=pos.length/3;
+    for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+      pos.push(x*sign*.064,y*.38,.118*sign);
+      tones.push(1.18,1.18,1.18);
+    }
+    idx.push(k,k+1,k+2,k,k+2,k+3);
+  }
+  const mesh=new T.BufferGeometry();
+  mesh.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  mesh.setAttribute('color',new T.Float32BufferAttribute(tones,3));
+  mesh.setIndex(idx);
+  return mesh;
+}
+
 export function createRoadsideMarkers(scene, track, groundHeight) {
   const {gap, stations} = roadsideStations(track);
   // The flat circuits, the hilly ring and the Marina race ribbon are ~16.4 m wide.
-  const edge = 8.18;
+  // On Songdo, mount the speed cues in the steel beam rather than in the drain.
+  const rail = track.city === 'songdo';
+  const edge = rail ? 8.54 : 8.18;
   const marker = new T.InstancedMesh(
-    new T.BoxGeometry(.25, 1, .48),
-    new T.MeshBasicMaterial({color: '#ffffff'}),
+    rail ? reflector() : new T.BoxGeometry(.25, 1, .48),
+    new T.MeshBasicMaterial({color: '#ffffff', vertexColors:rail}),
     stations.length * 2,
   );
   marker.name = 'speed-feel-roadside-markers';
@@ -27,9 +49,9 @@ export function createRoadsideMarkers(scene, track, groundHeight) {
       const f = stations[i * skip];
       for (const sign of [-1, 1]) {
         const x = f.x + sign * edge * f.rx, z = f.z + sign * edge * f.rz;
-        pose.position.set(x, groundHeight(x, z) + height / 2 + .04, z);
+        pose.position.set(x, groundHeight(x, z) + (rail ? .64 : height / 2 + .04), z);
         pose.rotation.y = Math.atan2(f.tx, f.tz);
-        pose.scale.y = height;
+        pose.scale.y = rail ? .132 + height*.19 : height;
         pose.updateMatrix();
         marker.setMatrixAt(marker.count, pose.matrix);
         marker.setColorAt(marker.count++, i % 3 === 0 ? amber : ivory);
