@@ -1,8 +1,8 @@
-import {RING_ID,TRACKS_KEY} from './race-coupes/customization.mjs?v=duel-1';
+import {RING_ID,TRACKS_KEY} from './race-coupes/customization.mjs?v=lobby-1';
 import {settleCondition} from './car-service.mjs?v=canyon-impact-1';
 import {rankOf,placePrize} from './race-core.mjs?v=marina-cups-1';
-import {cupRaceOrder, settleCupRace} from './race-cups.mjs?v=duel-1';
-import {settleMedal} from './course-medals.mjs?v=duel-1';
+import {cupRaceOrder, settleCupRace} from './race-cups.mjs?v=lobby-1';
+import {settleMedal} from './course-medals.mjs?v=lobby-1';
 
 // A new settlement belongs to exactly one race. Pause/retry/return cannot award it twice.
 export function createRaceSettlement(courseId,{medals=false,cupRound=null,courseKey,difficulty}={}){
